@@ -91,11 +91,13 @@ public:
 
     // The status line, recomputed by refresh_status(). In order: a message (show_message() or a
     // wrapped search); "" without a buffer or when the applied text is empty; the problem text
-    // pattern_problem_message() of the session's error; otherwise match_count_message() of the
-    // session's position and count.
+    // pattern_problem_message() of the session's error; search_gave_up_message() when the session
+    // gave up (SearchSession::gave_up()); otherwise match_count_message() of the session's
+    // position and count.
     const std::string& status() const { return status_; }
 
-    // True when status() is the problem text of a pattern that does not compile.
+    // True when status() is the problem text of a pattern that does not compile, or
+    // search_gave_up_message().
     bool status_is_problem() const { return problem_; }
 
     // Shows `message` (for example replaced_message() after Replace All) in place of the count

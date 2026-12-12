@@ -16,6 +16,7 @@ struct SearchSession::Run {
     std::string replacement;
     int from = 0;
     std::uint64_t count = 0;
+    bool gave_up = false;
     gtkx::ObjectPtr<GtkTextMark> position;
     gtkx::ObjectPtr<GtkTextMark> end;
 };
@@ -29,6 +30,8 @@ SearchSession::SearchSession(GtkSourceBuffer* buffer)
     count_connection_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         context_.get(), "notify::occurrences-count",
         [this](GObject*, GParamSpec*) { count_changed(); });
+    error_connection_ = gtkx::connect<void(GObject*, GParamSpec*)>(
+        context_.get(), "notify::regex-error", [this](GObject*, GParamSpec*) { count_changed(); });
 }
 
 SearchSession::~SearchSession() {
@@ -64,6 +67,15 @@ int SearchSession::position() const {
     GtkTextIter end;
     gtk_text_buffer_get_selection_bounds(GTK_TEXT_BUFFER(buffer_.get()), &start, &end);
     return gtk_source_search_context_get_occurrence_position(context_.get(), &start, &end);
+}
+
+bool SearchSession::gave_up() const {
+    if (!active()) {
+        return false;
+    }
+    GError* raw = gtk_source_search_context_get_regex_error(context_.get());
+    std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
+    return error != nullptr && error->domain == G_REGEX_ERROR && error->code == G_REGEX_ERROR_MATCH;
 }
 
 FindResult SearchSession::find_next() {
@@ -239,6 +251,9 @@ ReplaceSlice SearchSession::replace_run_slice(std::uint64_t max_matches, std::in
         replace_loop(context_.get(), buffer, run_->replacement, &position, run_->end.get(),
                      max_matches, deadline_us);
     run_->count += loop.count;
+    if (loop.finished && gave_up()) {
+        run_->gave_up = true;
+    }
     if (loop.count > 0) {
         gtk_text_buffer_move_mark(buffer, run_->position.get(), &position);
     }
@@ -253,6 +268,7 @@ ReplaceAllResult SearchSession::end_replace_run() {
     GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_.get());
     gtk_text_buffer_end_user_action(buffer);
     const std::uint64_t count = run_->count;
+    const bool gave_up = run_->gave_up;
     if (count > 0) {
         GtkTextIter range_start;
         gtk_text_buffer_get_iter_at_offset(buffer, &range_start, run_->from);
@@ -274,6 +290,7 @@ ReplaceAllResult SearchSession::end_replace_run() {
     }
     run_.reset();
     result.count = count;
+    result.gave_up = gave_up;
     return result;
 }
 

@@ -90,6 +90,17 @@ target_link_libraries(vermilion_search_session_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_search_session_tests)
+# A search that gives up on a costly pattern: the session, the status line and Replace All, on a
+# real buffer with no display.
+add_executable(vermilion_search_gave_up_tests search_gave_up_test.cpp)
+target_link_libraries(vermilion_search_gave_up_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_search_gave_up_tests)
 # The GLib debounce timer on a real main loop, no window and no display.
 add_executable(vermilion_glib_timer_tests glib_timer_test.cpp)
 target_link_libraries(vermilion_glib_timer_tests PRIVATE

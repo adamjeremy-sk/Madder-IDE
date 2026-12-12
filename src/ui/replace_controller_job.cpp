@@ -173,7 +173,9 @@ void ReplaceController::finish_job(ReplaceJobEnd end, bool notify) {
     result.in_selection = job_->in_range;
     const bool in_range = job_->in_range;
     job_.reset();
-    if (end != ReplaceJobEnd::BufferChanged) {
+    if (end == ReplaceJobEnd::Finished && run.gave_up) {
+        search_.show_message(replace_gave_up_message(run.count, in_range));
+    } else if (end != ReplaceJobEnd::BufferChanged) {
         std::string message = end == ReplaceJobEnd::Finished ? replaced_message(run.count)
                                                              : replace_stopped_message(run.count);
         if (in_range) {

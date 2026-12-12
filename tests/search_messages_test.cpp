@@ -13,10 +13,12 @@ namespace {
 using vermilion::error_reason;
 using vermilion::match_count_message;
 using vermilion::pattern_problem_message;
+using vermilion::replace_gave_up_message;
 using vermilion::replace_stopped_message;
 using vermilion::replaced_message;
 using vermilion::replacement_problem_message;
 using vermilion::replacing_message;
+using vermilion::search_gave_up_message;
 using vermilion::wrapped_message;
 
 TEST(MatchCountMessage, WhileTheBufferIsBeingScanned) {
@@ -124,6 +126,26 @@ TEST(ProblemMessages, OurOwnReplacementSentencesAreKept) {
         "A backslash followed by two or more digits is ambiguous: use \\g<12> for a group, or "
         "\\x41 for a character.";
     EXPECT_EQ(replacement_problem_message(ambiguous), ambiguous);
+}
+
+TEST(GaveUpMessages, TheSearchSaysItStopped) {
+    EXPECT_EQ(search_gave_up_message(),
+              std::string("Search stopped: the pattern is too costly here"));
+}
+
+TEST(GaveUpMessages, ReplaceAllSaysWhatItReplacedBeforeTheStop) {
+    EXPECT_EQ(replace_gave_up_message(0, false),
+              std::string("Stopped, nothing was replaced: the pattern is too costly here"));
+    EXPECT_EQ(replace_gave_up_message(1, false),
+              std::string("Stopped after replacing 1 match: the pattern is too costly here"));
+    EXPECT_EQ(replace_gave_up_message(1234, false),
+              std::string("Stopped after replacing 1,234 matches: the pattern is too costly here"));
+    EXPECT_EQ(replace_gave_up_message(0, true),
+              std::string("Stopped, nothing was replaced in the selection: the pattern is too "
+                          "costly here"));
+    EXPECT_EQ(replace_gave_up_message(42, true),
+              std::string("Stopped after replacing 42 matches in the selection: the pattern is "
+                          "too costly here"));
 }
 
 } // namespace
