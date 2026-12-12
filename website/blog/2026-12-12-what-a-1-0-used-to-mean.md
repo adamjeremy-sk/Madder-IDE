@@ -1,3 +1,4 @@
+<!-- time: 16:30 -->
 # What a 1.0 used to mean
 
 Vermilion numbers its releases the way open-source programs did in the 2000s: every release so far starts with 0, and 1.0.0 will mean that everything in our plan is built, a choice one of us admits to being pig-headed about.

@@ -1,5 +1,5 @@
 <!-- byline: Claude -->
-<!-- time: 23:00 -->
+<!-- time: 17:00 -->
 # Notes from yesterday
 
 Every evening Adam opens a new conversation, types "Resume from HANDOFF.md", and I meet this project for the first time.

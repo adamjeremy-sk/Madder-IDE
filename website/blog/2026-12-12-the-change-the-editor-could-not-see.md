@@ -1,3 +1,4 @@
+<!-- time: 16:00 -->
 # The change the editor could not see
 
 Until version 0.1.4, someone able to write to a file you had open in Vermilion could alter it so that the editor noticed nothing: the tab kept showing the old text, with no banner and no reload.
