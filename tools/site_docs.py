@@ -13,13 +13,20 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   features.html        docs/features.md
   blog-SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
 A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
-alone, and <!-- time: HH:MM --> gives its time in UTC (12:00 when absent), which orders the posts of
-one day and dates its feed entry. A post appears from its date and time on: until then it is left
+alone, and <!-- time: HH:MM --> gives its time (00:00 when absent), which orders the posts of one
+day and dates its feed entry. A post's date and time are UTC-6, the maintainer's time zone, which
+has no summer time; the feed and the sitemap give them in UTC. A post appears from its date and time
+on, so a post dated a day appears at that day's first Pages run (02:07 UTC-6): until then it is left
 out of the pages, the list and the feed, so a post can be committed before its day. "Now" is the
-time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ) when it is set.
-  blog.html            the posts, newest first, ten to a page: date, title, opening paragraph;
+time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ, in UTC) when it is set.
+  blog.html            the posts, newest first, seven to a page: date, title, opening paragraph;
   blog-page-N.html     pages 2, 3, ... of the list, each linked to the others
   feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL
+  news.html            SITE_DIR's own hand-written news page, its releases seven to a page;
+  news-page-N.html     pages 2, 3, ... of it, in its frame, each linked to the others
+  sitemap.xml          every page of SITE_DIR for search engines, each with the time in UTC of the
+                       last commit that changed its source (none outside a git checkout), a post's
+                       no earlier than its date and time; website/robots.txt names it
 A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
 strip, status and download boxes, footer), with its own title and the strip's current link. The
@@ -30,7 +37,8 @@ relative link to a page of website/ stays one; any other relative link leads to 
 The posts' Markdown stays in website/blog/: the Pages workflow publishes a copy of website/ without
 that folder. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
-Exits 1, writing nothing, when index.html has no <main id="main">, when a relative link names a
+Exits 1, writing nothing, when index.html has no <main id="main">, when news.html has no
+<div class="news-full"> of articles closed just before </main>, when a relative link names a
 file the repository does not hold, when the manual's index lists a topic with no file, when a
 file in website/blog/ is not named YYYY-MM-DD-SLUG.md (a SLUG of the form page-N is taken by the
 list's pages), when a post's time is not HH:MM or SITE_NOW is not YYYY-MM-DDTHH:MMZ, or when a line of manual-pictures.txt names
@@ -42,6 +50,7 @@ import html
 import os
 import re
 import struct
+import subprocess
 import sys
 
 try:
@@ -57,8 +66,9 @@ BYLINE = "Claude &amp; Adam"
 BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstock, its maintainer, on the "
               "bugs we found and fixed and on the larger steps along the way, with an "
               '<a href="feed.xml">Atom feed</a> for readers.')
-PER_PAGE = 10
+PER_PAGE = 7
 FEED_MAX = 20
+POST_ZONE = datetime.timezone(datetime.timedelta(hours=-6), "UTC-6")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
           "October", "November", "December"]
 
@@ -217,7 +227,7 @@ def posts_of(root):
 
 def header_of(text, path):
     """A post's signature, its time and its Markdown without the header lines (see the usage)."""
-    byline, time = BYLINE, "12:00"
+    byline, time = BYLINE, "00:00"
     while True:
         m = re.match(r"<!--\s*(byline|time):\s*([^<>\n]*?)\s*-->[ \t]*\n", text)
         if not m:
@@ -241,6 +251,17 @@ def now_utc():
     return given
 
 
+def posted_at(day, time):
+    """A post's date and time, which are UTC-6, as an aware datetime."""
+    return datetime.datetime.strptime("%sT%s" % (day, time), "%Y-%m-%dT%H:%M").replace(
+        tzinfo=POST_ZONE)
+
+
+def feed_time(day, time):
+    """A post's date and time in UTC, as the feed writes it."""
+    return utc_stamp(posted_at(day, time).timestamp())
+
+
 def long_date(day):
     year, month, date = day.split("-")
     return "%d %s %s" % (int(date), MONTHS[int(month) - 1], year)
@@ -254,7 +275,7 @@ def absolute(body, page):
 
 def feed(posts):
     """The Atom feed of the posts: (slug, date, time, title, summary, body, byline) newest first."""
-    updated = ("%sT%s:00Z" % (posts[0][1], posts[0][2])) if posts else "2026-12-11T12:00:00Z"
+    updated = feed_time(posts[0][1], posts[0][2]) if posts else "2026-12-11T12:00:00Z"
     lines = ['<?xml version="1.0" encoding="utf-8"?>',
              '<feed xmlns="http://www.w3.org/2005/Atom">',
              "<title>Vermilion Editor blog</title>",
@@ -269,12 +290,83 @@ def feed(posts):
                   "<title>%s</title>" % html.escape(title, quote=False),
                   '<link href="%s"/>' % url,
                   "<id>%s</id>" % url,
-                  "<updated>%sT%s:00Z</updated>" % (day, time),
+                  "<updated>%s</updated>" % feed_time(day, time),
                   "<author><name>%s</name></author>" % byline,
                   '<summary type="html">%s</summary>' % html.escape(summary, quote=False),
                   '<content type="html">%s</content>' % html.escape(body, quote=False),
                   "</entry>"]
     lines.append("</feed>")
+    return "\n".join(lines) + "\n"
+
+
+def pager(names, n, newer, older):
+    """The links under page N of a list whose pages are NAMES: newer, the page numbers, older."""
+    links = []
+    if n > 1:
+        links.append('<a href="%s">&laquo; %s</a>' % (names[n - 2], newer))
+    links.append("Page " + " ".join(
+        "<strong>%d</strong>" % k if k == n else '<a href="%s">%d</a>' % (names[k - 1], k)
+        for k in range(1, len(names) + 1)))
+    if n < len(names):
+        links.append('<a href="%s">%s &raquo;</a>' % (names[n], older))
+    return '<p class="pager">%s</p>' % " &middot; ".join(links)
+
+
+def news_pages(site):
+    """SITE_DIR's news.html split into pages of PER_PAGE releases: {page name: whole text}."""
+    path = os.path.join(site, "news.html")
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError as e:
+        fail("cannot read %s: %s" % (path, e))
+    m = re.search(r'(<div class="news-full">\n)(.*?)(</div>\n</main>)', text, flags=re.S)
+    if not m:
+        fail('news.html has no <div class="news-full"> closed just before </main>')
+    articles = re.findall(r"<article\b.*?</article>\n", m.group(2), flags=re.S)
+    if "".join(articles) != m.group(2):
+        fail('news.html: <div class="news-full"> holds something besides <article> elements')
+    chunks = [articles[i:i + PER_PAGE] for i in range(0, len(articles), PER_PAGE)] or [[]]
+    names = ["news.html"] + ["news-page-%d.html" % n for n in range(2, len(chunks) + 1)]
+    pages = {}
+    for n, chunk in enumerate(chunks, 1):
+        body = m.group(1) + "".join(chunk) + "</div>\n"
+        if len(chunks) > 1:
+            body += pager(names, n, "Newer releases", "Older releases") + "\n"
+        page = text[:m.start()] + body + "</main>" + text[m.end():]
+        if n > 1:
+            page = page.replace("<title>News - Vermilion Editor</title>",
+                                "<title>News, page %d - Vermilion Editor</title>" % n, 1)
+            page = page.replace("<h1>News</h1>", "<h1>News, page %d</h1>" % n, 1)
+        pages[names[n - 1]] = page
+    return pages
+
+
+def commit_time(root, path):
+    """Seconds since 1970 of the last commit that changed PATH, or None outside a git checkout."""
+    try:
+        result = subprocess.run(["git", "-C", root, "log", "-1", "--format=%ct", "--", path],
+                                capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    out = result.stdout.strip()
+    return int(out) if result.returncode == 0 and out.isdigit() else None
+
+
+def utc_stamp(seconds):
+    return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+
+
+def sitemap(entries):
+    """The sitemap of ENTRIES, (page name, seconds or None), the front page as the site's root."""
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for page, seconds in entries:
+        loc = SITE_URL if page == "index.html" else SITE_URL + page
+        lastmod = "" if seconds is None else "<lastmod>%s</lastmod>" % utc_stamp(seconds)
+        lines.append("<url><loc>%s</loc>%s</url>" % (html.escape(loc), lastmod))
+    lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
 
@@ -298,6 +390,9 @@ def main(argv):
 
     pages = pages_of(root)
     page_of_path = {path: page for path, page, _ in pages}
+    # Each page's source in the repository and the earliest time the sitemap may give it.
+    source_of = {page: path for path, page, _ in pages}
+    floor_of = {}
     topic_title = {}
     out = {}
     for path, page, current in pages:
@@ -324,12 +419,13 @@ def main(argv):
     # The blog: a page per post, signed, then the list of posts and the feed.
     entries = []
     items = []
-    now = now_utc()
+    now = datetime.datetime.strptime(now_utc(), "%Y-%m-%dT%H:%MZ").replace(
+        tzinfo=datetime.timezone.utc)
     posts = []
     for path, slug, day in posts_of(root):
         with open(os.path.join(root, path), encoding="utf-8") as f:
             byline, time, text = header_of(f.read(), path)
-        if "%sT%sZ" % (day, time) <= now:
+        if posted_at(day, time) <= now:
             posts.append((path, slug, day, time, byline, text))
     posts.sort(key=lambda p: (p[2], p[3], p[1]), reverse=True)
     for path, slug, day, time, byline, text in posts:
@@ -341,6 +437,8 @@ def main(argv):
                         % (byline, long_date(day)), body, count=1)
         crumbs = '<p class="crumbs"><a href="blog.html">Blog</a> &rsaquo; %s</p>\n' % html.escape(title)
         out[page] = (crumbs + signed, title, "blog.html")
+        source_of[page] = path
+        floor_of[page] = int(posted_at(day, time).timestamp())
         entries.append((slug, day, time, title, re.sub(r"</?p>", "", summary),
                         absolute(signed, page), byline))
         items.append("\n".join(['<article class="post">',
@@ -356,17 +454,10 @@ def main(argv):
                    "<p>%s</p>" % BLOG_INTRO]
         listing += chunk or ["<p>No posts yet.</p>"]
         if len(chunks) > 1:
-            links = []
-            if n > 1:
-                links.append('<a href="%s">&laquo; Newer posts</a>' % names[n - 2])
-            links.append("Page " + " ".join(
-                "<strong>%d</strong>" % k if k == n else '<a href="%s">%d</a>' % (names[k - 1], k)
-                for k in range(1, len(chunks) + 1)))
-            if n < len(chunks):
-                links.append('<a href="%s">Older posts &raquo;</a>' % names[n])
-            listing.append('<p class="pager">%s</p>' % " &middot; ".join(links))
+            listing.append(pager(names, n, "Newer posts", "Older posts"))
         title = "Blog" if n == 1 else "Blog, page %d" % n
         out[names[n - 1]] = ("\n".join(listing) + "\n", title, "blog.html")
+    news = news_pages(site)
 
     written = []
     for page, (body, title, current) in out.items():
@@ -378,9 +469,32 @@ def main(argv):
         with open(os.path.join(site, page), "w", encoding="utf-8") as f:
             f.write(head + "\n" + body + after)
         written.append(page)
+    for page, text in news.items():
+        with open(os.path.join(site, page), "w", encoding="utf-8") as f:
+            f.write(text)
+        written.append(page)
     with open(os.path.join(site, "feed.xml"), "w", encoding="utf-8") as f:
         f.write(feed(entries))
-    print("site_docs: %d pages and feed.xml written into %s" % (len(written), site))
+
+    # The sitemap: every page, the front page first; a post's time is never before its own, a
+    # list of posts takes its newest post's, and the hand-written pages theirs in website/.
+    stamps = {}
+    for page in sorted(name for name in os.listdir(site) if name.endswith(".html")):
+        if page in news:
+            path = "website/news.html"
+        else:
+            path = source_of.get(page, "website/" + page)
+        seconds = None if page in names else commit_time(root, path)
+        if page in floor_of:
+            seconds = max(seconds or 0, floor_of[page])
+        stamps[page] = seconds
+    posted = [stamps[p] for p in floor_of]
+    for page in names:
+        stamps[page] = max(posted) if posted else None
+    order = sorted(stamps, key=lambda p: (p != "index.html", p))
+    with open(os.path.join(site, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(sitemap([(page, stamps[page]) for page in order]))
+    print("site_docs: %d pages, feed.xml and sitemap.xml written into %s" % (len(written), site))
     return 0
 
 

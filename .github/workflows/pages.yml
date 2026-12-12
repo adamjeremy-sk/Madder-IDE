@@ -2,10 +2,11 @@
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # Pages: publishes the website to GitHub Pages: a copy of website/ without the blog's Markdown
 # (website/blog/), the pages of the manual, roadmap, changelog, contributing guide and blog made from
-# their Markdown by tools/site_docs.py, and the sizes of the release's files that its download table
-# names filled in by tools/site_sizes.sh.
+# their Markdown by tools/site_docs.py, which also splits the news page into pages and writes the
+# sitemap, and the sizes of the release's files that its download table names filled in by
+# tools/site_sizes.sh.
 # tools/release.sh starts it on main once a release is published (its stage `site`); GitHub runs
-# it on main every Friday at 18:17 UTC (12:17 in Regina), so that a blog post dated that day appears
+# it on main every day at 08:07 UTC (02:07 UTC-6), so that a blog post appears on its date
 # (tools/site_docs.py leaves a post out until its date and time); it can also be run by hand:
 # `gh workflow run pages.yml --ref main`, or Run workflow on the Actions page.
 name: Pages
@@ -13,7 +14,7 @@ name: Pages
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 18 * * 5'
+    - cron: '7 8 * * *'
 
 permissions:
   contents: read
@@ -29,6 +30,9 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v5
+        with:
+          # The whole history, for the sitemap's time of the last change to each page's source.
+          fetch-depth: 0
       - name: Install the Markdown converter
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-markdown-it
       - name: Copy the site, without the blog's Markdown
