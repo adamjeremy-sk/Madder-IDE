@@ -18,6 +18,7 @@
 #include "core/open_timing.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "ui/background_task.h"
 #include "ui/banner_offer.h"
 #include "ui/change_banner.h"
 #include "ui/document_loader.h"
@@ -190,13 +191,16 @@ public:
     // The length of the text in characters (the buffer keeps the count, so this is cheap).
     std::uint64_t char_count() const;
 
-    // Makes the page's baseline the file's state as it is now. Call it when a save has just made
-    // the text and the file equal (a load brings its own baseline).
-    // The file's time and size are read and its bytes are hashed off the main loop, kept as the
-    // baseline, and callback gets the file's time (microseconds since the Unix epoch), or nothing
-    // when the page has no local file or its state cannot be read (the baseline is dropped then).
-    // While this runs (syncing_) a save skips the baseline check. The callback runs from the main
-    // loop, never after the page is destroyed.
+    // Makes the page's baseline the stamp of what a save has just written (a load brings its own
+    // baseline). Off the main loop, the file is read back once and compared with the text, in the
+    // format of the save (core/saved_check.h), so that nothing written over the file after the
+    // save can become the baseline (F1). The same: the stamp of the bytes read back is the
+    // baseline, and callback gets its time (microseconds since the Unix epoch). Not the same: the
+    // baseline is one that no file matches (no time, no size, no hash), so the next look at the
+    // file finds a change, and callback gets nothing. A page without a local file, or a file that
+    // cannot be read back: no baseline, and callback gets nothing. While this runs (syncing_) a
+    // save skips the baseline check. The callback runs from the main loop, never after the page is
+    // destroyed.
     void sync_baseline(std::function<void(std::optional<std::int64_t>)> callback);
 
 private:
@@ -240,11 +244,15 @@ private:
     bool checking_ = false;
     // sync_baseline() is reading the file.
     bool syncing_ = false;
+    // The format of the latest save, which sync_baseline() compares the file with.
+    TextFormat saved_format_;
     // set_locked(): the notifications held back while a job edits the buffer, and whether the
     // view was editable before the lock.
     HeldEvents held_;
     bool editable_before_lock_ = true;
     double pending_scroll_ = 0.0; // the position restore_view_position() is putting back
+    // sync_baseline()'s read of the file back; its answers never outlive the page.
+    BackgroundScope checks_;
     gtkx::AsyncGuard<EditorPage> guard_{this}; // last member: it goes first
 };
 

@@ -10,6 +10,7 @@
 #include <optional>
 #include <utility>
 
+#include "core/saved_check.h"
 #include "ui/file_inspector.h"
 #include "ui/gtkx/string.h"
 #include "ui/source_language.h"
@@ -220,6 +221,7 @@ void EditorPage::save(const std::string& path, const TextFormat& format, bool ov
 
 // An untitled page gets its source file here; the saver gives it the location after the save.
 void EditorPage::begin_save(const std::string& path, const TextFormat& format) {
+    saved_format_ = format;
     if (!file_) {
         file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
     }
@@ -414,8 +416,8 @@ std::uint64_t EditorPage::char_count() const {
     return count > 0 ? static_cast<std::uint64_t>(count) : 0;
 }
 
-// The location is borrowed; the inspector keeps what it needs while it runs. The inspection is
-// not cancelled when the page goes: the guard ticket makes its answer do nothing then.
+// The location is borrowed. The text is copied for the worker, which reads the file back while
+// the page stays usable; the scope drops the answer when the page goes.
 void EditorPage::sync_baseline(std::function<void(std::optional<std::int64_t>)> callback) {
     GFile* location = file_ ? gtk_source_file_get_location(file_.get()) : nullptr; // borrowed
     char* raw = location != nullptr ? g_file_get_path(location) : nullptr;
@@ -427,25 +429,26 @@ void EditorPage::sync_baseline(std::function<void(std::optional<std::int64_t>)> 
     std::string path(raw);
     g_free(raw);
     syncing_ = true;
-    inspect_file(path, true,
-                 [this, ticket = guard_.ticket(), path,
-                  callback = std::move(callback)](const FileInspection& inspection) {
-                     if (gtkx::AsyncGuard<EditorPage>::take(ticket) == nullptr) {
-                         return;
-                     }
-                     syncing_ = false;
-                     if (!inspection.readable || !inspection.disk.exists) {
-                         baseline_.reset();
-                         callback(std::nullopt);
-                         return;
-                     }
-                     FileStamp stamp;
-                     stamp.mtime_us = inspection.disk.mtime_us;
-                     stamp.size = inspection.disk.size;
-                     stamp.hash = inspection.hash;
-                     baseline_ = Baseline{path, stamp};
-                     callback(stamp.mtime_us);
-                 });
+    checks_.run<SavedCheck>(
+        [path, saved = text(), format = saved_format_](const CancelCheck& /*cancelled*/) {
+            return check_saved_file(path, saved, format);
+        },
+        [this, path, callback = std::move(callback)](SavedCheck check) {
+            syncing_ = false;
+            if (!check.readable) {
+                baseline_.reset();
+                callback(std::nullopt);
+                return;
+            }
+            if (!check.same) {
+                baseline_ = Baseline{path, FileStamp{}};
+                callback(std::nullopt);
+                return;
+            }
+            baseline_ = Baseline{path, check.stamp};
+            callback(check.stamp.mtime_us);
+        },
+        BackgroundPriority::Normal);
 }
 
 // Runs from the loader's own callback, which allows destroying the loader here. A load of checked
