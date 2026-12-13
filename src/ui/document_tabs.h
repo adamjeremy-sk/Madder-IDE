@@ -67,10 +67,12 @@ public:
     // Adds an untitled document in a new tab and makes it active.
     void add_untitled();
 
-    // Opens the file at path (absolute) in a new tab, titled title, and loads it with the scanned
-    // format; the tab cannot be edited until the load ends. A binary file opens read-only. Returns
-    // the new document's id. If the path is already open, its tab is selected instead and nothing
-    // is returned.
+    // Opens the file at path (absolute) in a new tab, titled title, and loads the bytes that scan
+    // read from it (a scan by FileProbe, with ScanResult::bytes) with the scanned format, without
+    // opening the file again; their stamp is the document's baseline once the load ends (F1). The
+    // tab cannot be edited until the load ends. A binary file opens read-only. Returns the new
+    // document's id. If the path is already open, its tab is selected instead and nothing is
+    // returned.
     std::optional<DocumentId> add_file(const std::string& path, const std::string& title,
                                        const ScanResult& scan);
 
@@ -99,11 +101,13 @@ public:
     void reopen(DocumentId id, TextEncoding encoding);
 
     // Reloads the document from its file because the file changed on disk. scan is the scan of the
-    // new content. The text is replaced (the undo history is cleared by the load), the cursor and
-    // the scroll position are kept, and message replaces the usual "loaded" line on the status bar
-    // when the load has ended. The encoding stays as it is when the user chose it with Reopen as
-    // (core/reload_format.h). The document stops counting as deleted on disk. False, and nothing
-    // changes, for an unknown document, an untitled one or a page that loads, saves or is locked.
+    // new content (by FileProbe, with its bytes): the text becomes exactly those bytes and their
+    // stamp the baseline, as in add_file(). The text is replaced (the undo history is cleared by
+    // the load), the cursor and the scroll position are kept, and message replaces the usual
+    // "loaded" line on the status bar when the load has ended. The encoding stays as it is when
+    // the user chose it with Reopen as (core/reload_format.h). The document stops counting as
+    // deleted on disk. False, and nothing changes, for an unknown document, an untitled one or a
+    // page that loads, saves or is locked.
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message);
 
     // The document's text now counts as edited: its modified flag turns on (the tab shows the
@@ -169,6 +173,7 @@ private:
     void on_save_progress(DocumentId id, int percent);
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
     void sync_file_time(DocumentId id);
+    void report_baseline(DocumentId id);
     void on_press(double x, double y);
     void refresh_label(Page& page);
     void notify_if_active(DocumentId id);

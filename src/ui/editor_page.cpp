@@ -143,26 +143,44 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
     return label_->contains_close_button(widget);
 }
 
-// Full references from _new (not floating); the source file stays with the page for saving.
+// The baseline of the checked bytes waits for the end of the load: a load that fails leaves the
+// page without one.
+void EditorPage::load(const std::string& path, TextEncoding encoding, const ScanResult& scan) {
+    begin_load(path);
+    loading_baseline_ = Baseline{path, file_stamp(scan)};
+    loader_ = std::make_unique<DocumentLoader>(buffer_, file_.get(), scan.bytes, encoding,
+                                               loader_callbacks());
+}
+
+// The file is read again; the baseline is recorded after the load (sync_baseline).
 void EditorPage::load(const std::string& path, TextEncoding encoding) {
+    begin_load(path);
+    loader_ = std::make_unique<DocumentLoader>(buffer_, file_.get(), encoding, loader_callbacks());
+}
+
+// Full references from _new (not floating); the source file stays with the page for saving.
+void EditorPage::begin_load(const std::string& path) {
     load_times_ = LoadTimes{};
     load_times_.started_us = g_get_monotonic_time();
     hide_banner();
     file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
     auto location = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
     gtk_source_file_set_location(file_.get(), location.get());
-    // The file is read again; the baseline is recorded after the load (sync_baseline).
     baseline_.reset();
+    loading_baseline_.reset();
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
     gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
     clearing_ = true;
     gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer_), "", 0);
     clearing_ = false;
-    loader_ = std::make_unique<DocumentLoader>(
-        buffer_, file_.get(), encoding,
-        DocumentLoader::Callbacks{[this](int percent) { callbacks_.load_progress(percent); },
-                                  [this](DocumentLoader::Outcome outcome,
-                                         const std::string& error) { on_loaded(outcome, error); }});
+}
+
+DocumentLoader::Callbacks EditorPage::loader_callbacks() {
+    return DocumentLoader::Callbacks{
+        [this](int percent) { callbacks_.load_progress(percent); },
+        [this](DocumentLoader::Outcome outcome, const std::string& error) {
+            on_loaded(outcome, error);
+        }};
 }
 
 // The language is set only now: setting it before the load makes large files load many times
@@ -436,12 +454,17 @@ void EditorPage::sync_baseline(std::function<void(std::optional<std::int64_t>)> 
                  });
 }
 
-// Runs from the loader's own callback, which allows destroying the loader here. The page's
-// callback runs last, because it may destroy the page.
+// Runs from the loader's own callback, which allows destroying the loader here. A load of checked
+// bytes that ended well brings its baseline. The page's callback runs last, because it may destroy
+// the page.
 void EditorPage::on_loaded(DocumentLoader::Outcome outcome, const std::string& error) {
     load_times_.read_us = g_get_monotonic_time() - load_times_.started_us;
     gtk_text_buffer_end_irreversible_action(GTK_TEXT_BUFFER(buffer_));
     loader_.reset();
+    if (outcome != DocumentLoader::Outcome::Failed && loading_baseline_) {
+        baseline_ = std::move(loading_baseline_);
+    }
+    loading_baseline_.reset();
     std::function<void(DocumentLoader::Outcome, const std::string&)> loaded = callbacks_.loaded;
     loaded(outcome, error);
 }

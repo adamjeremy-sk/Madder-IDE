@@ -26,7 +26,7 @@ bool DocumentTabs::reload(DocumentId id, const ScanResult& scan, const std::stri
     if (observer_ != nullptr) {
         observer_->document_reloading(id);
     }
-    page->load(path, next.format.encoding);
+    page->load(path, next.format.encoding, scan);
     refresh_tab(id);
     callbacks_.changed();
     return true;

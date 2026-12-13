@@ -17,6 +17,7 @@
 #include "core/held_events.h"
 #include "core/open_timing.h"
 #include "core/text_format.h"
+#include "core/text_scan.h"
 #include "ui/banner_offer.h"
 #include "ui/change_banner.h"
 #include "ui/document_loader.h"
@@ -78,9 +79,17 @@ public:
     void set_label(const std::string& title, const std::string& tooltip, bool modified);
     bool contains_close_button(GtkWidget* widget) const;
 
-    // Starts loading the file at path (absolute) with exactly this encoding, replacing the text
-    // (also for Reopen as). The page cannot be edited, and the text is outside the undo history,
-    // until the load ends.
+    // Starts loading the bytes that a scan of the file at path (absolute) read (scan.bytes; see
+    // core/text_scan.h) with exactly this encoding, replacing the text. The file is not opened
+    // again: the text is exactly the bytes that were checked, and once the load ends well (Loaded
+    // or LoadedWithInvalidBytes) their stamp (file_stamp(scan)) is the page's baseline, with no
+    // new read of the file (F1). The page cannot be edited, and the text is outside the undo
+    // history, until the load ends.
+    void load(const std::string& path, TextEncoding encoding, const ScanResult& scan);
+
+    // Encoding > Reopen as: starts loading the file at path (absolute) by its path with exactly
+    // this encoding, replacing the text; the baseline is read after the load (sync_baseline). The
+    // page cannot be edited, and the text is outside the undo history, until the load ends.
     void load(const std::string& path, TextEncoding encoding);
     bool loading() const { return loader_ != nullptr; }
 
@@ -186,15 +195,18 @@ public:
     // The length of the text in characters (the buffer keeps the count, so this is cheap).
     std::uint64_t char_count() const;
 
-    // Makes the page's baseline the file's state as it is now. Call it when a load or a save has
-    // just made the text and the file equal. The file's time and size are read and its bytes are
-    // hashed off the main loop, kept as the baseline, and callback gets the file's time
-    // (microseconds since the Unix epoch), or nothing when the page has no local file or its state
-    // cannot be read (the baseline is dropped then). While this runs (syncing_) a save skips the
-    // baseline check. The callback runs from the main loop, never after the page is destroyed.
+    // Makes the page's baseline the file's state as it is now. Call it when a save or a Reopen as
+    // has just made the text and the file equal (a load of checked bytes brings its own baseline).
+    // The file's time and size are read and its bytes are hashed off the main loop, kept as the
+    // baseline, and callback gets the file's time (microseconds since the Unix epoch), or nothing
+    // when the page has no local file or its state cannot be read (the baseline is dropped then).
+    // While this runs (syncing_) a save skips the baseline check. The callback runs from the main
+    // loop, never after the page is destroyed.
     void sync_baseline(std::function<void(std::optional<std::int64_t>)> callback);
 
 private:
+    void begin_load(const std::string& path);
+    DocumentLoader::Callbacks loader_callbacks();
     void on_loaded(DocumentLoader::Outcome outcome, const std::string& error);
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
     void begin_save(const std::string& path, const TextFormat& format);
@@ -224,8 +236,11 @@ private:
     // load() is emptying the buffer, or restore_text() is filling it: that is not an edit.
     bool clearing_ = false;
     // The file's path and stamp as they were when the text and the file were last equal; set by
-    // sync_baseline() and expect_file_time(), dropped by load() and by a successful save.
+    // a load of checked bytes once it ends well, by sync_baseline() and by expect_file_time();
+    // dropped by load() and by a successful save.
     std::optional<Baseline> baseline_;
+    // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
+    std::optional<Baseline> loading_baseline_;
     // save() is reading the file's time before it starts the saver.
     bool checking_ = false;
     // sync_baseline() is reading the file.

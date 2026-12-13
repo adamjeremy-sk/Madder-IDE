@@ -20,6 +20,7 @@
 #include "core/external_change.h"
 #include "core/text_scan.h"
 #include "ui/document_tabs.h"
+#include "ui/file_probe.h"
 #include "ui/look_limit.h"
 #include "ui/save_controller.h"
 #include "vermilion_resources.h"
@@ -53,10 +54,17 @@ bool pump_until(const std::function<bool()>& done, int limit_ms) {
     return done();
 }
 
-ScanResult scan_of(const std::string& bytes) {
-    vermilion::TextScanner scanner;
-    scanner.feed(bytes.data(), bytes.size());
-    return scanner.finish();
+// What a FileProbe finds in the file at path, as the window gets it before the file opens: the
+// scan with its bytes and the file's time.
+ScanResult probe(const std::string& path) {
+    std::optional<ScanResult> found;
+    vermilion::ui::FileProbe reading(
+        path,
+        vermilion::ui::FileProbe::Callbacks{
+            [](int) {},
+            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    EXPECT_TRUE(pump_until([&found] { return found.has_value(); }, 5000));
+    return found.value_or(ScanResult{});
 }
 
 // Milliseconds since `start_us` (g_get_monotonic_time()).
@@ -135,7 +143,7 @@ protected:
             std::ofstream out(path, std::ios::binary);
             out << bytes;
         }
-        const std::optional<DocumentId> id = tabs_->add_file(path, "clean.txt", scan_of(bytes));
+        const std::optional<DocumentId> id = tabs_->add_file(path, "clean.txt", probe(path));
         EXPECT_TRUE(id.has_value());
         EXPECT_TRUE(pump_until(
             [&] {

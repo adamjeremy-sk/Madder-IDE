@@ -78,7 +78,7 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
     }
     Page& page = create_page(id);
     page.first_load = true;
-    page.editor.load(path, scan.format.encoding);
+    page.editor.load(path, scan.format.encoding, scan);
     callbacks_.changed();
     return id;
 }
@@ -281,7 +281,9 @@ void DocumentTabs::on_load_progress(DocumentId id, int percent) {
     }
 }
 
-// A failed load closes its tab; a load with bytes that cannot be shown leaves it read-only.
+// A failed load closes its tab; a load with bytes that cannot be shown leaves it read-only. A load
+// of checked bytes brings its baseline (F1), which is reported at the end without reading the file;
+// only Reopen as still reads it afterwards.
 void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
                              const std::string& error) {
     Page* page = find_page(id);
@@ -308,7 +310,10 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     page->editor.finish_load(record->path, record->read_only);
     list_.set_modified(id, false);
     refresh_label(*page);
-    sync_file_time(id);
+    const bool brought_baseline = page->editor.baseline().has_value();
+    if (!brought_baseline) {
+        sync_file_time(id);
+    }
     std::string line = loaded_message(*record);
     auto pending = reloads_.find(id);
     if (pending != reloads_.end()) {
@@ -321,6 +326,9 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
         callbacks_.opened(id);
     }
     callbacks_.changed();
+    if (brought_baseline) {
+        report_baseline(id);
+    }
 }
 
 void DocumentTabs::on_save_progress(DocumentId id, int percent) {
@@ -356,9 +364,24 @@ void DocumentTabs::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
     }
 }
 
-// The page records its baseline (a load or a save has just made the file and the text equal) and
-// then reports the file's time; the answer goes to the observer when it arrives, unless the page
-// is gone by then.
+// The page reports the time of the baseline its load brought, as sync_file_time() reports the time
+// it reads; nothing is reported for a page that is gone or has no baseline.
+void DocumentTabs::report_baseline(DocumentId id) {
+    Page* page = find_page(id);
+    if (page == nullptr || !page->editor.baseline()) {
+        return;
+    }
+    if (observer_ != nullptr) {
+        observer_->document_synced(id, page->editor.baseline()->stamp.mtime_us);
+    }
+    if (callbacks_.settled) {
+        callbacks_.settled(id);
+    }
+}
+
+// The page records its baseline (a save or a Reopen as has just made the file and the text equal)
+// and then reports the file's time; the answer goes to the observer when it arrives, unless the
+// page is gone by then.
 void DocumentTabs::sync_file_time(DocumentId id) {
     Page* page = find_page(id);
     if (page == nullptr) {
