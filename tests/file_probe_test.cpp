@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of FileProbe on a real main loop and real files (no window and no display): the scan, the
-// refusals of what is not a regular file (LB-3), the progress and the end of a probe.
+// bytes and the time it keeps (F1), the refusals of what is not a regular file (LB-3), the
+// progress and the end of a probe.
 
+#include <fcntl.h>
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <sys/stat.h>
@@ -10,6 +12,7 @@
 
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -124,11 +127,47 @@ TEST_F(FileProbeTest, ScansTheWholeFile) {
     EXPECT_EQ(finished_, 1);
 }
 
+// F1: the scan keeps the very bytes it read and the file's time at the open, so its stamp is the
+// stamp of those bytes. 1797033600 is 2026-12-12 00:00:00 UTC.
+TEST_F(FileProbeTest, KeepsTheBytesItScannedAndTheirTime) {
+    const std::string text = sample_text(30000);
+    const std::string path = write_file("kept.txt", text);
+    const struct timespec times[2] = {{1797033600, 0}, {1797033600, 123456789}};
+    ASSERT_EQ(utimensat(AT_FDCWD, path.c_str(), times, 0), 0);
+    start(path);
+    ASSERT_TRUE(wait());
+    ASSERT_TRUE(result_->ok) << result_->error;
+    ASSERT_NE(result_->scan.bytes, nullptr);
+    EXPECT_TRUE(*result_->scan.bytes == text);
+    EXPECT_EQ(result_->scan.mtime_us, std::int64_t{1797033600123456});
+    const vermilion::FileStamp stamp = vermilion::file_stamp(result_->scan);
+    EXPECT_EQ(stamp.mtime_us, std::int64_t{1797033600123456});
+    EXPECT_EQ(stamp.size, text.size());
+    EXPECT_EQ(stamp.hash, vermilion::hash_bytes(text.data(), text.size()));
+    EXPECT_FALSE(stamp.time_only);
+}
+
+// Every byte is kept, NUL bytes and bytes that are not text included.
+TEST_F(FileProbeTest, KeepsEveryByteOfABinaryFile) {
+    const std::string bytes("\xEF\xBB\xBF"
+                            "a\0b\r\n\xFF\0",
+                            10);
+    start(write_file("binary.bin", bytes));
+    ASSERT_TRUE(wait());
+    ASSERT_TRUE(result_->ok) << result_->error;
+    EXPECT_TRUE(result_->scan.binary);
+    ASSERT_NE(result_->scan.bytes, nullptr);
+    EXPECT_TRUE(*result_->scan.bytes == bytes);
+    EXPECT_EQ(result_->scan.size, 10u);
+}
+
 TEST_F(FileProbeTest, EmptyFileHasNoProgress) {
     start(write_file("empty.txt", ""), 1);
     ASSERT_TRUE(wait());
     ASSERT_TRUE(result_->ok);
     EXPECT_EQ(result_->scan.size, 0u);
+    ASSERT_NE(result_->scan.bytes, nullptr);
+    EXPECT_TRUE(result_->scan.bytes->empty());
     pump_for(20);
     EXPECT_TRUE(percents_.empty());
 }
@@ -140,6 +179,8 @@ TEST_F(FileProbeTest, FifoIsRefusedAtOnce) {
     ASSERT_TRUE(wait());
     EXPECT_FALSE(result_->ok);
     EXPECT_EQ(result_->error, "Could not read " + path + ": Not a regular file");
+    EXPECT_EQ(result_->scan.bytes, nullptr);
+    EXPECT_EQ(result_->scan.mtime_us, 0);
 }
 
 TEST_F(FileProbeTest, LinkToADeviceIsRefused) {

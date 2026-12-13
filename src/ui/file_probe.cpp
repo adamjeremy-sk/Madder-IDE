@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Opens a file through RegularFile on a worker thread and feeds every 64 KiB block to the scanner;
-// the main loop looks at the progress on a timer.
+// Opens a file through RegularFile on a worker thread, feeds every 64 KiB block to the scanner and
+// keeps it; the main loop looks at the progress on a timer.
 
 #include "ui/file_probe.h"
 
@@ -17,6 +17,13 @@ namespace vermilion::ui {
 namespace {
 
 constexpr std::size_t kBlockSize = 64 * 1024;
+
+// A probe that failed: no scan, only the reason.
+FileProbe::Result failure(const std::string& error) {
+    FileProbe::Result result;
+    result.error = error;
+    return result;
+}
 
 } // namespace
 
@@ -34,29 +41,39 @@ FileProbe::FileProbe(const std::string& path, Callbacks callbacks, unsigned prog
 
 FileProbe::~FileProbe() = default;
 
+// The bytes are kept in one string of the size the file had at the open, so it is not copied as
+// it grows; a file that shrank while it was read keeps only what was read.
 FileProbe::Result FileProbe::read_file(const std::string& path, Progress& progress,
                                        const CancelCheck& cancelled) {
     RegularFile file;
     Status opened = file.open(path);
     if (!opened.is_ok()) {
-        return Result{false, ScanResult{}, opened.error().message};
+        return failure(opened.error().message);
     }
     progress.total.store(file.size());
+    auto bytes = std::make_shared<std::string>();
+    bytes->reserve(static_cast<std::size_t>(file.size()));
     TextScanner scanner;
     std::vector<char> block(kBlockSize);
     while (!cancelled()) {
         vermilion::Result<std::size_t> n = file.read(block.data(), block.size());
         if (!n.is_ok()) {
-            return Result{false, ScanResult{}, n.error().message};
+            return failure(n.error().message);
         }
         if (n.value() == 0) {
-            return Result{true, scanner.finish(), std::string()};
+            Result result;
+            result.ok = true;
+            result.scan = scanner.finish();
+            result.scan.bytes = std::move(bytes);
+            result.scan.mtime_us = file.mtime_us();
+            return result;
         }
         scanner.feed(block.data(), n.value());
+        bytes->append(block.data(), n.value());
         progress.read.fetch_add(n.value());
     }
     // Cancelled: this answer is never handed back, since the scope is gone.
-    return Result{false, ScanResult{}, std::string("cancelled")};
+    return failure("cancelled");
 }
 
 int FileProbe::percent_of(std::uint64_t read, std::uint64_t total) {

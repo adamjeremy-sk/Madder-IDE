@@ -19,8 +19,10 @@ namespace vermilion::ui {
 // Reads a file once through a TextScanner before it is opened or reloaded. The reading runs on a
 // worker thread through RegularFile (core/regular_file.h): a FIFO, a device or a folder is refused
 // at once with RegularFile's error, nothing waits on it, and the read ends at the size the file
-// had when it was opened (LB-3). The main loop only looks at the progress now and then. Main
-// thread only.
+// had when it was opened (LB-3). The scan keeps every byte read and the file's time at the open
+// (ScanResult::bytes and mtime_us), so that the editor can show exactly the bytes that were
+// checked, and take their stamp, without reading the file a second time (F1). The main loop only
+// looks at the progress now and then. Main thread only.
 class FileProbe {
 public:
     struct Result {

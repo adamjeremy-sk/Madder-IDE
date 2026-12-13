@@ -6,8 +6,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <string>
 
 #include "core/file_hash.h"
+#include "core/file_stamp.h"
 #include "core/text_format.h"
 
 namespace vermilion {
@@ -29,7 +32,17 @@ struct ScanResult {
     // The hash (file_hash.h) of every byte fed, byte-order mark included: the file's content hash,
     // from the same pass that decided the format. It does not depend on where the blocks are split.
     std::uint64_t hash = 0;
+    // Only from a scan of a file (FileProbe); TextScanner::finish() leaves both empty. Every byte
+    // fed, shared so that copies of the result are cheap, and the file's modified time when it was
+    // opened (RegularFile::mtime_us()): the editor shows exactly these bytes and takes their stamp
+    // (file_stamp() below) as its baseline, so the file is not read a second time (F1).
+    std::shared_ptr<const std::string> bytes;
+    std::int64_t mtime_us = 0;
 };
+
+// The stamp of the bytes a scan read (core/file_stamp.h): the file's time at the open, the number
+// of bytes and their hash (mtime_us, size and hash).
+FileStamp file_stamp(const ScanResult& scan);
 
 // Feed the whole file in blocks of any size (empty blocks are allowed), then call finish() once.
 // The result does not depend on where the blocks are split. Line endings are LF, CR LF and a
