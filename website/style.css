@@ -264,6 +264,18 @@ main li {
   margin: 2px 0;
 }
 
+/* A guide's opening line of links to its pages. */
+main > blockquote {
+  margin: 0 0 12px;
+  padding: 5px 10px;
+  background: var(--code);
+  border-left: 3px solid #c9382a;
+}
+
+main > blockquote p {
+  margin: 0;
+}
+
 main > pre {
   margin: 0 0 12px;
   padding: 8px 10px;
@@ -424,6 +436,12 @@ code {
   font-family: "DejaVu Sans Mono", "Courier New", monospace;
   font-size: 13px;
   white-space: nowrap;
+}
+
+/* A code block keeps its spaces and line breaks: its code takes the block's white-space, also on a
+   phone, where the block scrolls sideways inside its own box. */
+pre code {
+  white-space: inherit;
 }
 
 /* The download table, in the manner of a 2005 file list. */
