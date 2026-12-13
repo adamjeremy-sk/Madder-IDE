@@ -41,9 +41,22 @@ std::size_t chars_between(std::string_view text, std::size_t from, std::size_t t
     return character_count(text.substr(from, to - from));
 }
 
+// Sets *gave_up when `error` says the search stopped because the pattern needed too much work
+// (G_REGEX_ERROR_MATCH); does nothing when gave_up is null.
+void note_stop(const GError* error, bool* gave_up) {
+    if (gave_up != nullptr && error != nullptr && error->domain == G_REGEX_ERROR &&
+        error->code == G_REGEX_ERROR_MATCH) {
+        *gave_up = true;
+    }
+}
+
 } // namespace
 
-std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions& options) {
+std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions& options,
+                                      bool* gave_up) {
+    if (gave_up != nullptr) {
+        *gave_up = false;
+    }
     std::vector<SearchMatch> matches;
     if (text.empty() || !search_enabled(options) || pattern_error(options).has_value() ||
         options.text.find('\0') != std::string::npos) {
@@ -60,10 +73,13 @@ std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions
         return matches;
     }
     GMatchInfo* raw = nullptr;
+    GError* first = nullptr;
     g_regex_match_full(regex, text.data(), static_cast<gssize>(text.size()), 0,
-                       G_REGEX_MATCH_DEFAULT, &raw, nullptr);
+                       G_REGEX_MATCH_DEFAULT, &raw, &first);
     std::unique_ptr<GMatchInfo, decltype(&g_match_info_free)> info(raw, &g_match_info_free);
+    std::unique_ptr<GError, decltype(&g_error_free)> error(first, &g_error_free);
     if (raw == nullptr) {
+        note_stop(error.get(), gave_up);
         return matches;
     }
     std::size_t byte = 0;
@@ -80,10 +96,14 @@ std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions
             byte = end;
             chars = last;
         }
-        if (!g_match_info_next(info.get(), nullptr)) {
+        GError* next = nullptr;
+        const gboolean more = g_match_info_next(info.get(), &next);
+        error.reset(next);
+        if (!more) {
             break;
         }
     }
+    note_stop(error.get(), gave_up);
     return matches;
 }
 

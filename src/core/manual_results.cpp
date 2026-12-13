@@ -87,10 +87,17 @@ std::string match_snippet(std::string_view text, const SearchMatch& match) {
 }
 
 std::vector<PageResult> search_pages(const std::vector<SearchPage>& pages,
-                                     const SearchOptions& options) {
+                                     const SearchOptions& options, bool* gave_up) {
+    if (gave_up != nullptr) {
+        *gave_up = false;
+    }
     std::vector<PageResult> results;
     for (const SearchPage& page : pages) {
-        const std::vector<SearchMatch> matches = find_matches(page.text, options);
+        bool page_gave_up = false;
+        const std::vector<SearchMatch> matches = find_matches(page.text, options, &page_gave_up);
+        if (page_gave_up && gave_up != nullptr) {
+            *gave_up = true;
+        }
         if (!matches.empty()) {
             results.push_back(
                 {page.file, page.title, matches.size(), match_snippet(page.text, matches[0])});
