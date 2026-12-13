@@ -78,7 +78,7 @@ the file is a link to a copy kept elsewhere, the link. When the file cannot be r
 Every option except `--diff` works without a graphical display, for example over SSH, and never reaches an editor that
 is already running. To open a file whose name resembles an option, write `--` before it or the name with a directory,
 for example `./--help`. In a folder whose only file is named `--make-default`, `vermilion *` would change your default
-programs, which `vermilion -- *` or `vermilion ./*` avoids. Likewise, a file named `--help` or `--version` among the
-names a wildcard gives prints the usage or the version instead, and one named `--gapplication-service` stops the editor
-with "GApplication service mode takes no arguments."; `vermilion -- *` and `vermilion ./*` avoid these too. Every
-option added in future versions is likewise described on this page.
+programs, which `vermilion -- *` or `vermilion ./*` avoids. A file named `--help` or `--version` among the names a
+wildcard gives prints the usage or the version instead, and one named `--gapplication-service` stops the editor with
+"GApplication service mode takes no arguments."; `vermilion -- *` and `vermilion ./*` avoid these too. Every option
+added in future versions is likewise described on this page.

@@ -10,7 +10,7 @@
 - Before a file loads, Vermilion reads it once from beginning to end ("Checking “name”… 40%" in the status bar) to
   determine its encoding, its line endings and whether it resembles a text file. Only then does it load what it read
   ("Loading “name”… 40%"), without reading the file a second time: the tab shows exactly the text that was checked, and
-  a change made to the file meanwhile is noticed afterwards like any other (see [Files changed on
+  a change made to the file meanwhile is noticed later like any other (see [Files changed on
   disk](files-changed-on-disk.md)). The tab is not editable until the load ends, and syntax colouring begins
   afterwards, which keeps enormous files responsive.
 - A file larger than 100 MB (Large file limit, a setting; see [Settings](settings.md)) can take several times its size
