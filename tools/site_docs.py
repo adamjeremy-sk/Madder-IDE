@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Builds the website's pages of the manual, roadmap, changelog, contributing guide and blog from Markdown.
+# Builds the website's pages of the manual, roadmap, changelog, contributing guide, blog and guides
+# from Markdown.
 """Usage: site_docs.py REPO_ROOT SITE_DIR
 
 Writes into SITE_DIR, from the Markdown of REPO_ROOT:
@@ -25,6 +26,10 @@ time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ, in UTC) when it is set.
   feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL;
                        its id and its entries' ids keep the addresses of before the move (blog.html,
                        blog-SLUG.html), so that readers do not see the posts as new
+  guides/GUIDE/PAGE.html
+                       website/guides/GUIDE/PAGE.md, one page per file of a guide, its index.md first
+                       (linked as guides/GUIDE/), each with a crumb line back to the guide and the list
+  guides/index.html    Linux Guides: each guide's title and opening paragraph (linked as guides/)
   news.html            SITE_DIR's own hand-written news page, its releases seven to a page;
   news-page-N.html     pages 2, 3, ... of it, in its frame, each linked to the others
   sitemap.xml          every page of SITE_DIR for search engines, each with the time in UTC of the
@@ -43,14 +48,15 @@ each table cell carries its column's heading (data-label), which a narrow screen
 A link to one of these documents, relative or to its page on GitHub, leads to its page here; a post's
 relative link to a page of website/ stays one; any other relative link leads to the file on GitHub.
 Every link between the site's pages is relative to the page it is on.
-The posts' Markdown stays in website/blog/: the Pages workflow publishes a copy of website/ without
-that folder. Headings get GitHub's anchors, and tables scroll
+The posts' and the guides' Markdown stays in website/blog/ and website/guides/: the Pages workflow
+publishes a copy of website/ without those folders. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
 Exits 1, writing nothing, when index.html has no <main id="main">, when news.html has no
 <div class="news-full"> of articles closed just before </main>, when a relative link names a
 file the repository does not hold, when the manual's index lists a topic with no file, when a
 file in website/blog/ is not named YYYY-MM-DD-SLUG.md (a SLUG of the form page-N is taken by the
-list's pages), when a post's time is not HH:MM or SITE_NOW is not YYYY-MM-DDTHH:MMZ, or when a line of manual-pictures.txt names
+list's pages), when an entry of website/guides/ is not a folder named SLUG holding an index.md
+and files named SLUG.md, when a post's time is not HH:MM or SITE_NOW is not YYYY-MM-DDTHH:MMZ, or when a line of manual-pictures.txt names
 a topic or a picture that does not exist; 2 on a
 usage error; 77 when markdown-it-py is not installed (a skip for ctest).
 """
@@ -77,6 +83,9 @@ BYLINE = "Claude &amp; Adam"
 BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstock, its maintainer, on the "
               "bugs we found and fixed and on the larger steps along the way, with an "
               '<a href="../feed.xml">Atom feed</a> for readers.')
+GUIDES_INTRO = ("Guides to the parts of Linux that you meet every day while writing code, each a few "
+                "pages long, beginning with the permissions that decide who may read, change or run a "
+                "file.")
 PER_PAGE = 7
 FEED_MAX = 20
 POST_ZONE = datetime.timezone(datetime.timedelta(hours=-6), "UTC-6")
@@ -266,6 +275,29 @@ def pictures_of(root):
     return figures
 
 
+def guides_of(root):
+    """The guides, by folder name: [(repository path, page name)], each guide's index.md first."""
+    folder = os.path.join(root, "website", "guides")
+    guides = {}
+    if not os.path.isdir(folder):
+        return guides
+    name_re = r"^[a-z0-9]+(?:-[a-z0-9]+)*"
+    for guide in sorted(os.listdir(folder)):
+        if not os.path.isdir(os.path.join(folder, guide)) or not re.match(name_re + "$", guide):
+            fail("website/guides/%s is not a guide's folder named SLUG" % guide)
+        names = sorted(os.listdir(os.path.join(folder, guide)))
+        if "index.md" not in names:
+            fail("website/guides/%s has no index.md" % guide)
+        pages = []
+        for name in ["index.md"] + [n for n in names if n != "index.md"]:
+            if not re.match(name_re + r"\.md$", name):
+                fail("website/guides/%s/%s is not named SLUG.md" % (guide, name))
+            pages.append(("website/guides/%s/%s" % (guide, name),
+                          "guides/%s/%s.html" % (guide, name[:-3])))
+        guides[guide] = pages
+    return guides
+
+
 def posts_of(root):
     """The blog's posts, newest first: (repository path, slug, date)."""
     folder = os.path.join(root, "website", "blog")
@@ -447,6 +479,9 @@ def main(argv):
     before = before.replace(' aria-current="page"', "")
 
     pages = pages_of(root)
+    guides = guides_of(root)
+    for guide_pages in guides.values():
+        pages += [(path, page, "guides/") for path, page in guide_pages]
     page_of_path = {path: page for path, page, _ in pages}
     # Each page's source in the repository and the earliest time the sitemap may give it.
     source_of = {page: path for path, page, _ in pages}
@@ -473,6 +508,33 @@ def main(argv):
     for href in re.findall(r'href="([a-z0-9-]+\.html)', out["manual/index.html"][0]):
         if "manual/" + href not in out:
             fail("the manual's index lists %s, which has no topic file" % href)
+
+    # The guides: a crumb line on each page back to its guide and to the list, then the list, each
+    # guide by its first page's title and opening paragraph (outside the page's opening quote, and
+    # without its links, which lead from another folder).
+    listing = ['<h1 id="linux-guides">Linux Guides</h1>', "<p>%s</p>" % GUIDES_INTRO]
+    for guide, guide_pages in guides.items():
+        first = guide_pages[0][1]
+        name = html.escape(out[first][1])
+        opening = re.search(r"<p>.*?</p>", re.sub(r"<blockquote>.*?</blockquote>", "",
+                                                  out[first][0], flags=re.S), flags=re.S)
+        summary = re.sub(r"</?a\b[^>]*>", "", opening.group(0)) if opening else ""
+        href = link(first, "guides/index.html")
+        listing.append("\n".join(['<article class="post">',
+                                  '<h2><a href="%s">%s</a></h2>' % (href, name), summary,
+                                  '<p><a href="%s">Read the guide</a></p>' % href, "</article>"]))
+        for path, page in guide_pages:
+            body, title, current = out[page]
+            crumbs = '<p class="crumbs"><a href="%s">Linux Guides</a> &rsaquo; ' % link(
+                "guides/index.html", page)
+            if page == first:
+                crumbs += "%s</p>\n" % name
+            else:
+                crumbs += '<a href="./">%s</a> &rsaquo; %s</p>\n' % (name, html.escape(title))
+            out[page] = (crumbs + body, title, current)
+    if guides:
+        out["guides/index.html"] = ("\n".join(listing) + "\n", "Linux Guides", "guides/")
+        source_of["guides/index.html"] = "website/guides"
 
     # The blog: a page per post, signed, then the list of posts and the feed.
     entries = []
