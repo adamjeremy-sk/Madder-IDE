@@ -22,7 +22,13 @@ void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
             diff_.set_long_line_limit(limit);
         },
         [this](const EditorLook& look) { diff_.apply_look(look); },
-        [this](std::uint64_t limit_mb) { opener_.set_large_file_limit(limit_mb); });
+        [this](std::uint64_t limit_mb) {
+            opener_.set_large_file_limit(limit_mb);
+            formats_.set_large_file_limit(limit_mb);
+            if (external_) {
+                external_->set_large_file_limit(limit_mb);
+            }
+        });
     appearance_ =
         std::make_unique<AppearanceController>(*appearance_host_, std::make_unique<GlibTimer>());
     // The hints are kept before start() and used by it, so Follow system is right from the first
