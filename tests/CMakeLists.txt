@@ -1,4 +1,4 @@
-add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp)
+add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp)
 target_link_libraries(vermilion_tests PRIVATE
     GTest::gtest_main
     vermilion_core
@@ -13,7 +13,7 @@ set_source_files_properties(core_version_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "VERMILION_EXPECTED_VERSION=\"${VERMILION_VERSION}\"")
 gtest_discover_tests(vermilion_tests)
 
-add_executable(vermilion_gtkx_tests gtkx_object_ptr_test.cpp gtkx_string_test.cpp gtkx_signal_test.cpp gtkx_async_guard_test.cpp)
+add_executable(vermilion_gtkx_tests gtkx_object_ptr_test.cpp gtkx_string_test.cpp gtkx_signal_test.cpp gtkx_async_guard_test.cpp gtkx_bytes_test.cpp)
 target_link_libraries(vermilion_gtkx_tests PRIVATE
     GTest::gtest_main
     vermilion_gtkx
@@ -90,6 +90,17 @@ target_link_libraries(vermilion_search_session_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_search_session_tests)
+# A search that gives up on a costly pattern: the session, the status line and Replace All, on a
+# real buffer with no display.
+add_executable(vermilion_search_gave_up_tests search_gave_up_test.cpp)
+target_link_libraries(vermilion_search_gave_up_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_search_gave_up_tests)
 # The GLib debounce timer on a real main loop, no window and no display.
 add_executable(vermilion_glib_timer_tests glib_timer_test.cpp)
 target_link_libraries(vermilion_glib_timer_tests PRIVATE
@@ -156,7 +167,7 @@ gtest_discover_tests(vermilion_file_watcher_tests)
 # only; no widget is created).
 add_executable(vermilion_external_change_controller_tests external_change_controller_test.cpp
     external_change_look_test.cpp
-    external_change_reload_test.cpp)
+    external_change_reload_test.cpp external_change_large_test.cpp)
 target_link_libraries(vermilion_external_change_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -296,7 +307,8 @@ gtest_discover_tests(vermilion_font_style_tests)
 # The look and the change banner of the editor pages on a real display (the tests skip without
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
-    document_tabs_order_test.cpp document_tabs_opened_test.cpp)
+    document_tabs_order_test.cpp document_tabs_opened_test.cpp document_tabs_reopen_test.cpp
+    document_tabs_save_test.cpp format_commands_test.cpp)
 target_link_libraries(vermilion_page_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -441,6 +453,30 @@ target_link_libraries(vermilion_look_limit_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_look_limit_tests)
+
+# SaveController's look before a close or a quit, with its time limit, on a real display (the tests
+# skip without one): a look that never answers must not keep a tab open or the program running.
+add_executable(vermilion_save_look_tests save_controller_look_test.cpp)
+target_link_libraries(vermilion_save_look_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_save_look_tests)
+
+# DocumentLoader on bytes already read, on a real display (the tests skip without one): the text is
+# the bytes, and the file itself is never opened.
+add_executable(vermilion_document_loader_tests document_loader_test.cpp)
+target_link_libraries(vermilion_document_loader_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_document_loader_tests)
 
 # The lines of a file's open (OpenReport) on a real display (the tests skip without one).
 add_executable(vermilion_open_report_tests open_report_test.cpp)

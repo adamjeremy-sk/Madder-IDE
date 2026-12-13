@@ -43,8 +43,10 @@ void HelpWindow::run_search(const SearchOptions& options) {
     } else if (const std::optional<std::string> error = pattern_error(options)) {
         set_status(pattern_problem_message(*error));
     } else {
-        results = search_pages(manual_search_pages(*manual, page_view_->columns()), options);
-        set_status(results_message(results));
+        bool gave_up = false;
+        results =
+            search_pages(manual_search_pages(*manual, page_view_->columns()), options, &gave_up);
+        set_status(gave_up ? search_gave_up_message() : results_message(results));
     }
     search_->set_results(results);
 }
@@ -55,7 +57,9 @@ void HelpWindow::step_match(bool forward) {
         update_match_status();
         return;
     }
-    if (step->wrapped) {
+    if (page_view_->search_gave_up()) {
+        set_status(search_gave_up_message()); // the count would leave out the rest of the page
+    } else if (step->wrapped) {
         set_status(wrapped_message(forward));
     } else {
         set_status(match_count_message(static_cast<int>(step->index + 1),
@@ -80,6 +84,10 @@ void HelpWindow::update_match_status() {
     }
     if (const std::optional<std::string> error = pattern_error(options)) {
         set_status(pattern_problem_message(*error));
+        return;
+    }
+    if (page_view_->search_gave_up()) {
+        set_status(search_gave_up_message());
         return;
     }
     const std::optional<std::size_t> current = page_view_->current_match();

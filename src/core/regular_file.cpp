@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// RegularFile: open without waiting, refuse what is not a regular file, read up to the size seen.
+// RegularFile: look before opening, open without waiting, refuse what is not a regular file, read
+// up to the size seen.
 
 #include "core/regular_file.h"
 
@@ -10,6 +11,7 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <optional>
 
 namespace vermilion {
 
@@ -20,6 +22,17 @@ Error read_error(const std::string& path, const std::string& reason) {
     return Error{"Could not read " + path + ": " + reason};
 }
 
+// The REASON for a file of this type that is not to be read, or nothing for a regular file.
+std::optional<std::string> refusal(mode_t mode) {
+    if (S_ISREG(mode)) {
+        return std::nullopt;
+    }
+    if (S_ISDIR(mode)) {
+        return std::string(g_strerror(EISDIR));
+    }
+    return std::string(RegularFile::kNotRegularReason);
+}
+
 } // namespace
 
 RegularFile::~RegularFile() {
@@ -28,8 +41,18 @@ RegularFile::~RegularFile() {
     }
 }
 
+// The stat before the open keeps a device's open routine from running; the fstat after it decides,
+// since the path may name another file by then.
 Status RegularFile::open(const std::string& path) {
     path_ = path;
+    struct stat seen;
+    if (::stat(path.c_str(), &seen) != 0) {
+        return Status::err(read_error(path, g_strerror(errno)));
+    }
+    if (auto reason = refusal(seen.st_mode); reason.has_value()) {
+        return Status::err(read_error(path, *reason));
+    }
+
     int fd = -1;
     while (true) {
         fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOCTTY | O_NONBLOCK);
@@ -47,13 +70,9 @@ Status RegularFile::open(const std::string& path) {
         ::close(fd);
         return Status::err(read_error(path, reason));
     }
-    if (S_ISDIR(st.st_mode)) {
+    if (auto reason = refusal(st.st_mode); reason.has_value()) {
         ::close(fd);
-        return Status::err(read_error(path, g_strerror(EISDIR)));
-    }
-    if (!S_ISREG(st.st_mode)) {
-        ::close(fd);
-        return Status::err(read_error(path, kNotRegularReason));
+        return Status::err(read_error(path, *reason));
     }
 
     const int flags = ::fcntl(fd, F_GETFL);
@@ -65,6 +84,7 @@ Status RegularFile::open(const std::string& path) {
 
     fd_ = fd;
     size_ = st.st_size > 0 ? static_cast<std::uint64_t>(st.st_size) : 0;
+    mtime_us_ = static_cast<std::int64_t>(st.st_mtim.tv_sec) * 1000000 + st.st_mtim.tv_nsec / 1000;
     done_ = 0;
     return ok_status();
 }

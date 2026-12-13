@@ -711,4 +711,36 @@ TEST_F(HelpWindowTest, ASearchBeforeTheManualIsReadySaysSo) {
     gtk_window_destroy(early.window());
 }
 
+// Nested repetition over whole lines of words: PCRE2 passes its match limit on most pages. The
+// first pattern can never match ("(?!)" always fails); the second matches a few lines first.
+TEST_F(HelpWindowTest, ASearchThatGivesUpSaysSoInsteadOfACount) {
+    vermilion::SearchOptions options;
+    options.regex = true;
+    options.text = "^(\\w+\\s?)+(?!)";
+    help_->search().set_options(options);
+    help_->search().run(); // what Enter in the box does
+    EXPECT_EQ(help_->status_text(), vermilion::search_gave_up_message());
+    EXPECT_TRUE(help_->page_view().search_gave_up());
+    EXPECT_TRUE(help_->page_view().matches().empty());
+    help_->step_match(true); // F3: no match to go to on this page
+    EXPECT_EQ(help_->status_text(), vermilion::search_gave_up_message());
+    options.text = "^(\\w+\\s?)+$";
+    help_->search().set_options(options);
+    help_->search().run();
+    EXPECT_EQ(help_->status_text(), vermilion::search_gave_up_message());
+    ASSERT_TRUE(help_->page_view().search_gave_up());
+    ASSERT_FALSE(help_->page_view().matches().empty());
+    help_->step_match(true); // F3: to a match found before the stop
+    EXPECT_EQ(help_->status_text(), vermilion::search_gave_up_message());
+    options.text = "";
+    help_->search().set_options(options);
+    help_->search().run();
+    EXPECT_FALSE(help_->page_view().search_gave_up());
+    options.text = "Settings";
+    help_->search().set_options(options);
+    help_->search().run();
+    EXPECT_NE(help_->status_text(), vermilion::search_gave_up_message());
+    EXPECT_FALSE(help_->page_view().search_gave_up());
+}
+
 } // namespace

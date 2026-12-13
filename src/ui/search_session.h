@@ -42,6 +42,9 @@ struct ReplaceResult {
 struct ReplaceAllResult {
     // The number of matches replaced by all the slices of the run; 0 for a run that found nothing.
     std::uint64_t count = 0;
+    // True when the run ended because the search gave up (SearchSession::gave_up()) rather than
+    // because no match was left; the count then holds what was replaced before that.
+    bool gave_up = false;
 };
 
 // What one slice of a Replace All run did (SearchSession::replace_run_slice).
@@ -93,6 +96,14 @@ public:
     // search is not active or the selection is not a match (also with no selection); negative
     // while the position is still unknown.
     int position() const;
+
+    // True when the library gave up the search because the regular expression needed too much
+    // work on this text (PCRE2's match, depth or heap limit: an error of the domain G_REGEX_ERROR
+    // with the code G_REGEX_ERROR_MATCH, read with gtk_source_search_context_get_regex_error()).
+    // From then on the library finds nothing, so Find Next and Previous find nothing and the count
+    // stops where it was, until the options or the text change. Always false while the search is
+    // not active. Found by the scan of the buffer, and at once by any search that meets it.
+    bool gave_up() const;
 
     // Selects the next match, searching from the END of the current selection (from the cursor
     // when nothing is selected) and wrapping past the end of the text. The cursor is left at the
@@ -148,9 +159,11 @@ public:
     // active run it does nothing and returns a count of 0.
     ReplaceAllResult end_replace_run();
 
-    // Called on the main loop whenever the library reports a new count: a scan has finished, the
-    // search was switched off, or an edit of the buffer changed the matches. It may also be called
-    // from inside set_options(). Replaces the previous callback; an empty function removes it.
+    // Called on the main loop whenever the library reports a new count (a scan has finished, the
+    // search was switched off, or an edit of the buffer changed the matches) and whenever gave_up()
+    // may have changed. It may also be called from inside set_options() and from inside any call
+    // that searches (find_next(), find_previous(), replace(), replace_run_slice()). Replaces the
+    // previous callback; an empty function removes it.
     void set_on_count_changed(std::function<void()> callback);
 
 private:
@@ -162,6 +175,7 @@ private:
     gtkx::ObjectPtr<GtkSourceSearchSettings> settings_;
     gtkx::ObjectPtr<GtkSourceSearchContext> context_;
     gtkx::SignalConnection count_connection_;
+    gtkx::SignalConnection error_connection_; // notify::regex-error: gave_up() may have changed
     SearchOptions options_;
     std::optional<std::string> error_;
     std::function<void()> on_count_changed_;

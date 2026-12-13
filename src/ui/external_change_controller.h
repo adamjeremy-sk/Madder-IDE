@@ -16,6 +16,7 @@
 #include "core/document_list.h"
 #include "core/external_change.h"
 #include "core/file_stamp.h"
+#include "core/settings_keys.h"
 #include "core/text_scan.h"
 #include "ui/banner_offer.h"
 #include "ui/debounce_timer.h"
@@ -154,12 +155,15 @@ public:
     // without a page. While the page is not quiet or a check or reload of this document is under
     // way it only says so on the status line (reload_busy_message). Otherwise it reads the size of
     // the file: unreadable gives reload_failed_message, missing gives reload_missing_message (the
-    // document is not marked deleted here). Then reload_ask() decides whether to ask first (the
-    // host's ask_reload()); an answer that comes after the controller is gone is ignored. The
-    // reload itself is the banner's Reload: the file is scanned off the main loop, a NUL byte or a
-    // very long line asks the open-time question again, and the status line says
-    // reloaded_by_hand_message. A tick in the "do not ask again" box of the large-file question
-    // turns the setting off (set_confirm_large_reload(false)) when the user goes on.
+    // document is not marked deleted here). A file over the large-file limit
+    // (set_large_file_limit) asks the open-time size question first (large_file_question, through
+    // the host's ask_reload_anyway()), and reload_ask() then leaves out its own question about a
+    // large file. Then reload_ask() decides whether to ask first (the host's ask_reload()); an
+    // answer that comes after the controller is gone is ignored. The reload itself is the banner's
+    // Reload: the file is scanned off the main loop, a NUL byte or a very long line asks the
+    // open-time question again, and the status line says reloaded_by_hand_message. A tick in the
+    // "do not ask again" box of the large-file question turns the setting off
+    // (set_confirm_large_reload(false)) when the user goes on.
     void reload_from_disk(DocumentId id);
 
     // The page of id may have become quiet (a load or a baseline read ended, a lock ended): runs
@@ -176,6 +180,13 @@ public:
     // banner (open_warning in core/text_scan.h). Scans that finish after the call use it; until the
     // first call it is kDefaultLongLineLimit. The settings give it (ui/appearance_host.h).
     void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
+
+    // The large-file limit of the settings, in megabytes (over_large_file_limit in
+    // core/text_scan.h): File > Reload from Disk and the banner's Reload ask the open-time size
+    // question (large_file_question in core/open_messages.h, through the host's
+    // ask_reload_anyway()) before they read a file over it (F12). Until the first call it is the
+    // settings' default. The settings give it (ui/appearance_host.h).
+    void set_large_file_limit(std::uint64_t limit_mb) { large_file_limit_mb_ = limit_mb; }
 
 private:
     void on_look();
@@ -194,13 +205,19 @@ private:
     void on_looked(DocumentId id, const std::string& path, const FileStamp& used, bool hashed,
                    const FileInspection& seen, LookDone done);
     void on_reload_inspected(DocumentId id, const std::string& path, const FileInspection& seen);
+    void ask_before_reload(DocumentId id, std::uint64_t size, bool large_asked);
+    void large_reload_confirmed(DocumentId id, std::uint64_t size);
     void reload_confirmed(DocumentId id, bool stop_asking);
+    void on_banner_inspected(DocumentId id, const std::string& path, const FileInspection& seen);
+    void banner_large_confirmed(DocumentId id);
 
     DocumentList& list_;
     ExternalChangeHost& host_;
     FileWatcher watcher_;
     DocumentId watched_ = 0; // the document the watcher follows, 0 for none
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
+    std::uint64_t large_file_limit_mb_ =
+        static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
     std::set<DocumentId> wanted_;  // checks that wait for a quiet page
     std::set<DocumentId> running_; // documents with a check, scan or answer under way
     std::set<DocumentId> by_hand_; // documents whose scan under way is a File > Reload from Disk

@@ -211,6 +211,14 @@ ScanResult TextScanner::finish() {
     return result;
 }
 
+FileStamp file_stamp(const ScanResult& scan) {
+    FileStamp stamp;
+    stamp.mtime_us = scan.mtime_us;
+    stamp.size = scan.size;
+    stamp.hash = scan.hash;
+    return stamp;
+}
+
 bool over_large_file_limit(std::uint64_t size, std::uint64_t limit_mb) {
     constexpr std::uint64_t megabyte = 1048576;
     if (limit_mb > std::numeric_limits<std::uint64_t>::max() / megabyte) {

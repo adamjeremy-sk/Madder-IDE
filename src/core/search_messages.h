@@ -35,6 +35,17 @@ std::string replacing_message(std::uint64_t replaced, std::uint64_t total);
 // replacing 1 match", "Stopped after replacing 1,234 matches".
 std::string replace_stopped_message(std::uint64_t replaced);
 
+// When the search gave up because the regular expression needed too much work on the text
+// (PCRE2's match, depth or heap limit, which GLib reports as G_REGEX_ERROR_MATCH): "Search
+// stopped: the pattern is too costly here".
+std::string search_gave_up_message();
+
+// After a Replace All that stopped there: replace_stopped_message(replaced), then " in the
+// selection" when in_selection is true, then ": the pattern is too costly here". For example
+// "Stopped after replacing 1,234 matches: the pattern is too costly here" or "Stopped, nothing was
+// replaced in the selection: the pattern is too costly here".
+std::string replace_gave_up_message(std::uint64_t replaced, bool in_selection);
+
 // GLib words its errors "Error while compiling regular expression <q>(<q> at char 1: missing
 // terminating )" (compiling) and "Error while parsing replacement text <q>\e<q> at char 1:
 // unknown escape sequence" (replacements), where <q> is a typographic quote character. The reason

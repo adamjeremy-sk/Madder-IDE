@@ -322,7 +322,16 @@ void ExternalChangeController::on_banner_reload(DocumentId id) {
         return;
     }
     running_.insert(id);
-    start_scan(id, false);
+    // The size is looked at first (off the main loop): a file over the large-file limit asks first
+    // (F12, on_banner_inspected in external_change_reload.cpp).
+    std::string path = record->path;
+    gpointer ticket = guard_.ticket();
+    inspect_file(path, false, [this, id, path, ticket](const FileInspection& seen) {
+        if (gtkx::AsyncGuard<ExternalChangeController>::take(ticket) == nullptr) {
+            return;
+        }
+        on_banner_inspected(id, path, seen);
+    });
 }
 
 void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kind) {

@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for RegularFile and for hash_file_blocking on paths that are not regular files (LB-3).
+// Tests for RegularFile and for hash_file_blocking on paths that are not regular files (LB-3),
+// for the look before the open (F8) and for the time of the open file (F1).
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
+#include <gio/gio.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <sys/inotify.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -251,6 +259,81 @@ TEST_F(RegularFileTest, HashCoversEveryByte) {
     ASSERT_TRUE(result.is_ok());
     EXPECT_EQ(result.value().size, 200000u);
     EXPECT_EQ(result.value().hash, vermilion::hash_bytes(bytes.data(), bytes.size()));
+}
+
+// The time fstat gave at the open, to the microsecond, as GIO gives it for the same file; a later
+// change of the file's time does not move it. 1797033600 is 2026-12-12 00:00:00 UTC.
+TEST_F(RegularFileTest, KeepsTheModifiedTimeOfTheOpen) {
+    const std::string p = write_file("timed.txt", "some text");
+    const struct timespec times[2] = {{1797033600, 0}, {1797033600, 123456789}};
+    ASSERT_EQ(utimensat(AT_FDCWD, p.c_str(), times, 0), 0);
+    RegularFile file;
+    EXPECT_EQ(file.mtime_us(), 0);
+    ASSERT_TRUE(file.open(p).is_ok());
+    EXPECT_EQ(file.mtime_us(), std::int64_t{1797033600123456});
+
+    GFile* location = g_file_new_for_path(p.c_str());
+    GFileInfo* info = g_file_query_info(
+        location, G_FILE_ATTRIBUTE_TIME_MODIFIED "," G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC,
+        G_FILE_QUERY_INFO_NONE, nullptr, nullptr);
+    ASSERT_NE(info, nullptr);
+    GDateTime* modified = g_file_info_get_modification_date_time(info);
+    ASSERT_NE(modified, nullptr);
+    EXPECT_EQ(g_date_time_to_unix_usec(modified), file.mtime_us());
+    g_date_time_unref(modified);
+    g_object_unref(info);
+    g_object_unref(location);
+
+    const struct timespec later[2] = {{1797037200, 0}, {1797037200, 0}};
+    ASSERT_EQ(utimensat(AT_FDCWD, p.c_str(), later, 0), 0);
+    EXPECT_EQ(file.mtime_us(), std::int64_t{1797033600123456});
+}
+
+// F8: a FIFO is refused before anything opens it. inotify sees every open of the FIFO; the test's
+// own open afterwards shows that the watch works.
+TEST_F(RegularFileTest, FifoIsNeverOpened) {
+    const std::string p = fifo("watched");
+    const int watch = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+    ASSERT_GE(watch, 0);
+    ASSERT_GE(inotify_add_watch(watch, p.c_str(), IN_OPEN), 0);
+    alignas(struct inotify_event) char events[4096];
+
+    RegularFile file;
+    alarm(kHangSeconds);
+    Status opened = file.open(p);
+    alarm(0);
+    ASSERT_FALSE(opened.is_ok());
+    EXPECT_EQ(opened.error().message, "Could not read " + p + ": Not a regular file");
+    errno = 0;
+    EXPECT_EQ(read(watch, events, sizeof events), -1);
+    EXPECT_EQ(errno, EAGAIN);
+
+    const int fd = ::open(p.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    ASSERT_GE(fd, 0);
+    close(fd);
+    EXPECT_GT(read(watch, events, sizeof events), 0);
+    close(watch);
+}
+
+// F8: a socket is refused as not a regular file, before any open (which would fail with "No such
+// device or address").
+TEST_F(RegularFileTest, SocketIsRefusedBeforeItsOpen) {
+    const std::string p = path("listening.socket");
+    const int listening = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    ASSERT_GE(listening, 0);
+    struct sockaddr_un address;
+    std::memset(&address, 0, sizeof address);
+    address.sun_family = AF_UNIX;
+    ASSERT_LT(p.size(), sizeof address.sun_path);
+    std::memcpy(address.sun_path, p.c_str(), p.size() + 1);
+    ASSERT_EQ(bind(listening, reinterpret_cast<struct sockaddr*>(&address), sizeof address), 0);
+
+    RegularFile file;
+    Status opened = file.open(p);
+    close(listening);
+    ASSERT_FALSE(opened.is_ok());
+    EXPECT_EQ(opened.error().message, "Could not read " + p + ": Not a regular file");
+    EXPECT_EQ(file.mtime_us(), 0);
 }
 
 } // namespace

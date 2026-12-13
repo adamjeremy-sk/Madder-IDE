@@ -168,4 +168,26 @@ TEST(ManualResultsPages, NothingForNoPagesAnEmptySearchOrABadPattern) {
     EXPECT_TRUE(search_pages(pages, with("(", false, false, true)).empty());
 }
 
+TEST(ManualResults, ASearchThatGivesUpOnOnePageSaysSoAndKeepsTheOthers) {
+    const std::vector<SearchPage> pages = {
+        {"a.md", "A", "aa\n"}, {"b.md", "B", repeat("a", 30) + "!"}, {"c.md", "C", "aaa\n"}};
+    bool gave_up = false;
+    const std::vector<PageResult> results =
+        search_pages(pages, with("^(a+)+$", false, false, true), &gave_up);
+    EXPECT_TRUE(gave_up);
+    ASSERT_EQ(results.size(), 2u);
+    EXPECT_EQ(results[0].file, "a.md");
+    EXPECT_EQ(results[1].file, "c.md");
+}
+
+TEST(ManualResults, ASearchThatEndsOnEveryPageSaysItDidNotGiveUp) {
+    const std::vector<SearchPage> pages = {{"a.md", "A", "aa\n"}, {"b.md", "B", "bb\n"}};
+    bool gave_up = true;
+    EXPECT_EQ(search_pages(pages, literal("aa"), &gave_up).size(), 1u);
+    EXPECT_FALSE(gave_up);
+    gave_up = true;
+    EXPECT_TRUE(search_pages(pages, literal(""), &gave_up).empty());
+    EXPECT_FALSE(gave_up);
+}
+
 } // namespace

@@ -1,11 +1,13 @@
 #!/bin/sh
-# Adds or removes the PPA's source after the answer to debian/config's question. The source is one
-# file, as add-apt-repository writes it, with the PPA's key inside (so apt trusts that key for this
-# PPA only) and a first line that marks it as the package's own. An apt pin, marked the same way,
-# goes with it, so that apt takes only vermilion from the PPA: every other package there gets
-# priority 1, which never replaces an installed package. Nothing is added on a release the PPA does
-# not build for, or when another source lists the PPA (apt would then stop reading every source);
-# No removes the package's own files.
+# Adds or removes the PPA's source after the answer to debian/config's question, and pins the PPA
+# whenever a source lists it. The source is one file, as add-apt-repository writes it, with the
+# PPA's key inside (so apt trusts that key for this PPA only) and a first line that marks it as the
+# package's own; it is not added on a release the PPA does not build for, or when another source
+# lists the PPA (apt would then stop reading every source), and No removes it. The apt pin, marked
+# the same way, makes apt take only vermilion from the PPA (every other package there gets priority
+# 1, which never replaces an installed package); it is written whenever the package's source or
+# one of the user's own (add-apt-repository's, say) lists the PPA, whatever the answer, and never
+# over a file of that name that the package did not write.
 set -e
 
 if [ "$1" = configure ]; then
@@ -45,27 +47,39 @@ if [ "$1" = configure ]; then
         done
     }
 
+    # The pin, unless a file of that name that the package did not write is there: then it is left
+    # alone and a line says so. The PPA's Release file names its origin.
+    write_pin() {
+        if [ -e "$pin" ]; then
+            printf 'vermilion: %s was not written by this package; it is left as it is.\n' "$pin" >&2
+            return 0
+        fi
+        {
+            printf '%s\n' "$mark"
+            printf 'Package: *\n'
+            printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
+            printf 'Pin-Priority: 1\n'
+            printf '\n'
+            printf 'Package: vermilion\n'
+            printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
+            printf 'Pin-Priority: 500\n'
+        } >"$pin.new"
+        mv "$pin.new" "$pin"
+    }
+
     db_get vermilion/add-ppa
     answer=$RET
     codename=$(release)
     remove_ours
     case "$codename" in
     noble | resolute | stonking)
-        if [ "$answer" = true ] && ! listed_elsewhere; then
+        umask 022
+        if listed_elsewhere; then
+            write_pin
+        elif [ "$answer" = true ]; then
             file=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
-            umask 022
-            # The pin first, for the same reason. The PPA's Release file names its origin.
-            {
-                printf '%s\n' "$mark"
-                printf 'Package: *\n'
-                printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
-                printf 'Pin-Priority: 1\n'
-                printf '\n'
-                printf 'Package: vermilion\n'
-                printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
-                printf 'Pin-Priority: 500\n'
-            } >"$pin.new"
-            mv "$pin.new" "$pin"
+            # The pin first, so that no source is ever left without its pin.
+            write_pin
             {
                 printf '%s\n' "$mark"
                 printf 'Types: deb\n'

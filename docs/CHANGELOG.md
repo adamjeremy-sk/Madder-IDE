@@ -3,6 +3,18 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.5 (2026-12-12)
+### Fixed
+- A file rewritten between the editor's reads of it is now noticed: opening, reloading and Encoding > Reopen as read the file once and show exactly the bytes they checked, and a save reads the file back and compares it with the saved text.
+- Encoding > Reopen as no longer hangs a tab when a named pipe or a device has taken the file's place: the file is checked as an open checks it, and refused at once.
+- A device given as a file is refused before it is opened.
+- The package pins its PPA whenever a source lists it, also one added with `add-apt-repository`, and never replaces a pin file of your own.
+- A regular-expression search too costly to finish now says "Search stopped: the pattern is too costly here" instead of reporting no match, in the editor and in the Help window.
+### Added
+- File > Reload from Disk, the Reload of the bar shown for a changed file, and Encoding > Reopen as ask before reading a file over the large-file limit, as opening it does.
+### Changed
+- The manual says how a file named `--help`, `--version` or `--gapplication-service` among the names a wildcard gives acts as an option, and how to avoid it.
+
 ## 0.1.4 (2026-12-11)
 ### Fixed
 - A file changed on purpose so that it keeps its old hash is now noticed: the file hash is SipHash-2-4, with a secret key made at every start, in place of `vh64`.

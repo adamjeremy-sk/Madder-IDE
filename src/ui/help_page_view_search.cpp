@@ -37,7 +37,7 @@ void HelpPageView::highlight_page(std::optional<std::size_t> keep_match_at) {
     const std::optional<std::size_t> old_current = current_match_;
     clear_highlights();
     if (search_enabled(search_)) {
-        matches_ = find_matches(page_.text, search_);
+        matches_ = find_matches(page_.text, search_, &gave_up_);
     }
     for (const SearchMatch& match : matches_) {
         tag_range(buffer_, match_tag_, match.begin, match.end);
@@ -73,6 +73,7 @@ void HelpPageView::clear_highlights() {
         match_mark_ = nullptr;
     }
     matches_.clear();
+    gave_up_ = false;
     current_match_.reset();
 }
 

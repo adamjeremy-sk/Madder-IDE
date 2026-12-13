@@ -51,8 +51,9 @@ struct PageResult {
 };
 
 // The pages that have a match, in the order given. Nothing when options do not search (see
-// find_matches).
+// find_matches). When `gave_up` is not null it is set: true when the search gave up on at least
+// one page (find_matches()), whose matches found before the stop still count; false otherwise.
 std::vector<PageResult> search_pages(const std::vector<SearchPage>& pages,
-                                     const SearchOptions& options);
+                                     const SearchOptions& options, bool* gave_up = nullptr);
 
 } // namespace vermilion

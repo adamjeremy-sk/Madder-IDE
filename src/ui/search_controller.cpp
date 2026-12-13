@@ -127,6 +127,9 @@ void SearchController::refresh_status() {
         if (session_->error().has_value()) {
             text = vermilion::pattern_problem_message(*session_->error());
             problem = true;
+        } else if (session_->gave_up()) {
+            text = vermilion::search_gave_up_message();
+            problem = true;
         } else {
             text = vermilion::match_count_message(session_->position(), session_->count());
         }

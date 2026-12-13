@@ -40,7 +40,11 @@ inline bool operator==(const SearchMatch& a, const SearchMatch& b) {
 //    is done as "(?<![\p{L}\p{N}_])(?:" + pattern + ")(?![\p{L}\p{N}_])", so "foo|bar" never
 //    matches inside "foobar".
 //  - A match with no characters (a regular expression that matches the empty string) is skipped.
-std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions& options);
+//  - When `gave_up` is not null it is set: true when the search stopped because the pattern needed
+//    too much work on the text (PCRE2's match, depth or heap limit, which GLib reports as
+//    G_REGEX_ERROR_MATCH), false otherwise. The matches found before the stop are kept.
+std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions& options,
+                                      bool* gave_up = nullptr);
 
 // The match to go to after the one at `current`: a place in a list of `count` matches.
 struct MatchStep {

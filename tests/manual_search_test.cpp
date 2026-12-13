@@ -257,4 +257,32 @@ TEST(ManualSearchStep, ASingleMatchWrapsOntoItself) {
     EXPECT_TRUE(step_match(1, 0, false)->wrapped);
 }
 
+// Nested repetition on a run of 30 letters a that ends in "!": PCRE2 passes its match limit.
+TEST(ManualSearch, ACostlyPatternGivesUpAndSaysSo) {
+    bool gave_up = false;
+    EXPECT_TRUE(
+        find_matches(repeat("a", 30) + "!", with("^(a+)+$", false, false, true), &gave_up).empty());
+    EXPECT_TRUE(gave_up);
+}
+
+TEST(ManualSearch, TheMatchesBeforeTheStopAreKept) {
+    bool gave_up = false;
+    EXPECT_EQ(find_matches("aa\naa\n" + repeat("a", 30) + "!", with("^(a+)+$", false, false, true),
+                           &gave_up),
+              (Matches{{0, 2}, {3, 5}}));
+    EXPECT_TRUE(gave_up);
+}
+
+TEST(ManualSearch, ASearchThatEndsSaysItDidNotGiveUp) {
+    bool gave_up = true;
+    EXPECT_EQ(find_matches("one two", literal("two"), &gave_up), (Matches{{4, 7}}));
+    EXPECT_FALSE(gave_up);
+    gave_up = true;
+    EXPECT_TRUE(find_matches("one two", literal("six"), &gave_up).empty());
+    EXPECT_FALSE(gave_up);
+    gave_up = true;
+    EXPECT_TRUE(find_matches("one two", literal(""), &gave_up).empty());
+    EXPECT_FALSE(gave_up);
+}
+
 } // namespace

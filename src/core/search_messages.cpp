@@ -60,6 +60,18 @@ std::string replace_stopped_message(std::uint64_t replaced) {
     return "Stopped after replacing " + matches_text(replaced);
 }
 
+std::string search_gave_up_message() {
+    return "Search stopped: the pattern is too costly here";
+}
+
+std::string replace_gave_up_message(std::uint64_t replaced, bool in_selection) {
+    std::string message = replace_stopped_message(replaced);
+    if (in_selection) {
+        message += " in the selection";
+    }
+    return message + ": the pattern is too costly here";
+}
+
 std::string error_reason(const std::string& message) {
     const std::string marker = " at char ";
     const std::size_t at = message.rfind(marker);

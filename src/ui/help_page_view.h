@@ -168,6 +168,9 @@ public:
     const SearchOptions& search() const { return search_; }
     // The matches of the search in page().text, in order (empty when no search is set).
     const std::vector<SearchMatch>& matches() const { return matches_; }
+    // True when the search of the page on the screen gave up because the pattern needed too much
+    // work (find_matches(), core/manual_search.h); matches() then holds those found before that.
+    bool search_gave_up() const { return gave_up_; }
     // The index into matches() of the current match, which also has kTagCurrentMatch.
     std::optional<std::size_t> current_match() const { return current_match_; }
     // Makes the next match (forward) or the previous one the current match, with step_match()
@@ -215,7 +218,7 @@ private:
     // old and the new list are equally long, else the first match that ends after
     // `keep_match_at` (the last one when none does).
     void highlight_page(std::optional<std::size_t> keep_match_at);
-    // Takes the tags off the page and forgets matches_, the current match and its mark.
+    // Takes the tags off the page and forgets matches_, gave_up_, the current match and its mark.
     void clear_highlights();
     // Makes match `index` the current one: moves kTagCurrentMatch, puts match_mark_ at its start,
     // and, with `scroll`, starts the scroll that brings it into view (centred).
@@ -255,6 +258,7 @@ private:
     std::size_t columns_ = kHelpOpenColumns;
     SearchOptions search_;                     // the search whose matches are shown
     std::vector<SearchMatch> matches_;         // its matches in page_.text
+    bool gave_up_ = false;                     // whether that search gave up
     std::optional<std::size_t> current_match_; // an index into matches_
     bool width_seen_ = false;                  // whether the window has had a width
     std::size_t pending_offset_ = 0;           // the place that a waiting layout keeps

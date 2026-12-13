@@ -35,6 +35,10 @@ set -u -o pipefail
 
 key=${VERMILION_RELEASE_KEY:-BD192105D1EA9F985672CA36270B03703093AFC7}
 gh_version=2.106.1
+# The SHA-256 of GitHub's gh_${gh_version}_linux_amd64.tar.gz, written here when the version was
+# chosen (F13): the download is checked against it, not against a checksum file from the same
+# place. A new gh_version needs a new sum.
+gh_sha256=1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d
 appstream=src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
 stages='version pr merge tag draft publish ppa accepted site'
 keep=${VERMILION_RELEASE_KEEP:-240}
@@ -154,7 +158,8 @@ stage_tag() {
     die "the Release run failed: gh run view $run --log-failed"
 }
 
-# A gh with `gh attestation`: the installed one, or GitHub's own, fetched once with its checksums.
+# A gh with `gh attestation`: the installed one, or GitHub's own, fetched once and checked against
+# the SHA-256 written above.
 attesting_gh() {
   local dir tmp base
   if gh attestation --help >/dev/null 2>&1; then
@@ -166,8 +171,7 @@ attesting_gh() {
     tmp=$(mktemp -d) || return 1
     base="https://github.com/cli/cli/releases/download/v$gh_version"
     if ! (cd "$tmp" && curl -fsSLO "$base/gh_${gh_version}_linux_amd64.tar.gz" &&
-      curl -fsSLO "$base/gh_${gh_version}_checksums.txt" &&
-      sha256sum --check --ignore-missing "gh_${gh_version}_checksums.txt" >&2); then
+      printf '%s  %s\n' "$gh_sha256" "gh_${gh_version}_linux_amd64.tar.gz" | sha256sum --check >&2); then
       rm -rf "$tmp"
       return 1
     fi

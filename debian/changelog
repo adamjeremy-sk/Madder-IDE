@@ -1,3 +1,29 @@
+vermilion (0.1.5-1) UNRELEASED; urgency=medium
+
+  * Vermilion Editor 0.1.5.
+  * Fixed: A file rewritten between the editor's reads of it is now
+    noticed: opening, reloading and Encoding > Reopen as read the file
+    once and show exactly the bytes they checked, and a save reads the
+    file back and compares it with the saved text.
+  * Fixed: Encoding > Reopen as no longer hangs a tab when a named pipe
+    or a device has taken the file's place: the file is checked as an
+    open checks it, and refused at once.
+  * Fixed: A device given as a file is refused before it is opened.
+  * Fixed: The package pins its PPA whenever a source lists it, also
+    one added with add-apt-repository, and never replaces a pin file of
+    your own.
+  * Fixed: A regular-expression search too costly to finish now says
+    "Search stopped: the pattern is too costly here" instead of
+    reporting no match, in the editor and in the Help window.
+  * Added: File > Reload from Disk, the Reload of the bar shown for a
+    changed file, and Encoding > Reopen as ask before reading a file
+    over the large-file limit, as opening it does.
+  * Changed: The manual says how a file named --help, --version or
+    --gapplication-service among the names a wildcard gives acts as an
+    option, and how to avoid it.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Sat, 12 Dec 2026 00:00:00 -0600
+
 vermilion (0.1.4-1) UNRELEASED; urgency=medium
 
   * Vermilion Editor 0.1.4.

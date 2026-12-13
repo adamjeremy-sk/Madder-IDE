@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of DocumentTabs::add_file's id and of Callbacks::opened, on a real display (they skip
-// without one): only the first load of a file that add_file opened tells the window.
+// without one): only the first load of a file that add_file opened tells the window. And of the
+// baseline a load brings (F1): the tab shows the bytes the probe checked and takes their stamp.
 
+#include <fcntl.h>
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
 #include <gtksourceview/gtksource.h>
+#include <sys/inotify.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
+#include <cerrno>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -15,13 +22,16 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "core/document_list.h"
 #include "core/open_timing.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "ui/document_observer.h"
 #include "ui/document_tabs.h"
+#include "ui/file_probe.h"
 #include "vermilion_resources.h"
 
 namespace {
@@ -67,11 +77,40 @@ std::string write_file(const std::string& name, const std::string& bytes) {
     return path;
 }
 
-ScanResult scan_of(const std::string& bytes) {
-    vermilion::TextScanner scanner;
-    scanner.feed(bytes.data(), bytes.size());
-    return scanner.finish();
+// What a FileProbe finds in the file at path, as the window gets it before the file opens: the
+// scan with its bytes and the file's time.
+ScanResult probe(const std::string& path) {
+    std::optional<ScanResult> found;
+    vermilion::ui::FileProbe reading(
+        path,
+        vermilion::ui::FileProbe::Callbacks{
+            [](int) {},
+            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
+    return found.value_or(ScanResult{});
 }
+
+// Gives the file at path this modified time, in whole seconds since the Unix epoch.
+void set_time(const std::string& path, time_t seconds) {
+    const struct timespec times[2] = {{seconds, 0}, {seconds, 0}};
+    EXPECT_EQ(utimensat(AT_FDCWD, path.c_str(), times, 0), 0);
+}
+
+// Notes the file times the tabs report.
+class TimeObserver : public vermilion::ui::DocumentObserver {
+public:
+    void document_edited(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
+    void document_modified(DocumentId /*id*/, bool /*modified*/) override {}
+    void document_saved(DocumentId /*id*/) override {}
+    void document_reloading(DocumentId /*id*/) override {}
+    void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override {
+        synced.emplace_back(id, file_mtime_us);
+    }
+    void document_deleted_on_disk(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
+    void document_closing(DocumentId /*id*/) override {}
+
+    std::vector<std::pair<DocumentId, std::optional<std::int64_t>>> synced;
+};
 
 class TabsOpenedTest : public ::testing::Test {
 protected:
@@ -109,7 +148,7 @@ protected:
             [this](const std::string& line) { events.push_back("message:" + line); },
             [this](const std::string&, const std::string&) { ++failed; },
             [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
-            [](DocumentId) {},
+            [this](DocumentId) { ++settled; },
             {}};
         if (with_opened) {
             result.opened = [this](DocumentId id) {
@@ -132,15 +171,17 @@ protected:
     }
 
     DocumentList list;
-    std::unique_ptr<DocumentTabs> tabs; // after list, which it uses
+    TimeObserver observer;
+    std::unique_ptr<DocumentTabs> tabs; // after list and observer, which it uses
     std::vector<DocumentId> opened;
     std::vector<std::string> events;
     int failed = 0;
+    int settled = 0;
 };
 
 TEST_F(TabsOpenedTest, AddFileReturnsTheNewDocument) {
     const std::string path = write_file("new.txt", "one\n");
-    const std::optional<DocumentId> id = tabs->add_file(path, "new.txt", scan_of("one\n"));
+    const std::optional<DocumentId> id = tabs->add_file(path, "new.txt", probe(path));
     ASSERT_TRUE(id.has_value());
     const vermilion::DocumentRecord* record = list.find(*id);
     ASSERT_NE(record, nullptr);
@@ -151,12 +192,12 @@ TEST_F(TabsOpenedTest, AddFileReturnsTheNewDocument) {
 
 TEST_F(TabsOpenedTest, AnOpenFileReturnsNothingAndItsTabIsSelected) {
     const std::string path = write_file("twice.txt", "two\n");
-    const std::optional<DocumentId> first = tabs->add_file(path, "twice.txt", scan_of("two\n"));
+    const std::optional<DocumentId> first = tabs->add_file(path, "twice.txt", probe(path));
     ASSERT_TRUE(first.has_value());
     ASSERT_TRUE(pump_until([this] { return idle(); }));
     tabs->add_untitled();
     EXPECT_NE(list.active(), first);
-    EXPECT_EQ(tabs->add_file(path, "twice.txt", scan_of("two\n")), std::nullopt);
+    EXPECT_EQ(tabs->add_file(path, "twice.txt", probe(path)), std::nullopt);
     EXPECT_EQ(list.active(), first);
     EXPECT_EQ(list.records().size(), 2u);
     pump_for(100);
@@ -165,7 +206,7 @@ TEST_F(TabsOpenedTest, AnOpenFileReturnsNothingAndItsTabIsSelected) {
 
 TEST_F(TabsOpenedTest, OpenedOnceWhenTheFirstLoadHasEnded) {
     const std::string path = write_file("first.txt", "first\n");
-    const std::optional<DocumentId> id = tabs->add_file(path, "first.txt", scan_of("first\n"));
+    const std::optional<DocumentId> id = tabs->add_file(path, "first.txt", probe(path));
     ASSERT_TRUE(id.has_value());
     EXPECT_TRUE(opened.empty());
     ASSERT_TRUE(pump_until([this] { return !opened.empty(); }));
@@ -182,7 +223,7 @@ TEST_F(TabsOpenedTest, AReadOnlyLoadCountsAsOpened) {
     const std::string bytes = "a\xff"
                               "b\n";
     const std::string path = write_file("odd.txt", bytes);
-    ScanResult scan = scan_of(bytes);
+    ScanResult scan = probe(path);
     scan.format.encoding = TextEncoding::Utf8;
     const std::optional<DocumentId> id = tabs->add_file(path, "odd.txt", scan);
     ASSERT_TRUE(id.has_value());
@@ -193,9 +234,14 @@ TEST_F(TabsOpenedTest, AReadOnlyLoadCountsAsOpened) {
     EXPECT_TRUE(record->read_only);
 }
 
+// UTF-16 with half a surrogate pair cannot be converted at all: the load fails.
 TEST_F(TabsOpenedTest, NotOpenedWhenTheLoadFails) {
-    const std::string path = (fs::path(test_root()) / "missing.txt").string();
-    const std::optional<DocumentId> id = tabs->add_file(path, "missing.txt", scan_of(""));
+    const std::string path = write_file("broken.txt", std::string("\x00\xD8"
+                                                                  "a\x00",
+                                                                  4));
+    ScanResult scan = probe(path);
+    scan.format.encoding = TextEncoding::Utf16Le;
+    const std::optional<DocumentId> id = tabs->add_file(path, "broken.txt", scan);
     ASSERT_TRUE(id.has_value());
     ASSERT_TRUE(pump_until([this] { return failed == 1; }));
     pump_for(100);
@@ -205,7 +251,7 @@ TEST_F(TabsOpenedTest, NotOpenedWhenTheLoadFails) {
 
 TEST_F(TabsOpenedTest, NotOpenedAgainAfterReopenAs) {
     const std::string path = write_file("again.txt", "again\n");
-    const std::optional<DocumentId> id = tabs->add_file(path, "again.txt", scan_of("again\n"));
+    const std::optional<DocumentId> id = tabs->add_file(path, "again.txt", probe(path));
     ASSERT_TRUE(id.has_value());
     ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
     const std::size_t lines = events.size();
@@ -218,11 +264,11 @@ TEST_F(TabsOpenedTest, NotOpenedAgainAfterReopenAs) {
 
 TEST_F(TabsOpenedTest, NotOpenedAgainAfterAReload) {
     const std::string path = write_file("reload.txt", "old\n");
-    const std::optional<DocumentId> id = tabs->add_file(path, "reload.txt", scan_of("old\n"));
+    const std::optional<DocumentId> id = tabs->add_file(path, "reload.txt", probe(path));
     ASSERT_TRUE(id.has_value());
     ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
     write_file("reload.txt", "new text\n");
-    ASSERT_TRUE(tabs->reload(*id, scan_of("new text\n"), "Reloaded for the test"));
+    ASSERT_TRUE(tabs->reload(*id, probe(path), "Reloaded for the test"));
     ASSERT_TRUE(pump_until([this] { return events.back() == "message:Reloaded for the test"; }));
     pump_for(100);
     EXPECT_EQ(opened, (std::vector<DocumentId>{*id}));
@@ -242,8 +288,8 @@ TEST_F(TabsOpenedTest, NotOpenedForAnUntitledOrARecoveredDocument) {
 TEST_F(TabsOpenedTest, EachFileIsOpenedOnce) {
     const std::string one = write_file("one.txt", "1\n");
     const std::string two = write_file("two.txt", "2\n");
-    const std::optional<DocumentId> first = tabs->add_file(one, "one.txt", scan_of("1\n"));
-    const std::optional<DocumentId> second = tabs->add_file(two, "two.txt", scan_of("2\n"));
+    const std::optional<DocumentId> first = tabs->add_file(one, "one.txt", probe(one));
+    const std::optional<DocumentId> second = tabs->add_file(two, "two.txt", probe(two));
     ASSERT_TRUE(first.has_value());
     ASSERT_TRUE(second.has_value());
     ASSERT_TRUE(pump_until([this] { return opened.size() == 2u && idle(); }));
@@ -258,7 +304,7 @@ TEST_F(TabsOpenedTest, EachFileIsOpenedOnce) {
 TEST_F(TabsOpenedTest, AFirstLoadKeepsItsTimes) {
     const std::string path = write_file("timed.txt", "one\ntwo\n");
     const gint64 before = g_get_monotonic_time();
-    const std::optional<DocumentId> id = tabs->add_file(path, "timed.txt", scan_of("one\ntwo\n"));
+    const std::optional<DocumentId> id = tabs->add_file(path, "timed.txt", probe(path));
     ASSERT_TRUE(id.has_value());
     ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
     const gint64 after = g_get_monotonic_time();
@@ -272,18 +318,16 @@ TEST_F(TabsOpenedTest, AFirstLoadKeepsItsTimes) {
 
 TEST_F(TabsOpenedTest, ReopenAsStartsTheTimesAgain) {
     const std::string path = write_file("retimed.txt", "again\n");
-    const std::optional<DocumentId> id = tabs->add_file(path, "retimed.txt", scan_of("again\n"));
+    const std::optional<DocumentId> id = tabs->add_file(path, "retimed.txt", probe(path));
     ASSERT_TRUE(id.has_value());
     ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
     const LoadTimes first = tabs->editor(*id)->load_times();
+    const std::size_t lines = events.size();
+    // Reopen as reads the file first; its load starts the times again.
     tabs->reopen(*id, TextEncoding::Latin1);
-    const LoadTimes during = tabs->editor(*id)->load_times();
-    EXPECT_GT(during.started_us, first.started_us + first.read_us + first.language_us);
-    EXPECT_EQ(during.read_us, 0);
-    EXPECT_EQ(during.language_us, 0);
-    ASSERT_TRUE(pump_until([this] { return idle(); }));
+    ASSERT_TRUE(pump_until([this, lines] { return events.size() > lines && idle(); }));
     const LoadTimes again = tabs->editor(*id)->load_times();
-    EXPECT_EQ(again.started_us, during.started_us);
+    EXPECT_GT(again.started_us, first.started_us + first.read_us + first.language_us);
     EXPECT_GT(again.read_us, 0);
     EXPECT_GT(again.language_us, 0);
 }
@@ -301,10 +345,82 @@ TEST_F(TabsOpenedTest, AnEmptyOpenedCallbackIsAllowed) {
     tabs.reset();
     tabs = std::make_unique<DocumentTabs>(list, callbacks(false));
     const std::string path = write_file("quiet.txt", "quiet\n");
-    ASSERT_TRUE(tabs->add_file(path, "quiet.txt", scan_of("quiet\n")).has_value());
+    ASSERT_TRUE(tabs->add_file(path, "quiet.txt", probe(path)).has_value());
     ASSERT_TRUE(pump_until([this] { return idle() && !events.empty(); }));
     EXPECT_EQ(events.back().rfind("message:Opened ", 0), 0u);
     EXPECT_TRUE(opened.empty());
+}
+
+// F1: the tab shows the bytes the probe checked, even when the file changed after the check, and
+// their stamp is its baseline; the file is not opened again (inotify sees every open of it).
+// 1797033600 is 2026-12-12 00:00:00 UTC.
+TEST_F(TabsOpenedTest, AnOpenShowsTheCheckedBytesAndTakesTheirStamp) {
+    const std::string path = write_file("checked.txt", "checked\n");
+    set_time(path, 1797033600);
+    const ScanResult scan = probe(path);
+    write_file("checked.txt", "changed after the check\n");
+    set_time(path, 1797037200);
+    const int watch = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+    ASSERT_GE(watch, 0);
+    ASSERT_GE(inotify_add_watch(watch, path.c_str(), IN_OPEN), 0);
+    const std::optional<DocumentId> id = tabs->add_file(path, "checked.txt", scan);
+    ASSERT_TRUE(id.has_value());
+    ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
+    pump_for(100);
+    const vermilion::ui::EditorPage* page = tabs->editor(*id); // borrowed
+    ASSERT_NE(page, nullptr);
+    EXPECT_EQ(page->text(), "checked\n");
+    ASSERT_TRUE(page->baseline().has_value());
+    EXPECT_EQ(page->baseline()->path, path);
+    EXPECT_EQ(page->baseline()->stamp.mtime_us, std::int64_t{1797033600000000});
+    EXPECT_EQ(page->baseline()->stamp.size, 8u);
+    EXPECT_EQ(page->baseline()->stamp.hash, scan.hash);
+    alignas(struct inotify_event) char events_read[4096];
+    errno = 0;
+    EXPECT_EQ(read(watch, events_read, sizeof events_read), -1);
+    EXPECT_EQ(errno, EAGAIN);
+    close(watch);
+}
+
+// F1: a reload shows the bytes its probe checked and takes their stamp, as an open does.
+TEST_F(TabsOpenedTest, AReloadShowsTheCheckedBytesAndTakesTheirStamp) {
+    const std::string path = write_file("reloaded.txt", "first\n");
+    const std::optional<DocumentId> id = tabs->add_file(path, "reloaded.txt", probe(path));
+    ASSERT_TRUE(id.has_value());
+    ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
+    write_file("reloaded.txt", "second\n");
+    set_time(path, 1797033600);
+    const ScanResult scan = probe(path);
+    write_file("reloaded.txt", "third, after the check\n");
+    set_time(path, 1797037200);
+    ASSERT_TRUE(tabs->reload(*id, scan, "Reloaded for the test"));
+    ASSERT_TRUE(pump_until([this] { return events.back() == "message:Reloaded for the test"; }));
+    const vermilion::ui::EditorPage* page = tabs->editor(*id); // borrowed
+    ASSERT_NE(page, nullptr);
+    EXPECT_EQ(page->text(), "second\n");
+    ASSERT_TRUE(page->baseline().has_value());
+    EXPECT_EQ(page->baseline()->stamp.mtime_us, std::int64_t{1797033600000000});
+    EXPECT_EQ(page->baseline()->stamp.size, 7u);
+    EXPECT_EQ(page->baseline()->stamp.hash, scan.hash);
+}
+
+// The observer gets the time of the checked bytes, not the file's time after the load, and the
+// tabs settle once.
+TEST_F(TabsOpenedTest, TheObserverGetsTheTimeOfTheCheckedBytes) {
+    tabs->set_observer(&observer);
+    const std::string path = write_file("observed.txt", "observed\n");
+    set_time(path, 1797033600);
+    const ScanResult scan = probe(path);
+    set_time(path, 1797037200);
+    const std::optional<DocumentId> id = tabs->add_file(path, "observed.txt", scan);
+    ASSERT_TRUE(id.has_value());
+    ASSERT_TRUE(pump_until([this] { return !observer.synced.empty() && idle(); }));
+    pump_for(100);
+    ASSERT_EQ(observer.synced.size(), 1u);
+    EXPECT_EQ(observer.synced[0].first, *id);
+    EXPECT_EQ(observer.synced[0].second, std::optional<std::int64_t>(1797033600000000));
+    EXPECT_EQ(settled, 1);
+    tabs->set_observer(nullptr);
 }
 
 } // namespace

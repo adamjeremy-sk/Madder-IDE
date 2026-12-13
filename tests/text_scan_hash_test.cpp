@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for ScanResult::hash: the scanner's content hash against file_hash, for every block split.
+// Tests for ScanResult::hash: the scanner's content hash against file_hash, for every block split;
+// and for file_stamp(), the stamp of the bytes a scan read (F1).
 
 #include <gtest/gtest.h>
 
@@ -150,6 +151,24 @@ TEST(TextScanHash, EqualsHashFileBlockingOnTheSameFile) {
     ASSERT_TRUE(file.is_ok());
     EXPECT_EQ(scanned.hash, file.value().hash);
     EXPECT_EQ(scanned.size, file.value().size);
+}
+
+// The scanner keeps no bytes and knows no time: only a scan of a file (FileProbe) has them.
+TEST(TextScanHash, ScannerKeepsNoBytesAndNoTime) {
+    const ScanResult scanned = scan("some text\n");
+    EXPECT_EQ(scanned.bytes, nullptr);
+    EXPECT_EQ(scanned.mtime_us, 0);
+}
+
+TEST(TextScanHash, FileStampIsTheTimeTheSizeAndTheHash) {
+    ScanResult scanned = scan("some text\nsecond line\n");
+    scanned.mtime_us = 1797033600123456;
+    const vermilion::FileStamp stamp = vermilion::file_stamp(scanned);
+    EXPECT_EQ(stamp.mtime_us, 1797033600123456);
+    EXPECT_EQ(stamp.size, 22u);
+    ASSERT_TRUE(stamp.hash.has_value());
+    EXPECT_EQ(*stamp.hash, hash_of("some text\nsecond line\n"));
+    EXPECT_FALSE(stamp.time_only);
 }
 
 } // namespace
