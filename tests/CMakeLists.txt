@@ -13,7 +13,7 @@ set_source_files_properties(core_version_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "VERMILION_EXPECTED_VERSION=\"${VERMILION_VERSION}\"")
 gtest_discover_tests(vermilion_tests)
 
-add_executable(vermilion_gtkx_tests gtkx_object_ptr_test.cpp gtkx_string_test.cpp gtkx_signal_test.cpp gtkx_async_guard_test.cpp)
+add_executable(vermilion_gtkx_tests gtkx_object_ptr_test.cpp gtkx_string_test.cpp gtkx_signal_test.cpp gtkx_async_guard_test.cpp gtkx_bytes_test.cpp)
 target_link_libraries(vermilion_gtkx_tests PRIVATE
     GTest::gtest_main
     vermilion_gtkx
@@ -465,6 +465,17 @@ target_link_libraries(vermilion_save_look_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_save_look_tests)
+
+# DocumentLoader on bytes already read, on a real display (the tests skip without one): the text is
+# the bytes, and the file itself is never opened.
+add_executable(vermilion_document_loader_tests document_loader_test.cpp)
+target_link_libraries(vermilion_document_loader_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_document_loader_tests)
 
 # The lines of a file's open (OpenReport) on a real display (the tests skip without one).
 add_executable(vermilion_open_report_tests open_report_test.cpp)
