@@ -86,11 +86,6 @@ public:
     // new read of the file (F1). The page cannot be edited, and the text is outside the undo
     // history, until the load ends.
     void load(const std::string& path, TextEncoding encoding, const ScanResult& scan);
-
-    // Encoding > Reopen as: starts loading the file at path (absolute) by its path with exactly
-    // this encoding, replacing the text; the baseline is read after the load (sync_baseline). The
-    // page cannot be edited, and the text is outside the undo history, until the load ends.
-    void load(const std::string& path, TextEncoding encoding);
     bool loading() const { return loader_ != nullptr; }
 
     // After a successful load: editable unless read_only, the language guessed from path, the
@@ -195,8 +190,8 @@ public:
     // The length of the text in characters (the buffer keeps the count, so this is cheap).
     std::uint64_t char_count() const;
 
-    // Makes the page's baseline the file's state as it is now. Call it when a save or a Reopen as
-    // has just made the text and the file equal (a load of checked bytes brings its own baseline).
+    // Makes the page's baseline the file's state as it is now. Call it when a save has just made
+    // the text and the file equal (a load brings its own baseline).
     // The file's time and size are read and its bytes are hashed off the main loop, kept as the
     // baseline, and callback gets the file's time (microseconds since the Unix epoch), or nothing
     // when the page has no local file or its state cannot be read (the baseline is dropped then).

@@ -31,11 +31,11 @@ void FormatCommands::reopen_as(DocumentId id, const std::string& encoding_id) {
     if (!format) {
         return;
     }
-    auto reload = [this, id, chosen = *format] {
-        const DocumentRecord* current = list_.find(id);
-        if (current != nullptr) {
-            list_.set_format(id, chosen, current->mixed_line_endings);
-            tabs_.reopen(id, chosen.encoding);
+    // The document takes the encoding only once its file has been read again
+    // (DocumentTabs::reopen).
+    auto reload = [this, id, encoding = format->encoding] {
+        if (list_.find(id) != nullptr) {
+            tabs_.reopen(id, encoding);
         }
     };
     if (!record->modified) {

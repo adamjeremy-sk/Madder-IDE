@@ -322,14 +322,12 @@ TEST_F(TabsOpenedTest, ReopenAsStartsTheTimesAgain) {
     ASSERT_TRUE(id.has_value());
     ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
     const LoadTimes first = tabs->editor(*id)->load_times();
+    const std::size_t lines = events.size();
+    // Reopen as reads the file first; its load starts the times again.
     tabs->reopen(*id, TextEncoding::Latin1);
-    const LoadTimes during = tabs->editor(*id)->load_times();
-    EXPECT_GT(during.started_us, first.started_us + first.read_us + first.language_us);
-    EXPECT_EQ(during.read_us, 0);
-    EXPECT_EQ(during.language_us, 0);
-    ASSERT_TRUE(pump_until([this] { return idle(); }));
+    ASSERT_TRUE(pump_until([this, lines] { return events.size() > lines && idle(); }));
     const LoadTimes again = tabs->editor(*id)->load_times();
-    EXPECT_EQ(again.started_us, during.started_us);
+    EXPECT_GT(again.started_us, first.started_us + first.read_us + first.language_us);
     EXPECT_GT(again.read_us, 0);
     EXPECT_GT(again.language_us, 0);
 }

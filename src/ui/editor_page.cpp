@@ -152,12 +152,6 @@ void EditorPage::load(const std::string& path, TextEncoding encoding, const Scan
                                                loader_callbacks());
 }
 
-// The file is read again; the baseline is recorded after the load (sync_baseline).
-void EditorPage::load(const std::string& path, TextEncoding encoding) {
-    begin_load(path);
-    loader_ = std::make_unique<DocumentLoader>(buffer_, file_.get(), encoding, loader_callbacks());
-}
-
 // Full references from _new (not floating); the source file stays with the page for saving.
 void EditorPage::begin_load(const std::string& path) {
     load_times_ = LoadTimes{};

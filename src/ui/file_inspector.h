@@ -21,9 +21,10 @@ struct FileInspection {
     bool readable = false;
     // exists is false for a file that is missing; its time and size are zero then.
     DiskState disk;
-    // The hash of the file's bytes (core/file_hash.h): only when asked for, only when the whole
-    // file was read, and only when the size it had after the read equals the size seen before it
-    // (a file that changed while it was read has no hash).
+    // The hash of the file's bytes (core/file_hash.h): only when asked for, and only when the size
+    // the hash's own read began with equals the size seen before it. The read ends at that size,
+    // so a file that grows while it is hashed gives the hash of its first bytes; its time and size
+    // have changed by then, and the next look sees it (F10).
     std::optional<std::uint64_t> hash;
 };
 

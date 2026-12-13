@@ -20,6 +20,7 @@
 #include "ui/document_loader.h"
 #include "ui/document_observer.h"
 #include "ui/editor_page.h"
+#include "ui/file_probe.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
 #include "ui/status_bar.h"
@@ -96,8 +97,14 @@ public:
     // free "Untitled N"). The insert of the text is timed in the log.
     DocumentId add_recovered(Recovered recovered);
 
-    // Reloads the document from its file with exactly this encoding (Encoding > Reopen as). The
-    // text is replaced; a failed load closes the tab like a failed open.
+    // Encoding > Reopen as: reads the document's file again through a FileProbe (a FIFO, a device
+    // or a folder in its place is refused, F2) and loads exactly the bytes it read with this
+    // encoding, which becomes the document's; their stamp is the baseline (F1). The page is locked
+    // while the file is read, and its text and format change only once the probe has read it. A
+    // probe that fails leaves the text and the format as they were, unlocks the page and gives
+    // Callbacks::load_failed "Could not reopen \u201cT\u201d" (T the title) with the reason; a
+    // failed load closes the tab like a failed open. Nothing happens for an unknown document, an
+    // untitled one or a busy page; closing the tab stops the reopen.
     void reopen(DocumentId id, TextEncoding encoding);
 
     // Reloads the document from its file because the file changed on disk. scan is the scan of the
@@ -174,6 +181,7 @@ private:
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
     void sync_file_time(DocumentId id);
     void report_baseline(DocumentId id);
+    void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
     void on_press(double x, double y);
     void refresh_label(Page& page);
     void notify_if_active(DocumentId id);
@@ -191,6 +199,8 @@ private:
         EditorPage::ViewPosition view;
     };
     std::map<DocumentId, PendingReload> reloads_;
+    // The probes of Reopen as, while they read the file.
+    std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_;
     DocumentObserver* observer_ = nullptr;
     // The look that every new page gets (set_look).
     EditorLook look_;
