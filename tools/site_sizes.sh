@@ -35,7 +35,10 @@ if [ "$#" -ne 1 ] || [ ! -f "$1/download.html" ]; then
   exit 2
 fi
 site=$1
-pages=("$site"/*.html)
+# Every page in the site's frame (its <main id="main">), the folders' too; the forwarding pages
+# at the addresses of before the move (tools/site_docs.py, 2026-12-12) have none.
+mapfile -t pages < <(grep -rl --include='*.html' '<main id="main">' "$site" | LC_ALL=C sort)
+[ "${#pages[@]}" -gt 0 ] || die "$site holds no page"
 
 # The release named by the table.
 mapfile -t tags < <(grep -ho 'data-release="[^"]*"' "${pages[@]}" | sed 's/^data-release="//; s/"$//' | sort -u)
@@ -58,15 +61,20 @@ while IFS= read -r link; do
 done < <(grep -ho 'href="[^"]*/releases/download/[^"]*"' "${pages[@]}" | sed 's/^href="//; s/"$//' | sort -u)
 
 # Every status box leads to the news of this release, all are the same, and the news has its item.
+# A page in a folder reaches the site's root through ../, so its box is compared without that.
 for page in "${pages[@]}"; do
-  awk '/<section class="box status"/,/<\/section>/' "$page" >"$work/status.$(basename "$page")"
-  [ -s "$work/status.$(basename "$page")" ] || die "$(basename "$page") has no status box"
-  grep -q "href=\"news.html#$tag\"" "$work/status.$(basename "$page")" ||
-    die "the status box of $(basename "$page") does not lead to the news of $tag"
+  rel=${page#"$site"/}
+  box=$work/status.${rel//\//__}
+  awk '/<section class="box status"/,/<\/section>/' "$page" |
+    sed -E 's#(href|src)="(\.\./)+#\1="#g' >"$box"
+  [ -s "$box" ] || die "$rel has no status box"
+  grep -q "href=\"news.html#$tag\"" "$box" ||
+    die "the status box of $rel does not lead to the news of $tag"
 done
 first=$(ls "$work"/status.* | head -n 1)
 for box in "$work"/status.*; do
-  cmp -s "$first" "$box" || die "the status boxes of $(basename "$first" | cut -d. -f2-) and $(basename "$box" | cut -d. -f2-) differ"
+  cmp -s "$first" "$box" ||
+    die "the status boxes of $(basename "$first" | cut -d. -f2- | sed 's#__#/#g') and $(basename "$box" | cut -d. -f2- | sed 's#__#/#g') differ"
 done
 grep -q "id=\"$tag\"" "$site/news.html" 2>/dev/null || die "news.html has no item of $tag (id=\"$tag\")"
 
