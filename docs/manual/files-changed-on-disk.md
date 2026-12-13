@@ -14,7 +14,8 @@ acts automatically, as described below.
   disk](comparing-with-disk.md)) and leaves the bar visible.
 - **A file over 10 MB** is never reloaded without your knowledge, even when the document has no modifications: the bar
   indicates that it is large and was not reloaded, **Reload** reloads it, and **Ignore** keeps the text unaltered.
-  This bar offers no Show diff, because the Compare window does not compare files over 10 MB.
+  This bar offers no Show diff, because the Compare window does not compare files over 10 MB. A file over the Large
+  file limit (100 MB, a setting) asks "Reload Anyway" or "Cancel" before Reload reads it, as opening it does.
 - When the reloaded file resembles a binary file or contains an excessively long line, Vermilion first asks "Reload
   Anyway" or "Cancel", exactly as when opening a file; if the detected encoding differs from the document's previous
   one, the status bar indicates it, unless you selected the encoding yourself.
@@ -22,7 +23,9 @@ acts automatically, as described below.
 ## When nothing happens
 Saving from Vermilion, `touch`, and an application that writes the identical text again produce no visible reaction,
 because Vermilion compares the file's modification time and size, then its contents, and acts exclusively when the
-text actually differs.
+text actually differs. What Vermilion compares with is the text it last loaded or saved, never a later examination of
+the file: after a save it reads the file back once, and if something wrote over the file in the meantime, the next
+examination treats that as a change.
 
 ## A file that was deleted or moved
 - The tab keeps its text and acquires the `*`, because the text now exists exclusively in Vermilion, and the status
@@ -50,6 +53,8 @@ This command reloads the active document from its file manually, even when the f
 reports "Reloaded “name” from disk".
 - A document with unsaved modifications first asks "Discard your changes and reload from disk?", which prevents an
   accidental loss of your editing.
+- A file over the Large file limit (100 MB, a setting; see [Settings](settings.md)) first asks "Reload Anyway" or
+  "Cancel", as opening it does; the question below about files over 10 MB is then not asked.
 - A document without modifications whose file is over 10 MB asks "Reload “name” from disk?" with a box "Do not ask
   again"; with the box ticked, Reload proceeds, and every subsequent large file reloads without the question.
 - The command is unavailable (greyed out) for an untitled document, while the document loads or saves, and during a

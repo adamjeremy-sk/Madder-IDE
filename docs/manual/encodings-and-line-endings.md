@@ -7,9 +7,12 @@
 - The Encoding panel in the status bar permanently displays it, as UTF-8, UTF-8 with BOM, UTF-16 LE, UTF-16 BE,
   Windows-1252 or Latin-1, and clicking the panel opens its menu.
 - **Reopen as** reads the file again from disk in the encoding you select (UTF-8, UTF-16 LE, UTF-16 BE, Windows-1252,
-  Latin-1), which corrects an inaccurate guess. A document with unsaved modifications asks first: Save and Reopen
-  (which saves in the current encoding, then reloads), Discard Changes and Reopen, or Cancel; a file whose bytes are
-  invalid in the selected encoding opens read-only.
+  Latin-1), which corrects an inaccurate guess. A file over the Large file limit (see [Settings](settings.md)) first
+  asks "Reopen Anyway" or "Cancel", as opening it does, and a document with unsaved modifications then asks: Save and
+  Reopen (which saves in the current encoding, then reloads), Discard Changes and Reopen, or Cancel. The file is read
+  exactly as an open reads it, so when a folder, a named pipe or a device has replaced it, the document stays
+  unaltered and Vermilion explains why it could not reopen the file, and a file whose bytes are invalid in the selected
+  encoding opens read-only.
 - **Save as** determines the encoding that the following save writes: UTF-8, UTF-8 with BOM, UTF-16 LE, UTF-16 BE,
   Windows-1252 or Latin-1. The document counts as modified, so Save writes it, and a character that the encoding
   cannot represent makes the save report an error.
