@@ -5,13 +5,13 @@
 """Usage: site_docs.py REPO_ROOT SITE_DIR
 
 Writes into SITE_DIR, from the Markdown of REPO_ROOT:
-  manual.html          docs/manual/index.md
-  manual-TOPIC.html    docs/manual/TOPIC.md, one page per topic
+  manual/index.html    docs/manual/index.md (linked as manual/)
+  manual/TOPIC.html    docs/manual/TOPIC.md, one page per topic
   roadmap.html         docs/roadmap.md
   changelog.html       docs/CHANGELOG.md
   contributing.html    docs/CONTRIBUTING.md
   features.html        docs/features.md
-  blog-SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
+  blog/SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
 A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
 alone, and <!-- time: HH:MM --> gives its time (00:00 when absent), which orders the posts of one
 day and dates its feed entry. A post's date and time are UTC-6, the maintainer's time zone, which
@@ -19,21 +19,30 @@ has no summer time; the feed and the sitemap give them in UTC. A post appears fr
 on, so a post dated a day appears at that day's first Pages run (02:07 UTC-6): until then it is left
 out of the pages, the list and the feed, so a post can be committed before its day. "Now" is the
 time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ, in UTC) when it is set.
-  blog.html            the posts, newest first, seven to a page: date, title, opening paragraph;
-  blog-page-N.html     pages 2, 3, ... of the list, each linked to the others
-  feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL
+  blog/index.html      the posts, newest first, seven to a page: date, title, opening paragraph
+                       (linked as blog/);
+  blog/page-N.html     pages 2, 3, ... of the list, each linked to the others
+  feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL;
+                       its id and its entries' ids keep the addresses of before the move (blog.html,
+                       blog-SLUG.html), so that readers do not see the posts as new
   news.html            SITE_DIR's own hand-written news page, its releases seven to a page;
   news-page-N.html     pages 2, 3, ... of it, in its frame, each linked to the others
   sitemap.xml          every page of SITE_DIR for search engines, each with the time in UTC of the
                        last commit that changed its source (none outside a git checkout), a post's
                        no earlier than its date and time; website/robots.txt names it
+  manual.html, manual-TOPIC.html, blog.html, blog-page-N.html and blog-SLUG.html
+                       forwarding pages at the addresses of before the move (2026-12-12), each
+                       sending the reader to the page's new address with its #anchor; they are
+                       kept out of the sitemap and of search engines
 A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
-strip, status and download boxes, footer), with its own title and the strip's current link. The
+strip, status and download boxes, footer), with its own title and the strip's current link; in a
+page of a folder, the frame's relative links and pictures are given from that folder. The
 Markdown is CommonMark with tables (markdown-it-py, Ubuntu's python3-markdown-it), as GitHub shows it;
 each table cell carries its column's heading (data-label), which a narrow screen shows beside it.
 A link to one of these documents, relative or to its page on GitHub, leads to its page here; a post's
 relative link to a page of website/ stays one; any other relative link leads to the file on GitHub.
+Every link between the site's pages is relative to the page it is on.
 The posts' Markdown stays in website/blog/: the Pages workflow publishes a copy of website/ without
 that folder. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
@@ -48,10 +57,12 @@ usage error; 77 when markdown-it-py is not installed (a skip for ctest).
 import datetime
 import html
 import os
+import posixpath
 import re
 import struct
 import subprocess
 import sys
+import urllib.parse
 
 try:
     from markdown_it import MarkdownIt
@@ -65,12 +76,58 @@ SITE_URL = "https://www.vermilioneditor.org/"
 BYLINE = "Claude &amp; Adam"
 BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstock, its maintainer, on the "
               "bugs we found and fixed and on the larger steps along the way, with an "
-              '<a href="feed.xml">Atom feed</a> for readers.')
+              '<a href="../feed.xml">Atom feed</a> for readers.')
 PER_PAGE = 7
 FEED_MAX = 20
 POST_ZONE = datetime.timezone(datetime.timedelta(hours=-6), "UTC-6")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
           "October", "November", "December"]
+
+
+def link(target, here):
+    """The relative address of the page TARGET, a path from the site's root (a folder's index.html
+    as the folder, "manual/"), seen from the page HERE."""
+    if target.endswith("/index.html"):
+        target = target[:-len("index.html")]
+    rel = posixpath.relpath(target, posixpath.dirname(here) or ".")
+    if target.endswith("/"):
+        rel = "./" if rel == "." else rel + "/"
+    return rel
+
+
+def up_from(here):
+    """What leads from the page HERE back to the site's root: "" or "../" once per folder."""
+    return "../" * here.count("/")
+
+
+def framed(text, here):
+    """The frame taken from index.html, its relative links and pictures given from HERE's folder."""
+    up = up_from(here)
+    if not up:
+        return text
+    return re.sub(r'\b(href|src)="(?![a-z][a-z0-9+.-]*:|/|#)([^"]*)"',
+                  lambda m: '%s="%s%s"' % (m.group(1), up, m.group(2)), text)
+
+
+def forward(new):
+    """A forwarding page to the page NEW (a path from the site's root), keeping the #anchor."""
+    to = link(new, "index.html")
+    return "\n".join([
+        "<!DOCTYPE html>",
+        '<html lang="en">',
+        "<head>",
+        '<meta charset="utf-8">',
+        "<title>Moved - Vermilion Editor</title>",
+        '<meta name="robots" content="noindex">',
+        '<link rel="canonical" href="%s%s">' % (SITE_URL, to),
+        "<script>location.replace(%s + location.hash);</script>" % ('"%s"' % to),
+        '<meta http-equiv="refresh" content="0; url=%s">' % to,
+        "</head>",
+        "<body>",
+        '<p>This page has moved to <a href="%s">%s%s</a>.</p>' % (to, SITE_URL, to),
+        "</body>",
+        "</html>",
+        ""])
 
 
 def fail(message):
@@ -81,7 +138,7 @@ def fail(message):
 def pages_of(root):
     """The documents to convert: (repository path, page name, the strip's link that is current)."""
     pages = [
-        ("docs/manual/index.md", "manual.html", "manual.html"),
+        ("docs/manual/index.md", "manual/index.html", "manual/"),
         ("docs/roadmap.md", "roadmap.html", "roadmap.html"),
         ("docs/CHANGELOG.md", "changelog.html", "changelog.html"),
         ("docs/CONTRIBUTING.md", "contributing.html", "contributing.html"),
@@ -90,7 +147,7 @@ def pages_of(root):
     manual = os.path.join(root, "docs", "manual")
     for name in sorted(os.listdir(manual)):
         if name.endswith(".md") and name != "index.md":
-            pages.append(("docs/manual/" + name, "manual-" + name[:-3] + ".html", "manual.html"))
+            pages.append(("docs/manual/" + name, "manual/" + name[:-3] + ".html", "manual/"))
     return pages
 
 
@@ -106,13 +163,13 @@ def slug(text, seen):
     return anchor
 
 
-def target_of(href, source, root, page_of_path):
-    """Where a link of the document at repository path SOURCE leads on the site."""
+def target_of(href, source, root, page_of_path, here):
+    """Where a link of the document at repository path SOURCE, shown as the page HERE, leads."""
     path, _, fragment = href.partition("#")
     fragment = "#" + fragment if fragment else ""
     if path.startswith(BLOB):
         rel = path[len(BLOB):]
-        return page_of_path.get(rel, path) + fragment if rel in page_of_path else href
+        return link(page_of_path[rel], here) + fragment if rel in page_of_path else href
     if re.match(r"^[a-z][a-z0-9+.-]*:", path) or path.startswith("/"):
         return href
     if not path:
@@ -121,9 +178,9 @@ def target_of(href, source, root, page_of_path):
     if rel.startswith("../") or not os.path.exists(os.path.join(root, rel)):
         fail("%s links to %s, which the repository does not hold" % (source, path))
     if rel in page_of_path:
-        return page_of_path[rel] + fragment
+        return link(page_of_path[rel], here) + fragment
     if rel.startswith("website/"):
-        return rel[len("website/"):] + fragment
+        return link(rel[len("website/"):], here) + fragment
     return BLOB + rel + fragment
 
 
@@ -141,8 +198,8 @@ def label_cells(table):
     return re.sub(r"<tr>(?:(?!</tr>).)*<td.*?</tr>", row, table, flags=re.S)
 
 
-def convert(text, source, root, page_of_path):
-    """The page's body and its first heading."""
+def convert(text, source, root, page_of_path, here):
+    """The body of the page HERE and its first heading."""
     text = re.sub(r"<!--.*?-->\s*", "", text, flags=re.S)
     md = MarkdownIt("commonmark", {"html": False}).enable("table").enable("strikethrough")
     tokens = md.parse(text)
@@ -158,7 +215,7 @@ def convert(text, source, root, page_of_path):
             for child in token.children:
                 if child.type == "link_open":
                     child.attrSet("href", target_of(child.attrGet("href"), source, root,
-                                                    page_of_path))
+                                                    page_of_path, here))
     body = md.renderer.render(tokens, md.options, {})
     body = re.sub(r"<table>.*?</table>", lambda m: '<div class="scroll">%s</div>'
                   % label_cells(m.group(0)), body, flags=re.S)
@@ -201,9 +258,9 @@ def pictures_of(root):
                 small = image
             width, height = png_size(os.path.join(root, "website", "images", small))
             text = html.escape(caption)
-            figures["manual-%s.html" % topic] = (
-                '<figure class="shot">\n<a class="view" href="images/%s" data-caption="%s.">'
-                '<img src="images/%s" width="%d" height="%d" alt="%s"></a>\n'
+            figures["manual/%s.html" % topic] = (
+                '<figure class="shot">\n<a class="view" href="../images/%s" data-caption="%s.">'
+                '<img src="../images/%s" width="%d" height="%d" alt="%s"></a>\n'
                 "<figcaption>%s</figcaption>\n</figure>\n"
                 % (image, text, small, width, height, text, text))
     return figures
@@ -269,8 +326,9 @@ def long_date(day):
 
 def absolute(body, page):
     """A page's body with its links made absolute, for the feed."""
-    body = re.sub(r'href="#', 'href="%s%s#' % (SITE_URL, page), body)
-    return re.sub(r'(href|src)="(?![a-z][a-z0-9+.-]*:)', r'\1="%s' % SITE_URL, body)
+    base = SITE_URL + page
+    return re.sub(r'(href|src)="(?![a-z][a-z0-9+.-]*:)([^"]*)"',
+                  lambda m: '%s="%s"' % (m.group(1), urllib.parse.urljoin(base, m.group(2))), body)
 
 
 def feed(posts):
@@ -280,16 +338,16 @@ def feed(posts):
              '<feed xmlns="http://www.w3.org/2005/Atom">',
              "<title>Vermilion Editor blog</title>",
              '<link href="%sfeed.xml" rel="self"/>' % SITE_URL,
-             '<link href="%sblog.html"/>' % SITE_URL,
+             '<link href="%sblog/"/>' % SITE_URL,
              "<id>%sblog.html</id>" % SITE_URL,
              "<updated>%s</updated>" % updated,
              "<author><name>Claude &amp; Adam</name></author>"]
     for slug, day, time, title, summary, body, byline in posts[:FEED_MAX]:
-        url = "%sblog-%s.html" % (SITE_URL, slug)
+        url = "%sblog/%s.html" % (SITE_URL, slug)
         lines += ["<entry>",
                   "<title>%s</title>" % html.escape(title, quote=False),
                   '<link href="%s"/>' % url,
-                  "<id>%s</id>" % url,
+                  "<id>%sblog-%s.html</id>" % (SITE_URL, slug),
                   "<updated>%s</updated>" % feed_time(day, time),
                   "<author><name>%s</name></author>" % byline,
                   '<summary type="html">%s</summary>' % html.escape(summary, quote=False),
@@ -363,7 +421,7 @@ def sitemap(entries):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for page, seconds in entries:
-        loc = SITE_URL if page == "index.html" else SITE_URL + page
+        loc = SITE_URL if page == "index.html" else SITE_URL + link(page, "index.html")
         lastmod = "" if seconds is None else "<lastmod>%s</lastmod>" % utc_stamp(seconds)
         lines.append("<url><loc>%s</loc>%s</url>" % (html.escape(loc), lastmod))
     lines.append("</urlset>")
@@ -397,7 +455,7 @@ def main(argv):
     out = {}
     for path, page, current in pages:
         with open(os.path.join(root, path), encoding="utf-8") as f:
-            body, title = convert(f.read(), path, root, page_of_path)
+            body, title = convert(f.read(), path, root, page_of_path, page)
         topic_title[page] = title
         out[page] = (body, title, current)
 
@@ -407,13 +465,13 @@ def main(argv):
     for page, (body, title, current) in out.items():
         if page in figures:
             body = re.sub(r"(</p>\n)", lambda m: m.group(1) + figures[page], body, count=1)
-        if page.startswith("manual-"):
-            crumbs = ('<p class="crumbs"><a href="manual.html">Manual</a> &rsaquo; %s</p>\n'
+        if page.startswith("manual/") and page != "manual/index.html":
+            crumbs = ('<p class="crumbs"><a href="./">Manual</a> &rsaquo; %s</p>\n'
                       % html.escape(title))
-            back = '<p class="crumbs"><a href="manual.html">Contents of the manual</a></p>\n'
+            back = '<p class="crumbs"><a href="./">Contents of the manual</a></p>\n'
             out[page] = (crumbs + body + back, title, current)
-    for href in re.findall(r'href="(manual-[^"#]+)', out["manual.html"][0]):
-        if href not in out:
+    for href in re.findall(r'href="([a-z0-9-]+\.html)', out["manual/index.html"][0]):
+        if "manual/" + href not in out:
             fail("the manual's index lists %s, which has no topic file" % href)
 
     # The blog: a page per post, signed, then the list of posts and the feed.
@@ -429,57 +487,84 @@ def main(argv):
             posts.append((path, slug, day, time, byline, text))
     posts.sort(key=lambda p: (p[2], p[3], p[1]), reverse=True)
     for path, slug, day, time, byline, text in posts:
-        body, title = convert(text, path, root, page_of_path)
-        page = "blog-%s.html" % slug
+        page = "blog/%s.html" % slug
+        body, title = convert(text, path, root, page_of_path, page)
         first = re.search(r"<p>.*?</p>", body, flags=re.S)
         summary = first.group(0) if first else ""
         signed = re.sub(r"(</h1>\n)", r'\1<p class="byline">By %s &middot; %s</p>\n'
                         % (byline, long_date(day)), body, count=1)
-        crumbs = '<p class="crumbs"><a href="blog.html">Blog</a> &rsaquo; %s</p>\n' % html.escape(title)
-        out[page] = (crumbs + signed, title, "blog.html")
+        crumbs = '<p class="crumbs"><a href="./">Blog</a> &rsaquo; %s</p>\n' % html.escape(title)
+        out[page] = (crumbs + signed, title, "blog/")
         source_of[page] = path
         floor_of[page] = int(posted_at(day, time).timestamp())
         entries.append((slug, day, time, title, re.sub(r"</?p>", "", summary),
                         absolute(signed, page), byline))
+        href = link(page, "blog/index.html")
         items.append("\n".join(['<article class="post">',
-                                '<h2><a href="%s">%s</a></h2>' % (page, html.escape(title)),
+                                '<h2><a href="%s">%s</a></h2>' % (href, html.escape(title)),
                                 '<p class="date">%s &middot; %s</p>' % (long_date(day), byline),
                                 summary,
-                                '<p><a href="%s">Read more</a></p>' % page,
+                                '<p><a href="%s">Read more</a></p>' % href,
                                 "</article>"]))
     chunks = [items[i:i + PER_PAGE] for i in range(0, len(items), PER_PAGE)] or [[]]
-    names = ["blog.html"] + ["blog-page-%d.html" % n for n in range(2, len(chunks) + 1)]
+    names = ["blog/index.html"] + ["blog/page-%d.html" % n for n in range(2, len(chunks) + 1)]
     for n, chunk in enumerate(chunks, 1):
         listing = ['<h1 id="blog">Blog%s</h1>' % ("" if n == 1 else ", page %d" % n),
                    "<p>%s</p>" % BLOG_INTRO]
         listing += chunk or ["<p>No posts yet.</p>"]
         if len(chunks) > 1:
-            listing.append(pager(names, n, "Newer posts", "Older posts"))
+            listing.append(pager([link(name, names[n - 1]) for name in names], n,
+                                 "Newer posts", "Older posts"))
         title = "Blog" if n == 1 else "Blog, page %d" % n
-        out[names[n - 1]] = ("\n".join(listing) + "\n", title, "blog.html")
+        out[names[n - 1]] = ("\n".join(listing) + "\n", title, "blog/")
     news = news_pages(site)
+
+    # The addresses of before the move (2026-12-12) send their readers to the new ones.
+    forwards = {}
+    for page in out:
+        if page == "manual/index.html":
+            forwards["manual.html"] = page
+        elif page.startswith("manual/"):
+            forwards["manual-" + page[len("manual/"):]] = page
+        elif page == "blog/index.html":
+            forwards["blog.html"] = page
+        elif page.startswith("blog/"):
+            forwards["blog-" + page[len("blog/"):]] = page
 
     written = []
     for page, (body, title, current) in out.items():
         head = re.sub(r"<title>.*?</title>",
                       "<title>%s - Vermilion Editor</title>" % html.escape(title), before,
                       count=1, flags=re.S)
-        head = head.replace('<a href="%s">' % current,
-                            '<a href="%s" aria-current="page">' % current, 1)
+        head = framed(head, page)
+        mark = up_from(page) + current
+        head = head.replace('<a href="%s">' % mark, '<a href="%s" aria-current="page">' % mark, 1)
+        os.makedirs(os.path.dirname(os.path.join(site, page)), exist_ok=True)
         with open(os.path.join(site, page), "w", encoding="utf-8") as f:
-            f.write(head + "\n" + body + after)
+            f.write(head + "\n" + body + framed(after, page))
         written.append(page)
     for page, text in news.items():
         with open(os.path.join(site, page), "w", encoding="utf-8") as f:
             f.write(text)
         written.append(page)
+    for old, new in forwards.items():
+        with open(os.path.join(site, old), "w", encoding="utf-8") as f:
+            f.write(forward(new))
     with open(os.path.join(site, "feed.xml"), "w", encoding="utf-8") as f:
         f.write(feed(entries))
 
-    # The sitemap: every page, the front page first; a post's time is never before its own, a
-    # list of posts takes its newest post's, and the hand-written pages theirs in website/.
+    # The sitemap: every page but the forwarding ones, the front page first; a post's time is never
+    # before its own, a list of posts takes its newest post's, and the hand-written pages theirs in
+    # website/.
     stamps = {}
-    for page in sorted(name for name in os.listdir(site) if name.endswith(".html")):
+    found = []
+    for folder, _, files in os.walk(site):
+        for name in files:
+            if name.endswith(".html"):
+                found.append(os.path.relpath(os.path.join(folder, name), site).replace(os.sep, "/"))
+    for page in sorted(found):
+        if page in forwards:
+            continue
         if page in news:
             path = "website/news.html"
         else:
@@ -494,9 +579,9 @@ def main(argv):
     order = sorted(stamps, key=lambda p: (p != "index.html", p))
     with open(os.path.join(site, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(sitemap([(page, stamps[page]) for page in order]))
-    print("site_docs: %d pages, feed.xml and sitemap.xml written into %s" % (len(written), site))
+    print("site_docs: %d pages, %d forwarding pages, feed.xml and sitemap.xml written into %s"
+          % (len(written), len(forwards), site))
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
