@@ -162,6 +162,18 @@ jobs:
             echo "apt lists no version of vermilion from the PPA."
             exit 1
           fi
+          # The pin reaches the PPA: its source at priority 1, beside the Release line that names
+          # the origin the pin names, and vermilion from it at 500.
+          all=$(apt-cache policy)
+          if ! grep -A1 -E '^ +1 https://ppa\.launchpadcontent\.net/adamjeremy-sk/vermilion/' <<<"$all" |
+            grep -q 'o=LP-PPA-adamjeremy-sk-vermilion'; then
+            echo "The pin does not reach the PPA's packages."
+            exit 1
+          fi
+          if ! grep -qE '^ +vermilion -> .* with priority 500$' <<<"$all"; then
+            echo "apt does not take vermilion from the PPA at priority 500."
+            exit 1
+          fi
 
       # The .tar.gz's own program, installed by its install.sh into a throw-away home, then
       # removed (the .deb brought the libraries).
