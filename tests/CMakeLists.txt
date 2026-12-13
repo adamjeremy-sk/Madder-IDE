@@ -453,6 +453,19 @@ target_link_libraries(vermilion_look_limit_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_look_limit_tests)
 
+# SaveController's look before a close or a quit, with its time limit, on a real display (the tests
+# skip without one): a look that never answers must not keep a tab open or the program running.
+add_executable(vermilion_save_look_tests save_controller_look_test.cpp)
+target_link_libraries(vermilion_save_look_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_save_look_tests)
+
 # The lines of a file's open (OpenReport) on a real display (the tests skip without one).
 add_executable(vermilion_open_report_tests open_report_test.cpp)
 target_link_libraries(vermilion_open_report_tests PRIVATE
