@@ -46,7 +46,8 @@ The window reads the settings file again whenever it opens.
 
 ## Files
 - **On start** is either Blank page, the default, which creates an empty "Untitled 1", or Reopen last tabs, which
-  reopens every file that occupied a tab at the previous quit; see [The window and tabs](window-and-tabs.md).
+  reopens the files that occupied tabs at the previous quit, at most 50 of them; see [The window and
+  tabs](window-and-tabs.md).
 - **Long line limit** is the maximum number of characters that an individual line may contain before Vermilion asks
   "Open Anyway" or "Cancel" ahead of opening its file (see [Opening and saving files](open-and-save.md)): any number
   from 10,000 to 5,000,000, with 350,000 as the default. The Compare window applies the identical limit and refuses to
@@ -78,9 +79,11 @@ it preserves every key and group that it does not recognise.
 | `[window]` | `height` | 400 to 4320 | 700 |
 
 An invalid value is replaced by its default, and a number outside its permitted range moves to the nearest end of that
-range. A settings file that cannot be read is ignored for that run and replaced by a new one the next time you apply a
-modification, with the previous file preserved as `settings.ini.bad`; if the file cannot be written, the status bar
-reports "Could not save the settings" and the application continues with the new values until it closes.
+range. A settings file that is not valid, or exceeds 256 KiB, is ignored for that run and replaced by a new one the
+next time you apply a modification, with the previous file preserved as `settings.ini.bad`. A settings file that
+cannot be opened at all, such as one without read permission, a folder or a pipe, is ignored too but never replaced.
+If the file cannot be written, the status bar reports "Could not save the settings" and the application continues
+with the new values until it closes.
 
 ## What Vermilion remembers
 The tabs of the last quit are not a setting: Vermilion records them in `~/.local/state/vermilion/state.ini` (or under
@@ -91,6 +94,6 @@ The same file holds the list of File → Open Recent, saved every time it change
 files](open-and-save.md)); when it cannot be saved, the status bar reports "Could not keep the recent files" with the
 reason, once per session, and the menu continues to display the list until Vermilion closes.
 
-An unreadable state file reopens nothing and yields an empty recent list, and Vermilion preserves it as
-`state.ini.bad` the next time it writes the file. Vermilion remembers neither the window's size and position nor the
-cursor's line.
+An unreadable state file, or one exceeding 256 KiB, reopens nothing and yields an empty recent list, and Vermilion
+preserves it as `state.ini.bad` the next time it writes the file. Vermilion remembers neither the window's size and
+position nor the cursor's line.

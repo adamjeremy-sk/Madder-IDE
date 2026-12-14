@@ -26,7 +26,8 @@ name" and give the reason.
 ## What is refused
 A folder ("name is a directory, not a file"), a device or any other entry that is not a regular file, and a location
 that is not on this computer, are not opened; the reason appears in the terminal and, once every other file is
-finished, in the status bar.
+finished, in the status bar. In the terminal, a control character within a name appears as a backslash code, such as
+`\u001b` for Escape, so that a file name cannot send commands to the terminal.
 
 ## Comparing two files
 `vermilion --diff FILE1 FILE2` displays FILE1 beside FILE2 in the Compare window (see [Comparing with the file on
