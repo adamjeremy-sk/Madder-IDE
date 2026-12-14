@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "ui/glib_timer.h"
+#include "ui/window_title.h"
 
 namespace vermilion::ui {
 namespace {
@@ -77,7 +78,7 @@ DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), host_(std::move(host)),
       find_(window_, view_, std::make_unique<GlibTimer>()) {
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), FALSE);
-    gtk_window_set_title(window_, "Vermilion Editor Compare");
+    gtk_window_set_title(window_, window_title("Compare").c_str());
     if (parent != nullptr) {
         gtk_window_set_transient_for(window_, parent);
         gtk_window_set_destroy_with_parent(window_, TRUE);

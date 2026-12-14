@@ -5,7 +5,7 @@ Each top-level directory has one responsibility, and the code keeps a strict dep
 |---|---|
 | `src/core/` | Logic without GTK: documents, encodings, search, settings, crash recovery, the diff, the manual's parser, the default programs |
 | `src/ui/` | The editor base, the static library `vermilion_editor`: the windows, tabs, search windows, Settings, Help and Compare, with `gtkx/`, a small helper layer over GObject |
-| `src/apps/` | One folder per program, with its thin `main()`, desktop entry, manual page and install rules; `vermilion/` so far |
+| `src/apps/` | One folder per program, with its thin `main()`, desktop entry, manual page and install rules: `vermilion/`, and `vermilion-ide/`, whose desktop entry, manual page and install rules come with its first release |
 | `src/ctxmon/core/` | The model monitor's logic, without GTK |
 | `src/ctxmon/ui/` | The monitor's cards and graphs (planned, M6) |
 | `src/agent/` | The client that runs the Agent tab's coding agent, and Vermilion's MCP server (planned, M5) |

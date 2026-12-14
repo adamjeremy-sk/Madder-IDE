@@ -32,6 +32,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Every file carries its licence information from the moment it is created, and a source file's purpose comment, after its copyright lines, states in one sentence what the file is for ([CONTRIBUTING.md](CONTRIBUTING.md#copyright-lines) gives the form).
 - Each file has a single responsibility, so the project has no `utils`, `helpers`, `manager` or `common` files, and the interface keeps one widget or panel class per pair of files.
 - A `.cpp` or `.h` file over 300 lines is reviewed, one over 500 is split before anything is added, tests and data tables have limits of 500 and 800, and a function over 50 lines is flagged.
+- The review at 300 lines splits nothing by rule: it asks whether the roadmap's coming gates will add to the file, naming them, and whether the file still does one job. A file that will grow is split along its jobs before it grows, and the part that stays gets a rule after its purpose comment saying what may be added to it; a file that will not grow stays as it is, with the reason written in the review.
 
 ## Formatting
 - Every `.cpp` and `.h` file you create or change goes through `clang-format -i` with the repository's `.clang-format`, which also puts braces around the body of every `if`, `else`, `for` and `while`, and `Format.Check` fails otherwise.

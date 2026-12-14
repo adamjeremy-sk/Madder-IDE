@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the Files tab's start choice on a real display (the tests skip without one): the
-// drop-down "On start", what it shows and stores, and when it is a change.
+// drop-down "On start", what it shows and stores, and when it is a change; and the IDE's page,
+// which has no start row and keeps the choice as it was.
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -22,6 +23,19 @@ using vermilion::ui::FilesSettingsPage;
 
 bool g_display = false;
 
+// How many labels under `root` read `text`, mnemonic marks included.
+int labels_reading(GtkWidget* root, const std::string& text) {
+    int count = 0;
+    if (GTK_IS_LABEL(root) && text == gtk_label_get_label(GTK_LABEL(root))) {
+        ++count;
+    }
+    for (GtkWidget* child = gtk_widget_get_first_child(root); child != nullptr;
+         child = gtk_widget_get_next_sibling(child)) {
+        count += labels_reading(child, text);
+    }
+    return count;
+}
+
 class FilesPageStartTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() { g_display = gtk_init_check(); }
@@ -33,10 +47,13 @@ protected:
             GTEST_SKIP() << "no display";
         }
         window_ = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed in TearDown
-        page_ = std::make_unique<FilesSettingsPage>();
+        page_ = std::make_unique<FilesSettingsPage>(start_row());
         gtk_window_set_child(window_, page_->widget());
         page_->set_changed([this] { ++changes_; });
     }
+
+    // Whether the page has the start row: the light editor's page does.
+    virtual bool start_row() const { return true; }
 
     void TearDown() override {
         page_.reset();
@@ -57,7 +74,14 @@ protected:
     int changes_ = 0;
 };
 
+// The IDE's page (core/editor_program.h): no start row.
+class FilesPageWithoutStartTest : public FilesPageStartTest {
+protected:
+    bool start_row() const override { return false; }
+};
+
 TEST_F(FilesPageStartTest, TheDropDownIsOnThePageWithItsLabel) {
+    EXPECT_EQ(labels_reading(page_->widget(), "On _start:"), 1);
     ASSERT_NE(page_->start_dropdown(), nullptr);
     EXPECT_TRUE(gtk_widget_is_ancestor(page_->start_dropdown(), page_->widget()));
     GList* labels = gtk_widget_list_mnemonic_labels(page_->start_dropdown()); // ours to free
@@ -118,6 +142,39 @@ TEST_F(FilesPageStartTest, StoreLeavesTheOtherFieldsAlone) {
     EXPECT_EQ(back.start_choice, StartChoice::ReopenTabs);
     back.start_choice = base.start_choice;
     EXPECT_TRUE(back == base);
+}
+
+TEST_F(FilesPageWithoutStartTest, ThePageHasNoStartRow) {
+    EXPECT_EQ(page_->start_dropdown(), nullptr);
+    EXPECT_EQ(labels_reading(page_->widget(), "On _start:"), 0);
+    EXPECT_TRUE(gtk_widget_is_ancestor(page_->limit_spin(), page_->widget()));
+    EXPECT_TRUE(gtk_widget_is_ancestor(page_->large_spin(), page_->widget()));
+    EXPECT_TRUE(gtk_widget_is_ancestor(page_->confirm_check(), page_->widget()));
+}
+
+TEST_F(FilesPageWithoutStartTest, StoreKeepsEachStartChoiceAsItWas) {
+    for (StartChoice choice : {StartChoice::ReopenTabs, StartChoice::BlankPage}) {
+        EditorSettings settings;
+        settings.start_choice = choice;
+        page_->load(settings);
+        EditorSettings back = settings;
+        page_->store(back);
+        EXPECT_TRUE(back == settings);
+    }
+    EXPECT_EQ(changes_, 0);
+}
+
+TEST_F(FilesPageWithoutStartTest, TheOtherRowsAreStillChangesAndStored) {
+    EditorSettings base;
+    base.start_choice = StartChoice::ReopenTabs;
+    page_->load(base);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(page_->confirm_check()),
+                                !base.confirm_large_reload);
+    EXPECT_GE(changes_, 1);
+    EditorSettings back = base;
+    page_->store(back);
+    EXPECT_EQ(back.confirm_large_reload, !base.confirm_large_reload);
+    EXPECT_EQ(back.start_choice, StartChoice::ReopenTabs);
 }
 
 } // namespace

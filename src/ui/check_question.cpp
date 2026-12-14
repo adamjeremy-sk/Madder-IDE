@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "ui/gtkx/signal.h"
+#include "ui/window_title.h"
 
 namespace vermilion::ui {
 namespace {
@@ -67,7 +68,7 @@ GtkWidget* make_label(const std::string& text, bool message_line) {
 // The empty modal window over parent, with its title, size and css classes.
 GtkWindow* make_window(GtkWindow* parent) {
     GtkWindow* window = GTK_WINDOW(gtk_window_new()); // GTK owns it; borrowed here
-    gtk_window_set_title(window, "Vermilion Editor");
+    gtk_window_set_title(window, shown_name());
     gtk_window_set_transient_for(window, parent);
     gtk_window_set_modal(window, TRUE);
     gtk_window_set_destroy_with_parent(window, TRUE);

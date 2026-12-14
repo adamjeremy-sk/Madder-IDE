@@ -12,10 +12,10 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (417 points): M0 15 (4%) · M1 19 (5%) · M2 100 (24%) · M3 48 (12%) · M4 39 (9%) · M5 36 (9%) · M5b 50 (12%) · M6 40 (10%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 134 of 417 points done (M0 15, M1 19, M2 100), 32.1%, shown as 32%.
+- **Shares** (418 points): M0 15 (4%) · M1 19 (5%) · M2 100 (24%) · M3 49 (12%) · M4 39 (9%) · M5 36 (9%) · M5b 50 (12%) · M6 40 (10%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
+- **Now**: 137 of 418 points done (M0 15, M1 19, M2 100, M3 3), 32.8%, shown as 32%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 next
+**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
 ## Versions
 | Version | Contents | Milestones |
@@ -32,6 +32,8 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 - **Versions**: Vermilion keeps to semantic versioning as it was used in the 2000s, so 1.0.0 means that the whole plan is built, and each row of the table is one minor number.
   A row's x.y.0 is tagged when its first milestone closes, and every release after it in the row, a further milestone or a round of fixes, takes the next patch number, with no alpha releases (Adam, 2026-12-11).
 - **Releases**: a release is a tag on `main` with the code as it stands, cut whenever a gate adds something worth shipping or a bug is fixed; no older release is kept up with fixes, so a fix comes in the next release.
+- **Release candidates**: each milestone ends with two release candidates, such as `0.2.0~rc1` and `0.2.0~rc2`, and each one gets a round of penetration testing, with its fixes made before the next.
+  They go to a testing PPA and to GitHub as pre-releases, so the main PPA only ever gets a release (Adam, 2026-12-12).
 - **Dogfooding (◆)**: six gates mark where Adam starts building Vermilion with Vermilion, as the light editor from the PPA replaces gedit and Mousepad at M2.9b, Vermilion builds itself at M4.3 and becomes the primary editor of its own repository at M4.5.
   At M5.6 OpenCode in the Agent tab is tried against local llama.cpp, while OpenCode in a terminal stays primary until Adam judges the tab good enough, at M5b.9 Vermilion's own agent is tried the same way, and at M7.7 Adam debugs Vermilion with its own debugger.
 - **ctxmon**: its logic came first (M1), ported from its Python original, which stays the tests' oracle until M6.1 removes every Python file, and M6 adds its window and the PC readings.
@@ -102,13 +104,13 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M2.11 | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files | Small | ☑ 2026/12/07 |
 
 ## M3: Projects, the Panel and Explorer (v0.2.0)
-**Status**: ☐ · Size: 48 points, 12% of the work
+**Status**: ☐ · Size: 49 points, 12% of the work
 
 - The design, decided on 2026-12-08, replaced the directory sidebar planned on 2026-11-05.
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
-| M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☐ |
+| M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☑ 2026/12/13 |
 | M3.1 | XML in core: expat reads into a document tree of our own that keeps comments and unknown elements, our writer, limits on size and depth; `libexpat1-dev` in CMake, CI and `debian/control` | Round-trip and hostile-file tests pass; `LinkCheck.Vermilion` fails if the light editor links expat | Medium | ☐ |
 | M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Medium | ☐ |
 | M3.3 | Project commands: the new File menu in both programs, New Project…, New Project from Folder…, the Projects window, Recent Projects, Close Project, Save Project, the Project tabs setting | The menus and the Projects window work, and a project's tabs come back | Large | ☐ |
@@ -120,7 +122,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.9 | Copy or Move…: the window, the drag that opens it, our own walk for folders and other disks with progress and Cancel | Tests of the walk, with Cancel and failures halfway | Large | ☐ |
 | M3.10 | Flush: Delete moves an item into `.vermilion/flush/`, Flushed Items…, the list shown when a project closes | Tests of the flush folder and its record | Large | ☐ |
 | M3.11 | Export Project… and Import Project…: a `.tar.gz` through the system's `tar`, the list of secret-looking names, safe unpacking, only `project.vpf` kept of `.vermilion/` | Tests with hostile archives | Large | ☐ |
-| M3.12 | Review of M3 and the v0.2.0 tag | v0.2.0 is on the PPA | Tiny | ☐ |
+| M3.12 | The IDE's package; two release candidates, each tested by a round of penetration testing; review of M3 and the v0.2.0 tag | v0.2.0, with `vermilion-ide`, is on the PPA | Small | ☐ |
 
 ## M4: Build and code intelligence (0.2.x)
 **Status**: ☐ · Size: 39 points, 9% of the work

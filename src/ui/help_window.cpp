@@ -14,6 +14,7 @@
 #include "core/manual_page.h"
 #include "core/manual_spans.h"
 #include "ui/gtkx/signal.h"
+#include "ui/window_title.h"
 
 namespace vermilion::ui {
 namespace {
@@ -107,7 +108,7 @@ HelpWindow::HelpWindow(GtkApplication* app, GtkWindow* parent, ManualLibrary& li
     : window_(GTK_WINDOW(gtk_application_window_new(app))), // GTK owns the window; it is borrowed
       library_(library) {
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), FALSE);
-    gtk_window_set_title(window_, "Vermilion Editor Help");
+    gtk_window_set_title(window_, window_title("Help").c_str());
     gtk_window_set_transient_for(window_, parent);
     gtk_window_set_destroy_with_parent(window_, TRUE);
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");

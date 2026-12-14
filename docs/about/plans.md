@@ -1,5 +1,5 @@
 # Plans
-Vermilion ships as three programs over one code base, and only the first exists today. `vermilion`, the light editor, is what this repository builds now; `vermilion-ide` adds projects and, release by release, the tools of its Panel: v0.2.0 brings projects, the Panel and Explorer at the end of milestone M3, the later 0.2 releases add build and run, Find in Files and code intelligence, v0.3.0 brings the Agent tab, the later 0.3 releases bring Vermilion's own agent, and v0.5.0 the debugger; `ctxmon`, the model monitor, runs inside the IDE and on its own from v0.4.0. The [roadmap](../roadmap.md) lists the gates that build each part.
+Vermilion ships as three programs over one code base, and only the first is released today. The releases hold `vermilion`, the light editor, and the repository also builds an early `vermilion-ide`, which adds projects and, release by release, the tools of its Panel: v0.2.0 brings projects, the Panel and Explorer at the end of milestone M3, the later 0.2 releases add build and run, Find in Files and code intelligence, v0.3.0 brings the Agent tab, the later 0.3 releases bring Vermilion's own agent, and v0.5.0 the debugger; `ctxmon`, the model monitor, runs inside the IDE and on its own from v0.4.0. The [roadmap](../roadmap.md) lists the gates that build each part.
 
 ## The IDE window
 ```

@@ -13,11 +13,13 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `InstallCheck.Vermilion` | That an install holds exactly the program, its desktop entry, icons, manual page and AppStream file |
 | `DesktopEntry.Valid`, `AppStream.Valid` | The desktop entry and the AppStream file, through their validators |
 | `Version.Changelog`, `Changelog.Sections` | That the version agrees with `debian/changelog`, the AppStream file and `CHANGELOG.md` |
-| `EarlyOptions.Vermilion`, `MakeDefault.Vermilion` | The options answered before the window opens, and the default-program options |
+| `EarlyOptions.Vermilion`, `EarlyOptions.VermilionIde`, `MakeDefault.Vermilion` | The options each editor answers before the window opens, and the light editor's default-program options |
+| `RefusedOptions.VermilionIde` | That the IDE refuses the two default-program options, leaves its home folder untouched, and leaves both out of its `--help` |
+| `Icons.Vermilion`, `Icons.VermilionIde` | That each program carries its icon in seven sizes under its own application ID |
 | `InstallScript.Home`, `PpaUpload.DryRun` | The `.tar.gz` installer in a home folder of its own, and the three source packages |
 | `ReleaseVersion.Edit`, `Release.Flow` | The version step of a release, and the whole release script against a throw-away repository with stand-ins for GitHub and Launchpad |
 
-A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git) is skipped rather than failed, and a test that needs a display skips itself when there is none.
+A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git, `gresource`) is skipped rather than failed, and a test that needs a display skips itself when there is none.
 
 ## CI
 GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main` and `release/**`, for each pull request into one of those branches and, on a gate branch, for each run started by hand, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.

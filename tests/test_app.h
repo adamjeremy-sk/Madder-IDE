@@ -6,9 +6,24 @@
 
 #include <gtk/gtk.h>
 
+#include <glib.h>
+
 #include <memory>
 
 namespace test_app {
+
+// The program's name in the tests that name it (ui/window_title.h): a window's title begins with
+// it.
+inline constexpr char kProgramName[] = "Vermilion Test";
+
+// Names the program kProgramName, once per process: GLib takes a name only once.
+inline void name_program() {
+    static const bool named = [] {
+        g_set_application_name(kProgramName);
+        return true;
+    }();
+    (void)named;
+}
 
 // A new application named `id`, registered on the session bus, or null if it cannot register.
 // GLib keeps a registered application until the process ends, and a second one with the same name
