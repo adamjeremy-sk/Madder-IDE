@@ -3,6 +3,12 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.6 (2026-12-13)
+### Fixed
+- A file name holding terminal control codes no longer changes the terminal it is named in: the messages of the command line show such characters as codes, for example `\u001b`.
+- A start reopens at most 50 tabs, the one that was active always among them, and the status bar counts the files left closed.
+- `settings.ini` and `state.ini` are read only when they are ordinary files of 256 KiB at most: a larger one is set aside as damaged, and a pipe, a device or a folder in their place no longer stalls the start.
+
 ## 0.1.5 (2026-12-12)
 ### Fixed
 - A file rewritten between the editor's reads of it is now noticed: opening, reloading and Encoding > Reopen as read the file once and show exactly the bytes they checked, and a save reads the file back and compares it with the saved text.
