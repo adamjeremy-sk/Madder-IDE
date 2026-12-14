@@ -7,8 +7,11 @@
 #include <glib/gstdio.h>
 
 #include <cerrno>
+#include <cstddef>
 #include <string>
 #include <utility>
+
+#include "core/regular_file.h"
 
 namespace vermilion {
 
@@ -20,19 +23,39 @@ KeyFilePtr new_key_file() {
     return KeyFilePtr(g_key_file_new(), &g_key_file_free);
 }
 
+// Reads the file at `path` into `keys`: a regular file only, through RegularFile, and only when it
+// is no larger than kSettingsFileLimit.
 SettingsLoad read_into(GKeyFile* keys, const std::string& path) {
-    GError* raw = nullptr;
-    if (g_key_file_load_from_file(keys, path.c_str(), G_KEY_FILE_KEEP_COMMENTS, &raw)) {
-        return SettingsLoad::Loaded;
+    RegularFile file;
+    if (!file.open(path).is_ok()) {
+        GStatBuf info;
+        if (g_stat(path.c_str(), &info) != 0 && errno == ENOENT) {
+            return SettingsLoad::Missing;
+        }
+        return SettingsLoad::Unreadable;
     }
-    std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    if (g_error_matches(error.get(), G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
-        return SettingsLoad::Missing;
-    }
-    if (error->domain == G_KEY_FILE_ERROR) {
+    if (file.size() > kSettingsFileLimit) {
         return SettingsLoad::Damaged;
     }
-    return SettingsLoad::Unreadable;
+    std::string text(static_cast<std::size_t>(file.size()), '\0');
+    std::size_t done = 0;
+    while (done < text.size()) {
+        const Result<std::size_t> got = file.read(&text[done], text.size() - done);
+        if (!got.is_ok()) {
+            return SettingsLoad::Unreadable;
+        }
+        if (got.value() == 0) {
+            break;
+        }
+        done += got.value();
+    }
+    text.resize(done);
+    GError* raw = nullptr;
+    if (g_key_file_load_from_data(keys, text.data(), text.size(), G_KEY_FILE_KEEP_COMMENTS, &raw)) {
+        return SettingsLoad::Loaded;
+    }
+    g_error_free(raw);
+    return SettingsLoad::Damaged;
 }
 
 } // namespace
