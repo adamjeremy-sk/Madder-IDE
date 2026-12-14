@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Questions before something is lost: a modal question with chosen buttons, the last one Cancel,
-// in the program's question window (ui/question_window.h).
+// Questions before something is lost: a modal dialog with chosen buttons, the last one Cancel.
 
 #pragma once
 
