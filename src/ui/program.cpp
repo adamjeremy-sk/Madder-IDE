@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The start of an editor program (run_program): answers --help, -h, --version, --make-default and
-// --revert-default before GTK starts; otherwise registers the resources, creates the
-// GtkApplication of its ProgramInfo, and answers the activation and the command line of each
-// launch.
+// The start both editor programs share (run_program): early_answer.cpp answers the options taken
+// before GTK starts; otherwise this registers the resources, makes what lives for the session
+// (AppState) in its order, runs the GtkApplication of its ProgramInfo, sends each launch on and
+// takes the session down.
+// What belongs here: what lives for the session, the order it is made and destroyed in, and where
+// each launch goes. A member of AppState with its making and teardown, a branch of a launch handler
+// that hands the launch to one call elsewhere, a call to a hook of ProgramInfo, or a function about
+// order or lifetime may be added. Checks, messages, printing, dialogs, files, processes and
+// anything only one program uses go into files of their own.
 
 #include <gtk/gtk.h>
 
-#include <cerrno>
-#include <cstdio>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -16,19 +19,17 @@
 #include <utility>
 
 #include "core/colour_mode.h"
-#include "core/default_apps.h"
 #include "core/diff_arguments.h"
 #include "core/early_option.h"
-#include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/launch_arguments.h"
 #include "core/log.h"
 #include "core/settings_file.h"
 #include "core/start_timing.h"
-#include "core/version.h"
 #include "ui/command_line.h"
 #include "ui/diff_appearance.h"
 #include "ui/diff_launcher.h"
+#include "ui/early_answer.h"
 #include "ui/font_style.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -201,47 +202,6 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
         return 0;
     }
     state.command_line->handle(cmdline);
-    return 0;
-}
-
-// Writes `text` to standard output. Returns 0, or 1 with a line on standard error when standard
-// output does not take the whole text.
-int print_out(const std::string& text) {
-    if (std::fputs(text.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
-        std::fprintf(stderr, "Could not write to standard output: %s\n", g_strerror(errno));
-        return 1;
-    }
-    return 0;
-}
-
-// --make-default and --revert-default (core/default_apps.h): the program's desktop ID and its
-// group in state.ini name the record; the outcome's error goes to standard error, then its output
-// to standard output.
-int change_defaults(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
-    const std::string own_id = std::string(info.application_id) + ".desktop";
-    const char* group = vermilion::recovery_program_name(info.program);
-    const vermilion::DefaultsOutcome outcome = option == vermilion::EarlyOption::MakeDefault
-                                                   ? vermilion::make_default(own_id, group)
-                                                   : vermilion::revert_default(own_id, group);
-    std::fputs(outcome.err.c_str(), stderr);
-    const int written = print_out(outcome.out);
-    return outcome.status != 0 ? outcome.status : written;
-}
-
-// The answer to an early option (core/early_option.h): the usage for Help, the version line for
-// Version, the default-program changes for the two default options. None is not answered here.
-int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
-    switch (option) {
-    case vermilion::EarlyOption::Help:
-        return print_out(info.usage ? info.usage : "");
-    case vermilion::EarlyOption::Version:
-        return print_out(vermilion::version_line(vermilion::program_name(info.program)) + "\n");
-    case vermilion::EarlyOption::MakeDefault:
-    case vermilion::EarlyOption::RevertDefault:
-        return change_defaults(option, info);
-    case vermilion::EarlyOption::None:
-        break;
-    }
     return 0;
 }
 
