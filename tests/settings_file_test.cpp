@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for SettingsFile and settings_keys: load, typed reads, save, damaged files, two writers.
+// Tests for SettingsFile and settings_keys: load, typed reads, save, damaged files, two writers,
+// the size limit and what is not a regular file.
 
 #include <gtest/gtest.h>
 
 #include <glib.h>
+#include <sys/stat.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -21,6 +24,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
+using vermilion::kSettingsFileLimit;
 using vermilion::SettingsFile;
 using vermilion::SettingsLoad;
 using vermilion::Status;
@@ -268,6 +272,71 @@ TEST_F(SettingsFileTest, LoadAgainDropsPendingChanges) {
     EXPECT_TRUE(settings.get_bool("files", "confirm_large_reload", false));
     EXPECT_TRUE(settings.save().is_ok()); // nothing remembered any more
     EXPECT_TRUE(contains(slurp(path_), "confirm_large_reload=true"));
+}
+
+// A key-file text of exactly `size` bytes: the group [files], then the key `fill` whose value of
+// x's takes the rest, then a line feed.
+std::string text_of_size(std::size_t size) {
+    const std::string head = "[files]\nfill=";
+    return head + std::string(size - head.size() - 1, 'x') + "\n";
+}
+
+TEST_F(SettingsFileTest, AFileAtTheLimitIsRead) {
+    ASSERT_EQ(kSettingsFileLimit, 256u * 1024u);
+    make_folder();
+    put(path_, text_of_size(kSettingsFileLimit));
+    SettingsFile settings(path_);
+    EXPECT_EQ(settings.load(), SettingsLoad::Loaded);
+    EXPECT_EQ(settings.get_string("files", "fill", "").size(), kSettingsFileLimit - 14);
+}
+
+TEST_F(SettingsFileTest, AFileOverTheLimitCountsAsDamaged) {
+    make_folder();
+    const std::string big = text_of_size(kSettingsFileLimit + 1);
+    put(path_, big);
+    SettingsFile settings(path_);
+    EXPECT_EQ(settings.load(), SettingsLoad::Damaged);
+    EXPECT_EQ(settings.get_string("files", "fill", "none"), std::string("none"));
+    settings.set_bool("files", "confirm_large_reload", false);
+    ASSERT_TRUE(settings.save().is_ok());
+    EXPECT_EQ(slurp(path_ + ".bad"), big);
+    SettingsFile reader(path_);
+    EXPECT_EQ(reader.load(), SettingsLoad::Loaded);
+    EXPECT_FALSE(reader.get_bool("files", "confirm_large_reload", true));
+    EXPECT_EQ(reader.get_string("files", "fill", "none"), std::string("none"));
+}
+
+// A FIFO with no writer would make an ordinary read wait for ever: it is refused at once.
+TEST_F(SettingsFileTest, AFifoIsUnreadableAndNotWaitedFor) {
+    make_folder();
+    ASSERT_EQ(mkfifo(path_.c_str(), 0600), 0);
+    SettingsFile settings(path_);
+    EXPECT_EQ(settings.load(), SettingsLoad::Unreadable);
+    settings.set_bool("files", "confirm_large_reload", false);
+    EXPECT_FALSE(settings.save().is_ok());
+    struct stat info {};
+    ASSERT_EQ(lstat(path_.c_str(), &info), 0);
+    EXPECT_TRUE(S_ISFIFO(info.st_mode));
+    EXPECT_EQ(names_in(folder_), std::vector<std::string>{"settings.ini"});
+}
+
+TEST_F(SettingsFileTest, ALinkToADeviceOrAFolderIsUnreadable) {
+    make_folder();
+    fs::create_symlink("/dev/null", path_);
+    SettingsFile device(path_);
+    EXPECT_EQ(device.load(), SettingsLoad::Unreadable);
+    fs::remove(path_);
+    fs::create_directories(path_);
+    SettingsFile folder(path_);
+    EXPECT_EQ(folder.load(), SettingsLoad::Unreadable);
+}
+
+TEST_F(SettingsFileTest, ALinkToNothingIsMissing) {
+    make_folder();
+    fs::create_symlink(folder_ + "/nowhere.ini", path_);
+    SettingsFile settings(path_);
+    EXPECT_EQ(settings.load(), SettingsLoad::Missing);
+    EXPECT_TRUE(settings.get_bool("files", "confirm_large_reload", true));
 }
 
 TEST(SettingsFileMessages, UnusableMessageNamesThePath) {

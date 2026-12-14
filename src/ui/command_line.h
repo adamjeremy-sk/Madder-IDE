@@ -21,7 +21,9 @@ namespace vermilion::ui {
 // entries that cannot be opened are refused on the launching terminal; a name that does not exist
 // is asked about on that terminal (Y/n) and the file is created on a yes. The questions are read
 // asynchronously, so the main loop (and a window that is already open) keeps running while one
-// waits. Without a terminal nothing is asked or created.
+// waits. Without a terminal nothing is asked or created. Every line printed on the terminal shows
+// the control characters of the names in it as escapes (core/terminal_text.h, LB-6); the status
+// bar gets the messages as they are.
 class CommandLineHandler {
 public:
     struct Result {

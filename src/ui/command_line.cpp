@@ -16,6 +16,7 @@
 #include "core/create_questions.h"
 #include "core/launch_arguments.h"
 #include "core/open_arguments.h"
+#include "core/terminal_text.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/string.h"
@@ -36,6 +37,19 @@ bool is_terminal(GInputStream* stream) {
     int fd = -1;
     g_object_get(stream, "fd", &fd, nullptr);
     return fd >= 0 && isatty(fd) == 1;
+}
+
+// Prints `text` on the launch's terminal, on standard error when `error` is true, with its control
+// characters made visible (core/terminal_text.h; LB-6), then `end` as it is. Every line this file
+// prints goes through here, so that no file name reaches the terminal as it was typed.
+void print_line(GApplicationCommandLine* cmdline, bool error, const std::string& text,
+                const char* end) {
+    const std::string line = terminal_text(text) + end;
+    if (error) {
+        g_application_command_line_printerr(cmdline, "%s", line.c_str());
+    } else {
+        g_application_command_line_print(cmdline, "%s", line.c_str());
+    }
 }
 
 // The file names of the launch (split_launch_arguments(), core/launch_arguments.h), in argument
@@ -125,7 +139,7 @@ void CommandLineHandler::Launch::step() {
     for (;;) {
         switch (questions_->action()) {
         case QuestionAction::Prompt:
-            g_application_command_line_print(cmdline_.get(), "%s ", questions_->prompt().c_str());
+            print_line(cmdline_.get(), false, questions_->prompt(), " ");
             g_data_input_stream_read_line_async(input_.get(), G_PRIORITY_DEFAULT, nullptr,
                                                 &Launch::on_line, guard_.ticket());
             return;
@@ -177,7 +191,7 @@ void CommandLineHandler::Launch::create_current() {
 }
 
 void CommandLineHandler::Launch::note(const std::string& message) {
-    g_application_command_line_printerr(cmdline_.get(), "%s\n", message.c_str());
+    print_line(cmdline_.get(), true, message, "\n");
     messages_.push_back(message);
 }
 
@@ -222,7 +236,7 @@ int CommandLineHandler::compare(GApplicationCommandLine* cmdline) {
     const DiffFiles files = make_diff_files(argument_files(cmdline));
     if (!files.messages.empty()) {
         for (const std::string& message : files.messages) {
-            g_application_command_line_printerr(cmdline, "%s\n", message.c_str());
+            print_line(cmdline, true, message, "\n");
         }
         return 1;
     }

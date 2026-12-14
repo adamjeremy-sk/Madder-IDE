@@ -27,6 +27,8 @@ manual, and Help → About displays the application's icon, version and licence.
 - With Reopen last tabs, the files that occupied tabs at the previous quit (File → Quit, Ctrl+Q or the window's close
   button) open again in the identical order, with the same tab active; untitled tabs do not return, except one that
   you saved while quitting.
+- At most 50 tabs return. With more, the first ones in tab order return, the active tab always among them, and the
+  status bar counts the remainder after "Not reopened:", for example "70 files over the limit of 50".
 - Each file opens exactly as File → Open opens it, so a binary file or a file with an excessively long line asks
   first. A file that no longer exists, or a name that now denotes a folder or anything other than a regular file, is
   skipped, and the status bar names it in full after "Not reopened:" (a message too long for the status bar loses its

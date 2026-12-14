@@ -28,23 +28,16 @@ std::uint64_t load_word(const unsigned char* bytes) {
            (static_cast<std::uint64_t>(bytes[7]) << 56);
 }
 
-// Fills out with the kernel's getrandom(), asking again when a signal stops it.
+// Fills out with the kernel's getrandom().
 bool from_kernel(unsigned char* out, std::size_t size) {
-    std::size_t done = 0;
-    while (done < size) {
-        const ssize_t result = getrandom(out + done, size - done, 0);
-        if (result < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            return false;
-        }
-        done += static_cast<std::size_t>(result);
-    }
-    return true;
+    return fill_key_bytes(
+        [](unsigned char* buffer, std::size_t count) -> long {
+            return static_cast<long>(getrandom(buffer, count, 0));
+        },
+        out, size);
 }
 
-// Fills out from /dev/urandom, reopening and rereading when a signal stops it.
+// Fills out from /dev/urandom, opening it again when a signal stops the open.
 bool from_device(unsigned char* out, std::size_t size) {
     int fd;
     do {
@@ -53,26 +46,34 @@ bool from_device(unsigned char* out, std::size_t size) {
     if (fd < 0) {
         return false;
     }
-    std::size_t done = 0;
-    while (done < size) {
-        const ssize_t result = ::read(fd, out + done, size - done);
-        if (result < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            break;
-        }
-        if (result == 0) {
-            break;
-        }
-        done += static_cast<std::size_t>(result);
-    }
-    const bool complete = (done == size);
+    const bool complete = fill_key_bytes(
+        [fd](unsigned char* buffer, std::size_t count) -> long {
+            return static_cast<long>(::read(fd, buffer, count));
+        },
+        out, size);
     ::close(fd);
     return complete;
 }
 
 } // namespace
+
+bool fill_key_bytes(const KeyRead& read, unsigned char* out, std::size_t size) {
+    std::size_t done = 0;
+    while (done < size) {
+        const long result = read(out + done, size - done);
+        if (result < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return false;
+        }
+        if (result == 0) {
+            return false;
+        }
+        done += static_cast<std::size_t>(result);
+    }
+    return true;
+}
 
 MadeKey make_hash_key(const KeySources& sources) {
     MadeKey made;

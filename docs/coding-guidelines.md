@@ -20,6 +20,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Text is UTF-8 inside the program, and a file's encoding and line endings are converted only at the file boundary, where they are stated explicitly and never guessed.
 - Paths go through `std::filesystem` or GIO rather than separators joined by hand, settings and data go to their XDG locations, and nothing is ever written beside the executable.
 - The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
+- Text from outside, such as a file name, passes through `terminal_text()` before it is printed on a terminal, and a file read at a start goes through `RegularFile` with a size limit, so that a name cannot send the terminal commands and a pipe or a huge file cannot stall the start.
 
 ## Agent safety
 - Vermilion stores no API key, since the coding agent in the Agent tab keeps its own and its permission rules govern its tools, while Vermilion's MCP server answers only on the loopback address, only with the token generated at each start, and never modifies a file itself.

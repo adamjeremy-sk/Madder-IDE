@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace vermilion {
 
@@ -47,7 +48,18 @@ inline constexpr const char* kWeakKeyWarning =
 // process number (which is below 2^22); kWeakKeyWarning is then logged as a warning (core/log.h).
 MadeKey make_hash_key(const KeySources& sources);
 
-// This system's sources: getrandom() (asked again when a signal stops it) and /dev/urandom.
+// One read of at most `size` bytes into `out`, as getrandom() and read() make it: the number of
+// bytes read (0 when the input has ended), or -1 with errno set.
+using KeyRead = std::function<long(unsigned char* out, std::size_t size)>;
+
+// Fills all `size` bytes of `out` through `read` (LB-26), calling it as often as it takes: each
+// call asks for the bytes still missing, at their place, and a call that fails with EINTR (a
+// signal stopped it) is made again. True once all `size` bytes are read (at once for a `size` of
+// 0, with no call); false at the first call that gives 0 bytes or fails with any other errno.
+bool fill_key_bytes(const KeyRead& read, unsigned char* out, std::size_t size);
+
+// This system's sources: getrandom(), and the file /dev/urandom (opened again when a signal stops
+// the open), both read through fill_key_bytes().
 KeySources system_key_sources();
 
 // The key of this process: made with system_key_sources() at the first call, which may come from

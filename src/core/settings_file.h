@@ -7,6 +7,7 @@
 
 #include <glib.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -15,12 +16,21 @@
 
 namespace vermilion {
 
-// What load() found.
+// The largest file read, in bytes (LB-28): settings.ini and state.ini hold a few kilobytes, so a
+// larger file is treated as damaged instead of being read whole.
+inline constexpr std::uint64_t kSettingsFileLimit = 256 * 1024;
+
+// What load() found. The file is read only when it is a regular file (core/regular_file.h), so
+// that a FIFO, a device or a folder at the path never hangs a start.
 enum class SettingsLoad {
-    Loaded,     // the file was read (an empty file counts)
-    Missing,    // there is no file: the defaults apply and nothing is created until save()
-    Damaged,    // the file is not valid key-file text: the defaults apply and the file is untouched
-    Unreadable, // the file exists but cannot be read (permissions, I/O): as Damaged, never moved
+    Loaded,  // the file was read (an empty file counts)
+    Missing, // there is no file: the defaults apply and nothing is created until save()
+    // The file is not valid key-file text, or it is larger than kSettingsFileLimit: the defaults
+    // apply and the file is untouched until save() moves it aside.
+    Damaged,
+    // The file exists but cannot be read (permissions, I/O), or it is not a regular file (a FIFO,
+    // a device, a folder): as Damaged, but never moved.
+    Unreadable,
 };
 
 // The text for the status line when load() returned Damaged or Unreadable.

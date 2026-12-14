@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace vermilion {
 
@@ -19,12 +20,35 @@ std::string display_path(const std::string& path) {
     return std::string(display);
 }
 
+// The places in `tabs.paths` that a start looks at, in tab order (plan_reopen).
+std::vector<std::size_t> places_to_look_at(const LastTabs& tabs) {
+    std::vector<std::size_t> places;
+    const std::size_t count = tabs.paths.size();
+    if (count <= kReopenLimit) {
+        for (std::size_t i = 0; i < count; ++i) {
+            places.push_back(i);
+        }
+        return places;
+    }
+    const bool active_past = tabs.active >= kReopenLimit && tabs.active < count;
+    const std::size_t first = active_past ? kReopenLimit - 1 : kReopenLimit;
+    for (std::size_t i = 0; i < first; ++i) {
+        places.push_back(i);
+    }
+    if (active_past) {
+        places.push_back(tabs.active);
+    }
+    return places;
+}
+
 } // namespace
 
 ReopenPlan plan_reopen(const LastTabs& tabs,
                        const std::function<PathKind(const std::string&)>& classify) {
     ReopenPlan plan;
-    for (std::size_t i = 0; i < tabs.paths.size(); ++i) {
+    const std::vector<std::size_t> places = places_to_look_at(tabs);
+    plan.over_limit = tabs.paths.size() - places.size();
+    for (const std::size_t i : places) {
         const std::string& path = tabs.paths[i];
         switch (classify(path)) {
         case PathKind::File:
@@ -53,7 +77,7 @@ ReopenPlan plan_reopen(const LastTabs& tabs,
 }
 
 std::string reopen_message(const ReopenPlan& plan) {
-    if (plan.messages.empty()) {
+    if (plan.messages.empty() && plan.over_limit == 0) {
         return std::string();
     }
     std::string text = "Not reopened: ";
@@ -62,6 +86,14 @@ std::string reopen_message(const ReopenPlan& plan) {
             text += "; ";
         }
         text += plan.messages[i];
+    }
+    if (plan.over_limit != 0) {
+        if (!plan.messages.empty()) {
+            text += "; ";
+        }
+        text += std::to_string(plan.over_limit);
+        text += plan.over_limit == 1 ? " file" : " files";
+        text += " over the limit of " + std::to_string(kReopenLimit);
     }
     return text;
 }

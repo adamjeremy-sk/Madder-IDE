@@ -1,3 +1,18 @@
+vermilion (0.1.6-1) UNRELEASED; urgency=medium
+
+  * Vermilion Editor 0.1.6.
+  * Fixed: A file name holding terminal control codes no longer changes
+    the terminal it is named in: the messages of the command line show
+    such characters as codes, for example \u001b.
+  * Fixed: A start reopens at most 50 tabs, the one that was active
+    always among them, and the status bar counts the files left closed.
+  * Fixed: settings.ini and state.ini are read only when they are
+    ordinary files of 256 KiB at most: a larger one is set aside as
+    damaged, and a pipe, a device or a folder in their place no longer
+    stalls the start.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Sun, 13 Dec 2026 00:00:00 -0600
+
 vermilion (0.1.5-1) UNRELEASED; urgency=medium
 
   * Vermilion Editor 0.1.5.
