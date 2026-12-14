@@ -13,9 +13,9 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
 - **Shares** (418 points): M0 15 (4%) · M1 19 (5%) · M2 100 (24%) · M3 49 (12%) · M4 39 (9%) · M5 36 (9%) · M5b 50 (12%) · M6 40 (10%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 134 of 418 points done (M0 15, M1 19, M2 100), 32.1%, shown as 32%.
+- **Now**: 137 of 418 points done (M0 15, M1 19, M2 100, M3 3), 32.8%, shown as 32%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 next
+**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
 ## Versions
 | Version | Contents | Milestones |
@@ -110,7 +110,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
-| M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☐ |
+| M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☑ 2026/12/13 |
 | M3.1 | XML in core: expat reads into a document tree of our own that keeps comments and unknown elements, our writer, limits on size and depth; `libexpat1-dev` in CMake, CI and `debian/control` | Round-trip and hostile-file tests pass; `LinkCheck.Vermilion` fails if the light editor links expat | Medium | ☐ |
 | M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Medium | ☐ |
 | M3.3 | Project commands: the new File menu in both programs, New Project…, New Project from Folder…, the Projects window, Recent Projects, Close Project, Save Project, the Project tabs setting | The menus and the Projects window work, and a project's tabs come back | Large | ☐ |
