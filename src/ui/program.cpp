@@ -19,6 +19,7 @@
 #include "core/default_apps.h"
 #include "core/diff_arguments.h"
 #include "core/early_option.h"
+#include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/launch_arguments.h"
 #include "core/log.h"
@@ -234,7 +235,7 @@ int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo
     case vermilion::EarlyOption::Help:
         return print_out(info.usage ? info.usage : "");
     case vermilion::EarlyOption::Version:
-        return print_out(vermilion::version_line() + "\n");
+        return print_out(vermilion::version_line(vermilion::program_name(info.program)) + "\n");
     case vermilion::EarlyOption::MakeDefault:
     case vermilion::EarlyOption::RevertDefault:
         return change_defaults(option, info);

@@ -12,8 +12,8 @@ const char* version() {
     return kBuildVersion;
 }
 
-std::string version_line() {
-    return std::string("Vermilion Editor ") + kBuildVersion;
+std::string version_line(std::string_view name) {
+    return std::string(name) + " " + kBuildVersion;
 }
 
 } // namespace vermilion

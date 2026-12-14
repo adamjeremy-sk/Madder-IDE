@@ -22,7 +22,9 @@ TEST(CoreVersion, IsThreeNumbersAndAnOptionalPreReleaseMark) {
         << vermilion::version();
 }
 
-TEST(CoreVersion, TheVersionLineNamesTheEditorAndTheVersion) {
-    EXPECT_EQ(vermilion::version_line(),
+TEST(CoreVersion, TheVersionLineNamesTheProgramAndTheVersion) {
+    EXPECT_EQ(vermilion::version_line("Vermilion Editor"),
               std::string("Vermilion Editor ") + VERMILION_EXPECTED_VERSION);
+    EXPECT_EQ(vermilion::version_line("Vermilion IDE"),
+              std::string("Vermilion IDE ") + VERMILION_EXPECTED_VERSION);
 }

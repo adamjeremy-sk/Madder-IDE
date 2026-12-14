@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 
 namespace vermilion {
 
@@ -12,7 +13,8 @@ namespace vermilion {
 // VERMILION_VERSION_SUFFIX of the top CMakeLists.txt (M2.9b), never written by hand.
 const char* version();
 
-// What --version prints, without a newline: "Vermilion Editor " and version().
-std::string version_line();
+// What --version prints, without a newline: `name` (the program's name, core/editor_program.h), a
+// space and version().
+std::string version_line(std::string_view name);
 
 } // namespace vermilion
