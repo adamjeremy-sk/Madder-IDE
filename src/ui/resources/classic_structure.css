@@ -359,8 +359,8 @@ window.vm-goto .vm-find-problem {
     font-weight: bold;
 }
 
-/* The question with a check box (M2.4, File > Reload from Disk): the window also has the class
-   vm-main; the message line is bold like the message of a GtkAlertDialog. */
+/* The question window (M2.4 for the question with a check box; every question since LB-27): the
+   window also has the class vm-main; the message line is bold. */
 window.vm-ask .vm-ask-message {
     font-weight: bold;
 }

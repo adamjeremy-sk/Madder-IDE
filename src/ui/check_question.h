@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// A modal question with a check box (GtkAlertDialog has none): two buttons and one tick box.
+// A modal question with a check box: two buttons and one tick box, in the question window.
 
 #pragma once
 

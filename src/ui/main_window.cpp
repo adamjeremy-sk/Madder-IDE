@@ -18,6 +18,7 @@
 #include "ui/editor_page.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/question_window.h"
 #include "ui/start_size.h"
 #include "ui/window_actions.h"
 #include "ui/window_shortcuts.h"
@@ -265,13 +266,12 @@ void MainWindow::set_enabled(const char* name, bool enabled) {
     }
 }
 
-// Full reference from _new (not floating); show() keeps its own while the dialog is open.
+// The error in the program's question window, with its one button, Close.
 void MainWindow::show_error(const std::string& message, const std::string& detail) {
-    auto dialog =
-        gtkx::ObjectPtr<GtkAlertDialog>::adopt(gtk_alert_dialog_new("%s", message.c_str()));
-    gtk_alert_dialog_set_detail(dialog.get(), detail.c_str());
-    gtk_alert_dialog_set_modal(dialog.get(), TRUE);
-    gtk_alert_dialog_show(dialog.get(), window_);
+    Question question;
+    question.message = message;
+    question.detail = detail;
+    ask_question(window_, question, nullptr);
 }
 
 } // namespace vermilion::ui

@@ -413,8 +413,9 @@ target_link_libraries(vermilion_start_size_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_start_size_tests)
 
-# The question window (ui/question_window.h); display tests, skipped without a display (LB-27).
-add_executable(vermilion_question_window_tests question_window_test.cpp)
+# The question window (ui/question_window.h) and the questions asked in it (ui/close_dialog.h,
+# ui/check_question.h); display tests, skipped without a display (LB-27).
+add_executable(vermilion_question_window_tests question_window_test.cpp close_dialog_test.cpp)
 target_link_libraries(vermilion_question_window_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
