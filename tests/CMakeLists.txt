@@ -566,6 +566,21 @@ set_tests_properties(Release.Flow PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>
     "Vermilion Editor ${VERMILION_VERSION}")
+# The IDE answers them too, with its own name, and refuses the default-program options, which its
+# --help does not name (M3.0).
+add_test(NAME EarlyOptions.VermilionIde
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion-ide>
+    "Vermilion IDE ${VERMILION_VERSION}")
+add_test(NAME RefusedOptions.VermilionIde
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_refused_options.sh $<TARGET_FILE:vermilion-ide>)
+# Each program carries its icon in seven sizes under its own application ID (M3.0).
+add_test(NAME Icons.Vermilion
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_icons.sh $<TARGET_FILE:vermilion>
+    io.github.adamjeremy_sk.Vermilion)
+add_test(NAME Icons.VermilionIde
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_icons.sh $<TARGET_FILE:vermilion-ide>
+    io.github.adamjeremy_sk.VermilionIde)
+set_tests_properties(Icons.Vermilion Icons.VermilionIde PROPERTIES SKIP_RETURN_CODE 77)
 # --make-default and --revert-default in a throw-away home with fake programs (M2.9b).
 add_test(NAME MakeDefault.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_make_default.sh $<TARGET_FILE:vermilion>
