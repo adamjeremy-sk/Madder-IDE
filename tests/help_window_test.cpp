@@ -163,6 +163,7 @@ protected:
     static void SetUpTestSuite() {
         vermilion_manual_register_resource();
         vermilion_register_resource();
+        test_app::name_program();
         g_display = gtk_init_check();
     }
 
@@ -213,7 +214,7 @@ TEST_F(HelpWindowTest, ItOpensOnTheIndexPage) {
     EXPECT_FALSE(back_enabled());
     EXPECT_EQ(gtk_window_get_transient_for(help_->window()), parent_);
     EXPECT_EQ(std::string(gtk_window_get_title(help_->window())),
-              std::string("Vermilion Editor Help"));
+              std::string(test_app::kProgramName) + " Help");
     EXPECT_TRUE(gtk_widget_has_css_class(GTK_WIDGET(help_->window()), "vm-help"));
     EXPECT_TRUE(gtk_widget_has_css_class(GTK_WIDGET(help_->window()), "vm-main"));
 }

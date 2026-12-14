@@ -21,6 +21,7 @@
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
 #include "core/early_option.h"
+#include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/launch_arguments.h"
 #include "core/log.h"
@@ -215,6 +216,8 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     if (early != vermilion::EarlyOption::None) {
         return answer_early(early, info);
     }
+    // The name every window shows (ui/window_title.h), set once for the process.
+    g_set_application_name(vermilion::program_name(info.program));
     vermilion_register_resource();
     vermilion_manual_register_resource();
     AppState state;

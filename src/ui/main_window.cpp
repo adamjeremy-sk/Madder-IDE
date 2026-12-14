@@ -21,6 +21,7 @@
 #include "ui/start_size.h"
 #include "ui/window_actions.h"
 #include "ui/window_shortcuts.h"
+#include "ui/window_title.h"
 
 namespace vermilion::ui {
 
@@ -134,7 +135,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                     [this](const std::string& message) { status_.show_message(message); }}),
       recent_menu_(recent_section) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
-    gtk_window_set_title(window_, "Vermilion Editor");
+    gtk_window_set_title(window_, shown_name());
     add_window_actions(G_ACTION_MAP(window_), this);
     set_enabled("no-recent-files", false);
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), TRUE);

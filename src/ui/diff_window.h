@@ -19,10 +19,10 @@ inline constexpr int kDiffOpenColumns = 80;
 inline constexpr int kDiffOpenLines = 36;
 
 // The separate, non-modal, read-only window that shows a diff (M2.6, design item 1), titled
-// "Vermilion Editor Compare", with the classes "vm-main" (the classic look) and "vm-diff". Its
-// child is a vertical box: the bar (a box of the class "vm-diff-bar" holding the buttons Previous
-// Change, Next Change, Refresh, the fold button and Find, in that order), then the diff view. Main
-// loop only.
+// window_title("Compare") ("Vermilion Editor Compare" in the light editor), with the classes
+// "vm-main" (the classic look) and "vm-diff". Its child is a vertical box: the bar (a box of the
+// class "vm-diff-bar" holding the buttons Previous Change, Next Change, Refresh, the fold button
+// and Find, in that order), then the diff view. Main loop only.
 class DiffWindow {
 public:
     // What the window needs from its owner.

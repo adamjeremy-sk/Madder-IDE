@@ -13,6 +13,7 @@
 #include "core/log.h"
 #include "core/version.h"
 #include "ui/editor_page.h"
+#include "ui/window_title.h"
 
 namespace vermilion::ui {
 
@@ -126,11 +127,11 @@ void MainWindow::about() {
     // The icon is named after the application ID (borrowed strings).
     GtkApplication* app = gtk_window_get_application(window_);
     const char* icon = g_application_get_application_id(G_APPLICATION(app));
-    gtk_show_about_dialog(
-        window_, "program-name", "Vermilion Editor", "logo-icon-name", icon, "version",
-        vermilion::version(), "comments", "A native Linux text and code editor.", "copyright",
-        "Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)", "license-type", GTK_LICENSE_GPL_3_0,
-        "website", "https://github.com/adamjeremy-sk/Vermilion-Editor", nullptr);
+    gtk_show_about_dialog(window_, "program-name", shown_name(), "logo-icon-name", icon, "version",
+                          vermilion::version(), "comments", "A native Linux text and code editor.",
+                          "copyright", "Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)",
+                          "license-type", GTK_LICENSE_GPL_3_0, "website",
+                          "https://github.com/adamjeremy-sk/Vermilion-Editor", nullptr);
 }
 
 // One help window at a time: a second Help > Index brings the open one forward. The window is

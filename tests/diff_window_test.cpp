@@ -54,6 +54,7 @@ std::vector<std::string> keys_of(GtkApplication* app, const char* action) {
 class DiffWindowTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
+        test_app::name_program();
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
@@ -176,7 +177,8 @@ protected:
 TEST_F(DiffWindowTest, ItIsAHiddenNonModalWindowOfTheApplicationOverItsParent) {
     open(parent_);
     GtkWindow* window = diff_->window();
-    EXPECT_STREQ(gtk_window_get_title(window), "Vermilion Editor Compare");
+    EXPECT_EQ(std::string(gtk_window_get_title(window)),
+              std::string(test_app::kProgramName) + " Compare");
     EXPECT_EQ(gtk_window_get_application(window), app_);
     ASSERT_TRUE(GTK_IS_APPLICATION_WINDOW(window));
     EXPECT_FALSE(gtk_application_window_get_show_menubar(GTK_APPLICATION_WINDOW(window)));
