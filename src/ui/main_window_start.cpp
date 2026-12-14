@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The main window's start and its tabs of the last quit: reopened at a plain start, kept at a quit.
+// The main window's start and its tabs of the last quit: reopened at a plain start, kept at a quit,
+// where the program's rules allow it (core/editor_program.h: the light editor does, the IDE never).
 
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/last_tabs.h"
 #include "core/log.h"
@@ -31,7 +33,7 @@ void MainWindow::start(bool plain) {
         return;
     }
     started_ = true;
-    reopen_on_start_ = plain && load_settings(settings_).start_choice == StartChoice::ReopenTabs;
+    reopen_on_start_ = reopens_last_tabs(program_, load_settings(settings_).start_choice, plain);
     offer_recovery();
 }
 
@@ -66,9 +68,13 @@ std::vector<DocumentId> MainWindow::tab_order() const {
     return order;
 }
 
-// A failed write is only logged because the window is closing.
+// A failed write is only logged because the window is closing. A program that keeps no tabs
+// writes nothing, so its group of state.ini stays as it was.
 void MainWindow::remember_tabs(const std::vector<DocumentId>& order,
                                std::optional<DocumentId> active) {
+    if (!keeps_last_tabs(program_)) {
+        return;
+    }
     SettingsFile state(default_state_path());
     state.load();
     store_last_tabs(collect_last_tabs(order, active, list_), state, tabs_group(program_));

@@ -6,6 +6,7 @@
 #include <optional>
 #include <utility>
 
+#include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/external_messages.h"
 #include "core/result.h"
@@ -54,7 +55,8 @@ void MainWindow::open_settings() {
         settings_window_ = std::make_unique<SettingsWindow>(window_, std::move(host));
         settings_window_->add_page("Appearance", std::make_unique<AppearancePage>());
         settings_window_->add_page("Editor", std::make_unique<EditorSettingsPage>());
-        settings_window_->add_page("Files", std::make_unique<FilesSettingsPage>());
+        settings_window_->add_page(
+            "Files", std::make_unique<FilesSettingsPage>(has_start_setting(program_)));
         settings_window_destroy_ =
             gtkx::connect<void(GtkWidget*)>(GTK_WIDGET(settings_window_->window()), "destroy",
                                             [this](GtkWidget*) { settings_window_.reset(); });

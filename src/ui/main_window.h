@@ -54,8 +54,9 @@ public:
     // returns: File > Open Recent's section (kRecentSectionId), or null when the menu has none.
     static gtkx::ObjectPtr<GMenu> install_menus_and_shortcuts(GtkApplication* app);
 
-    // Creates the window with one untitled document. GTK owns the window; this object must be
-    // destroyed when the window emits "destroy". `style` and `font_style` are borrowed, may be null
+    // Creates the window: with one untitled document when the program starts with a blank page
+    // (core/editor_program.h), else empty. GTK owns the window; this object must be destroyed when
+    // the window emits "destroy". `style` and `font_style` are borrowed, may be null
     // (then that part of the look is not changed) and must outlive the window: the settings give
     // them the palette and the editor font (start_appearance, M2.5). `manual` is borrowed and must
     // outlive the window: the help window reads its pages there. `diff` is borrowed and must

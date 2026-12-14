@@ -23,10 +23,12 @@ namespace vermilion::ui {
 // (it runs from settings::kLongLineLimitMin to settings::kLongLineLimitMax), and "characters"; the
 // row "Large file limit:" with a number box for the size of a file, in megabytes, above which
 // opening it asks first (settings::kLargeFileLimitMin to settings::kLargeFileLimitMax), and "MB";
-// then the check box "Ask before reloading files over 10 MB" alone on its row.
+// then the check box "Ask before reloading files over 10 MB" alone on its row. Without `start_row`
+// (the IDE, core/editor_program.h) the page has no "On start:" row, and store() leaves start_choice
+// as it was, so Apply keeps [files] on_start as settings.ini holds it.
 class FilesSettingsPage : public SettingsPage {
 public:
-    FilesSettingsPage();
+    explicit FilesSettingsPage(bool start_row = true);
 
     GtkWidget* widget() const override { return grid_; }
     void store(EditorSettings& settings) const override;
@@ -40,7 +42,7 @@ public:
     GtkWidget* confirm_check() const { return confirm_; }
     GtkWidget* limit_spin() const { return limit_; }
     GtkWidget* large_spin() const { return large_; }
-    GtkWidget* start_dropdown() const { return start_; }
+    GtkWidget* start_dropdown() const { return start_; } // null without the start row
 
 protected:
     void show_settings(const EditorSettings& settings) override;
@@ -50,7 +52,7 @@ private:
     GtkWidget* confirm_ = nullptr;
     GtkWidget* limit_ = nullptr;
     GtkWidget* large_ = nullptr;
-    GtkWidget* start_ = nullptr;
+    GtkWidget* start_ = nullptr; // null without the start row
     std::vector<gtkx::SignalConnection> signals_;
 };
 

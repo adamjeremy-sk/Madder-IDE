@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "core/diff_disk.h"
+#include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/recovery_store.h"
 #include "ui/editor_page.h"
@@ -158,8 +159,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
-    tabs_.add_untitled();
-    blank_id_ = list_.active();
+    if (starts_with_blank_page(program_)) {
+        tabs_.add_untitled();
+        blank_id_ = list_.active();
+    }
     start_recent();
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.
@@ -191,8 +194,9 @@ void MainWindow::present() {
 // The file of every document is looked at first; then the documents that need a save (unsaved
 // changes, or a file gone from disk) are asked about one by one (SaveController); when all are
 // answered, the window closes for real. A window with no document closes at once. The tabs are
-// kept in state.ini when the quit is confirmed, in their order and with the active tab of the
-// moment the quit started (each question selects its document); a cancelled quit keeps nothing.
+// kept in state.ini (remember_tabs, the light editor alone) when the quit is confirmed, in their
+// order and with the active tab of the moment the quit started (each question selects its
+// document); a cancelled quit keeps nothing.
 bool MainWindow::on_close_request() {
     end_replace_job();
     if (quit_confirmed_) {

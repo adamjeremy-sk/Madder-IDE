@@ -33,12 +33,14 @@ StartChoice FilesSettingsPage::start_choice_at(unsigned index) {
     return index == 1 ? StartChoice::ReopenTabs : StartChoice::BlankPage;
 }
 
-FilesSettingsPage::FilesSettingsPage() {
+FilesSettingsPage::FilesSettingsPage(bool start_row) {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
 
-    const char* const starts[] = {"Blank page", "Reopen last tabs", nullptr};
-    start_ = gtk_drop_down_new_from_strings(starts); // floating; the grid takes it over
-    add_row(GTK_GRID(grid_), settings_label("On _start:", start_), start_);
+    if (start_row) {
+        const char* const starts[] = {"Blank page", "Reopen last tabs", nullptr};
+        start_ = gtk_drop_down_new_from_strings(starts); // floating; the grid takes it over
+        add_row(GTK_GRID(grid_), settings_label("On _start:", start_), start_);
+    }
 
     limit_ = gtk_spin_button_new_with_range(settings::kLongLineLimitMin,
                                             settings::kLongLineLimitMax, kLimitStep); // floating
@@ -68,8 +70,10 @@ FilesSettingsPage::FilesSettingsPage() {
         limit_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
     signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
         large_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
-        start_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    if (start_ != nullptr) {
+        signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
+            start_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    }
 }
 
 void FilesSettingsPage::show_settings(const EditorSettings& settings) {
@@ -78,7 +82,10 @@ void FilesSettingsPage::show_settings(const EditorSettings& settings) {
                               static_cast<double>(settings.long_line_limit));
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(large_),
                               static_cast<double>(settings.large_file_limit));
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(start_), start_choice_index(settings.start_choice));
+    if (start_ != nullptr) {
+        gtk_drop_down_set_selected(GTK_DROP_DOWN(start_),
+                                   start_choice_index(settings.start_choice));
+    }
 }
 
 void FilesSettingsPage::store(EditorSettings& settings) const {
@@ -88,7 +95,9 @@ void FilesSettingsPage::store(EditorSettings& settings) const {
         static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(limit_)));
     settings.large_file_limit =
         static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(large_)));
-    settings.start_choice = start_choice_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(start_)));
+    if (start_ != nullptr) {
+        settings.start_choice = start_choice_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(start_)));
+    }
 }
 
 } // namespace vermilion::ui
