@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for the file hash's key: the order of its sources, the weak key and the process's key.
+// Tests for the file hash's key: the order of its sources, the weak key, the process's key and
+// the loop that gathers the bytes.
 
 #include <gtest/gtest.h>
 
 #include <glib.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -18,6 +22,8 @@
 
 namespace {
 
+using vermilion::fill_key_bytes;
+using vermilion::KeyRead;
 using vermilion::KeySource;
 using vermilion::KeySources;
 using vermilion::kHashKeyBytes;
@@ -165,6 +171,100 @@ TEST_F(HashKeyTest, TheProcessKeyIsMadeOnceAndIsStrong) {
     EXPECT_EQ(second.key.k1, copy.key.k1);
     EXPECT_FALSE(first.weak);
     EXPECT_TRUE(warnings_.empty());
+}
+
+// What a fake read was asked: the place in the key (from its first byte) and the size of each call.
+struct Calls {
+    std::vector<std::size_t> places;
+    std::vector<std::size_t> sizes;
+};
+
+using Sizes = std::vector<std::size_t>;
+
+// One answer of a fake read: a count of bytes to give (at most the size asked), 0 for the end of
+// the input, or -1 with errno set to `error`.
+struct Answer {
+    long result;
+    int error;
+};
+
+// A read that answers its calls from `answers` in turn and records them in `calls`; a call past
+// the last answer fails with EIO. Each byte it gives is the number of its place in `key`, so a key
+// filled in order reads 00 to 0F.
+KeyRead fake_read(const unsigned char* key, std::vector<Answer> answers, Calls& calls) {
+    auto next = std::make_shared<std::size_t>(0);
+    return [key, answers, next, &calls](unsigned char* out, std::size_t size) -> long {
+        const std::size_t place = static_cast<std::size_t>(out - key);
+        calls.places.push_back(place);
+        calls.sizes.push_back(size);
+        if (*next >= answers.size()) {
+            errno = EIO;
+            return -1;
+        }
+        const Answer answer = answers[(*next)++];
+        if (answer.result < 0) {
+            errno = answer.error;
+            return -1;
+        }
+        const std::size_t count = std::min(static_cast<std::size_t>(answer.result), size);
+        for (std::size_t i = 0; i < count; ++i) {
+            out[i] = static_cast<unsigned char>(place + i);
+        }
+        return static_cast<long>(count);
+    };
+}
+
+// True when the key holds 00 to 0F, each byte the number of its place.
+bool filled_in_order(const unsigned char* key) {
+    for (std::size_t i = 0; i < kHashKeyBytes; ++i) {
+        if (key[i] != i) {
+            return false;
+        }
+    }
+    return true;
+}
+
+TEST(FillKeyBytes, BytesGivenAFewAtATimeAreGatheredInOrder) {
+    unsigned char key[kHashKeyBytes] = {};
+    Calls calls;
+    const std::vector<Answer> threes(6, Answer{3, 0});
+    EXPECT_TRUE(fill_key_bytes(fake_read(key, threes, calls), key, kHashKeyBytes));
+    EXPECT_EQ(calls.places, (Sizes{0, 3, 6, 9, 12, 15}));
+    EXPECT_EQ(calls.sizes, (Sizes{16, 13, 10, 7, 4, 1}));
+    EXPECT_TRUE(filled_in_order(key));
+}
+
+TEST(FillKeyBytes, ACallStoppedByASignalIsMadeAgain) {
+    unsigned char key[kHashKeyBytes] = {};
+    Calls calls;
+    EXPECT_TRUE(fill_key_bytes(fake_read(key, {{-1, EINTR}, {5, 0}, {-1, EINTR}, {11, 0}}, calls),
+                               key, kHashKeyBytes));
+    EXPECT_EQ(calls.places, (Sizes{0, 0, 5, 5}));
+    EXPECT_EQ(calls.sizes, (Sizes{16, 16, 11, 11}));
+    EXPECT_TRUE(filled_in_order(key));
+}
+
+TEST(FillKeyBytes, AnyOtherFailureEndsIt) {
+    unsigned char key[kHashKeyBytes] = {};
+    Calls calls;
+    EXPECT_FALSE(fill_key_bytes(fake_read(key, {{4, 0}, {-1, EAGAIN}}, calls), key, kHashKeyBytes));
+    EXPECT_EQ(calls.places, (Sizes{0, 4}));
+    EXPECT_EQ(calls.sizes, (Sizes{16, 12}));
+}
+
+TEST(FillKeyBytes, AnEarlyEndOfTheInputEndsIt) {
+    unsigned char key[kHashKeyBytes] = {};
+    Calls calls;
+    EXPECT_FALSE(fill_key_bytes(fake_read(key, {{8, 0}, {0, 0}}, calls), key, kHashKeyBytes));
+    EXPECT_EQ(calls.places, (Sizes{0, 8}));
+    EXPECT_EQ(calls.sizes, (Sizes{16, 8}));
+}
+
+TEST(FillKeyBytes, NothingToFillMakesNoCall) {
+    unsigned char key[kHashKeyBytes] = {};
+    Calls calls;
+    EXPECT_TRUE(fill_key_bytes(fake_read(key, {{16, 0}}, calls), key, 0));
+    EXPECT_TRUE(calls.places.empty());
 }
 
 } // namespace
