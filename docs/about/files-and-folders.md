@@ -18,7 +18,7 @@ A damaged `state.ini` reopens no tabs and produces an empty recent list, and Ver
 | The IDE's list of known projects | `~/.local/state/vermilion/state.ini` |
 | The IDE's crash-recovery copies | `~/.local/state/vermilion/recovery/ide/` |
 | A project's shared file, meant to be committed | `<folder>/.vermilion/project.vpf` |
-| A project's personal files, which git ignores: its open tabs and expanded folders, its agent settings and its flushed items | `<folder>/.vermilion/` |
+| A project's personal files, which git ignores: its open tabs and expanded folders with their last good copy, its agent settings and its flushed items | `<folder>/.vermilion/` |
 | A project's readable description | `<folder>/PROJECT.md` |
 | The address and token of Vermilion's MCP server, readable by you alone | `$XDG_RUNTIME_DIR` |
 

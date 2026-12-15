@@ -12,10 +12,10 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (420 points): M0 15 (4%) · M1 19 (5%) · M2 100 (24%) · M3 51 (12%) · M4 39 (9%) · M5 36 (9%) · M5b 50 (12%) · M6 40 (10%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 142 of 420 points done (M0 15, M1 19, M2 100, M3 8), 33.8%, shown as 33%.
+- **Shares** (430 points): M0 15 (3%) · M1 19 (4%) · M2 100 (23%) · M3 61 (14%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (12%) · M6 40 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
+- **Now**: 150 of 430 points done (M0 15, M1 19, M2 100, M3 16), 34.9%, shown as 34%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 33% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
+**Progress**: `██████░░░░░░░░░░░░░░` 34% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
 ## Versions
 | Version | Contents | Milestones |
@@ -112,7 +112,8 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 |---|---|---|---|---|
 | M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☑ 2026/12/13 |
 | M3.1 | XML in core: expat reads into a document tree of our own that keeps comments and unknown elements, our writer, limits on size and depth; `libexpat1-dev` in CMake, CI and `debian/control` | Round-trip and hostile-file tests pass; `LinkCheck.Vermilion` fails if the light editor links expat | Large | ☑ 2026/12/14 |
-| M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Medium | ☐ |
+| M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Very large | ☑ 2026/12/15 |
+| M3.2b | Encrypted projects: a project made as encrypted lives in a LUKS container of its own, opened with a password and locked at the close; a spike first, which may stop the gate | Opens, locks and recovers after a crash; a regular project is unchanged | Large | ☐ |
 | M3.3 | Project commands: the new File menu in both programs, New Project…, New Project from Folder…, the Projects window, Recent Projects, Close Project, Save Project, the Project tabs setting | The menus and the Projects window work, and a project's tabs come back | Large | ☐ |
 | M3.4 | The command line: `--open-project` (`-o`), `--new-project` (`-n`), both together, a bare folder refused, a running IDE switching project | Tests of the options and messages | Small | ☐ |
 | M3.5 | The Panel: the frame, four positions with the restart popup and Restart Now, sizes with Use current size, View → Panel (Ctrl+J), Switch Focus (F6), the Focus items and their setting | Each position, a restart in place and the keys work | Large | ☐ |

@@ -20,6 +20,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Text is UTF-8 inside the program, and a file's encoding and line endings are converted only at the file boundary, where they are stated explicitly and never guessed.
 - Paths go through `std::filesystem` or GIO rather than separators joined by hand, settings and data go to their XDG locations, and nothing is ever written beside the executable.
 - The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
+- A file in a project's `.vermilion/` folder is read and written only through `ProjectFolder`, which follows no link, and a place in a project is judged by where it really leads, so that nothing planted in a project reaches a file outside it.
 - Text from outside, such as a file name, passes through `terminal_text()` before it is printed on a terminal, and a file read at a start goes through `RegularFile` with a size limit, so that a name cannot send the terminal commands and a pipe or a huge file cannot stall the start.
 
 ## Agent safety
@@ -33,7 +34,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 ## Files and functions
 - Every file carries its licence information from the moment it is created, and a source file's purpose comment, after its copyright lines, states in one sentence what the file is for ([CONTRIBUTING.md](CONTRIBUTING.md#copyright-lines) gives the form).
 - Each file has a single responsibility, so the project has no `utils`, `helpers`, `manager` or `common` files, and the interface keeps one widget or panel class per pair of files.
-- A `.cpp` or `.h` file over 300 lines is reviewed, one over 500 is split before anything is added, tests and data tables have limits of 500 and 800, and a function over 50 lines is flagged.
+- A `.cpp` or `.h` file over 300 lines is reviewed, one over 500 is split before anything is added, tests and data tables have limits of 500 and 800, and a function over 50 lines is flagged. These limits are for the reviewer, so nobody shortens or splits code to meet one while writing a change: the maintainer decides what becomes of a file, and a split is a change of its own.
 - The review at 300 lines splits nothing by rule: it asks whether the roadmap's coming gates will add to the file, naming them, and whether the file still does one job. A file that will grow is split along its jobs before it grows, and the part that stays gets a rule after its purpose comment saying what may be added to it; a file that will not grow stays as it is, with the reason written in the review.
 
 ## Formatting
