@@ -106,7 +106,7 @@ for n in 24.04 26.04; do
   printf '%s-1~ubuntu%s.1\n' "$v" "$n" >>"$STUB/lp-uploaded"
 done
 # gpg-agent forgets the passphrase while the upload runs: the keep-alive must say so, never ask.
-if [ -f "$STUB/forget" ]; then gpgconf --reload gpg-agent && sleep 3; fi
+if [ -f "$STUB/forget" ]; then gpgconf --reload gpg-agent && sleep 1; fi
 printf 'uploaded 2 source packages\n'
 EOF
 git -C "$work" add -A tools docs/CHANGELOG.md website &&
@@ -204,7 +204,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/dput"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/dpkg-buildpackage"
 chmod +x "$tmp/bin"/* "$work/tools/ppa_upload.sh"
 export PATH="$tmp/bin:$PATH" ORIGIN="$tmp/origin.git" WORK="$work" RELEASE_KEY="$key"
-export VERMILION_RELEASE_KEY="$key" VERMILION_RELEASE_POLL=0
+export VERMILION_RELEASE_KEY="$key" VERMILION_RELEASE_POLL=0 VERMILION_RELEASE_SOON=0
 echo v9.9.9 >"$STUB/tag-name"
 
 # A run whose tests skip one: it stops in the version stage, leaving the version files changed.
@@ -320,7 +320,7 @@ expect "a wrong passphrase: stopped before the stage" \
 # The right one: accepted, asked once; the cache lost during the upload is reported, never asked
 # for; then Launchpad holds no package of the upload, so the run stops at the last stage.
 echo right >"$STUB/pin" && : >"$STUB/pinentry.log" && touch "$STUB/forget" "$STUB/lp-reject"
-(cd "$work" && VERMILION_RELEASE_KEY="$key2" VERMILION_RELEASE_KEEP=1 tools/release.sh 9.9.10 2099-01-03 \
+(cd "$work" && VERMILION_RELEASE_KEY="$key2" VERMILION_RELEASE_KEEP=0.3 tools/release.sh 9.9.10 2099-01-03 \
   </dev/null >"$tmp/run7b.txt" 2>&1)
 expect "the right passphrase: accepted" "$? $(grep -cx 'passphrase accepted' "$tmp/run7b.txt")" "1 1"
 expect "the keep-alive says once that the cache is gone" "$(grep -c 'no longer cached' "$tmp/run7b.txt")" 1
