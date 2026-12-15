@@ -15,6 +15,9 @@ if [ "$#" -ne 2 ]; then
   printf 'usage: run_tests_test.sh SCRIPT COMPILER\n'
   exit 2
 fi
+# The sample is built with none of the caller's flags: a package build exports its own, and debug
+# information (-g) names the source tree, so no program of the sample would ever be left out.
+unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CMAKE_BUILD_TYPE
 root=$(mktemp -d "${TMPDIR:-/tmp}/vermilion-run tests.XXXXXX") || exit 2
 trap 'rm -rf "$root"' EXIT
 project=$root/project
