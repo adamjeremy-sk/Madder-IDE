@@ -574,6 +574,10 @@ add_test(NAME Changelog.Sections
     ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
     ${VERMILION_VERSION})
 # The PPA upload, dry: the three source packages of the work tree, unsigned, one tarball (M2.9b).
+# The package's scripts on the PPA's source and pin, in a temporary folder (LB-10).
+add_test(NAME PpaFiles.Scripts
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_ppa_files.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(PpaFiles.Scripts PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME PpaUpload.DryRun COMMAND ${CMAKE_SOURCE_DIR}/tools/ppa_upload.sh --dry-run)
 set_tests_properties(PpaUpload.DryRun PROPERTIES SKIP_RETURN_CODE 77)
 # The release's version set in copies of the version files, then the whole release script against

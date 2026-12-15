@@ -1,14 +1,31 @@
 #!/bin/sh
-# Purging the package removes the PPA's source and its apt pin that debian/postinst added: only a
-# file whose first line carries the package's mark, never one the user made (with
-# add-apt-repository, say). The sources go first, so that no source is ever left without its pin.
+# Purging the package removes the PPA's source and its apt pin that debian/postinst added: only its
+# own entries, and only from a file that carries the package's mark in its first five lines, never
+# one the user made (with add-apt-repository, say). A file that holds nothing else goes with them;
+# entries that a person added to it stay, without the mark (LB-10). The sources go first, so that no
+# source is ever left without its pin.
 set -e
 
 if [ "$1" = purge ]; then
     mark='# Added by the vermilion package; purging the package removes this file.'
+
+    # As in debian/postinst.
+    rest_of() {
+        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' \
+            '!/(net\/adamjeremy-sk\/|o=LP-PPA-adamjeremy-sk-)vermilion([^-A-Za-z0-9]|$)/'
+    }
+
+    umask 022
     for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources \
         /etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref; do
-        if [ -f "$file" ] && [ "$(head -n 1 "$file")" = "$mark" ]; then
+        if [ ! -f "$file" ] || ! head -n 5 "$file" | tr -d '\r' | grep -Fqx "$mark"; then
+            continue
+        fi
+        rest=$(rest_of "$file")
+        if [ -n "$rest" ]; then
+            printf '%s\n' "$rest" >"$file.new"
+            mv "$file.new" "$file"
+        else
             rm -f "$file"
         fi
     done

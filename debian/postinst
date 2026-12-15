@@ -7,7 +7,8 @@
 # the same way, makes apt take only vermilion from the PPA (every other package there gets priority
 # 1, which never replaces an installed package); it is written whenever the package's source or
 # one of the user's own (add-apt-repository's, say) lists the PPA, whatever the answer, and never
-# over a file of that name that the package did not write.
+# over a file of that name that the package did not write. Entries that a person added to either
+# file stay, under the mark (LB-10).
 set -e
 
 if [ "$1" = configure ]; then
@@ -24,24 +25,60 @@ if [ "$1" = configure ]; then
         ) 2>/dev/null || true
     }
 
+    # Whether the package wrote the file: the mark is one of its first five lines, so that a line
+    # added above it or Windows line endings do not hide it.
+    ours() {
+        [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
+    }
+
+    # What a file holds besides the package's own entries: each paragraph that does not name the
+    # PPA, by its address or by its origin (another PPA's name may begin with this one's).
+    rest_of() {
+        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' \
+            '!/(net\/adamjeremy-sk\/|o=LP-PPA-adamjeremy-sk-)vermilion([^-A-Za-z0-9]|$)/'
+    }
+
+    # Writes the file $1: the mark, the entry on standard input, if any, and what else it held.
+    put_ours() {
+        rest=
+        if [ -f "$1" ]; then
+            rest=$(rest_of "$1")
+        fi
+        {
+            printf '%s\n' "$mark"
+            cat
+            if [ -n "$rest" ]; then
+                printf '\n%s\n' "$rest"
+            fi
+        } >"$1.new"
+        mv "$1.new" "$1"
+    }
+
     listed_elsewhere() {
         for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
             /etc/apt/sources.list.d/*.sources; do
-            if [ ! -f "$file" ] || [ "$(head -n 1 "$file")" = "$mark" ]; then
+            if [ ! -f "$file" ] || ours "$file"; then
                 continue
             fi
-            if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion' "$file"; then
+            if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion([^-A-Za-z0-9]|$)' \
+                "$file"; then
                 return 0
             fi
         done
         return 1
     }
 
-    # Every file the package added, for any release (a system upgraded since keeps the old one): the
-    # sources first, then the pin, so that no source is ever left without its pin.
+    # The package's entries in every file it added, for any release (a system upgraded since keeps
+    # the old one), and the file with them when it holds nothing else: the sources first, then the
+    # pin, so that no source is ever left without its pin.
     remove_ours() {
         for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources "$pin"; do
-            if [ -f "$file" ] && [ "$(head -n 1 "$file")" = "$mark" ]; then
+            if ! ours "$file"; then
+                continue
+            fi
+            if [ -n "$(rest_of "$file")" ]; then
+                put_ours "$file" </dev/null
+            else
                 rm -f "$file"
             fi
         done
@@ -50,12 +87,11 @@ if [ "$1" = configure ]; then
     # The pin, unless a file of that name that the package did not write is there: then it is left
     # alone and a line says so. The PPA's Release file names its origin.
     write_pin() {
-        if [ -e "$pin" ]; then
+        if [ -e "$pin" ] && ! ours "$pin"; then
             printf 'vermilion: %s was not written by this package; it is left as it is.\n' "$pin" >&2
             return 0
         fi
         {
-            printf '%s\n' "$mark"
             printf 'Package: *\n'
             printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
             printf 'Pin-Priority: 1\n'
@@ -63,17 +99,16 @@ if [ "$1" = configure ]; then
             printf 'Package: vermilion\n'
             printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
             printf 'Pin-Priority: 500\n'
-        } >"$pin.new"
-        mv "$pin.new" "$pin"
+        } | put_ours "$pin"
     }
 
     db_get vermilion/add-ppa
     answer=$RET
     codename=$(release)
+    umask 022
     remove_ours
     case "$codename" in
     noble | resolute | stonking)
-        umask 022
         if listed_elsewhere; then
             write_pin
         elif [ "$answer" = true ]; then
@@ -81,15 +116,13 @@ if [ "$1" = configure ]; then
             # The pin first, so that no source is ever left without its pin.
             write_pin
             {
-                printf '%s\n' "$mark"
                 printf 'Types: deb\n'
                 printf 'URIs: https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu/\n'
                 printf 'Suites: %s\n' "$codename"
                 printf 'Components: main\n'
                 printf 'Signed-By:\n'
                 sed -e 's/^$/./' -e 's/^/ /' "$key"
-            } >"$file.new"
-            mv "$file.new" "$file"
+            } | put_ours "$file"
         fi
         ;;
     esac
