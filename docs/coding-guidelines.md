@@ -13,7 +13,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/ui/gtkx/`.
 
 ## Layers
-- `src/core`, `src/agent` and `src/ctxmon/core` never include GTK, Gdk, Pango, GtkSourceView or VTE headers, which keeps their logic testable without a display, although GLib, GIO and json-glib are allowed there.
+- `src/core`, `src/project`, `src/agent` and `src/ctxmon/core` never include GTK, Gdk, Pango, GtkSourceView or VTE headers, which keeps their logic testable without a display, although GLib, GIO and json-glib are allowed there, and expat in `src/project`, which only the IDE links.
 - The interface lives in `src/ui` and `src/ctxmon/ui`, each program's `main()` lives in `src/apps/<program>/` beside its desktop entry and install rules, and a window only assembles its panels.
 
 ## Text, paths and threads
@@ -28,6 +28,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 ## Names and formats
 - Functions, symbols, configuration keys, file formats, command names and widget identifiers keep their names whenever only the text shown to the user changes.
 - A change to a configuration format, the project file, the MCP server's tools or the way Vermilion speaks to an agent is agreed in its issue, with the options set out, before any code is written.
+- An element or attribute of a project file never changes its meaning, since a new meaning gets a new name, and every release that adds anything to one of these files raises the file's format version, so that an older Vermilion knows which parts it cannot read and leaves them alone.
 
 ## Files and functions
 - Every file carries its licence information from the moment it is created, and a source file's purpose comment, after its copyright lines, states in one sentence what the file is for ([CONTRIBUTING.md](CONTRIBUTING.md#copyright-lines) gives the form).

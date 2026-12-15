@@ -4,12 +4,13 @@ Each top-level directory has one responsibility, and the code keeps a strict dep
 | Path | Holds |
 |---|---|
 | `src/core/` | Logic without GTK: documents, encodings, search, settings, crash recovery, the diff, the manual's parser, the default programs |
+| `src/project/` | The IDE's project library, without GTK: the project files' XML, read with expat into a tree of our own, written back in Vermilion's layout and checked against each file's list of what it may hold |
 | `src/ui/` | The editor base, the static library `vermilion_editor`: the windows, tabs, search windows, Settings, Help and Compare, with `gtkx/`, a small helper layer over GObject |
 | `src/apps/` | One folder per program, with its thin `main()`, desktop entry, manual page and install rules: `vermilion/`, and `vermilion-ide/`, whose desktop entry, manual page and install rules come with its first release |
 | `src/ctxmon/core/` | The model monitor's logic, without GTK |
 | `src/ctxmon/ui/` | The monitor's cards and graphs (planned, M6) |
 | `src/agent/` | The client that runs the Agent tab's coding agent, and Vermilion's MCP server (planned, M5) |
-| `tests/` | GoogleTest tests, one program per area; `tests/ctxmon/` adds sample llama.cpp logs and responses |
+| `tests/` | GoogleTest tests, one program per area; `tests/ctxmon/` adds sample llama.cpp logs and responses, and `tests/project/fuzz/` the fuzz target of the project files' XML with its seeds |
 | `tools/` | The repository checks that `ctest` runs, the release scripts, and the ctxmon oracle until M6.1 |
 | `.github/` | CI and the release workflow, the issue forms and the pull request template |
 | `debian/` | The Debian packaging of the light editor |

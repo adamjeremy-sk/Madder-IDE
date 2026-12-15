@@ -9,7 +9,8 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `SourceCheck.Repo` | The licence header, any contributors' copyright lines, the purpose comment and the size of every source file |
 | `SourceCheck.Rules`, `SignOff.Check` | The header rules and the sign-off check themselves, on sample headers and throw-away commits |
 | `Format.Check` | The layout of every C++ file, with clang-format 18 |
-| `LinkCheck.Vermilion` | That `vermilion` links no VTE, libsoup, libsecret, agent or ctxmon code |
+| `LinkCheck.Vermilion` | That `vermilion` links no VTE, libsoup, libsecret, expat, agent or ctxmon code |
+| `LinkCheck.Probe` | That the link check does catch expat, on a small program that reads XML through the project library |
 | `InstallCheck.Vermilion` | That an install holds exactly the program, its desktop entry, icons, manual page and AppStream file |
 | `DesktopEntry.Valid`, `AppStream.Valid` | The desktop entry and the AppStream file, through their validators |
 | `Version.Changelog`, `Changelog.Sections` | That the version agrees with `debian/changelog`, the AppStream file and `CHANGELOG.md` |
@@ -22,7 +23,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git, `gresource`) is skipped rather than failed, and a test that needs a display skips itself when there is none.
 
 ## CI
-GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main` and `release/**`, for each pull request into one of those branches and, on a gate branch, for each run started by hand, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.
+GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main` and `release/**`, for each pull request into one of those branches and, on a gate branch, for each run started by hand, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, a third, on pull requests only, checks that every commit carries its author's sign-off, and a fourth builds the fuzz target of the project files' XML with clang 18 and runs it for a minute under AddressSanitizer and UndefinedBehaviorSanitizer, printing any input that breaks it in base64. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.
 
 ## Installing from the build folder
 `cmake --install build --prefix ~/.local` copies the executable, its desktop entry, icons, manual page and AppStream file into your home directory and refreshes that directory's database of file types, so the application menu and a file manager's "Open with" offer Vermilion immediately, provided `~/.local/bin` is on your `PATH`. To uninstall it, run `xargs rm -v < build/install_manifest.txt` and then `update-desktop-database ~/.local/share/applications`.
@@ -33,4 +34,5 @@ Vermilion logs through GLib under the domain `vermilion`, with every secret mask
 ## Other notes
 - `rsvg-convert`, from the package `librsvg2-bin`, renders the icons from the SVG masters in `res/vedt/`, and CMake stops at configure with the package's name when it is missing.
 - `tools/ctxmon_oracle.py` regenerates the expected values of the ctxmon tests from ctxmon's Python original, which only the maintainer holds; the build needs no Python, and the script goes away at gate M6.1.
+- `cmake -S . -B fuzz -DVERMILION_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++-18` configures a build folder of its own for the fuzz target, which needs the packages `clang-18` and `libclang-rt-18-dev`, and `cmake --build fuzz --target vermilion_xml_fuzz` builds it; its seeds and dictionary are in `tests/project/fuzz/`, and every input it has found goes into `tests/project/fuzz/found/`, which the ordinary tests replay.
 - Git ignores `build/` and `evidence/`, and also `cmake-build-*/` and `.idea/`, the folders an IDE such as CLion leaves behind.
