@@ -554,6 +554,11 @@ add_test(NAME LinkCheck.Rules
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links_test.sh ${CMAKE_SOURCE_DIR}/tools/check_links.sh
     ${CMAKE_CXX_COMPILER})
 set_tests_properties(LinkCheck.Rules PROPERTIES SKIP_RETURN_CODE 77)
+# The script that leaves out what cannot have changed, on a small project of its own (LB-21).
+add_test(NAME RunTests.Rules
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/run_tests_test.sh ${CMAKE_SOURCE_DIR}/tools/run_tests.sh
+    ${CMAKE_CXX_COMPILER})
+set_tests_properties(RunTests.Rules PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor installs exactly its files, and its desktop entry is valid (M2.9).
 add_test(NAME InstallCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_install.sh ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR})
