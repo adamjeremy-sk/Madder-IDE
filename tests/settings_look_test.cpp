@@ -14,13 +14,13 @@
 #include <vector>
 
 #include "core/editor_settings.h"
+#include "test_resource.h"
 #include "ui/settings_page.h"
 #include "ui/settings_page_appearance.h"
 #include "ui/settings_page_editor.h"
 #include "ui/settings_page_files.h"
 #include "ui/settings_window.h"
 #include "ui/style.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -86,7 +86,7 @@ class SettingsLookTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
         g_display = gtk_init_check();
-        vermilion_register_resource();
+        test_resource::register_once();
         if (g_display) {
             g_style = Style::install(false);
         }

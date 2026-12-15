@@ -24,10 +24,10 @@
 #include "core/editor_look.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -72,7 +72,7 @@ protected:
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
-            vermilion_register_resource();
+            test_resource::register_once();
         }
     }
 

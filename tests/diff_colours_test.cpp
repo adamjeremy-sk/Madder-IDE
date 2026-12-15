@@ -20,8 +20,8 @@
 #include <system_error>
 
 #include "core/diff_fill.h"
+#include "test_resource.h"
 #include "ui/editor_scheme.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -90,7 +90,7 @@ protected:
         root() = folder.get();
         g_setenv("XDG_CACHE_HOME", (root() + "/cache").c_str(), TRUE);
         gtk_source_init();
-        vermilion_register_resource();
+        test_resource::register_once();
         const std::string schemes = root() + "/schemes";
         fs::create_directories(schemes);
         std::ofstream(schemes + "/vermilion-diff-test.xml") << kTestScheme;
