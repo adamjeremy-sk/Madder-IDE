@@ -4,10 +4,21 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 
 namespace vermilion {
+
+// A file's modified time in microseconds since the Unix epoch (UTC), from the seconds and the
+// microseconds the system gives. The seconds are first held between -9,000,000,000,000 and
+// 9,000,000,000,000 (about 285,000 years either way): an archive can give a file a time so far off
+// that its microseconds do not fit in 64 bits (LB-30). Every look at a file's time goes through
+// here, so that two looks at the same file agree.
+constexpr std::int64_t file_time_us(std::int64_t seconds, std::int64_t microseconds) {
+    constexpr std::int64_t kLimit = 9000000000000;
+    return std::clamp(seconds, -kLimit, kLimit) * 1000000 + microseconds;
+}
 
 // What a document remembers about its file after every load, reload and own save. The time is in
 // microseconds since the Unix epoch (UTC), as everywhere else in the program.

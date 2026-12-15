@@ -4,15 +4,18 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
 #include <glib.h>
 #include <sys/stat.h>
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <string>
 
+#include "core/file_stamp.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
 #include "ui/recovery_io.h"
@@ -95,6 +98,35 @@ TEST(RecoveryIo, TheTimeOfAFileIsTheOneTheSystemReports) {
     ASSERT_TRUE(done);
     ASSERT_TRUE(got.has_value());
     EXPECT_EQ(expected, *got);
+}
+
+// LB-30: a file whose time no GDateTime holds is there, so it has a time: without one the question
+// would say that the file is gone. /dev/shm keeps such a time; ext4 moves it.
+TEST(RecoveryIo, AFileWithAnImpossibleTimeIsNotMissing) {
+    Folder folder;
+    std::string memory = "/dev/shm/vermilion-io-XXXXXX";
+    const bool made = g_mkdtemp(memory.data()) != nullptr;
+    const std::string path = (made ? memory : folder.root) + "/far.txt";
+    std::ofstream(path) << "x";
+    const struct timespec times[2] = {{0, 0}, {std::numeric_limits<std::int64_t>::max(), 0}};
+    ASSERT_EQ(0, utimensat(AT_FDCWD, path.c_str(), times, 0));
+    struct stat st = {};
+    ASSERT_EQ(0, stat(path.c_str(), &st));
+
+    std::optional<std::int64_t> got;
+    bool done = false;
+    vermilion::ui::query_file_time(path, [&](std::optional<std::int64_t> time) {
+        got = time;
+        done = true;
+    });
+    run_until(done);
+    ASSERT_TRUE(done);
+    ASSERT_TRUE(got.has_value());
+    EXPECT_EQ(vermilion::file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000), *got);
+    if (made) {
+        std::error_code ignored;
+        std::filesystem::remove_all(memory, ignored);
+    }
 }
 
 TEST(RecoveryIo, AMissingFileHasNoTime) {

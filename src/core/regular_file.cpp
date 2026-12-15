@@ -13,6 +13,8 @@
 #include <cerrno>
 #include <optional>
 
+#include "core/file_stamp.h"
+
 namespace vermilion {
 
 namespace {
@@ -84,7 +86,7 @@ Status RegularFile::open(const std::string& path) {
 
     fd_ = fd;
     size_ = st.st_size > 0 ? static_cast<std::uint64_t>(st.st_size) : 0;
-    mtime_us_ = static_cast<std::int64_t>(st.st_mtim.tv_sec) * 1000000 + st.st_mtim.tv_nsec / 1000;
+    mtime_us_ = file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000);
     done_ = 0;
     return ok_status();
 }
