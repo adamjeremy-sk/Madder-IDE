@@ -6,6 +6,8 @@
 # and fails on any warning. On pull requests a third checks that every commit carries its author's
 # sign-off. A fourth fuzzes the project files' XML for a minute (M3.1). A push to a gate branch runs
 # nothing: there CI runs only when asked (workflow_dispatch).
+# Every action is pinned to a full commit hash with its version in a comment, so that a moved tag
+# runs no new code here (LB-15; the test Workflows.PinnedActions). The pins are moved by hand.
 name: CI
 
 on:
@@ -65,7 +67,7 @@ jobs:
       SUDO: ${{ matrix.sudo }}
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # at-spi2-core gives the tests' session bus the accessibility service a desktop has, so GTK
       # does not warn about its absence; appstream validates the AppStream file (AppStream.Valid).
@@ -100,7 +102,7 @@ jobs:
       # pull requests restore nothing: the merge is a full build from nothing.
       - name: Restore the compiler cache
         if: startsWith(github.ref, 'refs/heads/gate/')
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
           key: ccache-${{ matrix.release }}-${{ github.ref_name }}-${{ github.sha }}
@@ -125,7 +127,7 @@ jobs:
       # and by runs by hand, not by pull requests.
       - name: Save the compiler cache
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
           key: ccache-${{ matrix.release }}-${{ github.ref_name }}-${{ github.sha }}
@@ -158,7 +160,7 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # As in build-and-test: Microsoft's package source goes first.
       - name: Install packages
@@ -207,7 +209,7 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the packaging tools and the build dependencies
         run: |
@@ -244,7 +246,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 

@@ -530,6 +530,11 @@ add_test(NAME SourceCheck.Repo COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources.s
 add_test(NAME SourceCheck.Rules
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources_test.sh
     ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
+# Every action of the workflows is pinned to a full commit hash with its version in a comment
+# (LB-15). grep finds none that is not and ends with 1, which is the pass here.
+add_test(NAME Workflows.PinnedActions
+    COMMAND grep -rnP "uses:(?! *[^ @]+@[0-9a-f]{40} # v[0-9])" ${CMAKE_SOURCE_DIR}/.github/workflows)
+set_tests_properties(Workflows.PinnedActions PROPERTIES WILL_FAIL TRUE)
 # No test registers the program's resource itself: test_resource.h does it once per program (LB-24).
 # grep finds nothing and ends with 1, which is the pass here.
 add_test(NAME TestResource.RegisteredInOnePlace

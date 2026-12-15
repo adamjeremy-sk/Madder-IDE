@@ -37,7 +37,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates
 
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The checkout belongs to the runner's user and these steps run as root in the image: git
       # refuses a repository someone else owns unless it is marked safe, and the checkout marks it
@@ -107,7 +107,7 @@ jobs:
           ls -l dist
 
       - name: Keep the release files for the next jobs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
           path: dist/
@@ -129,7 +129,7 @@ jobs:
       VERSION: ${{ needs.build.outputs.version }}
     steps:
       - name: Fetch the release files
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files
           path: dist
@@ -210,10 +210,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Fetch the release files
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files
           path: dist
@@ -226,7 +226,7 @@ jobs:
 
       # GitHub's signed record that this workflow built each file of SHA256SUMS from this commit.
       - name: Attest the release files
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-checksums: dist/SHA256SUMS
 
