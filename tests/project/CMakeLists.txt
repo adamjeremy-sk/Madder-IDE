@@ -6,7 +6,7 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
     project_folder_test.cpp project_file_test.cpp user_seal_test.cpp project_token_test.cpp
-    user_file_test.cpp project_list_test.cpp project_places_test.cpp)
+    user_file_test.cpp project_list_test.cpp project_places_test.cpp user_store_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
