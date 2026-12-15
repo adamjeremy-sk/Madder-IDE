@@ -59,9 +59,11 @@ struct RecoveryCopy {
 // The recovery folder of one program, with synchronous file operations in it. The object holds
 // only the folder's path: no state is shared between calls or objects, so any call may run on a
 // worker thread, and different documents may be written at the same time. Every function that
-// takes an id refuses an invalid one with an error before it touches any file. Error messages are
-// short English texts for the log; the editor does not show them to the user. The implementation
-// uses GLib and the system's file calls, not GIO.
+// takes an id refuses an invalid one with an error before it touches any file. A link in the place
+// of the folder, or of the recovery folder it is in, is an error for every operation and never
+// followed (core/recovery_folder.h, LB-12). Error messages are short English texts for the log; the
+// editor does not show them to the user. The implementation uses GLib and the system's file calls,
+// not GIO.
 class RecoveryStore {
 public:
     // The folder is root/<program name>. A root that is empty or not an absolute path gives a
