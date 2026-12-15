@@ -47,7 +47,7 @@ TEST(XmlFuzzReplay, EverySeedAndFoundInputHolds) {
             }
         }
     }
-    EXPECT_EQ(seeds, 10u);
+    EXPECT_EQ(seeds, 13u);
 }
 
 TEST(XmlFuzzReplay, TheChecksHoldForEveryKindOfInput) {

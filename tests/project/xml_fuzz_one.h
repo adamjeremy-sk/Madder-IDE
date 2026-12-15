@@ -18,7 +18,10 @@ namespace vermilion {
 //   valid UTF-8 without control characters too;
 // - write_xml writes the tree (a tree the reader made is never refused);
 // - the written text reads back into the same tree (xml_same), and writing that tree again gives
-//   the same bytes.
+//   the same bytes;
+// - read as project.vpf and as user.vpf, it is refused with a message that is fit to show as above,
+//   or gives a file that holds only what its rules allow and that comes back the same once it is
+//   written and read.
 // Returns an empty string when everything holds, else a short line saying what did not.
 std::string xml_fuzz_one(const std::uint8_t* data, std::size_t size);
 
