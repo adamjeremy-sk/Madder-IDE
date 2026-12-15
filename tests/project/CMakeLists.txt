@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# The tests of the project library (src/project): the XML tree, its messages, the reader,
-# the writer, the allowlist and the replay of the fuzz target's inputs.
+# The tests of the project library (src/project): the project files' XML with the replay of the
+# fuzz target's inputs, the .vermilion folder and its files, and projects listed, opened and closed.
 add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
-    xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp
-    xml_allowlist_test.cpp xml_fuzz_one.cpp xml_fuzz_replay_test.cpp)
+    xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
+    xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
