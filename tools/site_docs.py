@@ -267,11 +267,21 @@ def pictures_of(root):
                 small = image
             width, height = png_size(os.path.join(root, "website", "images", small))
             text = html.escape(caption)
+            # A picture taken in both palettes has NAME-dark.png beside it, and NAME-dark-small.png
+            # when it has a thumbnail: the page shows the one of its palette (style.css, site.js).
+            dark = image[:-4] + "-dark.png"
+            dark_small = dark if small == image else dark[:-4] + "-small.png"
+            both = all(os.path.exists(os.path.join(root, "website", "images", name))
+                       for name in (dark, dark_small))
+            picture = ('<img%s src="../images/%s" width="%d" height="%d" alt="%s">'
+                       % (' class="in-light"' if both else "", small, width, height, text))
+            if both:
+                picture += ('<img class="in-dark" src="../images/%s" width="%d" height="%d" '
+                            'loading="lazy" alt="%s">' % (dark_small, width, height, text))
             figures["manual/%s.html" % topic] = (
-                '<figure class="shot">\n<a class="view" href="../images/%s" data-caption="%s.">'
-                '<img src="../images/%s" width="%d" height="%d" alt="%s"></a>\n'
-                "<figcaption>%s</figcaption>\n</figure>\n"
-                % (image, text, small, width, height, text, text))
+                '<figure class="shot">\n<a class="view" href="../images/%s"%s data-caption="%s.">'
+                "%s</a>\n<figcaption>%s</figcaption>\n</figure>\n"
+                % (image, ' data-dark="../images/%s"' % dark if both else "", text, picture, text))
     return figures
 
 

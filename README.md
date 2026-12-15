@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2773-brightgreen" alt="Tests: 2773"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2809-brightgreen" alt="Tests: 2809"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-alpha-orange" alt="Light editor: alpha"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-pre--alpha-orange" alt="IDE: pre-alpha"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -21,8 +21,8 @@
 ---
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.1: the main window, the Help window searching for diff, the About dialog showing version 0.1.1, and the Compare window with its Find window">
-  <br><em>The editor with its Help window, About, and the Compare window.</em>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-dark.png"><img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor: the main window with a C++ file, and the Compare window showing two versions of it side by side with the changed and added lines coloured"></picture>
+  <br><em>The editor with a C++ file open, and the Compare window on two versions of it.</em>
 </p>
 
 ## Why Vermilion

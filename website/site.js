@@ -140,7 +140,9 @@
       viewer.setAttribute("aria-label", "Screenshot");
       viewer.tabIndex = -1;
       const img = document.createElement("img");
-      img.src = link.getAttribute("href");
+      // A link with data-dark has a second picture, taken in the dark palette.
+      const dark = root.classList.contains("dark") && link.dataset.dark;
+      img.src = dark || link.getAttribute("href");
       const inner = link.querySelector("img");
       img.alt = inner ? inner.alt : "";
       const caption = document.createElement("p");

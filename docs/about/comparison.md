@@ -1,12 +1,12 @@
 # Comparison
-*Data updated on 2026/12/07*
+*Data updated on 2026/12/15*
 
 Vermilion ships two editors, so it is compared twice, each time with editors of its own kind. The light editor `vermilion` stands beside four plain text and code editors, and the planned IDE `vermilion-ide` beside Zed and Notepatra, two code editors that pair editing with an AI agent. Each column describes the editor's latest release, and "Yes" means that the editor offers the feature itself, without a plugin from another project.
 
 ## The light editor
 | | Vermilion (`vermilion`) | gedit | Mousepad | Notepad++ | Crimson Editor |
 |---|---|---|---|---|---|
-| Latest release | 0.1.3 | 51.1 | 0.7.0 | 8.9.9.1 | 3.94 |
+| Latest release | 0.1.7 | 51.1 | 0.7.0 | 8.9.9.1 | 3.94 |
 | Written in | C++17 | C | C | C++ | C++ |
 | Interface | GTK 4 | GTK 3 | GTK 3 | Win32 | MFC |
 | Platforms | Linux | Linux, macOS, Windows | Linux, BSD | Windows | Windows |
@@ -22,7 +22,7 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 ## The IDE
 | | Vermilion (`vermilion-ide`) | Zed | Notepatra |
 |---|---|---|---|
-| Latest release | Planned (0.2.0) | 1.31.0 | 0.1.136 |
+| Latest release | Planned (0.2.0) | 1.32.0 | 0.1.136 |
 | Written in | C++17 | Rust | C++ and Rust |
 | Interface | GTK 4 | GPUI | Qt 5 |
 | Platforms | Linux | Linux, macOS, Windows | Linux, macOS, Windows |
@@ -32,6 +32,7 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 | Outside agents | Planned (0.3.0) | Yes | Yes |
 | Diff view | Yes | Yes | Yes |
 | Git | — | Yes | Yes |
+| Encrypted projects | Planned (0.2.0) | — | — |
 | Terminal | Planned (0.4.0) | Yes | Yes |
 | Debugger | Planned (0.5.0) | Yes | — |
 | Plugins | — | Yes | Yes |

@@ -30,7 +30,7 @@
   <url type="vcs-browser">https://github.com/adamjeremy-sk/Vermilion-Editor</url>
   <screenshots>
     <screenshot type="default">
-      <caption>The editor with its Help window, About, and the Compare window</caption>
+      <caption>The editor with a C++ file open, and the Compare window on two versions of it</caption>
       <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.6/res/github/vermilion-light.png</image>
     </screenshot>
   </screenshots>

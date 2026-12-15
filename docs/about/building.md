@@ -10,6 +10,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `SourceCheck.Rules`, `SignOff.Check` | The header rules and the sign-off check themselves, on sample headers and throw-away commits |
 | `Format.Check` | The layout of every C++ file, with clang-format 18 |
 | `LinkCheck.Vermilion` | That `vermilion` links no VTE, libsoup, libsecret, expat, agent or ctxmon code |
+| `LinkCheck.Rules` | The link check itself, on small libraries built with and without link-time optimisation |
 | `LinkCheck.Probe` | That the link check does catch expat, on a small program that reads XML through the project library |
 | `InstallCheck.Vermilion` | That an install holds exactly the program, its desktop entry, icons, manual page and AppStream file |
 | `DesktopEntry.Valid`, `AppStream.Valid` | The desktop entry and the AppStream file, through their validators |
@@ -17,8 +18,13 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `EarlyOptions.Vermilion`, `EarlyOptions.VermilionIde`, `MakeDefault.Vermilion` | The options each editor answers before the window opens, and the light editor's default-program options |
 | `RefusedOptions.VermilionIde` | That the IDE refuses the two default-program options, leaves its home folder untouched, and leaves both out of its `--help` |
 | `Icons.Vermilion`, `Icons.VermilionIde` | That each program carries its icon in seven sizes under its own application ID |
+| `PpaFiles.Scripts` | That the package's scripts change only their own entry in apt's list of sources |
+| `TestResource.RegisteredInOnePlace`, `RunTests.Rules` | That the test programs register their resources once, and the rules of `tools/run_tests.sh` |
+| `Workflows.PinnedActions` | That every GitHub action is pinned to a commit |
 | `InstallScript.Home`, `PpaUpload.DryRun` | The `.tar.gz` installer in a home folder of its own, and the three source packages |
 | `ReleaseVersion.Edit`, `Release.Flow` | The version step of a release, and the whole release script against a throw-away repository with stand-ins for GitHub and Launchpad |
+
+`./tools/run_tests.sh` runs only the test programs that can have changed since they last passed. It judges them by their bytes, the files they read and the system they ran on. `./tools/run_tests.sh --all` runs everything, and a change needs that run before it is submitted. CI and the releases always run every test.
 
 A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git, `gresource`) is skipped rather than failed, and a test that needs a display skips itself when there is none.
 
