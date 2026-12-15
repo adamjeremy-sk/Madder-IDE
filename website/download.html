@@ -11,6 +11,14 @@
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>
+// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+try {
+  if (localStorage.getItem("vermilion-theme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+} catch (e) {}
+</script>
 <link rel="alternate" type="application/atom+xml" title="Vermilion Editor blog" href="feed.xml">
 </head>
 <body>
