@@ -20,8 +20,8 @@ target_link_libraries(vermilion_gtkx_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_gtkx_tests)
 
-# One ctest test for the whole file: its checks share one run of about eleven seconds on the real
-# clock (the schedule waits five seconds of quiet before it copies).
+# One ctest test for the whole file: its checks share one run of eleven seconds on a clock that the
+# test moves (the schedule waits five seconds of quiet before it copies).
 add_executable(vermilion_recovery_controller_tests recovery_controller_test.cpp)
 target_link_libraries(vermilion_recovery_controller_tests PRIVATE
     GTest::gtest_main
@@ -32,9 +32,10 @@ target_link_libraries(vermilion_recovery_controller_tests PRIVATE
 add_test(NAME RecoveryController.Timeline COMMAND vermilion_recovery_controller_tests)
 set_tests_properties(RecoveryController.Timeline PROPERTIES TIMEOUT 120)
 
-# The controller taking over the id of a recovered document's copy: a few short tests on a real
-# main loop, one of them about six seconds long.
-add_executable(vermilion_recovery_adopt_tests recovery_controller_adopt_test.cpp)
+# The controller taking over the id of a recovered document's copy, and its real clock: a few short
+# tests on a real main loop.
+add_executable(vermilion_recovery_adopt_tests
+    recovery_controller_adopt_test.cpp recovery_clock_test.cpp)
 target_link_libraries(vermilion_recovery_adopt_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -43,8 +44,7 @@ target_link_libraries(vermilion_recovery_adopt_tests PRIVATE
     PkgConfig::GLIB2)
 gtest_discover_tests(vermilion_recovery_adopt_tests)
 
-# A document whose file is gone keeps its recovery copy: one test of about six seconds on a real
-# main loop, and two short ones.
+# A document whose file is gone keeps its recovery copy: short tests on a real main loop.
 add_executable(vermilion_recovery_deleted_tests recovery_controller_deleted_test.cpp)
 target_link_libraries(vermilion_recovery_deleted_tests PRIVATE
     GTest::gtest_main

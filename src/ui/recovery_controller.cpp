@@ -19,11 +19,6 @@ constexpr const char* kTooLargeMessage = "Too large for recovery copies";
 constexpr const char* kFailedMessage = "Could not write a recovery copy.";
 constexpr const char* kWorkingAgainMessage = "Recovery copies are working again.";
 
-// The monotonic clock in milliseconds: the time the schedule is given.
-Millis now_ms() {
-    return g_get_monotonic_time() / 1000;
-}
-
 } // namespace
 
 // One job for the worker: write a copy, or delete one. It goes to the worker thread and comes
@@ -45,8 +40,10 @@ struct RecoveryController::Task {
 };
 
 RecoveryController::RecoveryController(const DocumentList& list, const std::string& root,
-                                       RecoveryProgram program, Callbacks callbacks)
-    : list_(list), callbacks_(std::move(callbacks)), store_(root, program), tracker_(list) {
+                                       RecoveryProgram program, Callbacks callbacks,
+                                       RecoveryClock* clock)
+    : list_(list), callbacks_(std::move(callbacks)), store_(root, program), tracker_(list),
+      clock_(clock != nullptr ? clock : &own_clock_) {
     if (store_.folder().empty()) {
         logging::warning("recovery: no usable state folder, crash recovery is off");
         return;
@@ -155,6 +152,10 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
     }
 }
 
+Millis RecoveryController::now_ms() const {
+    return clock_->now_us() / 1000;
+}
+
 // The timer exists only while the tracker has something pending, and is moved only when the time
 // it wants has changed (every keystroke comes through here).
 void RecoveryController::arm() {
@@ -169,15 +170,14 @@ void RecoveryController::arm() {
     disarm();
     Millis delay = std::max<Millis>(*wake - now_ms(), 0);
     guint ms = static_cast<guint>(std::min<Millis>(delay, std::numeric_limits<guint>::max()));
-    timer_ =
-        g_timeout_add_full(G_PRIORITY_DEFAULT_IDLE, ms, &RecoveryController::on_timer,
-                           guard_.ticket(), &gtkx::AsyncGuard<RecoveryController>::free_ticket);
+    timer_ = clock_->start(ms, &RecoveryController::on_timer, guard_.ticket(),
+                           &gtkx::AsyncGuard<RecoveryController>::free_ticket);
     armed_for_ = wake;
 }
 
 void RecoveryController::disarm() {
     if (timer_ != 0) {
-        g_source_remove(timer_);
+        clock_->stop(timer_);
         timer_ = 0;
     }
     armed_for_.reset();
@@ -206,9 +206,9 @@ void RecoveryController::on_wake() {
 // Takes the text, which is the one step that holds the main loop, and hands the write to the
 // worker.
 void RecoveryController::start_copy(RecoveryJob job) {
-    gint64 started = g_get_monotonic_time();
+    gint64 started = clock_->now_us();
     std::optional<std::string> text = callbacks_.take_text(job.document);
-    Millis freeze_ms = (g_get_monotonic_time() - started) / 1000;
+    Millis freeze_ms = (clock_->now_us() - started) / 1000;
     if (!text) {
         // Every open document has a page, so this does not happen; ending the copy keeps the
         // schedule from stalling if it ever does.

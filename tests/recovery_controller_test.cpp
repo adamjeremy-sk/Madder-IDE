@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for the recovery controller: its timer, worker thread and files, on a real main loop.
+// Tests for the recovery controller: its schedule, worker thread and files, on a real main loop and
+// a clock that the test moves.
 
 #include <gtest/gtest.h>
 
@@ -18,6 +19,7 @@
 #include "core/document_list.h"
 #include "core/recovery_schedule.h"
 #include "core/recovery_store.h"
+#include "recovery_test_clock.h"
 #include "ui/recovery_controller.h"
 
 namespace {
@@ -27,6 +29,7 @@ using vermilion::DocumentList;
 using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::TextFormat;
+using vermilion::ui::RecoveryClock;
 using vermilion::ui::RecoveryController;
 
 constexpr const char* kTooLarge = "Too large for recovery copies";
@@ -35,35 +38,16 @@ constexpr const char* kWorkingAgain = "Recovery copies are working again.";
 constexpr std::int64_t kFileTimeUs = 1700000000123456;
 constexpr std::size_t kNotRead = 9999; // a count that could not be read
 
-// Runs the main loop for a while: the timer fires and the worker's answers come back meanwhile.
-void run_for(int ms) {
-    GMainLoop* loop = g_main_loop_new(nullptr, FALSE);
-    g_timeout_add_once(
-        static_cast<guint>(ms),
-        [](gpointer data) { g_main_loop_quit(static_cast<GMainLoop*>(data)); }, loop);
-    g_main_loop_run(loop);
-    g_main_loop_unref(loop);
-}
-
-// Runs the loop until done() holds or the limit passes; true when done() holds.
-template <typename Done>
-bool run_until(Done done, int limit_ms) {
-    gint64 end = g_get_monotonic_time() + static_cast<gint64>(limit_ms) * 1000;
-    while (!done() && g_get_monotonic_time() < end) {
-        run_for(20);
-    }
-    return done();
-}
-
 std::size_t file_count(const std::string& root) {
     vermilion::Result<std::vector<std::string>> ids =
         RecoveryStore(root, RecoveryProgram::Light).list();
     return ids.is_ok() ? ids.value().size() : kNotRead;
 }
 
-// A document list with a controller on it; the text of each document is set by the test.
+// A document list with a controller on it, on the test's clock; the text of each document is set by
+// the test.
 struct Session {
-    explicit Session(const std::string& root)
+    Session(const std::string& root, RecoveryClock& clock)
         : controller(std::make_unique<RecoveryController>(
               list, root, RecoveryProgram::Light,
               RecoveryController::Callbacks{
@@ -75,7 +59,8 @@ struct Session {
                       }
                       return found->second;
                   },
-                  [this](const std::string& message) { messages.push_back(message); }})) {}
+                  [this](const std::string& message) { messages.push_back(message); }},
+              &clock)) {}
 
     DocumentId add_untitled(const std::string& text) {
         DocumentId id = list.add_untitled();
@@ -126,6 +111,7 @@ struct Observed {
     bool large_taken = false;
     std::size_t large_files_after_destroy = kNotRead;
     std::vector<std::string> large_messages;
+    std::size_t timers_at_end = kNotRead;
     int closed_takes = -1;
 };
 
@@ -147,7 +133,7 @@ std::vector<Found> read_all(const std::string& root) {
     return found;
 }
 
-// One run of about eleven seconds on the real clock (the schedule waits five seconds of quiet
+// One run of eleven seconds on the test's clock (the schedule waits five seconds of quiet
 // before it copies). Four sessions share the loop: the main one, one whose folder cannot be made,
 // one with a very large document whose controller ends while its copy may still be written, and one
 // whose only document is closed before its copy.
@@ -167,12 +153,13 @@ Observed run_timeline() {
     const std::string leftover = main_store.folder() + "/.vrec-tmp-abcdef";
     g_file_set_contents(leftover.c_str(), "junk", 4, nullptr);
 
-    auto session = std::make_unique<Session>(main_root);
+    recovery_test::TestClock clock;
+    auto session = std::make_unique<Session>(main_root, clock);
     seen.leftover_gone = !g_file_test(leftover.c_str(), G_FILE_TEST_EXISTS);
-    Session bad(blocker + "/sub"); // a folder under a regular file cannot be made
-    Session closed(base + "/closed");
+    Session bad(blocker + "/sub", clock); // a folder under a regular file cannot be made
+    Session closed(base + "/closed", clock);
     const std::string large_root = base + "/large";
-    Session large(large_root);
+    Session large(large_root, clock);
 
     DocumentId a = session->add_untitled("alpha");
     DocumentId b = session->add_untitled("bravo");
@@ -199,29 +186,37 @@ Observed run_timeline() {
     closed.list.close(x);
     large.controller->document_edited(g, big.size());
 
-    run_for(1500);
+    clock.advance(1500);
+    clock.settle();
     session->texts[c] = "charlie v2";
     session->controller->document_edited(c, 10);
-    run_for(1500);
+    clock.advance(1500);
+    clock.settle();
     session->texts[c] = "charlie v3";
     session->controller->document_edited(c, 10);
-    seen.takes_before_idle = session->takes; // 3.0 s in
+    clock.advance(1999); // a, b, h and i were edited 4.999 s ago
+    clock.settle();
+    seen.takes_before_idle = session->takes;
     seen.messages_before_idle = session->messages;
 
-    // The large document is copied at about 5 s; its session ends at once, with the write running.
-    seen.large_taken = run_until([&] { return large.takes == 1; }, 9000);
+    // At 5 s the large document is copied; its session ends at once, with the write running.
+    clock.advance(1);
+    seen.large_taken = clock.run_until([&] { return large.takes == 1; });
     large.controller.reset();
     seen.large_files_after_destroy = file_count(large_root);
-    run_for(300); // answers of the dead controller are dropped, not spoken
+    clock.settle(); // answers of the dead controller are dropped, not spoken
     seen.large_messages = large.messages;
 
-    run_for(1000);
-    seen.files_after_idle = file_count(main_root); // about 6.3 s in: a, b, h, i, not yet c
+    clock.run_until([&] { return file_count(main_root) == 4 && !bad.messages.empty(); });
+    clock.advance(2999); // 7.999 s in: c was edited 4.999 s ago
+    clock.settle();
+    seen.files_after_idle = file_count(main_root); // a, b, h, i, not yet c
     seen.takes_after_idle = session->takes;
     std::error_code ignored;
     fs::remove(blocker, ignored); // from now on the folder of the failing session can be made
-    run_for(2900);
-    seen.files_at_end = file_count(main_root); // about 9.2 s in: c is there too
+    clock.advance(1);
+    clock.run_until([&] { return file_count(main_root) == 5; });
+    seen.files_at_end = file_count(main_root); // c is there too
     seen.takes_at_end = session->takes;
     seen.found = read_all(main_root);
     seen.messages_at_end = session->messages;
@@ -234,14 +229,20 @@ Observed run_timeline() {
     session->controller->document_modified(d, true); // the flag turning on says nothing new
     session->controller->document_closing(b);
     session->list.close(b);
-    // The failing session tries again at about 10 s.
-    run_for(1800);
+    // The failing session tries again five seconds after its failure, at 10 s.
+    clock.advance(2000);
+    clock.run_until([&] { return file_count(main_root) == 1; });
+    clock.run_until([&] { return bad.messages.size() == 2; });
+    clock.run_until([&] { return file_count(blocker + "/sub") == 2; });
+    clock.settle();
     seen.files_after_ends = file_count(main_root); // only c is left
     seen.bad_messages_final = bad.messages;
     seen.bad_files_final = file_count(blocker + "/sub");
+    session->controller->document_edited(c, 10); // a timer waits when the session ends
     session.reset();
     seen.files_after_destroy = file_count(main_root);
     bad.controller.reset();
+    seen.timers_at_end = clock.timers();
     fs::remove_all(base, ignored);
     seen.ready = true;
     return seen;
@@ -356,6 +357,11 @@ TEST_F(RecoveryControllerTest, LeavesNoFileWhenItEndsWhileALargeCopyIsWritten) {
 TEST_F(RecoveryControllerTest, SaysNothingAfterItHasEnded) {
     ASSERT_TRUE(seen().ready);
     EXPECT_TRUE(seen().large_messages.empty());
+}
+
+TEST_F(RecoveryControllerTest, StopsEveryTimerItHasStarted) {
+    ASSERT_TRUE(seen().ready);
+    EXPECT_EQ(seen().timers_at_end, 0u);
 }
 
 TEST_F(RecoveryControllerTest, NeverCopiesADocumentClosedBeforeItsCopy) {

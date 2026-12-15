@@ -18,6 +18,7 @@
 #include "core/document_list.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
+#include "recovery_test_clock.h"
 #include "ui/recovery_controller.h"
 
 namespace {
@@ -27,6 +28,7 @@ using vermilion::DocumentList;
 using vermilion::RecoveryHeader;
 using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
+using vermilion::ui::RecoveryClock;
 using vermilion::ui::RecoveryController;
 
 constexpr const char* kCopy = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -83,9 +85,10 @@ bool run_until(Done done, int limit_ms) {
     return done();
 }
 
-// A document list with a controller on it; the text of each document is set by the test.
+// A document list with a controller on it, on the real clock unless given the test's; the text of
+// each document is set by the test.
 struct Session {
-    explicit Session(const std::string& root)
+    explicit Session(const std::string& root, RecoveryClock* clock = nullptr)
         : controller(std::make_unique<RecoveryController>(
               list, root, RecoveryProgram::Light,
               RecoveryController::Callbacks{[this](DocumentId id) -> std::optional<std::string> {
@@ -95,7 +98,8 @@ struct Session {
                                                 }
                                                 return found->second;
                                             },
-                                            [](const std::string&) {}})) {}
+                                            [](const std::string&) {}},
+              clock)) {}
 
     DocumentId add_untitled(const std::string& text) {
         DocumentId id = list.add_untitled();
@@ -166,11 +170,12 @@ TEST(RecoveryAdopt, AnInactiveControllerRefuses) {
     EXPECT_FALSE(session.controller->adopt(id, kCopy, std::nullopt));
 }
 
-// About six seconds on the real clock (the schedule waits five seconds of quiet).
+// On the test's clock, since the schedule waits five seconds of quiet before it copies.
 TEST(RecoveryAdopt, TheNextCopyReplacesTheAdoptedFile) {
     Folder folder;
     put_copy(folder, kCopy, "old text");
-    Session session(folder.root);
+    recovery_test::TestClock clock;
+    Session session(folder.root, &clock);
     DocumentId id = session.add_untitled("new text");
     EXPECT_TRUE(session.controller->adopt(id, kCopy, kFileTimeUs));
     session.controller->document_edited(id, 8);
@@ -178,7 +183,8 @@ TEST(RecoveryAdopt, TheNextCopyReplacesTheAdoptedFile) {
         auto copy = store_of(folder).read(kCopy);
         return copy.is_ok() && copy.value().text == "new text";
     };
-    EXPECT_TRUE(run_until(has_new_text, 9000));
+    clock.advance(5000);
+    EXPECT_TRUE(clock.run_until(has_new_text));
     EXPECT_EQ(file_count(folder), static_cast<std::size_t>(1)); // no second file for the document
     session.controller.reset();
     EXPECT_FALSE(copy_exists(folder, kCopy));

@@ -17,6 +17,7 @@
 #include "core/document_list.h"
 #include "core/recovery_store.h"
 #include "core/text_format.h"
+#include "recovery_test_clock.h"
 #include "ui/recovery_controller.h"
 
 namespace {
@@ -26,6 +27,7 @@ using vermilion::DocumentList;
 using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::TextFormat;
+using vermilion::ui::RecoveryClock;
 using vermilion::ui::RecoveryController;
 
 // A temporary directory as the recovery root, removed with the object.
@@ -82,9 +84,10 @@ void run_for(int ms) {
     run_until([] { return false; }, ms);
 }
 
-// A document list with a controller on it; the text of each document is set by the test.
+// A document list with a controller on it, on the real clock unless given the test's; the text of
+// each document is set by the test.
 struct Session {
-    explicit Session(const std::string& root)
+    explicit Session(const std::string& root, RecoveryClock* clock = nullptr)
         : controller(std::make_unique<RecoveryController>(
               list, root, RecoveryProgram::Light,
               RecoveryController::Callbacks{[this](DocumentId id) -> std::optional<std::string> {
@@ -94,7 +97,8 @@ struct Session {
                                                 }
                                                 return found->second;
                                             },
-                                            [](const std::string&) {}})) {}
+                                            [](const std::string&) {}},
+              clock)) {}
 
     // A clean file document whose file has just been found missing.
     DocumentId add_deleted_file(const std::string& text) {
@@ -109,24 +113,26 @@ struct Session {
     std::unique_ptr<RecoveryController> controller; // last: it goes first
 };
 
-// One run of about six seconds (the schedule waits five seconds of quiet before it copies).
+// On the test's clock, since the schedule waits five seconds of quiet before it copies.
 TEST(RecoveryDeleted, ADeletedDocumentKeepsItsCopyUntilItIsReloaded) {
     Folder folder;
-    Session session(folder.root);
+    recovery_test::TestClock clock;
+    Session session(folder.root, &clock);
     DocumentId id = session.add_deleted_file("text that exists nowhere else");
     session.controller->document_deleted_on_disk(id, 28);
-    ASSERT_TRUE(run_until([&] { return file_count(folder) == 1; }, 12000));
+    clock.advance(5000);
+    ASSERT_TRUE(clock.run_until([&] { return file_count(folder) == 1; }));
     EXPECT_EQ(only_copy_text(folder), std::optional<std::string>("text that exists nowhere else"));
 
     // The buffer's modified flag turning off must not take the copy away: the file is still gone.
     session.controller->document_modified(id, false);
-    run_for(400);
+    clock.settle();
     EXPECT_EQ(file_count(folder), 1u);
 
     // The file came back and the document is reloaded: the copy is not needed any more.
     session.list.set_deleted_on_disk(id, false);
     session.controller->document_reloading(id);
-    EXPECT_TRUE(run_until([&] { return file_count(folder) == 0; }, 3000));
+    EXPECT_TRUE(clock.run_until([&] { return file_count(folder) == 0; }));
 }
 
 TEST(RecoveryDeleted, ACleanDocumentWhoseFileIsBackStillLosesItsCopyWhenCleaned) {
