@@ -3,7 +3,7 @@
 # The project library vermilion_project: the project files' XML, and from M3.2 the project files
 # themselves. Only vermilion-ide links it, and it reads with expat, which the light editor never
 # links (LinkCheck.Vermilion).
-add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp)
+add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cpp)
 target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
