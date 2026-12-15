@@ -6,7 +6,10 @@
 
 #include <sys/stat.h>
 
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <optional>
 #include <string>
 
 #include "core/open_arguments.h"
@@ -18,7 +21,9 @@ namespace fs = std::filesystem;
 using open_test::OpenTestDir;
 using vermilion::Answer;
 using vermilion::classify_path;
+using vermilion::look_at_path;
 using vermilion::PathKind;
+using Size = std::optional<std::uint64_t>;
 
 TEST_F(OpenTestDir, AMissingNameIsMissing) {
     EXPECT_EQ(classify_path(path_of("nothing.txt")), PathKind::Missing);
@@ -58,6 +63,29 @@ TEST_F(OpenTestDir, ANameBelowAFileIsMissing) {
 TEST_F(OpenTestDir, APipeIsAnotherKindOfEntry) {
     ASSERT_EQ(::mkfifo(path_of("pipe").c_str(), 0600), 0);
     EXPECT_EQ(classify_path(path_of("pipe")), PathKind::Other);
+}
+
+TEST_F(OpenTestDir, ALookGivesTheSizeOfAFile) {
+    const std::string file = make_file("a.txt");
+    std::ofstream(file, std::ios::binary | std::ios::trunc) << "12345";
+    std::error_code ec;
+    fs::create_symlink(file, root_ / "link_to_file", ec);
+    EXPECT_EQ(look_at_path(file).kind, PathKind::File);
+    EXPECT_EQ(look_at_path(file).size, Size(5));
+    EXPECT_EQ(look_at_path(path_of("link_to_file")).size, Size(5));
+    std::ofstream(file, std::ios::binary | std::ios::trunc) << "";
+    EXPECT_EQ(look_at_path(file).size, Size(0));
+}
+
+TEST_F(OpenTestDir, OnlyAFileThatCanBeLookedAtHasASize) {
+    std::error_code ec;
+    fs::create_symlink("loop", root_ / "loop", ec);
+    ASSERT_EQ(::mkfifo(path_of("pipe").c_str(), 0600), 0);
+    EXPECT_EQ(look_at_path(path_of("loop")).kind, PathKind::File);
+    for (const std::string& path :
+         {path_of("loop"), path_of("pipe"), make_dir("sub"), path_of("gone.txt")}) {
+        EXPECT_EQ(look_at_path(path).size, std::nullopt) << path;
+    }
 }
 
 TEST(ParseAnswer, EmptyAndYesMeanYes) {

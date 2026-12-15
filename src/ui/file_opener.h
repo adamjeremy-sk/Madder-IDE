@@ -12,10 +12,12 @@
 #include <string>
 #include <vector>
 
+#include "core/open_arguments.h"
 #include "core/open_messages.h"
 #include "core/open_queue.h"
 #include "core/settings_keys.h"
 #include "core/text_scan.h"
+#include "ui/background_task.h"
 #include "ui/file_probe.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
@@ -51,11 +53,13 @@ public:
     // Checks the files at paths (absolute), one after the other in this order, and opens them,
     // asking first when one is over the large-file limit (before its check, which then runs only
     // after Open Anyway) or, once it is checked, looks binary or has a very long line, so a large
-    // binary file is asked about twice. A path that is missing, a folder
-    // or not a regular file (classify_path in core/open_arguments.h) is refused at once with a
-    // status line and an error, and the next file goes on. Files asked for while one is being
-    // checked wait their turn. `remember` is handed to Callbacks::open for each of them (the tabs
-    // reopened at a start pass false: they do not go on the recent list).
+    // binary file is asked about twice. Each path is first looked at (look_at_path in
+    // core/open_arguments.h) on a worker thread, so that a network share that does not answer
+    // holds up the files behind it, not the window (LB-25). A path that is missing, a folder or
+    // not a regular file is refused then with a status line and an error, and the next file goes
+    // on. Files asked for while one is being looked at or checked wait their turn. `remember` is
+    // handed to Callbacks::open for each of them (the tabs reopened at a start pass false: they do
+    // not go on the recent list).
     void open_paths(const std::vector<std::string>& paths, bool remember = true);
 
     // The same for one file.
@@ -81,6 +85,12 @@ public:
     // For the tests: every question goes to `asker` instead of a dialog.
     void set_asker(Asker asker) { asker_ = std::move(asker); }
 
+    // How a path is looked at, on a worker thread: look_at_path unless a test sets another.
+    using Looker = std::function<PathLook(const std::string&)>;
+
+    // For the tests: the paths opened after the call are looked at by `looker`.
+    void set_looker(Looker looker) { looker_ = std::move(looker); }
+
     // How long the check of the latest file checked took, from its start to
     // its end, in microseconds; 0 before the first check. Callbacks::open reads it for the file
     // it opens: the next check starts only after that file is done. A file that is already
@@ -93,9 +103,11 @@ private:
                     const FileProbe::Result& result);
     // Starts the next waiting file, until one needs time (a check) or none is left.
     void pump();
-    // Starts one file: refuses it, asks first when it is over the large-file limit, or starts its
-    // check; false when nothing is left to do for it (already open, or refused).
+    // Starts one file with a look at its path; false when it is already open.
     bool start(const std::string& path);
+    // The look has ended: refuses the file, asks first when it is over the large-file limit, or
+    // starts its check.
+    void on_looked(const std::string& path, const PathLook& look);
     // Starts the check of a file that may be opened.
     void begin_check(const std::string& path, const std::string& title);
     // Puts a question with Open Anyway and Cancel through asker_, or a dialog over parent_.
@@ -113,6 +125,8 @@ private:
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     std::uint64_t large_file_limit_ = static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
     Asker asker_;                              // set_asker(); empty: a dialog
+    Looker looker_ = look_at_path;             // set_looker()
+    BackgroundScope looks_;                    // the look on its way; no answer after this object
     gtkx::AsyncGuard<FileOpener> guard_{this}; // last member: it goes first
 };
 

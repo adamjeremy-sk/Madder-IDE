@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -19,6 +20,16 @@ namespace vermilion {
 enum class PathKind { Missing, File, Directory, Other };
 
 PathKind classify_path(const std::string& path);
+
+// One look at a path: what it is, and the size in bytes of a regular file. A path that counts as
+// File because of another failure has no size. It asks the disk once (stat), which waits for as
+// long as a network share that does not answer, so the editor looks on a worker thread (LB-25).
+struct PathLook {
+    PathKind kind = PathKind::Missing;
+    std::optional<std::uint64_t> size;
+};
+
+PathLook look_at_path(const std::string& path);
 
 // A typed answer to the question about creating a missing file.
 enum class Answer { Yes, No, Ask };
