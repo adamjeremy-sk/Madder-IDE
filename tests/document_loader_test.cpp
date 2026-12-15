@@ -209,18 +209,30 @@ TEST_F(DocumentLoaderTest, InvalidBytesLoadWithEscapes) {
     EXPECT_EQ(location_path(), path);
 }
 
-// UTF-16 with half a surrogate pair cannot be converted at all: the load fails, with a reason.
-TEST_F(DocumentLoaderTest, BytesThatCannotBeConvertedFail) {
+// LB-17: half a surrogate pair ended the whole load, and nothing was shown.
+TEST_F(DocumentLoaderTest, HalfASurrogatePairLoadsWithEscapes) {
     const std::string path = write_file("broken.txt", "x");
     start(path,
-          std::make_shared<const std::string>(std::string("\x00\xD8"
-                                                          "a\x00",
-                                                          4)),
+          std::make_shared<const std::string>(std::string("\xFF\xFE"
+                                                          "a\0\x00\xD8"
+                                                          "b\0\r\0\n\0",
+                                                          12)),
           TextEncoding::Utf16Le);
     ASSERT_TRUE(wait());
-    EXPECT_EQ(outcome_, DocumentLoader::Outcome::Failed);
-    EXPECT_FALSE(error_.empty());
+    EXPECT_EQ(outcome_, DocumentLoader::Outcome::LoadedWithInvalidBytes);
+    EXPECT_EQ(text(), "\xEF\xBB\xBF"
+                      "a\\ED\\A0\\80b\r\n");
     EXPECT_EQ(location_path(), path);
+}
+
+// LB-17: so did a byte that Windows-1252 leaves undefined, in a file reopened as Windows-1252.
+TEST_F(DocumentLoaderTest, AnUndefinedWindows1252ByteLoadsWithEscapes) {
+    const std::string path = write_file("odd.txt", "x");
+    start(path, std::make_shared<const std::string>("caf\xE9 \x81 \x93quoted\x94\n"),
+          TextEncoding::Windows1252);
+    ASSERT_TRUE(wait());
+    EXPECT_EQ(outcome_, DocumentLoader::Outcome::LoadedWithInvalidBytes);
+    EXPECT_EQ(text(), "caf\xC3\xA9 \\81 \xE2\x80\x9Cquoted\xE2\x80\x9D\n");
 }
 
 TEST_F(DocumentLoaderTest, NoBytesLoadAsAnEmptyText) {
