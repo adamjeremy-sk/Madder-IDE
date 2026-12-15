@@ -532,10 +532,12 @@ add_test(NAME SourceCheck.Rules
     ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor links no VTE, libsoup or libsecret and no agent or ctxmon code (M2.9).
+# The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon or project code
+# (M2.9; expat and the project library since M3.1).
 add_test(NAME LinkCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
-    $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>)
+    $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
+    $<TARGET_FILE:vermilion_project>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor installs exactly its files, and its desktop entry is valid (M2.9).
 add_test(NAME InstallCheck.Vermilion
@@ -789,3 +791,4 @@ target_link_libraries(vermilion_diff_folds_tests PRIVATE
 gtest_discover_tests(vermilion_diff_folds_tests)
 
 add_subdirectory(ctxmon)
+add_subdirectory(project)

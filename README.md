@@ -7,12 +7,12 @@
 <p align="center"><em>All of the editor, none of the platform</em></p>
 
 <p align="center">
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 32%
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 33%
 </p>
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2518-brightgreen" alt="Tests: 2496"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2624-brightgreen" alt="Tests: 2624"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-alpha-orange" alt="Light editor: alpha"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-pre--alpha-orange" alt="IDE: pre-alpha"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -87,7 +87,8 @@ gives more detail, including the `.deb` file and removing Vermilion.
 ## Building
 ```bash
 sudo apt install git build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
-  libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format desktop-file-utils appstream
+  libsoup-3.0-dev libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-format \
+  desktop-file-utils appstream
 git clone https://github.com/adamjeremy-sk/Vermilion-Editor.git
 cd Vermilion-Editor
 cmake -S . -B build

@@ -11,6 +11,14 @@
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>
+// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+try {
+  if (localStorage.getItem("vermilion-theme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+} catch (e) {}
+</script>
 <link rel="alternate" type="application/atom+xml" title="Vermilion Editor blog" href="feed.xml">
 </head>
 <body>
@@ -79,8 +87,8 @@ alt="A mockup of the IDE's window: a C++ file in the dark palette on the left, a
 <dt>Version</dt><dd><a href="news.html#v0.1.6">0.1.6</a>, 2026-12-13</dd>
 <dt>Light editor</dt><dd>alpha</dd>
 <dt>IDE</dt><dd>pre-alpha</dd>
-<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">2518</a></dd>
-<dt>Progress</dt><dd><a href="roadmap.html">32% to 1.0</a></dd>
+<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">2624</a></dd>
+<dt>Progress</dt><dd><a href="roadmap.html">33% to 1.0</a></dd>
 <dd class="barrow"><span class="bar" aria-hidden="true">██████░░░░░░░░░░░░░░</span></dd>
 <dt>Builds</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml">CI on GitHub</a></dd>
 </dl>

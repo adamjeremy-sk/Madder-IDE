@@ -1,9 +1,58 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Vermilion Editor's website: a Copy button on each command box, a viewer that opens a
-// screenshot over the page, and the Menu button on a phone. Every page works without this file.
+// Vermilion Editor's website: the dark mode switch, a Copy button on each command box, a viewer
+// that opens a screenshot over the page, and the Menu button on a phone. Every page works without
+// this file, in its light palette.
 (function () {
   "use strict";
+
+  // The dark mode switch at the top right of the header. A short script in each page's <head> puts
+  // the class "dark" on <html> before the page is drawn when this browser chose it; the switch
+  // changes the class and keeps the choice in localStorage ("vermilion-theme"), which a private
+  // window may refuse: the choice then lasts for the page only. Other open pages follow at once.
+  const root = document.documentElement;
+  const header = document.querySelector(".top");
+  if (header) {
+    const mode = document.createElement("button");
+    mode.type = "button";
+    mode.className = "mode";
+    mode.setAttribute("role", "switch");
+    const name = document.createElement("span");
+    name.textContent = "Dark";
+    const wide = document.createElement("span");
+    wide.className = "wide";
+    wide.textContent = " mode";
+    name.appendChild(wide);
+    // The switch itself: a square knob in a track, at the left when off and the right when on.
+    const track = document.createElement("span");
+    track.className = "track";
+    track.setAttribute("aria-hidden", "true");
+    const knob = document.createElement("span");
+    knob.className = "knob";
+    track.appendChild(knob);
+    mode.appendChild(name);
+    mode.appendChild(track);
+    const show = function () {
+      mode.setAttribute("aria-checked", root.classList.contains("dark") ? "true" : "false");
+    };
+    mode.addEventListener("click", function () {
+      const dark = root.classList.toggle("dark");
+      try {
+        localStorage.setItem("vermilion-theme", dark ? "dark" : "light");
+      } catch (e) {
+        // Nothing to do: the page keeps the palette until it is left.
+      }
+      show();
+    });
+    window.addEventListener("storage", function (event) {
+      if (event.key === "vermilion-theme") {
+        root.classList.toggle("dark", event.newValue === "dark");
+        show();
+      }
+    });
+    show();
+    header.appendChild(mode);
+  }
 
   // Copy buttons: one per command box (<div class="cmd"><pre>...</pre></div>).
   function copyText(text, done) {

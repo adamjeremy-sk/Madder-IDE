@@ -23,3 +23,9 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 path = "website/**"
 SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The fuzzer's seeds and the inputs it finds carry no header: one would change the input.
+[[annotations]]
+path = ["tests/project/fuzz/seeds/**", "tests/project/fuzz/found/**"]
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

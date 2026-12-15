@@ -5,8 +5,8 @@
 set -u -o pipefail
 
 # Usage: check_links.sh PROGRAM [LIBRARY.a ...]
-# Fails when PROGRAM needs VTE, libsoup or libsecret, or defines a strong symbol of one of the
-# static libraries named after it. Weak symbols (copies of templates and inline functions) are
+# Fails when PROGRAM needs VTE, libsoup, libsecret or expat, or defines a strong symbol of one of
+# the static libraries named after it. Weak symbols (copies of templates and inline functions) are
 # left out: any program may hold its own copy of them.
 
 if [ "$#" -lt 1 ]; then
@@ -46,7 +46,7 @@ printf 'needs: %s\n' "$(printf '%s\n' "$needed" | paste -sd ' ')"
 forbidden=0
 while IFS= read -r lib; do
   case "$lib" in
-  libvte-* | libsoup-* | libsecret-*)
+  libvte-* | libsoup-* | libsecret-* | libexpat.*)
     printf 'FORBIDDEN-LIBRARY %s\n' "$lib"
     forbidden=$((forbidden + 1))
     ;;

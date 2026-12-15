@@ -1,5 +1,6 @@
 /* Vermilion Editor's website: one stylesheet for every page, in the manner of a 2005 project page.
-   Light palette only; nothing is loaded from another server. */
+   A light palette, and a dark one that the switch in the header turns on (site.js puts the class
+   "dark" on the page's <html>); nothing is loaded from another server. */
 
 :root {
   color-scheme: light;
@@ -14,6 +15,45 @@
   --link: #0000cc;
   --visited: #551a8b;
   --code: #f4f4f4;
+  --sheet: #ffffff;
+  --rule: #cccccc;
+  --row: #dddddd;
+  --even: #f5f5f0;
+  --bar-text: #333333;
+  --get-line: #99cc99;
+  --get-back: #eeffee;
+  --kofi-line: #e0b8a0;
+  --kofi-back: #fff3ea;
+  --cmdbar: #e4e4e4;
+  --button: #d4d0c8;
+  --button-text: #000000;
+  --button-edge: #ffffff;
+}
+
+/* The dark palette: the same names, for the switch in the header. The header, the strip of links,
+   the boxes' headings and the footer's buttons keep their colours. */
+html.dark {
+  color-scheme: dark;
+  --page: #151515;
+  --line: #5a5a5a;
+  --text: #dcdcdc;
+  --muted: #a8a8a8;
+  --link: #8cb4ff;
+  --visited: #c4a3ff;
+  --code: #1b1b1b;
+  --sheet: #242424;
+  --rule: #454545;
+  --row: #3a3a3a;
+  --even: #2b2b2b;
+  --bar-text: #cfcfcf;
+  --get-line: #3f6b36;
+  --get-back: #1c2a19;
+  --kofi-line: #6b4535;
+  --kofi-back: #2d211c;
+  --cmdbar: #303030;
+  --button: #4a4a4a;
+  --button-text: #f0f0f0;
+  --button-edge: #7a7a7a;
 }
 
 * {
@@ -41,7 +81,7 @@ a:visited {
 }
 
 .sheet {
-  background: #ffffff;
+  background: var(--sheet);
   border: 1px solid var(--line);
 }
 
@@ -93,6 +133,56 @@ a:visited {
 /* The tagline's two halves: on a narrow screen it wraps at the comma only. */
 .top .tagline span {
   white-space: nowrap;
+}
+
+/* The dark mode switch that site.js adds at the top right of the header: its name, then a sunken
+   track with a raised square knob, at the left when off and at the right on a navy track when on.
+   Square corners and no movement, like the rest of the page. */
+.top .mode {
+  align-self: flex-start;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  font: 11px Verdana, "DejaVu Sans", sans-serif;
+  color: #ffffff;
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.top .mode:focus-visible {
+  outline: 1px dotted #ffffff;
+  outline-offset: 1px;
+}
+
+.top .mode .track {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 16px;
+  background: #e9e6df;
+  border: 2px inset #ffffff;
+}
+
+.top .mode .knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: #d4d0c8;
+  border: 2px outset #ffffff;
+}
+
+.top .mode[aria-checked="true"] .track {
+  background: var(--navy);
+}
+
+.top .mode[aria-checked="true"] .knob {
+  left: 16px;
 }
 
 /* The strip of links under the header, separated by bars. */
@@ -202,7 +292,7 @@ figure.shot img {
   height: auto;
   border: 1px solid var(--line);
   padding: 3px;
-  background: #ffffff;
+  background: var(--sheet);
 }
 
 figure.shot figcaption {
@@ -238,7 +328,7 @@ figure.shot figcaption {
 
 .scroll td {
   padding: 3px 7px;
-  border-bottom: 1px solid #dddddd;
+  border-bottom: 1px solid var(--row);
   vertical-align: top;
 }
 
@@ -280,7 +370,7 @@ main > pre {
   margin: 0 0 12px;
   padding: 8px 10px;
   background: var(--code);
-  border: 1px solid #cccccc;
+  border: 1px solid var(--rule);
   font: 13px/1.45 "DejaVu Sans Mono", "Courier New", monospace;
   overflow-x: auto;
 }
@@ -305,7 +395,7 @@ main > pre {
 .pager {
   margin: 18px 0 0;
   padding-top: 8px;
-  border-top: 1px solid #cccccc;
+  border-top: 1px solid var(--rule);
   font-size: 13px;
 }
 
@@ -357,14 +447,14 @@ main > pre {
   font-family: "DejaVu Sans Mono", "Courier New", monospace;
   font-size: 10px;
   line-height: 1.2;
-  color: #333333;
+  color: var(--bar-text);
   white-space: nowrap;
   overflow: hidden;
 }
 
 .box.get {
-  border-color: #99cc99;
-  background: #eeffee;
+  border-color: var(--get-line);
+  background: var(--get-back);
 }
 
 .box.get h2 {
@@ -381,8 +471,8 @@ main > pre {
 }
 
 .box.kofi {
-  border-color: #e0b8a0;
-  background: #fff3ea;
+  border-color: var(--kofi-line);
+  background: var(--kofi-back);
 }
 
 .box.kofi h2 {
@@ -402,8 +492,8 @@ main > pre {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #e4e4e4;
-  border: 1px solid #cccccc;
+  background: var(--cmdbar);
+  border: 1px solid var(--rule);
   border-bottom: none;
   padding: 2px 4px 2px 10px;
   font-size: 11px;
@@ -414,7 +504,7 @@ main > pre {
   margin: 0;
   padding: 8px 10px;
   background: var(--code);
-  border: 1px solid #cccccc;
+  border: 1px solid var(--rule);
   font: 13px/1.45 "DejaVu Sans Mono", "Courier New", monospace;
   overflow-x: auto;
 }
@@ -422,9 +512,9 @@ main > pre {
 .cmd button {
   font: 11px Verdana, "DejaVu Sans", sans-serif;
   padding: 1px 8px;
-  background: #d4d0c8;
-  color: #000000;
-  border: 2px outset #ffffff;
+  background: var(--button);
+  color: var(--button-text);
+  border: 2px outset var(--button-edge);
   cursor: pointer;
 }
 
@@ -462,12 +552,12 @@ table.files th {
 
 table.files td {
   padding: 4px 7px;
-  border-bottom: 1px solid #dddddd;
+  border-bottom: 1px solid var(--row);
   vertical-align: top;
 }
 
 table.files tr:nth-child(even) td {
-  background: #f5f5f0;
+  background: var(--even);
 }
 
 table.files .size {
@@ -486,7 +576,7 @@ table.files .note {
 
 /* The footer: small two-tone buttons and the copyright line. */
 footer {
-  border-top: 1px solid #cccccc;
+  border-top: 1px solid var(--rule);
   padding: 8px 18px 10px;
   font-size: 12px;
   color: var(--muted);
@@ -585,7 +675,7 @@ footer p {
 .skip:focus {
   left: 16px;
   top: 4px;
-  background: #ffffff;
+  background: var(--sheet);
   padding: 2px 6px;
 }
 
@@ -619,6 +709,11 @@ footer p {
 
   .top .tagline {
     font-size: 13px;
+  }
+
+  /* The switch is named "Dark" on a phone, so the name keeps its line. */
+  .top .mode .wide {
+    display: none;
   }
 
   /* The links: a grid of buttons, folded behind a Menu button when site.js runs. */
@@ -718,7 +813,7 @@ footer p {
   }
 
   .scroll tr {
-    border-bottom: 1px solid #cccccc;
+    border-bottom: 1px solid var(--rule);
     padding: 4px 0;
   }
 
@@ -747,7 +842,7 @@ footer p {
   }
 
   table.files tr {
-    border-bottom: 1px solid #dddddd;
+    border-bottom: 1px solid var(--row);
     padding: 4px 0;
   }
 

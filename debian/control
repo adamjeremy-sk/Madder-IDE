@@ -12,6 +12,7 @@ Build-Depends: debhelper-compat (= 13),
                libjson-glib-dev,
                libsoup-3.0-dev,
                libvte-2.91-gtk4-dev,
+               libexpat1-dev,
                libgtest-dev,
 Standards-Version: 4.6.2
 Homepage: https://github.com/adamjeremy-sk/Vermilion-Editor

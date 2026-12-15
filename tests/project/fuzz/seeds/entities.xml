@@ -1,0 +1,5 @@
+<project format="1">
+  <name>a &amp; b &lt; c &gt; d &quot;e&quot; &apos;f&apos;</name>
+  <folder>&#115;&#x72;&#X63;</folder>
+  <build name="x"><command><![CDATA[if [ $a -lt 3 ]; then echo "<ok>" && exit; fi]]></command></build>
+</project>

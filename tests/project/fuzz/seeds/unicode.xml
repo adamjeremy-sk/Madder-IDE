@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<projet format="1">
+  <nom langue="français">Météo ☀ 天気 🌧</nom>
+  <données>κείμενο — текст</données>
+  <ns:élément xmlns:ns="urn:example" ns:attr="ö"/>
+</projet>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vermilion project -->
+<project format="1">
+  <name>WeatherAPP</name>
+  <folder>src</folder>
+  <folder open="yes">docs/manual</folder>
+  <build name="Debug">
+    <command>cmake -S . -B build</command>
+    <command>cmake --build build &amp;&amp; ctest --test-dir build</command>
+  </build>
+</project>
