@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project format="2" theme="dark">
+  <name>Weather</name>
+  <configurations>
+    <configuration name="ASan">
+      <flag>-fsanitize=address</flag>
+    </configuration>
+  </configurations>
+  <folder>src</folder>
+</project>

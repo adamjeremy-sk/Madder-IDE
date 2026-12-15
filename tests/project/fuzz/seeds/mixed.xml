@@ -1,0 +1,8 @@
+<doc>
+  <p>
+  Some <b>bold</b> and <i>italic <b>nested</b></i> text,
+  a <br/> break and a <!-- note --> comment.
+</p>
+  <t> </t>
+  <e></e>
+</doc>

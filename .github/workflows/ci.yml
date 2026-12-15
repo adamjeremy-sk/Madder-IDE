@@ -4,7 +4,8 @@
 # the display tests under a virtual X server. A gate branch reuses the compiled files of its last
 # run (ccache); main builds from nothing. A second job builds the package as the PPA does, on 26.10,
 # and fails on any warning. On pull requests a third checks that every commit carries its author's
-# sign-off. A push to a gate branch runs nothing: there CI runs only when asked (workflow_dispatch).
+# sign-off. A fourth fuzzes the project files' XML for a minute (M3.1). A push to a gate branch runs
+# nothing: there CI runs only when asked (workflow_dispatch).
 name: CI
 
 on:
@@ -145,6 +146,53 @@ jobs:
             exit 1
           fi
           echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"
+
+  fuzz:
+    # The project files' XML reader, allowlist and writer under libFuzzer, with the address and
+    # undefined-behaviour sanitizers, for a minute (M3.1). A failure prints the input that caused
+    # it in base64, for tests/project/fuzz/found/ with its fix.
+    name: Fuzz the project files' XML
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      # As in build-and-test: Microsoft's package source goes first.
+      - name: Install packages
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            if grep -qs packages.microsoft.com "$f"; then sudo rm -f "$f"; fi
+          done
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+            libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
+            libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-18 \
+            libclang-rt-18-dev
+
+      - name: Build the fuzz target
+        run: |
+          cmake -S . -B fuzz -DVERMILION_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++-18
+          cmake --build fuzz --target vermilion_xml_fuzz --parallel "$(nproc)"
+
+      # The corpus folder comes first, so new inputs go there and the repository stays as it is.
+      - name: Fuzz for a minute
+        run: |
+          mkdir -p fuzz/corpus fuzz/crashes
+          inputs=tests/project/fuzz/seeds
+          if [ -d tests/project/fuzz/found ]; then inputs="$inputs tests/project/fuzz/found"; fi
+          fuzz/tests/project/vermilion_xml_fuzz -max_total_time=60 -timeout=10 \
+            -rss_limit_mb=2048 -dict=tests/project/fuzz/xml.dict -artifact_prefix=fuzz/crashes/ \
+            fuzz/corpus $inputs
+
+      - name: Show the input that failed
+        if: failure()
+        run: |
+          for f in fuzz/crashes/*; do
+            if [ -f "$f" ]; then echo "$f"; base64 -w 0 "$f"; echo; fi
+          done
 
   package:
     # The package as the PPA builds it, on the newest release it builds for (26.10, the newest GCC):
