@@ -5,7 +5,7 @@
 # the light editor never links (LinkCheck.Vermilion).
 add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cpp xml_writer.cpp
     xml_allowlist.cpp folder_read.cpp folder_write.cpp project_folder.cpp project_format.cpp
-    project_file.cpp project_token.cpp user_seal.cpp)
+    project_file.cpp project_token.cpp user_seal.cpp user_file.cpp)
 target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
