@@ -3,6 +3,7 @@
 // Tests for Result<T> and Status, including death tests for misuse.
 
 #include <gtest/gtest.h>
+#include <sys/prctl.h>
 
 #include <memory>
 #include <string>
@@ -14,6 +15,16 @@ using vermilion::ok_status;
 using vermilion::Result;
 using vermilion::Status;
 using vermilion::Unit;
+
+namespace {
+
+// Called inside a death test, in the child process that is about to abort: the system then writes
+// no core dump and starts no crash reporter for it, which takes seconds.
+void no_core_dump() {
+    prctl(PR_SET_DUMPABLE, 0);
+}
+
+} // namespace
 
 TEST(CoreResult, OkHoldsValue) {
     auto r = Result<int>::ok(5);
@@ -61,22 +72,42 @@ TEST(CoreResult, StatusOkAndErr) {
 
 TEST(CoreResult, ValueOnErrorAborts) {
     ::testing::FLAGS_gtest_death_test_style = "threadsafe";
-    EXPECT_DEATH(Result<int>::err(Error{"e"}).value(), "Result::value\\(\\) called on an error");
+    EXPECT_DEATH(
+        {
+            no_core_dump();
+            Result<int>::err(Error{"e"}).value();
+        },
+        "Result::value\\(\\) called on an error");
 }
 
 TEST(CoreResult, ErrorOnSuccessAborts) {
     ::testing::FLAGS_gtest_death_test_style = "threadsafe";
-    EXPECT_DEATH(Result<int>::ok(1).error(), "Result::error\\(\\) called on a success");
+    EXPECT_DEATH(
+        {
+            no_core_dump();
+            Result<int>::ok(1).error();
+        },
+        "Result::error\\(\\) called on a success");
 }
 
 TEST(CoreResult, ValueLvalueOnErrorAborts) {
     ::testing::FLAGS_gtest_death_test_style = "threadsafe";
     Result<int> r = Result<int>::err(Error{"e"});
-    EXPECT_DEATH(r.value(), "Result::value\\(\\) called on an error");
+    EXPECT_DEATH(
+        {
+            no_core_dump();
+            r.value();
+        },
+        "Result::value\\(\\) called on an error");
 }
 
 TEST(CoreResult, ValueConstOnErrorAborts) {
     ::testing::FLAGS_gtest_death_test_style = "threadsafe";
     const Result<int> r = Result<int>::err(Error{"e"});
-    EXPECT_DEATH(r.value(), "Result::value\\(\\) called on an error");
+    EXPECT_DEATH(
+        {
+            no_core_dump();
+            r.value();
+        },
+        "Result::value\\(\\) called on an error");
 }

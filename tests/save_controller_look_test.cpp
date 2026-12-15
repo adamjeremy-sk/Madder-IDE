@@ -38,6 +38,10 @@ using vermilion::ui::SaveController;
 
 bool g_display = false;
 
+// The limit these tests give a look that never answers, instead of the program's five seconds.
+constexpr unsigned kShortLimitMs = 300;
+static_assert(kLookLimitMs == 5000, "the program's limit is five seconds (Adam, 2026-12-11)");
+
 // The test's own folder: the cache (the scheme file is written there) and the file it opens.
 std::string& test_root() {
     static std::string root;
@@ -117,9 +121,9 @@ protected:
         }
     }
 
-    // Makes the controller; its look answers `answer` at once, or never when `answer` is empty
-    // (the stuck disk of LB-3), keeping every unanswered call in waiting_.
-    void make_controller(std::optional<FileLook> answer) {
+    // Callbacks whose look answers `answer` at once, or never when `answer` is empty (the stuck
+    // disk of LB-3), keeping every unanswered call in waiting_.
+    SaveController::Callbacks callbacks(std::optional<FileLook> answer) {
         SaveController::Callbacks callbacks;
         callbacks.changed = [] {};
         callbacks.message = [](const std::string&) {};
@@ -132,7 +136,13 @@ protected:
                 waiting_.push_back(std::move(done));
             }
         };
-        controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, callbacks);
+        return callbacks;
+    }
+
+    // Makes the controller with such callbacks and the tests' short limit.
+    void make_controller(std::optional<FileLook> answer) {
+        controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, callbacks(answer),
+                                                       kShortLimitMs);
     }
 
     // Opens a clean file of a few lines and waits until its load has ended.
@@ -168,8 +178,8 @@ TEST_F(SaveLookTest, QuittingWithAStuckLookQuitsAfterTheLimit) {
     bool quit = false;
     const gint64 start = g_get_monotonic_time();
     controller_->ask_before_quit([&] { quit = true; });
-    EXPECT_TRUE(pump_until([&] { return quit; }, static_cast<int>(kLookLimitMs) + 3000));
-    EXPECT_GE(ms_since(start), static_cast<gint64>(kLookLimitMs) - 500);
+    EXPECT_TRUE(pump_until([&] { return quit; }, 5000));
+    EXPECT_GE(ms_since(start), static_cast<gint64>(kShortLimitMs) - 50);
     EXPECT_EQ(looks_, 1);
 }
 
@@ -189,9 +199,18 @@ TEST_F(SaveLookTest, ClosingATabWithAStuckLookClosesItAfterTheLimit) {
     const DocumentId id = open_clean_file();
     const gint64 start = g_get_monotonic_time();
     controller_->request_close(id);
-    EXPECT_TRUE(pump_until([&] { return list_.find(id) == nullptr; },
-                           static_cast<int>(kLookLimitMs) + 3000));
-    EXPECT_GE(ms_since(start), static_cast<gint64>(kLookLimitMs) - 500);
+    EXPECT_TRUE(pump_until([&] { return list_.find(id) == nullptr; }, 5000));
+    EXPECT_GE(ms_since(start), static_cast<gint64>(kShortLimitMs) - 50);
+    EXPECT_EQ(looks_, 1);
+}
+
+// The program names no limit, so it gets kLookLimitMs, which is not over after a second.
+TEST_F(SaveLookTest, TheProgramsLimitIsNotOverAfterASecond) {
+    controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, callbacks(std::nullopt));
+    open_clean_file();
+    bool quit = false;
+    controller_->ask_before_quit([&] { quit = true; });
+    EXPECT_FALSE(pump_until([&] { return quit; }, 1000));
     EXPECT_EQ(looks_, 1);
 }
 
