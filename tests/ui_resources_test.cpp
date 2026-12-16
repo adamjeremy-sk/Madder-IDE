@@ -12,7 +12,7 @@
 #include <memory>
 #include <string>
 
-#include "vermilion_resources.h"
+#include "test_resource.h"
 
 namespace {
 
@@ -21,7 +21,7 @@ using BytesPtr = std::unique_ptr<GBytes, decltype(&g_bytes_unref)>;
 // Returns the resource's text, or an empty string when it is missing.
 std::string resource_text(const char* path) {
     static const bool registered = [] {
-        vermilion_register_resource();
+        test_resource::register_once();
         return true;
     }();
     (void)registered;

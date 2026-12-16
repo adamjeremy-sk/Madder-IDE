@@ -4,14 +4,20 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
 #include <glib.h>
+#include <sys/stat.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <optional>
 #include <string>
 
 #include "core/file_hash.h"
+#include "core/file_stamp.h"
+#include "core/regular_file.h"
 #include "ui/file_inspector.h"
 
 namespace {
@@ -92,6 +98,38 @@ TEST_F(FileInspectorTest, TheTimeIsInMicrosecondsSinceTheEpoch) {
     ASSERT_TRUE(result.disk.exists);
     EXPECT_LT(result.disk.mtime_us, now_us + 60 * G_USEC_PER_SEC);
     EXPECT_GT(result.disk.mtime_us, now_us - 600 * G_USEC_PER_SEC);
+}
+
+// LB-30: an archive can give a file a time that no GDateTime holds and whose microseconds do not
+// fit in 64 bits. Every look gives the same time for it, and GLib logs no critical warning, which
+// would end this test. /dev/shm keeps such times; another file system may move them (ext4 does),
+// so the time expected is the one the file then has.
+TEST_F(FileInspectorTest, AnImpossibleTimeIsTheSameForEveryLook) {
+    g_log_set_always_fatal(G_LOG_LEVEL_CRITICAL);
+    std::string folder = "/dev/shm/vermilion-inspect-XXXXXX";
+    const bool made = g_mkdtemp(folder.data()) != nullptr;
+    const std::string path = made ? folder + "/far.txt" : root_ + "/far.txt";
+    std::ofstream(path) << "x";
+    for (const std::int64_t seconds :
+         {std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::min(),
+          std::int64_t{253402300800}, std::int64_t{-62135596801}}) {
+        const struct timespec times[2] = {{0, 0}, {seconds, 123456789}};
+        ASSERT_EQ(utimensat(AT_FDCWD, path.c_str(), times, 0), 0);
+        struct stat st = {};
+        ASSERT_EQ(stat(path.c_str(), &st), 0);
+        const std::int64_t expected =
+            vermilion::file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000);
+        const FileInspection result = inspect(path, false);
+        EXPECT_TRUE(result.disk.exists);
+        EXPECT_EQ(result.disk.mtime_us, expected) << seconds;
+        vermilion::RegularFile file;
+        ASSERT_TRUE(file.open(path).is_ok());
+        EXPECT_EQ(file.mtime_us(), expected) << seconds;
+    }
+    if (made) {
+        std::error_code ec;
+        fs::remove_all(folder, ec);
+    }
 }
 
 TEST_F(FileInspectorTest, TheHashIsOfTheBytes) {

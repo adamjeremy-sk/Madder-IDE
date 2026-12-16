@@ -295,6 +295,16 @@ figure.shot img {
   background: var(--sheet);
 }
 
+/* A picture taken in both palettes: the page shows the one of its own palette. */
+figure.shot img.in-dark,
+html.dark figure.shot img.in-light {
+  display: none;
+}
+
+html.dark figure.shot img.in-dark {
+  display: block;
+}
+
 figure.shot figcaption {
   font-size: 12px;
   color: var(--muted);

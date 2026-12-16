@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of FileOpener on a real main loop and real files (no window and no display): how long the
-// check of the file being opened took, and the paths refused before any check (LB-3).
+// check of the file being opened took, the paths refused before any check (LB-3), and the look at a
+// path off the main thread (LB-25).
 
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -16,8 +18,10 @@
 #include <memory>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 
+#include "core/open_arguments.h"
 #include "core/open_messages.h"
 #include "core/text_scan.h"
 #include "ui/file_opener.h"
@@ -138,6 +142,72 @@ TEST_F(FileOpenerCheckTest, AFileThatIsAlreadyOpenIsNotChecked) {
     ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
     EXPECT_EQ(open_already.check_us(), 0);
     EXPECT_EQ(opener_->check_us(), first);
+}
+
+// LB-25: a look that does not come back, as on a network share that has stopped answering. `looks`
+// counts the looks begun; each waits until `answer` is true.
+struct Share {
+    std::atomic<int> looks{0};
+    std::atomic<bool> answer{false};
+    std::atomic<bool> off_main{true}; // no look ran on the thread that made the share
+    const std::thread::id main = std::this_thread::get_id();
+
+    vermilion::PathLook look(const std::string& path) {
+        if (std::this_thread::get_id() == main) {
+            off_main = false;
+            return vermilion::look_at_path(path); // waiting here would never end
+        }
+        ++looks;
+        while (!answer) {
+            g_usleep(1000);
+        }
+        return vermilion::look_at_path(path);
+    }
+};
+
+TEST_F(FileOpenerCheckTest, AShareThatDoesNotAnswerHoldsUpTheFilesNotTheMainLoop) {
+    make_opener(0);
+    const auto share = std::make_shared<Share>();
+    opener_->set_looker([share](const std::string& path) { return share->look(path); });
+    const std::string first = write_file("first.txt", 100);
+    const std::string second = write_file("second.txt", 100);
+    opener_->open_path(first);
+    opener_->open_path(second);
+    ASSERT_TRUE(pump_until([&share] { return share->looks == 1; }));
+    // The main loop goes on meanwhile: a timer of its own runs.
+    bool ticked = false;
+    g_timeout_add(
+        50,
+        [](gpointer data) -> gboolean {
+            *static_cast<bool*>(data) = true;
+            return G_SOURCE_REMOVE;
+        },
+        &ticked);
+    ASSERT_TRUE(pump_until([&ticked] { return ticked; }));
+    EXPECT_TRUE(titles_.empty());
+    EXPECT_EQ(idle_, 0);
+    EXPECT_EQ(share->looks, 1); // the second file waits its turn
+    share->answer = true;
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(titles_, (std::vector<std::string>{"first.txt", "second.txt"}));
+    EXPECT_EQ(errors_, 0);
+    EXPECT_TRUE(share->off_main);
+}
+
+TEST_F(FileOpenerCheckTest, AnOpenerThatIsGoneIsNeverAnswered) {
+    make_opener(0);
+    const auto share = std::make_shared<Share>();
+    opener_->set_looker([share](const std::string& path) { return share->look(path); });
+    opener_->open_path(write_file("one.txt", 100));
+    ASSERT_TRUE(pump_until([&share] { return share->looks == 1; }));
+    opener_.reset();
+    share->answer = true;
+    const gint64 end = g_get_monotonic_time() + 100 * 1000;
+    pump_until([end] { return g_get_monotonic_time() >= end; });
+    EXPECT_TRUE(titles_.empty());
+    EXPECT_EQ(errors_, 0);
+    EXPECT_EQ(idle_, 0);
+    EXPECT_TRUE(share->off_main);
 }
 
 TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {

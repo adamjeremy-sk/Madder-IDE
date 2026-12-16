@@ -18,6 +18,7 @@
 #include "core/recovery_tracker.h"
 #include "ui/document_observer.h"
 #include "ui/gtkx/async_guard.h"
+#include "ui/recovery_clock.h"
 
 namespace vermilion::ui {
 
@@ -42,9 +43,10 @@ public:
     // list is borrowed and must outlive this object. root is the folder that holds one subfolder
     // per program (recovery_root of the state folder; tests pass a temporary one). Leftover
     // temporary files of an earlier run are deleted here. When there is no usable folder or no
-    // worker thread, active() is false and every call does nothing.
+    // worker thread, active() is false and every call does nothing. clock is for the tests:
+    // borrowed, it must outlive this object; without one the time and the timer are GLib's.
     RecoveryController(const DocumentList& list, const std::string& root, RecoveryProgram program,
-                       Callbacks callbacks);
+                       Callbacks callbacks, RecoveryClock* clock = nullptr);
 
     // Stops the timer, waits until the worker has done every write and delete it was given, and
     // then deletes the copy of every document still open: this is a clean end of the program, so
@@ -85,6 +87,7 @@ private:
 
     void clean(DocumentId id);
     void apply(const RecoveryEffects& effects);
+    Millis now_ms() const; // the time the schedule is given
     void arm();
     void disarm();
     void on_wake();
@@ -102,7 +105,9 @@ private:
     RecoveryTracker tracker_;
     bool failure_shown_ = false; // a failure message is on the status bar; no copy written since
     std::unique_ptr<GThreadPool, PoolDeleter> pool_;   // after store_: it is freed first
-    guint timer_ = 0;                                  // the main loop source, 0 when not armed
+    RecoveryClock own_clock_;                          // the real one, used unless given another
+    RecoveryClock* clock_;                             // own_clock_ or the one given (borrowed)
+    guint timer_ = 0;                                  // the clock's timer, 0 when not armed
     std::optional<Millis> armed_for_;                  // the wake_at() the timer was set for
     gtkx::AsyncGuard<RecoveryController> guard_{this}; // last member: it goes first
 };

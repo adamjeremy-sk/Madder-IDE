@@ -39,8 +39,10 @@ public:
         std::function<void(const std::string&)> named;
     };
 
-    // parent, list and tabs are borrowed and must outlive this object.
-    SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs, Callbacks callbacks);
+    // parent, list and tabs are borrowed and must outlive this object. look_limit_ms: how long a
+    // look may take before a close or a quit goes on without it (the tests pass shorter limits).
+    SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs, Callbacks callbacks,
+                   unsigned look_limit_ms = kLookLimitMs);
     ~SaveController();
 
     SaveController(const SaveController&) = delete;
@@ -52,10 +54,9 @@ public:
     // File > Save As: asks for a name, then saves there.
     void save_as(DocumentId id, std::function<void(bool)> done = {});
 
-    // Closing a tab: looks at the document's file first (for at most kLookLimitMs,
-    // ui/look_limit.h), then closes a document that needs no save at once, or asks Save / Close
-    // Without Saving / Cancel for one with unsaved changes or a file gone from disk (the wording
-    // follows close_case()).
+    // Closing a tab: looks at the document's file first (for at most look_limit_ms), then closes a
+    // document that needs no save at once, or asks Save / Close Without Saving / Cancel for one
+    // with unsaved changes or a file gone from disk (the wording follows close_case()).
     void request_close(DocumentId id);
 
     // Quitting: looks at the file of every document first; then asks about each document that

@@ -21,6 +21,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Paths go through `std::filesystem` or GIO rather than separators joined by hand, settings and data go to their XDG locations, and nothing is ever written beside the executable.
 - The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
 - A file in a project's `.vermilion/` folder is read and written only through `ProjectFolder`, which follows no link, and a place in a project is judged by where it really leads, so that nothing planted in a project reaches a file outside it.
+- A file's time is read only through `file_time_us()`, since an archive can give a file a time that overflows, and a path that a person names is looked at on a worker thread, since a network share that does not answer would otherwise freeze the window.
 - Text from outside, such as a file name, passes through `terminal_text()` before it is printed on a terminal, and a file read at a start goes through `RegularFile` with a size limit, so that a name cannot send the terminal commands and a pipe or a huge file cannot stall the start.
 
 ## Agent safety

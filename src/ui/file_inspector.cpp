@@ -5,10 +5,13 @@
 #include "ui/file_inspector.h"
 
 #include <gio/gio.h>
+
+#include <cstdint>
 #include <memory>
 #include <utility>
 
 #include "core/file_hash.h"
+#include "core/file_stamp.h"
 
 namespace vermilion::ui {
 
@@ -42,11 +45,11 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
         job->result.readable = true;
         job->result.disk.exists = true;
         job->result.disk.size = g_file_info_get_size(info);
-        GDateTime* time = g_file_info_get_modification_date_time(info); // new reference
-        if (time != nullptr) {
-            job->result.disk.mtime_us = g_date_time_to_unix_usec(time);
-            g_date_time_unref(time);
-        }
+        // The two numbers, not a GDateTime, which holds the years 1 to 9999 only (LB-30).
+        job->result.disk.mtime_us = file_time_us(
+            static_cast<std::int64_t>(
+                g_file_info_get_attribute_uint64(info, G_FILE_ATTRIBUTE_TIME_MODIFIED)),
+            g_file_info_get_attribute_uint32(info, G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC));
         if (job->with_hash) {
             Result<FileHash> hashed = hash_file_blocking(job->path);
             if (hashed.is_ok() && hashed.value().size == job->result.disk.size) {

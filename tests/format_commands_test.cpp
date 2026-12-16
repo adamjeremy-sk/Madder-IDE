@@ -24,10 +24,10 @@
 #include "core/save_messages.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "test_resource.h"
 #include "ui/document_tabs.h"
 #include "ui/file_probe.h"
 #include "ui/format_commands.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -106,7 +106,7 @@ protected:
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
-            vermilion_register_resource();
+            test_resource::register_once();
         }
     }
 

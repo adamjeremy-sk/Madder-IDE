@@ -1,4 +1,4 @@
-add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp editor_program_test.cpp terminal_text_test.cpp)
+add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp editor_program_test.cpp terminal_text_test.cpp file_time_test.cpp invalid_text_test.cpp recovery_folder_test.cpp)
 target_link_libraries(vermilion_tests PRIVATE
     GTest::gtest_main
     vermilion_core
@@ -20,8 +20,8 @@ target_link_libraries(vermilion_gtkx_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_gtkx_tests)
 
-# One ctest test for the whole file: its checks share one run of about eleven seconds on the real
-# clock (the schedule waits five seconds of quiet before it copies).
+# One ctest test for the whole file: its checks share one run of eleven seconds on a clock that the
+# test moves (the schedule waits five seconds of quiet before it copies).
 add_executable(vermilion_recovery_controller_tests recovery_controller_test.cpp)
 target_link_libraries(vermilion_recovery_controller_tests PRIVATE
     GTest::gtest_main
@@ -32,9 +32,10 @@ target_link_libraries(vermilion_recovery_controller_tests PRIVATE
 add_test(NAME RecoveryController.Timeline COMMAND vermilion_recovery_controller_tests)
 set_tests_properties(RecoveryController.Timeline PROPERTIES TIMEOUT 120)
 
-# The controller taking over the id of a recovered document's copy: a few short tests on a real
-# main loop, one of them about six seconds long.
-add_executable(vermilion_recovery_adopt_tests recovery_controller_adopt_test.cpp)
+# The controller taking over the id of a recovered document's copy, and its real clock: a few short
+# tests on a real main loop.
+add_executable(vermilion_recovery_adopt_tests
+    recovery_controller_adopt_test.cpp recovery_clock_test.cpp)
 target_link_libraries(vermilion_recovery_adopt_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -43,8 +44,7 @@ target_link_libraries(vermilion_recovery_adopt_tests PRIVATE
     PkgConfig::GLIB2)
 gtest_discover_tests(vermilion_recovery_adopt_tests)
 
-# A document whose file is gone keeps its recovery copy: one test of about six seconds on a real
-# main loop, and two short ones.
+# A document whose file is gone keeps its recovery copy: short tests on a real main loop.
 add_executable(vermilion_recovery_deleted_tests recovery_controller_deleted_test.cpp)
 target_link_libraries(vermilion_recovery_deleted_tests PRIVATE
     GTest::gtest_main
@@ -530,6 +530,16 @@ add_test(NAME SourceCheck.Repo COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources.s
 add_test(NAME SourceCheck.Rules
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources_test.sh
     ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
+# Every action of the workflows is pinned to a full commit hash with its version in a comment
+# (LB-15). grep finds none that is not and ends with 1, which is the pass here.
+add_test(NAME Workflows.PinnedActions
+    COMMAND grep -rnP "uses:(?! *[^ @]+@[0-9a-f]{40} # v[0-9])" ${CMAKE_SOURCE_DIR}/.github/workflows)
+set_tests_properties(Workflows.PinnedActions PROPERTIES WILL_FAIL TRUE)
+# No test registers the program's resource itself: test_resource.h does it once per program (LB-24).
+# grep finds nothing and ends with 1, which is the pass here.
+add_test(NAME TestResource.RegisteredInOnePlace
+    COMMAND grep -rnw --include=*.cpp vermilion_register_resource ${CMAKE_CURRENT_SOURCE_DIR})
+set_tests_properties(TestResource.RegisteredInOnePlace PROPERTIES WILL_FAIL TRUE)
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon or project code
@@ -539,6 +549,16 @@ add_test(NAME LinkCheck.Vermilion
     $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
     $<TARGET_FILE:vermilion_project>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
+# The script itself, on small programs built with and without link-time optimisation (LB-29).
+add_test(NAME LinkCheck.Rules
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links_test.sh ${CMAKE_SOURCE_DIR}/tools/check_links.sh
+    ${CMAKE_CXX_COMPILER})
+set_tests_properties(LinkCheck.Rules PROPERTIES SKIP_RETURN_CODE 77)
+# The script that leaves out what cannot have changed, on a small project of its own (LB-21).
+add_test(NAME RunTests.Rules
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/run_tests_test.sh ${CMAKE_SOURCE_DIR}/tools/run_tests.sh
+    ${CMAKE_CXX_COMPILER})
+set_tests_properties(RunTests.Rules PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor installs exactly its files, and its desktop entry is valid (M2.9).
 add_test(NAME InstallCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_install.sh ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR})
@@ -564,6 +584,10 @@ add_test(NAME Changelog.Sections
     ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
     ${VERMILION_VERSION})
 # The PPA upload, dry: the three source packages of the work tree, unsigned, one tarball (M2.9b).
+# The package's scripts on the PPA's source and pin, in a temporary folder (LB-10).
+add_test(NAME PpaFiles.Scripts
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_ppa_files.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(PpaFiles.Scripts PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME PpaUpload.DryRun COMMAND ${CMAKE_SOURCE_DIR}/tools/ppa_upload.sh --dry-run)
 set_tests_properties(PpaUpload.DryRun PROPERTIES SKIP_RETURN_CODE 77)
 # The release's version set in copies of the version files, then the whole release script against

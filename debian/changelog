@@ -1,3 +1,23 @@
+vermilion (0.1.7-1) UNRELEASED; urgency=medium
+
+  * Vermilion Editor 0.1.7.
+  * Fixed: A file with a part that is invalid in UTF-16 or
+    Windows-1252, such as half of a surrogate pair, opens read-only
+    with that part shown as escapes, as invalid UTF-8 already did,
+    instead of not opening at all.
+  * Fixed: File > Open no longer freezes the window when a network
+    share does not answer.
+  * Fixed: Crash recovery refuses a link in the place of its own two
+    folders, so the copies of unsaved text cannot be redirected
+    elsewhere.
+  * Fixed: The package changes and removes only its own entry in apt's
+    list of sources, whatever else the file holds, and never takes
+    another PPA for its own.
+  * Fixed: A file whose date lies impossibly far away, as an archive
+    can give it, no longer overflows the editor's arithmetic.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Tue, 15 Dec 2026 00:00:00 -0600
+
 vermilion (0.1.6-1) UNRELEASED; urgency=medium
 
   * Vermilion Editor 0.1.6.

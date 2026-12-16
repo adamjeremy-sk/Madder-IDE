@@ -16,6 +16,7 @@
 #include "core/search_messages.h"
 #include "core/search_options.h"
 #include "test_app.h"
+#include "test_resource.h"
 #include "ui/help_contents.h"
 #include "ui/help_page_view.h"
 #include "ui/help_search.h"
@@ -23,7 +24,6 @@
 #include "ui/manual_library.h"
 #include "ui/window_shortcuts.h"
 #include "vermilion_manual.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -73,7 +73,7 @@ class HelpWindowBarTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
         vermilion_manual_register_resource();
-        vermilion_register_resource();
+        test_resource::register_once();
         g_display = gtk_init_check();
     }
 

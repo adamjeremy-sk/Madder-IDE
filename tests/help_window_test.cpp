@@ -25,13 +25,13 @@
 #include "core/search_options.h"
 #include "manual_test_columns.h"
 #include "test_app.h"
+#include "test_resource.h"
 #include "ui/help_page_view.h"
 #include "ui/help_search.h"
 #include "ui/help_window.h"
 #include "ui/manual_library.h"
 #include "ui/style.h"
 #include "vermilion_manual.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -162,7 +162,7 @@ class HelpWindowTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
         vermilion_manual_register_resource();
-        vermilion_register_resource();
+        test_resource::register_once();
         test_app::name_program();
         g_display = gtk_init_check();
     }

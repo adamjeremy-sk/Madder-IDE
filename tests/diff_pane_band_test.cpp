@@ -23,10 +23,10 @@
 #include "core/editor_look.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -67,7 +67,7 @@ protected:
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
-            vermilion_register_resource();
+            test_resource::register_once();
         }
     }
 
@@ -198,7 +198,9 @@ TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
 }
 
 TEST_F(DiffPaneBandTest, TheBandColoursComeFromTheSchemeInUseNotFromTheBuiltInCopy) {
-    ASSERT_NE(editor_scheme(false), nullptr); // writes the scheme files
+    ASSERT_NE(editor_scheme(false), nullptr);
+    // Written again here: a suite that ran before in this process removed them with its folder.
+    ASSERT_TRUE(vermilion::ui::write_scheme_files(vermilion::ui::scheme_folder()));
     const std::string file = vermilion::ui::scheme_folder() + "/vermilion-classic.xml";
     std::string text;
     {

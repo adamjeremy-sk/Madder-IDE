@@ -4,8 +4,6 @@
 
 #include "ui/file_opener.h"
 
-#include <glib/gstdio.h>
-
 #include <optional>
 #include <utility>
 
@@ -87,21 +85,24 @@ bool FileOpener::start(const std::string& path) {
     if (callbacks_.select_if_open(path)) {
         return false;
     }
+    looks_.run<PathLook>([path, looker = looker_](const CancelCheck&) { return looker(path); },
+                         [this, path](PathLook look) { on_looked(path, look); },
+                         BackgroundPriority::Normal);
+    return true;
+}
+
+// A file over the limit is asked about before its check reads it, and a file that could not be
+// measured goes to its check, which reports why.
+void FileOpener::on_looked(const std::string& path, const PathLook& look) {
     std::string title = gtkx::take_string(g_filename_display_basename(path.c_str()));
-    const PathKind kind = classify_path(path);
-    if (kind != PathKind::File) {
+    if (look.kind != PathKind::File) {
         callbacks_.message("Could not open " + quoted(title) + ".");
-        callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, kind));
-        return false;
+        callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, look.kind));
+        file_done();
+        return;
     }
-    // The size comes from the same look at the file: a file over the limit is asked about before
-    // its check reads it, and a file that cannot be measured now goes to its check, which reports
-    // it.
-    GStatBuf info;
-    const bool measured = g_stat(path.c_str(), &info) == 0;
-    const std::uint64_t size = measured ? static_cast<std::uint64_t>(info.st_size) : 0;
-    if (measured && over_large_file_limit(size, large_file_limit_)) {
-        OpenQuestion question = large_file_question(title, size);
+    if (look.size && over_large_file_limit(*look.size, large_file_limit_)) {
+        OpenQuestion question = large_file_question(title, *look.size);
         callbacks_.message(question.message);
         put_question(question, [this, path, title](int answer) {
             if (answer == 0) {
@@ -110,10 +111,9 @@ bool FileOpener::start(const std::string& path) {
                 file_done();
             }
         });
-        return true;
+        return;
     }
     begin_check(path, title);
-    return true;
 }
 
 void FileOpener::begin_check(const std::string& path, const std::string& title) {

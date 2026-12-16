@@ -4,30 +4,30 @@
 
 #include "core/open_arguments.h"
 
+#include <sys/stat.h>
+
+#include <cerrno>
 #include <cstddef>
-#include <filesystem>
 #include <set>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 namespace vermilion {
 
 PathKind classify_path(const std::string& path) {
-    std::error_code ec;
-    std::filesystem::file_type type = std::filesystem::status(path, ec).type();
-    switch (type) {
-    case std::filesystem::file_type::not_found:
-        return PathKind::Missing;
-    case std::filesystem::file_type::regular:
-        return PathKind::File;
-    case std::filesystem::file_type::directory:
-        return PathKind::Directory;
-    case std::filesystem::file_type::none:
-        return PathKind::File;
-    default:
-        return PathKind::Other;
+    return look_at_path(path).kind;
+}
+
+PathLook look_at_path(const std::string& path) {
+    struct stat st;
+    if (::stat(path.c_str(), &st) != 0) {
+        const bool missing = errno == ENOENT || errno == ENOTDIR;
+        return PathLook{missing ? PathKind::Missing : PathKind::File, std::nullopt};
     }
+    if (S_ISREG(st.st_mode)) {
+        return PathLook{PathKind::File, static_cast<std::uint64_t>(st.st_size)};
+    }
+    return PathLook{S_ISDIR(st.st_mode) ? PathKind::Directory : PathKind::Other, std::nullopt};
 }
 
 Answer parse_answer(std::string_view text) {

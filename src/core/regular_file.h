@@ -42,8 +42,8 @@ public:
     std::uint64_t size() const { return size_; }
 
     // The time the file was last modified, as the same fstat gave it: microseconds since the Unix
-    // epoch (UTC), the seconds times 1,000,000 plus the nanoseconds divided by 1,000, so that it
-    // equals the time GIO gives for the same file (core/file_stamp.h). 0 before open().
+    // epoch (UTC), by file_time_us() (core/file_stamp.h), as every other look at a file's time.
+    // 0 before open().
     std::int64_t mtime_us() const { return mtime_us_; }
 
     // Reads at most `capacity` bytes into `buffer`, never past size(): the number of bytes read,

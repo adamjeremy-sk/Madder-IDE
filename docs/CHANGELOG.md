@@ -3,6 +3,14 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.7 (2026-12-15)
+### Fixed
+- A file with a part that is invalid in UTF-16 or Windows-1252, such as half of a surrogate pair, opens read-only with that part shown as escapes, as invalid UTF-8 already did, instead of not opening at all.
+- File > Open no longer freezes the window when a network share does not answer.
+- Crash recovery refuses a link in the place of its own two folders, so the copies of unsaved text cannot be redirected elsewhere.
+- The package changes and removes only its own entry in apt's list of sources, whatever else the file holds, and never takes another PPA for its own.
+- A file whose date lies impossibly far away, as an archive can give it, no longer overflows the editor's arithmetic.
+
 ## 0.1.6 (2026-12-13)
 ### Fixed
 - A file name holding terminal control codes no longer changes the terminal it is named in: the messages of the command line show such characters as codes, for example `\u001b`.

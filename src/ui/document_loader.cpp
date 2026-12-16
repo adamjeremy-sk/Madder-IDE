@@ -6,8 +6,10 @@
 #include "ui/document_loader.h"
 
 #include <memory>
+#include <optional>
 #include <utility>
 
+#include "core/invalid_text.h"
 #include "ui/gtkx/bytes.h"
 
 namespace vermilion::ui {
@@ -16,14 +18,22 @@ namespace vermilion::ui {
 // at the end of every load and logs a critical warning when it has none. It reports no progress
 // for a stream, whose size it does not know, so a timer looks at how far the stream has been read
 // (a memory stream is read on the main loop). The candidate list is copied by the loader, so a
-// one-element list on the stack is enough.
+// one-element list on the stack is enough. Bytes that are not valid in the encoding would end the
+// whole load, so the loader gets them as UTF-8 instead, in which it shows them as escapes (LB-17).
 DocumentLoader::DocumentLoader(GtkSourceBuffer* buffer, GtkSourceFile* file,
                                std::shared_ptr<const std::string> bytes, TextEncoding encoding,
                                Callbacks callbacks, unsigned progress_ms)
     : callbacks_(std::move(callbacks)),
       cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())), file_(file),
       location_(gtkx::ObjectPtr<GFile>::ref(gtk_source_file_get_location(file))),
-      total_(bytes ? bytes->size() : 0), progress_ms_(progress_ms) {
+      progress_ms_(progress_ms) {
+    if (bytes) {
+        if (std::optional<std::string> text = text_with_invalid_parts(*bytes, encoding)) {
+            bytes = std::make_shared<const std::string>(std::move(*text));
+            encoding = TextEncoding::Utf8;
+        }
+        total_ = bytes->size();
+    }
     std::unique_ptr<GBytes, decltype(&g_bytes_unref)> shared(gtkx::share_bytes(std::move(bytes)),
                                                              &g_bytes_unref);
     stream_ =

@@ -31,10 +31,10 @@ void report(const std::function<void(bool)>& done, bool saved) {
 
 // Full reference from _new (not floating).
 SaveController::SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs,
-                               Callbacks callbacks)
+                               Callbacks callbacks, unsigned look_limit_ms)
     : parent_(parent), list_(list), tabs_(tabs), callbacks_(std::move(callbacks)),
       cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())),
-      look_limit_(callbacks_.look, kLookLimitMs) {}
+      look_limit_(callbacks_.look, look_limit_ms) {}
 
 SaveController::~SaveController() {
     g_cancellable_cancel(cancellable_.get());
@@ -191,7 +191,7 @@ void SaveController::quit_looked(DocumentId id, FileLook look) {
     }
 }
 
-// Without a look to ask, or when the look takes longer than kLookLimitMs, the answer is Unknown,
+// Without a look to ask, or when the look takes longer than its limit, the answer is Unknown,
 // so the usual question is asked.
 void SaveController::look_at(DocumentId id, std::function<void(FileLook)> done) {
     look_limit_.start(id, std::move(done));

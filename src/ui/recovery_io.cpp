@@ -9,6 +9,7 @@
 #include <memory>
 #include <utility>
 
+#include "core/file_stamp.h"
 #include "core/recovery_answers.h"
 #include "ui/gtkx/object_ptr.h"
 
@@ -29,12 +30,13 @@ void on_time(GObject* source, GAsyncResult* result, gpointer data) {
         gtkx::ObjectPtr<GFileInfo>::adopt(g_file_query_info_finish(G_FILE(source), result, &raw));
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
     std::optional<std::int64_t> mtime_us;
-    if (info) {
-        std::unique_ptr<GDateTime, decltype(&g_date_time_unref)> time(
-            g_file_info_get_modification_date_time(info.get()), &g_date_time_unref);
-        if (time) {
-            mtime_us = g_date_time_to_unix_usec(time.get());
-        }
+    // The two numbers, not a GDateTime, which holds the years 1 to 9999 only: a file with a time
+    // outside them would count as missing (LB-30).
+    if (info && g_file_info_has_attribute(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED)) {
+        mtime_us = file_time_us(
+            static_cast<std::int64_t>(
+                g_file_info_get_attribute_uint64(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED)),
+            g_file_info_get_attribute_uint32(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC));
     }
     query->done(mtime_us);
 }

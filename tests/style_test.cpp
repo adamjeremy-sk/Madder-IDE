@@ -9,10 +9,10 @@
 #include <memory>
 #include <string>
 
+#include "test_resource.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
 #include "ui/style.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -29,7 +29,7 @@ class StyleTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
         g_display = gtk_init_check();
-        vermilion_register_resource();
+        test_resource::register_once();
     }
 
     void SetUp() override {

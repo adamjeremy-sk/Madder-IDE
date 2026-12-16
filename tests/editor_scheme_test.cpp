@@ -15,8 +15,8 @@
 #include <string>
 #include <system_error>
 
+#include "test_resource.h"
 #include "ui/editor_scheme.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -45,7 +45,7 @@ protected:
         cache_root() = folder.get();
         g_setenv("XDG_CACHE_HOME", cache_root().c_str(), TRUE);
         gtk_source_init();
-        vermilion_register_resource();
+        test_resource::register_once();
     }
 
     static void TearDownTestSuite() {

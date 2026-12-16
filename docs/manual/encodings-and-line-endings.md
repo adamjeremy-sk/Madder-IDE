@@ -13,6 +13,9 @@
   exactly as an open reads it, so when a folder, a named pipe or a device has replaced it, the document stays
   unaltered and Vermilion explains why it could not reopen the file, and a file whose bytes are invalid in the selected
   encoding opens read-only.
+- A part of a file that is invalid in its encoding appears as escapes, for example `\FF`. Half of a surrogate pair in
+  UTF-16 is such a part, and so is each of the five bytes that Windows-1252 leaves undefined. The document then opens
+  read-only, so that a save never alters the original bytes.
 - **Save as** determines the encoding that the following save writes: UTF-8, UTF-8 with BOM, UTF-16 LE, UTF-16 BE,
   Windows-1252 or Latin-1. The document counts as modified, so Save writes it, and a character that the encoding
   cannot represent makes the save report an error.

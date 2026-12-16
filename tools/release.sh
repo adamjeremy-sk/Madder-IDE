@@ -29,9 +29,9 @@ set -u -o pipefail
 # publish through GitHub Actions; each stops the run before anything changes.
 # --dry-run checks the tools and the key, sets the version in a throw-away copy of HEAD and lists
 # the stages left; it changes nothing. Logs: evidence/<tag>/release.log and times.txt.
-# VERMILION_RELEASE_KEY names another signing key; VERMILION_RELEASE_KEEP and _POLL, the seconds
-# between the signatures that keep the passphrase cached (240) and between Launchpad's and the
-# website's checks (30).
+# VERMILION_RELEASE_KEY names another signing key; VERMILION_RELEASE_KEEP, _POLL and _SOON, the
+# seconds between the signatures that keep the passphrase cached (240), between Launchpad's and the
+# website's checks (30), and between the looks for what GitHub shows soon after it is asked (10).
 
 key=${VERMILION_RELEASE_KEY:-BD192105D1EA9F985672CA36270B03703093AFC7}
 gh_version=2.106.1
@@ -43,6 +43,7 @@ appstream=src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
 stages='version pr merge tag draft publish ppa accepted site'
 keep=${VERMILION_RELEASE_KEEP:-240}
 poll=${VERMILION_RELEASE_POLL:-30}
+soon=${VERMILION_RELEASE_SOON:-10}
 
 say() { printf '\n== %s %s\n' "$(date +%T)" "$*"; }
 die() {
@@ -102,7 +103,7 @@ stage_pr() {
     [ "$try" -le 30 ] || die "no checks on the pull request after five minutes"
     checks=$(gh pr checks "$branch" 2>&1)
     grep -q 'no checks reported' <<<"$checks" || break
-    sleep 10
+    sleep "$soon"
   done
   gh pr checks "$branch" --watch --interval 30
   gh pr checks "$branch" >/dev/null || die "CI did not pass: gh pr checks $branch"
@@ -151,7 +152,7 @@ stage_tag() {
     run=$(gh run list --workflow=release.yml --branch "$tag" --limit 1 --json databaseId \
       -q '.[0].databaseId' 2>/dev/null)
     [ -n "$run" ] && break
-    sleep 10
+    sleep "$soon"
   done
   [ -n "$run" ] || die "no Release run for $tag after $try tries"
   gh run watch "$run" --exit-status --interval 30 ||
@@ -220,7 +221,7 @@ stage_publish() {
   for try in $(seq 1 12); do
     curl -fsSL -o "$public/SHA256SUMS" "$url/SHA256SUMS" &&
       curl -fsSL -o "$public/SHA256SUMS.asc" "$url/SHA256SUMS.asc" && break
-    sleep 10
+    sleep "$soon"
   done
   if ! cmp "$public/SHA256SUMS" "$out/SHA256SUMS" ||
     ! cmp "$public/SHA256SUMS.asc" "$out/SHA256SUMS.asc"; then
@@ -274,7 +275,7 @@ stage_site() {
       --json databaseId,createdAt -q "[.[] | select(.createdAt >= \"$since\")][0].databaseId // empty" \
       2>/dev/null)
     [ -n "$run" ] && break
-    sleep 10
+    sleep "$soon"
   done
   [ -n "$run" ] || die "no Pages run after $try tries"
   gh run watch "$run" --exit-status --interval 15 ||

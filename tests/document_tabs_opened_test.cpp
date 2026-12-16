@@ -29,10 +29,10 @@
 #include "core/open_timing.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "test_resource.h"
 #include "ui/document_observer.h"
 #include "ui/document_tabs.h"
 #include "ui/file_probe.h"
-#include "vermilion_resources.h"
 
 namespace {
 
@@ -124,7 +124,7 @@ protected:
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
-            vermilion_register_resource();
+            test_resource::register_once();
         }
     }
 
@@ -234,19 +234,22 @@ TEST_F(TabsOpenedTest, AReadOnlyLoadCountsAsOpened) {
     EXPECT_TRUE(record->read_only);
 }
 
-// UTF-16 with half a surrogate pair cannot be converted at all: the load fails.
-TEST_F(TabsOpenedTest, NotOpenedWhenTheLoadFails) {
-    const std::string path = write_file("broken.txt", std::string("\x00\xD8"
+// LB-17: UTF-16 with half a surrogate pair failed to load, which closed the tab. It opens read-only
+// now, as bad UTF-8 does, and stays a UTF-16 document.
+TEST_F(TabsOpenedTest, HalfASurrogatePairOpensReadOnly) {
+    const std::string path = write_file("broken.txt", std::string("\xFF\xFE\x00\xD8"
                                                                   "a\x00",
-                                                                  4));
-    ScanResult scan = probe(path);
-    scan.format.encoding = TextEncoding::Utf16Le;
-    const std::optional<DocumentId> id = tabs->add_file(path, "broken.txt", scan);
+                                                                  6));
+    const std::optional<DocumentId> id = tabs->add_file(path, "broken.txt", probe(path));
     ASSERT_TRUE(id.has_value());
-    ASSERT_TRUE(pump_until([this] { return failed == 1; }));
-    pump_for(100);
-    EXPECT_TRUE(opened.empty());
-    EXPECT_TRUE(list.empty());
+    ASSERT_TRUE(pump_until([this] { return !opened.empty(); }));
+    EXPECT_EQ(opened, (std::vector<DocumentId>{*id}));
+    EXPECT_EQ(failed, 0);
+    const vermilion::DocumentRecord* record = list.find(*id);
+    ASSERT_NE(record, nullptr);
+    EXPECT_TRUE(record->read_only);
+    EXPECT_EQ(record->format.encoding, TextEncoding::Utf16Le);
+    EXPECT_TRUE(record->format.bom);
 }
 
 TEST_F(TabsOpenedTest, NotOpenedAgainAfterReopenAs) {

@@ -6,7 +6,8 @@ set -e
 
 . /usr/share/debconf/confmodule
 
-# The first line of the package's own source file; any other file that lists the PPA is the user's.
+# One of the first five lines of the package's own source file, as debian/postinst looks for it; any
+# other file that lists the PPA is the user's.
 mark='# Added by the vermilion package; purging the package removes this file.'
 
 # The Ubuntu release: UBUNTU_CODENAME where a system is based on Ubuntu (Linux Mint), else
@@ -18,14 +19,19 @@ release() {
     ) 2>/dev/null || true
 }
 
+ours() {
+    [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
+}
+
 # True when a source file other than the package's own lists the PPA (commented lines aside).
 listed_elsewhere() {
     for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
         /etc/apt/sources.list.d/*.sources; do
-        if [ ! -f "$file" ] || [ "$(head -n 1 "$file")" = "$mark" ]; then
+        if [ ! -f "$file" ] || ours "$file"; then
             continue
         fi
-        if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion' "$file"; then
+        if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion([^-A-Za-z0-9]|$)' \
+            "$file"; then
             return 0
         fi
     done
