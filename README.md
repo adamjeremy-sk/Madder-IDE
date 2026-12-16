@@ -32,8 +32,8 @@
   about 20 MB of memory beyond what an empty GTK 4 window takes.
 - **Your files come first:** a save replaces the old file only once it is complete and is then read back to check it,
   and after a crash every edited document is offered back.
-- **Encrypted projects, planned for the IDE:** a project in a container of its own, opened with a password and locked
-  when you close it, under AES-256, which is expected to withstand quantum computers.
+- **Encrypted projects, planned for the IDE:** a project in a container of its own, named by random digits,
+  encrypted with AES-256 and locked when you close it, leave it idle or put the computer to sleep.
 - **Side-by-side compare:** a document beside its file on disk, or two files with `vermilion --diff`, and F3 moves
   between the differences.
 

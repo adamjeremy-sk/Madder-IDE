@@ -12,8 +12,8 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (430 points): M0 15 (3%) · M1 19 (4%) · M2 100 (23%) · M3 61 (14%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (12%) · M6 40 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 150 of 430 points done (M0 15, M1 19, M2 100, M3 16), 34.9%, shown as 34%.
+- **Shares** (441 points): M0 15 (3%) · M1 19 (4%) · M2 100 (23%) · M3 72 (16%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (11%) · M6 40 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
+- **Now**: 150 of 441 points done (M0 15, M1 19, M2 100, M3 16), 34.0%, shown as 34%.
 
 **Progress**: `██████░░░░░░░░░░░░░░` 34% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
@@ -21,7 +21,7 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Version | Contents | Milestones |
 |---|---|---|
 | 0.1.x | The light editor `vermilion` alone, 0.1.0 at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, a short README and its pages; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
-| 0.2.x | The IDE `vermilion-ide`: projects, the Panel and Explorer; build and run with gcc and clang problems; Find in Files; code intelligence through clangd, Format File and Go to File; Vermilion builds itself (DOGFOOD 2 and 3); the snap of both editors (M4.6); 0.2.0 at M3's end, with projects, the Panel and Explorer | M3 and M4 |
+| 0.2.x | The IDE `vermilion-ide`: projects, encrypted projects, the Panel and Explorer; build and run with gcc and clang problems; Find in Files; code intelligence through clangd, Format File and Go to File; Vermilion builds itself (DOGFOOD 2 and 3); the snap of both editors (M4.6); 0.2.0 at M3's end, with projects, encrypted projects, the Panel and Explorer | M3 and M4 |
 | 0.3.x | The Agent tab, 0.3.0 at M5's end: outside coding agents through ACP (OpenCode first), an MCP server giving them the editor and editing through its tabs, sessions and slash commands; then Vermilion's own agent (M5b) | M5 and M5b |
 | 0.4.x | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
 | 0.5.x | Debugger: gdb, with breakpoints and their conditions, stepping, the call stack and variables, threads and keyboard input | M7 |
@@ -104,7 +104,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M2.11 | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files | Small | ☑ 2026/12/07 |
 
 ## M3: Projects, the Panel and Explorer (v0.2.0)
-**Status**: ☐ · Size: 51 points, 12% of the work
+**Status**: ☐ · Size: 72 points, 16% of the work
 
 - The design, decided on 2026-12-08, replaced the directory sidebar planned on 2026-11-05.
 
@@ -113,8 +113,11 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☑ 2026/12/13 |
 | M3.1 | XML in core: expat reads into a document tree of our own that keeps comments and unknown elements, our writer, limits on size and depth; `libexpat1-dev` in CMake, CI and `debian/control` | Round-trip and hostile-file tests pass; `LinkCheck.Vermilion` fails if the light editor links expat | Large | ☑ 2026/12/14 |
 | M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Very large | ☑ 2026/12/15 |
-| M3.2b | Encrypted projects: a project made as encrypted lives in a LUKS container of its own, opened with a password and locked at the close; a spike first, which may stop the gate | Opens, locks and recovers after a crash; a regular project is unchanged | Large | ☐ |
+| M3.2b | Encrypted projects in core: a project made as encrypted lives in a LUKS2 container file named by eight random digits, so that its name shows nowhere outside it; AES-256 with argon2id, a password of at least 15 characters and a recovery key; the container's header checked before and after every opening; its space reserved, filled with random data and grown on request | Opens, locks and grows; tests for every check of the header; a regular project is unchanged | Large | ☐ |
+| M3.2c | The guard: a service of the person's session that locks an encrypted project after 5 minutes without input (1 to 60), at sleep, when the IDE crashes and at the next login after a crash of the desktop, and clears what other programs leave behind, such as thumbnails | Each way of locking is tested, crashes included | Large | ☐ |
+| M3.2d | The attach helper: a small program running as root beside the guard, which attaches a checked encrypted project on Ubuntu releases whose udisks would otherwise ask for an administrator's password at every opening | Its own review and round of attacks pass | Medium | ☐ |
 | M3.3 | Project commands: the new File menu in both programs, New Project…, New Project from Folder…, the Projects window, Recent Projects, Close Project, Save Project, the Project tabs setting | The menus and the Projects window work, and a project's tabs come back | Large | ☐ |
+| M3.3b | Security keys: a FIDO2 key such as a YubiKey as a second factor beside an encrypted project's password, built against an emulated key and released only after a test with a real one | The key is needed to open the project; the tests with the emulated key pass | Medium | ☐ |
 | M3.4 | The command line: `--open-project` (`-o`), `--new-project` (`-n`), both together, a bare folder refused, a running IDE switching project | Tests of the options and messages | Small | ☐ |
 | M3.5 | The Panel: the frame, four positions with the restart popup and Restart Now, sizes with Use current size, View → Panel (Ctrl+J), Switch Focus (F6), the Focus items and their setting | Each position, a restart in place and the keys work | Large | ☐ |
 | M3.6 | Explorer's tree: folders read as they open, the order, bold folders ending in `/`, names cut in the middle, hidden files by context, the top setting, `../`, View External, opening files | Tests in core for the order and the rules | Large | ☐ |
