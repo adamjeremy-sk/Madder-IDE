@@ -887,3 +887,15 @@ footer p {
 .box.kofi a {
   white-space: nowrap;
 }
+
+/* The Supported box: its list of releases, and the links in the footer. */
+.box ul.os {
+    margin: 0 0 0.4em 1.2em;
+    padding: 0;
+}
+.box ul.os li {
+    margin: 0.1em 0;
+}
+footer p.links {
+    margin: 0.4em 0;
+}

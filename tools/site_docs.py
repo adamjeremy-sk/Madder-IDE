@@ -13,6 +13,7 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   contributing.html    docs/CONTRIBUTING.md
   features.html        docs/features.md
   comparison.html      docs/about/comparison.md
+  encrypted-projects.html  docs/about/encrypted-projects.md
   blog/SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
 A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
 alone, and <!-- time: HH:MM --> gives its time (00:00 when absent), which orders the posts of one
@@ -150,10 +151,11 @@ def pages_of(root):
     pages = [
         ("docs/manual/index.md", "manual/index.html", "manual/"),
         ("docs/roadmap.md", "roadmap.html", "roadmap.html"),
-        ("docs/CHANGELOG.md", "changelog.html", "changelog.html"),
+        ("docs/CHANGELOG.md", "changelog.html", "news.html"),
         ("docs/CONTRIBUTING.md", "contributing.html", "contributing.html"),
         ("docs/features.md", "features.html", "features.html"),
         ("docs/about/comparison.md", "comparison.html", "comparison.html"),
+        ("docs/about/encrypted-projects.md", "encrypted-projects.html", "features.html"),
     ]
     manual = os.path.join(root, "docs", "manual")
     for name in sorted(os.listdir(manual)):
