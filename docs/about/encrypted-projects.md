@@ -1,0 +1,37 @@
+# Encrypted projects: security
+*In development for the IDE; it arrives with version 0.2.0.*
+
+An encrypted project lives in a container file of its own, which opens with your password and locks again when you are done. This page describes what that protects, what it leaves unprotected, how the protection holds up and how it has been tested: the design and the testing, never a weakness that a release has not yet fixed.
+
+## What it protects
+- **The project's files,** encrypted with AES-256 in LUKS2, the format Linux uses for entire disks, which keeps them confidential while the project is locked.
+- **Everything Vermilion writes about them:** recovery copies of unsaved text remain inside the container, and no name of a file inside appears in Recent Files, among the tabs remembered at a quit or in a crash report.
+- **The project's name:** the container is named by eight random digits and the real name exists only inside, so no file name or list outside it identifies the project.
+- **How much you stored:** the container's entire size is filled with random data when it is created, so nobody can determine how much of it holds your work.
+
+## What it does not protect against
+- **A program running under your own account while the project is open,** which can read whatever you can, as with any open folder.
+- **An administrator of the computer,** who can read the memory of every program.
+- **What the operating system itself writes,** such as unencrypted swap; encrypting the entire disk as well covers it.
+- **Alterations to the file:** the encryption keeps the contents confidential, but a block that someone alters, or an earlier copy restored in its place, goes unnoticed. LUKS2 can verify every block, but `cryptsetup` still describes that mode as experimental, so Vermilion waits until it no longer does.
+- **Damage to the first 16 MB of the file,** which hold the encrypted key: the project is then unrecoverable whatever password you have, so a backup is the remedy, as for any important file.
+
+## How it holds up
+- **Passwords:** at least 15 characters, with no requirements about symbols, strengthened by argon2id with 1 GiB of memory, which makes every guess expensive. A recovery key of 40 characters is displayed once when the project is created and never saved, and it opens the project when the password is forgotten.
+- **Only containers Vermilion creates:** before a container is opened, its header must be exactly what Vermilion writes, its two copies identical and its settings no weaker than Vermilion's own, and anything else is refused. The verification is repeated after the password is accepted and again once the container is mounted, and any failure locks it immediately.
+- **Only from your own disk:** a container on a network or virtual folder is refused, and so is a file that another program holds open for writing; one that other accounts could modify is first made yours alone.
+- **No secret leaves the program:** the password never appears on a command line, in the environment or in a log, and nothing Vermilion starts for the container can write a crash report.
+- **The light editor stays out:** it never opens a file inside an encrypted project, and passes it to the IDE instead.
+
+## The guard, coming next
+- **Installed only for encrypted projects:** the guard and the helper below come in a package of their own, which the IDE's package merely suggests, so a package manager such as apt never installs it unless you choose encrypted projects.
+- **A small service in your own session,** running under your account and never as administrator, starts at login once you have an encrypted project, and while you have one it has no switch to turn it off; Vermilion refuses to open an encrypted project whenever the guard does not answer.
+- **It locks the project** after a period without input (5 minutes unless you choose between 1 and 60), when the computer goes to sleep and when the IDE crashes or freezes, and at the next login it locks anything a crashed desktop left open.
+- **It removes traces other programs leave,** such as the thumbnails a file manager makes of pictures inside the project.
+- **An administrator's helper, later:** on Ubuntu releases whose disk service will ask for an administrator's password at every opening, a separate, deliberately tiny helper will attach a verified container and do nothing else; it receives its own design review and round of attacks before it ships.
+
+## How it has been tested
+- **Before any code existed,** the design went through two rounds of attacks in virtual machines running Ubuntu 24.04, 26.04 and 26.10, which changed the design in several places.
+- **Once it was implemented,** a third round attacked the actual code on the same three releases, with more than 70 recorded runs: hostile containers, a second account switched in at the screen, files modified while they were being opened, deliberate crashes and searches of the disk for any trace of a password. In none of them could another account on the same computer read, mount or lock the project.
+- **Two code reviews** by reviewers who had not written the code, **fuzz testing** of the header verification, the tests run under AddressSanitizer and UBSan, and **mutation testing,** which alters the code deliberately to prove that the tests notice.
+- **Every finding is fixed before release,** with a test that fails without its fix, and every result in the record was verified against its log by a reviewer who had not run it. Problems discovered this way are described only after their fix has shipped. The guard and the helper will be tested the same way.
