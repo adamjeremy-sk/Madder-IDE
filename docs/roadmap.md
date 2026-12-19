@@ -12,10 +12,10 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (441 points): M0 15 (3%) · M1 19 (4%) · M2 100 (23%) · M3 72 (16%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (11%) · M6 40 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 150 of 441 points done (M0 15, M1 19, M2 100, M3 16), 34.0%, shown as 34%.
+- **Shares** (443 points): M0 15 (3%) · M1 19 (4%) · M2 100 (23%) · M3 73 (16%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (11%) · M6 41 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
+- **Now**: 150 of 443 points done (M0 15, M1 19, M2 100, M3 16), 33.9%, shown as 33%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 34% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
+**Progress**: `██████░░░░░░░░░░░░░░` 33% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
 ## Versions
 | Version | Contents | Milestones |
@@ -104,7 +104,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M2.11 | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files | Small | ☑ 2026/12/07 |
 
 ## M3: Projects, the Panel and Explorer (v0.2.0)
-**Status**: ☐ · Size: 72 points, 16% of the work
+**Status**: ☐ · Size: 73 points, 16% of the work
 
 - The design, decided on 2026-12-08, replaced the directory sidebar planned on 2026-11-05.
 
@@ -126,7 +126,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.9 | Copy or Move…: the window, the drag that opens it, our own walk for folders and other disks with progress and Cancel | Tests of the walk, with Cancel and failures halfway | Large | ☐ |
 | M3.10 | Flush: Delete moves an item into `.vermilion/flush/`, Flushed Items…, the list shown when a project closes | Tests of the flush folder and its record | Large | ☐ |
 | M3.11 | Export Project… and Import Project…: a `.tar.gz` through the system's `tar`, the list of secret-looking names, safe unpacking, only `project.vpf` kept of `.vermilion/` | Tests with hostile archives | Large | ☐ |
-| M3.12 | The IDE's package; two release candidates, each tested by a round of penetration testing; review of M3 and the v0.2.0 tag | v0.2.0, with `vermilion-ide`, is on the PPA | Small | ☐ |
+| M3.12 | The IDE's packages, for the PPA and for each other platform the light editor ships on; two release candidates, each tested by a round of penetration testing; review of M3 and the v0.2.0 tag | v0.2.0, with `vermilion-ide`, is on the PPA and on those platforms | Medium | ☐ |
 
 ## M4: Build and code intelligence (0.2.x)
 **Status**: ☐ · Size: 39 points, 9% of the work
@@ -189,7 +189,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 ¹ Our own agent was moved past 1.0 on 2026-12-09, when the Agent tab was planned around outside agents. It returned on 2026-12-11, because the agent we want reads the unsaved text of the tabs and edits there instead of on disk, which an outside agent does only as far as its own design allows.
 
 ## M6: ctxmon with the PC readings (v0.4.0)
-**Status**: ☐ · Size: 40 points, 10% of the work
+**Status**: ☐ · Size: 41 points, 9% of the work
 
 - One monitor program, `ctxmon`, shows the llama.cpp servers and this PC (processor, every GPU, fans, memory and swap), as does the IDE's ctxmon tab, with the PC readings from a C sensor library that joins the repository at M6.2.
 
@@ -203,7 +203,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M6.6 | Standalone `ctxmon` executable (application ID `io.github.adamjeremy_sk.Ctxmon`; own window, the same content, no editor; one command line for the servers and the sensors) | Runs without the editor; watches a real llama.cpp server and this PC | Medium | ☐ |
 | M6.7 | ctxmon tab in the Panel of `vermilion-ide`, hosting the M6.5 content | Tab shows the same content as the standalone program | Small | ☐ |
 | M6.8 | The Terminal tab in the Panel, with its menu, reusing the terminal built in M6.5; firm since M3's design (2026-12-08) | A shell runs in the tab | Medium | ☐ |
-| M6.9 | v0.4.0 review and tag: ctxmon in both forms with the PC readings, the terminal, all Python removed | The v0.4.0 tag | Tiny | ☐ |
+| M6.9 | ctxmon's packages, for the PPA and for each other platform the editors ship on; v0.4.0 review and tag: ctxmon in both forms with the PC readings, the terminal, all Python removed | The v0.4.0 tag; ctxmon installs on each platform | Small | ☐ |
 
 ## M7: Debugger (v0.5.0)
 **Status**: ☐ · Size: 26 points, 6% of the work
@@ -238,8 +238,9 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 **Status**: ☐ · Size: Huge (10 points, one gate), 2% of the work
 
 - The three programs (`vermilion`, `vermilion-ide`, `ctxmon`) ship through the PPA and the GitHub release, with its `.deb` and its `.tar.gz` holding `install.sh`, as the light editor has since v0.1.0, and through the snap of M4.6, with Depends and Suggests tying the packages together.
-- There is no AppImage, and the `.rpm` packages, with the Fedora virtual machine they need, are parked (2026-11-13).
-- The README and the pages in `docs/about/` are brought up to date, and a NOTICE lists third-party material once any is bundled, which none is since M2.7d deleted xxHash (Adam, 2026-12-04).
+- There is no AppImage.
+- Each program also ships for the other Linux platforms whose libraries it can use, such as Debian, Fedora, RHEL, openSUSE, Arch Linux and NixOS, in their own package formats: the light editor in a release of its own, the IDE with v0.2.0 and ctxmon with v0.4.0. The rest of M9 is settled again when it is planned.
+- The README and the pages in `docs/about/` are brought up to date, and a NOTICE lists third-party material once any is bundled.
 - **REUSE certification**: every older file receives its header, or a `REUSE.toml` annotation where a fixture, image or other file cannot hold a comment, and `reuse lint` passes and joins CI, while files made after 2026-11-17 comply already.
 - Each program has a manual page, as the light editor has had `vermilion.1`, written by hand, since M2.9b.
 - The version tag, and the checklist of manual tests
