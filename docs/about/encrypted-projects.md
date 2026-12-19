@@ -14,11 +14,12 @@ An encrypted project lives in a container file of its own, which opens with your
 - **An administrator of the computer,** who can read the memory of every program.
 - **What the operating system itself writes,** such as unencrypted swap; encrypting the entire disk as well covers it.
 - **Alterations to the file:** the encryption keeps the contents confidential, but a block that someone alters, or an earlier copy restored in its place, goes unnoticed. LUKS2 can verify every block, but `cryptsetup` still describes that mode as experimental, so Vermilion waits until it no longer does.
-- **Damage to the first 16 MB of the file,** which hold the encrypted key: the project is then unrecoverable whatever password you have, so a backup is the remedy, as for any important file.
+- **Damage to the key and to its copy,** the container's first 16 MB and the hidden file beside it, as when the disk holding both fails: the project is then unrecoverable whatever password you have, so a backup is the remedy, as for any important file.
 
 ## How it holds up
 - **Passwords:** at least 15 characters, with no requirements about symbols, strengthened by argon2id with 1 GiB of memory, which makes every guess expensive. A recovery key of 40 characters is displayed once when the project is created and never saved, and it opens the project when the password is forgotten.
 - **Only containers Vermilion creates:** before a container is opened, its header must be exactly what Vermilion writes, its two copies identical and its settings no weaker than Vermilion's own, and anything else is refused. The verification is repeated after the password is accepted and again once the container is mounted, and any failure locks it immediately.
+- **A copy of the key:** Vermilion keeps the container's first 16 MB, which hold the encrypted key, in a hidden file beside it as well. A password change is made on that copy first and written into the container only once complete, so a crash or power cut during the change leaves the old password or the new one working, and an opening that finds the container's header damaged restores it from the copy.
 - **Only from your own disk:** a container on a network or virtual folder is refused, and so is a file that another program holds open for writing; one that other accounts could modify is first made yours alone.
 - **No secret leaves the program:** the password never appears on a command line, in the environment or in a log, and nothing Vermilion starts for the container can write a crash report.
 - **The light editor stays out:** it never opens a file inside an encrypted project, and passes it to the IDE instead.
