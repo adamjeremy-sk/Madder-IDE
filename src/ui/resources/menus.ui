@@ -74,6 +74,11 @@
         <item><attribute name="label">Compare with _Disk</attribute><attribute name="action">win.compare-with-disk</attribute></item>
       </section>
       <section>
+        <item><attribute name="label">_Check Spelling</attribute><attribute name="action">win.check-spelling</attribute></item>
+        <item><attribute name="label">_Next Misspelt Word</attribute><attribute name="action">win.next-misspelt</attribute></item>
+        <item><attribute name="label">_Previous Misspelt Word</attribute><attribute name="action">win.previous-misspelt</attribute></item>
+      </section>
+      <section>
         <item><attribute name="label">_Settings&#x2026;</attribute><attribute name="action">win.settings</attribute></item>
       </section>
     </submenu>

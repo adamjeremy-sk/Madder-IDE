@@ -5,6 +5,8 @@ Vermilion follows the XDG base directory specification, so every file it writes 
 | What | Where |
 |---|---|
 | Settings, shared by both editors | `~/.config/vermilion/settings.ini` |
+| Vermilion's word list for spell checking, which Add to Vermilion's Dictionary writes and any editor can change | `~/.config/vermilion/words.txt` |
+| The personal word list of each language, which Enchant writes for Add to Personal Dictionary and other programs that use Enchant share | `~/.config/enchant/` |
 | The tabs of the last quit, the recent files, and the defaults that `--make-default` replaced | `~/.local/state/vermilion/state.ini` |
 | Crash-recovery copies, readable by you alone | `~/.local/state/vermilion/recovery/light/` |
 | The editor's colour schemes, copied there on first use | `~/.cache/vermilion/styles/` |
@@ -18,6 +20,7 @@ A damaged `state.ini` reopens no tabs and produces an empty recent list, and Ver
 | The IDE's list of known projects | `~/.local/state/vermilion/state.ini` |
 | The IDE's crash-recovery copies | `~/.local/state/vermilion/recovery/ide/` |
 | A project's shared file, meant to be committed | `<folder>/.vermilion/project.vpf` |
+| A project's dictionary, the words its people add for spell checking, meant to be committed | `<folder>/.vermilion/dictionary.txt` |
 | A project's personal files, which git ignores: its open tabs and expanded folders with their last good copy, its agent settings and its flushed items | `<folder>/.vermilion/` |
 | A project's readable description | `<folder>/PROJECT.md` |
 | The address and token of Vermilion's MCP server, readable by you alone | `$XDG_RUNTIME_DIR` |

@@ -16,6 +16,7 @@
       <li>Crash recovery that shows what it will restore</li>
       <li>A reload or a choice when a file changes on disk</li>
       <li>Find and Replace, with regular expressions</li>
+      <li>Spell checking of comments, strings and text, with F7 to the next misspelt word</li>
       <li>Encodings and line endings kept as found</li>
       <li>Light, Dark or Follow system colours</li>
       <li>A built-in, searchable manual (F1)</li>
@@ -31,7 +32,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>The editor with a C++ file open, and the Compare window on two versions of it</caption>
-      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.7/res/github/vermilion-light.png</image>
+      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.8/res/github/vermilion-light.png</image>
     </screenshot>
   </screenshots>
   <provides>
@@ -43,6 +44,7 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.8" date="2026-12-20" type="stable"/>
     <release version="0.1.7" date="2026-12-15" type="stable"/>
     <release version="0.1.6" date="2026-12-13" type="stable"/>
     <release version="0.1.5" date="2026-12-12" type="stable"/>

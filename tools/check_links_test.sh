@@ -119,6 +119,17 @@ libpart.a: built with link-time optimisation, its symbols are not checked
 link check: DIRTY
 exit=1'
 
+# Enchant 2, which both programs link for spell checking (LB-34), is allowed.
+"$compiler" -shared -fPIC -Wl,-soname,libenchant-2.so.2 "$root/part.cpp" \
+  -o "$root/so/libenchant-2.so.2" &&
+  "$compiler" -O2 -Wl,--no-as-needed "$root/bare.cpp" "$root/so/libenchant-2.so.2" \
+    -o "$root/plain/speller" || exit 2
+expect 'Enchant 2 is allowed' \
+  "$(run "$root/plain/speller" "$root/plain/libpart.a")" \
+  'libpart.a: strong symbols 1, in the program 0
+link check: clean
+exit=0'
+
 if [ "$fail" -eq 0 ]; then
   printf 'check_links: every check passed\n'
 fi

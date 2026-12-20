@@ -47,6 +47,7 @@ EditorSettings normalise_settings(EditorSettings settings) {
     settings.window_height =
         std::clamp(settings.window_height, settings::kWindowHeightMin, settings::kWindowHeightMax);
     settings.font = trim_blanks(settings.font);
+    settings.spelling_language = trim_blanks(settings.spelling_language);
     return settings;
 }
 
@@ -65,6 +66,16 @@ EditorSettings load_settings(const SettingsFile& file) {
     result.highlight_matching_brackets =
         file.get_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       settings::kHighlightMatchingBracketsDefault);
+    result.check_spelling = file.get_bool(settings::kEditorGroup, settings::kCheckSpelling,
+                                          settings::kCheckSpellingDefault);
+    result.spelling_language = file.get_string(settings::kEditorGroup, settings::kSpellingLanguage,
+                                               settings::kSpellingLanguageDefault);
+    result.spelling_vermilion_words =
+        file.get_bool(settings::kEditorGroup, settings::kSpellingVermilionWords,
+                      settings::kSpellingVermilionWordsDefault);
+    result.spelling_personal_words =
+        file.get_bool(settings::kEditorGroup, settings::kSpellingPersonalWords,
+                      settings::kSpellingPersonalWordsDefault);
     result.confirm_large_reload = file.get_bool(
         settings::kFilesGroup, settings::kConfirmLargeReload, settings::kConfirmLargeReloadDefault);
     const int limit = file.get_int(settings::kFilesGroup, settings::kLongLineLimit,
@@ -107,6 +118,21 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     if (next.highlight_matching_brackets != now.highlight_matching_brackets) {
         file.set_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       next.highlight_matching_brackets);
+    }
+    if (next.check_spelling != now.check_spelling) {
+        file.set_bool(settings::kEditorGroup, settings::kCheckSpelling, next.check_spelling);
+    }
+    if (next.spelling_language != now.spelling_language) {
+        file.set_string(settings::kEditorGroup, settings::kSpellingLanguage,
+                        next.spelling_language);
+    }
+    if (next.spelling_vermilion_words != now.spelling_vermilion_words) {
+        file.set_bool(settings::kEditorGroup, settings::kSpellingVermilionWords,
+                      next.spelling_vermilion_words);
+    }
+    if (next.spelling_personal_words != now.spelling_personal_words) {
+        file.set_bool(settings::kEditorGroup, settings::kSpellingPersonalWords,
+                      next.spelling_personal_words);
     }
     if (next.confirm_large_reload != now.confirm_large_reload) {
         file.set_bool(settings::kFilesGroup, settings::kConfirmLargeReload,

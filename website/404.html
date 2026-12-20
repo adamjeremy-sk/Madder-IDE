@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found - Vermilion Editor</title>
+<meta name="description" content="There is no page at this address on vermilioneditor.org.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script>
+// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+try {
+  if (localStorage.getItem("vermilion-theme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+} catch (e) {}
+</script>
+<link rel="alternate" type="application/atom+xml" title="Vermilion Editor blog" href="/feed.xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page's text</a>
+<div class="sheet">
+<header class="top">
+<div class="disc"><img src="/images/vermilion-icon.svg" alt="" width="42" height="42"></div>
+<div>
+<p class="name"><a href="/index.html">Vermilion Editor</a></p>
+<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
+</div>
+</header>
+<nav class="strip" aria-label="Site">
+<ul>
+<li><a href="/index.html">Home</a></li>
+<li><a href="/download.html">Download</a></li>
+<li><a href="/features.html">Features</a></li>
+<li><a href="/encrypted-projects.html">Encrypted projects</a></li>
+<li><a href="/comparison.html">Comparison</a></li>
+<li><a href="/screenshots.html">Screenshots</a></li>
+<li><a href="/news.html">News</a></li>
+<li><a href="/blog/">Blog</a></li>
+<li><a href="/manual/">Manual</a></li>
+<li><a href="/guides/">Guides</a></li>
+<li><a href="/roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<div class="cols">
+<main id="main">
+<h1>Page not found</h1>
+<p>There is no page at this address. Pages sometimes move: the manual and the blog moved into folders
+of their own on 12 December 2026, and their old addresses still forward to the new ones, so a link
+that ends here probably has a typing error in it or points to a page that never existed.</p>
+<p>These pages hold most of what people come for:</p>
+<ul>
+<li><a href="/download.html">Download</a>: the PPA for Ubuntu and the <code>.tar.gz</code> for other systems.</li>
+<li><a href="/manual/">Manual</a>: every window, menu and setting of the light editor.</li>
+<li><a href="/guides/">Linux Guides</a>: file permissions, symbolic links and race conditions.</li>
+<li><a href="/news.html">News</a> and <a href="/blog/">Blog</a>: each release, and how the work is done.</li>
+</ul>
+<p>If a link on this site brought you here, please report it on
+<a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues">GitHub</a>, with the address of the
+page that holds it.</p>
+</main>
+<aside>
+<section class="box status" aria-labelledby="status-h">
+<h2 id="status-h">Status</h2>
+<div class="body">
+<dl>
+<dt>Version</dt><dd><a href="/news.html#v0.1.8">0.1.8</a>, 2026-12-20</dd>
+<dt>Light editor</dt><dd>beta</dd>
+<dt>IDE</dt><dd>pre-alpha</dd>
+<dt>Progress</dt><dd><a href="/roadmap.html">36% to 1.0</a></dd>
+<dd class="barrow"><span class="bar" aria-hidden="true">███████░░░░░░░░░░░░░</span></dd>
+<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">3283</a></dd>
+<dt>Builds</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml">CI on GitHub</a></dd>
+</dl>
+</div>
+</section>
+<section class="box get" aria-labelledby="get-h">
+<h2 id="get-h">Download</h2>
+<div class="body">
+<p><a class="big" href="/download.html">Vermilion Editor 0.1.8</a></p>
+<p>Through the PPA or a <code>.tar.gz</code>.</p>
+</div>
+</section>
+<section class="box os" aria-labelledby="os-h">
+<h2 id="os-h">Supported</h2>
+<div class="body">
+<ul class="os">
+<li>Ubuntu 26.10</li>
+<li>Ubuntu 26.04 LTS</li>
+<li>Ubuntu 24.04 LTS</li>
+</ul>
+<p>On 64-bit PCs.</p>
+<p><strong>Next targeted:</strong></p>
+<ul class="os">
+<li>Debian 13</li>
+<li>Fedora</li>
+<li>RHEL 10</li>
+<li>openSUSE Leap 16</li>
+<li>openSUSE Tumbleweed</li>
+<li>Arch Linux</li>
+<li>NixOS</li>
+</ul>
+</div>
+</section>
+<section class="box kofi" aria-labelledby="kofi-h">
+<h2 id="kofi-h">Support</h2>
+<div class="body">
+<p>Vermilion Editor is free software. If it helps your work, you can support its development on <a href="https://ko-fi.com/adamjeremy">Ko-fi</a>.</p>
+</div>
+</section>
+</aside>
+</div>
+<footer>
+<div class="buttons">
+<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
+<a class="b80 gtk" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
+<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
+<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
+<a class="b80 feed" href="/feed.xml"><span>Atom</span><span>feed</span></a>
+</div>
+<p class="links"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a> &middot; <a href="/contributing.html">Contributing</a> &middot; <a href="/changelog.html">Changelog</a> &middot; <a href="/comparison.html">Comparison</a></p>
+<p>Copyright &copy; 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
+</footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

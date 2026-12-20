@@ -330,7 +330,7 @@ TEST_F(UserStore, TheIgnoreFileIsWrittenOnlyWhenItIsGone) {
     EXPECT_EQ(kept(".gitignore"), "theirs to change\n");
     std::filesystem::remove(at("p/.vermilion/.gitignore"));
     EXPECT_EQ(save(user(kMine, {})), "");
-    EXPECT_EQ(kept(".gitignore"), "/*\n!/.gitignore\n!/project.vpf\n");
+    EXPECT_EQ(kept(".gitignore"), "/*\n!/.gitignore\n!/project.vpf\n!/dictionary.txt\n");
     std::filesystem::remove(at("p/.vermilion/.gitignore"));
     std::filesystem::remove(at("p/.vermilion/.user.vpf.bak"));
     EXPECT_EQ(load().state, UserState::Loaded);

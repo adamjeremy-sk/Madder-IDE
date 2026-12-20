@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Editor tab: lays out its drop-down and two check boxes and maps them to the settings.
+// The Editor tab: lays out its drop-downs and check boxes and maps them to the settings.
 
 #include "ui/settings_page_editor.h"
+
+#include <algorithm>
+#include <utility>
 
 #include "ui/settings_page_layout.h"
 
@@ -16,7 +19,8 @@ int EditorSettingsPage::tab_width_at(unsigned index) {
     return index == 1 ? 8 : 4;
 }
 
-EditorSettingsPage::EditorSettingsPage() {
+EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
+    : languages_(std::move(languages)) {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
     const char* const widths[] = {"4 spaces", "8 spaces", nullptr};
     dropdown_ = gtk_drop_down_new_from_strings(widths); // floating; the grid takes it over
@@ -27,19 +31,63 @@ EditorSettingsPage::EditorSettingsPage() {
     brackets_ = gtk_check_button_new_with_mnemonic(
         "_Matching brackets"); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
+    add_spelling_rows();
 
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         dropdown_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
-        auto_indent_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
-        brackets_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
+    for (GtkWidget* check :
+         {auto_indent_, brackets_, spelling_, vermilion_words_, personal_words_}) {
+        signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
+            check, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
+    }
+}
+
+// Every widget made here is floating; the grid takes it over.
+void EditorSettingsPage::add_spelling_rows() {
+    spelling_ = gtk_check_button_new_with_mnemonic("Check _spelling");
+    settings_grid_wide_row(GTK_GRID(grid_), spelling_);
+    if (languages_.empty()) {
+        no_dictionary_ = gtk_label_new(kNoDictionary);
+        add_row(GTK_GRID(grid_), gtk_label_new("Language:"), no_dictionary_);
+    } else {
+        language_names_ = gtk_string_list_new(nullptr); // the drop-down takes it over
+        gtk_string_list_append(language_names_, kSystemLanguage);
+        for (const std::string& tag : languages_) {
+            gtk_string_list_append(language_names_, tag.c_str());
+        }
+        language_ = gtk_drop_down_new(G_LIST_MODEL(language_names_), nullptr);
+        add_row(GTK_GRID(grid_), settings_label("_Language:", language_), language_);
+        signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
+            language_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    }
+    vermilion_words_ = gtk_check_button_new_with_mnemonic("_Vermilion's word list");
+    settings_grid_wide_row(GTK_GRID(grid_), vermilion_words_);
+    personal_words_ = gtk_check_button_new_with_mnemonic("_Personal word list");
+    settings_grid_wide_row(GTK_GRID(grid_), personal_words_);
 }
 
 void EditorSettingsPage::show_settings(const EditorSettings& settings) {
     gtk_drop_down_set_selected(GTK_DROP_DOWN(dropdown_), tab_width_index(settings.tab_width));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(auto_indent_), settings.auto_indent);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(brackets_), settings.highlight_matching_brackets);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(spelling_), settings.check_spelling);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(vermilion_words_),
+                                settings.spelling_vermilion_words);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(personal_words_),
+                                settings.spelling_personal_words);
+    if (language_ == nullptr) {
+        kept_language_ = settings.spelling_language;
+        return;
+    }
+    const std::string& wanted = settings.spelling_language;
+    auto found = std::find(languages_.begin(), languages_.end(), wanted);
+    if (!wanted.empty() && found == languages_.end()) {
+        languages_.push_back(wanted); // not installed: kept, shown at the end
+        gtk_string_list_append(language_names_, wanted.c_str());
+        found = languages_.end() - 1;
+    }
+    const auto index = wanted.empty() ? 0 : 1 + (found - languages_.begin());
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(language_), static_cast<guint>(index));
 }
 
 void EditorSettingsPage::store(EditorSettings& settings) const {
@@ -47,6 +95,18 @@ void EditorSettingsPage::store(EditorSettings& settings) const {
     settings.auto_indent = gtk_check_button_get_active(GTK_CHECK_BUTTON(auto_indent_)) != FALSE;
     settings.highlight_matching_brackets =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(brackets_)) != FALSE;
+    settings.check_spelling = gtk_check_button_get_active(GTK_CHECK_BUTTON(spelling_)) != FALSE;
+    settings.spelling_vermilion_words =
+        gtk_check_button_get_active(GTK_CHECK_BUTTON(vermilion_words_)) != FALSE;
+    settings.spelling_personal_words =
+        gtk_check_button_get_active(GTK_CHECK_BUTTON(personal_words_)) != FALSE;
+    if (language_ == nullptr) {
+        settings.spelling_language = kept_language_;
+        return;
+    }
+    const guint index = gtk_drop_down_get_selected(GTK_DROP_DOWN(language_));
+    settings.spelling_language =
+        index == 0 || index > languages_.size() ? std::string() : languages_[index - 1];
 }
 
 } // namespace vermilion::ui

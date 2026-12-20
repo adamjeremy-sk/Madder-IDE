@@ -17,6 +17,7 @@
 #include "core/recent_files.h"
 #include "core/recovery_store.h"
 #include "core/settings_file.h"
+#include "core/spell_word_list.h"
 #include "core/text_scan.h"
 #include "ui/appearance_controller.h"
 #include "ui/appearance_host.h"
@@ -42,6 +43,7 @@
 #include "ui/save_controller.h"
 #include "ui/search_controller.h"
 #include "ui/settings_window.h"
+#include "ui/spell_checker.h"
 #include "ui/status_bar.h"
 #include "ui/system_theme.h"
 #include "ui/tabs_external_host.h"
@@ -115,6 +117,13 @@ public:
     // searched they open the Find window instead.
     void find_next();
     void find_previous();
+
+    // Tools > Check Spelling, Tools > Next Misspelt Word (F7) and Previous (Shift+F7), for the
+    // active document: its own choice, and the next misspelt word after the cursor (or before it),
+    // round the ends of the text, selected; "No misspelt words" on the status bar when there is
+    // none. The code is in main_window_spelling.cpp.
+    void set_check_spelling(bool on);
+    void next_misspelt(bool forward);
 
     // Tools > Settings (Ctrl+Comma): shows the Settings window, which is made on first use and kept
     // (hidden) after it closes. What Apply does is in main_window_settings.cpp.
@@ -228,6 +237,13 @@ private:
     // Show diff): does nothing for an unknown document, one without a page, or an untitled one
     // (main_window_diff.cpp).
     void compare_document(DocumentId id);
+    // Spell checking (main_window_spelling.cpp): the checker takes the options of Settings and the
+    // tabs take the checker, before the first page; Apply gives it the new options; the state of
+    // the Tools items follows the active document; the system's language names.
+    void start_spelling();
+    void apply_spelling(const EditorSettings& settings);
+    void update_spelling_state();
+    static std::vector<std::string> language_names();
 
     GtkWindow* window_ = nullptr;   // borrowed; GTK owns the window, this object dies with it
     ManualLibrary& manual_;         // borrowed; the application owns it for the whole session
@@ -241,6 +257,8 @@ private:
     // The replacement text and the scope of the Replace window. After search_, which it uses; it
     // is destroyed before search_, whose session keeps the buffer alive for its marks.
     ReplaceController replace_;
+    // Spell checking's shared part (LB-34); before tabs_, whose pages use it, so it outlives them.
+    SpellChecker spell_{word_list_path(), language_names()};
     DocumentTabs tabs_;           // after list_ and status_, which it uses
     EncryptedHandOver hand_over_; // files inside encrypted projects; after status_, which it uses
     FileOpener opener_;           // after tabs_, hand_over_ and status_, which it uses

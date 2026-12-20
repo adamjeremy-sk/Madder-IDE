@@ -1,4 +1,4 @@
-add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp editor_program_test.cpp terminal_text_test.cpp file_time_test.cpp invalid_text_test.cpp recovery_folder_test.cpp encrypted_place_test.cpp encrypted_messages_test.cpp mount_table_test.cpp)
+add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp editor_program_test.cpp terminal_text_test.cpp file_time_test.cpp invalid_text_test.cpp recovery_folder_test.cpp encrypted_place_test.cpp encrypted_messages_test.cpp mount_table_test.cpp spell_words_test.cpp spell_word_list_test.cpp spelling_settings_test.cpp spell_language_test.cpp spell_piece_test.cpp)
 target_link_libraries(vermilion_tests PRIVATE
     GTest::gtest_main
     vermilion_core
@@ -308,7 +308,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
     document_tabs_order_test.cpp document_tabs_opened_test.cpp document_tabs_reopen_test.cpp
-    document_tabs_save_test.cpp format_commands_test.cpp)
+    document_tabs_save_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp)
 target_link_libraries(vermilion_page_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -369,7 +369,8 @@ target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
 gtest_discover_tests(vermilion_settings_page_appearance_tests)
 
 # The Editor and Files tabs on a real display (the tests skip without one).
-add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp settings_page_editing_test.cpp)
+add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp settings_page_editing_test.cpp
+    settings_page_spelling_test.cpp)
 target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -536,6 +537,30 @@ target_link_libraries(vermilion_recent_menu_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_recent_menu_tests)
 
+# The spell checker over Enchant 2 with a real dictionary (hunspell-en-us; a missing one fails the
+# tests, as cryptsetup-bin does for the project tests): no window and no display.
+add_executable(vermilion_spell_checker_tests spell_checker_test.cpp)
+target_link_libraries(vermilion_spell_checker_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GLIB2)
+gtest_discover_tests(vermilion_spell_checker_tests)
+
+# The spelling adapter and the editor text view's dotted line on a real buffer and view, with the
+# real dictionary (the tests skip without a display), and a 20 MB document's stalls.
+add_executable(vermilion_spell_display_tests spell_adapter_test.cpp spell_view_test.cpp
+    spell_pass_test.cpp spell_menu_test.cpp spell_large_test.cpp)
+target_link_libraries(vermilion_spell_display_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_spell_display_tests)
+
 add_executable(vermilion_ui_tests ui_resources_test.cpp manual_resources_test.cpp)
 target_link_libraries(vermilion_ui_tests PRIVATE
     GTest::gtest_main
@@ -562,7 +587,7 @@ set_tests_properties(TestResource.RegisteredInOnePlace PROPERTIES WILL_FAIL TRUE
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon or project code
-# (M2.9; expat and the project library since M3.1).
+# (M2.9; expat and the project library since M3.1); Enchant 2 it may (spell checking, LB-34).
 add_test(NAME LinkCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
     $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>

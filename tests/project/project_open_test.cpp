@@ -95,7 +95,8 @@ TEST_F(ProjectOpen, CreateMakesTheTwoSharedFiles) {
     EXPECT_EQ(mode_of("p/.vermilion/.gitignore"), 0644u);
     EXPECT_EQ(mode_of("p/.vermilion/project.vpf"), 0644u);
     EXPECT_EQ(names_in("p/.vermilion"), (Names{".gitignore", "project.vpf"}));
-    EXPECT_EQ(text_of("p/.vermilion/.gitignore"), "/*\n!/.gitignore\n!/project.vpf\n");
+    EXPECT_EQ(text_of("p/.vermilion/.gitignore"),
+              "/*\n!/.gitignore\n!/project.vpf\n!/dictionary.txt\n");
     EXPECT_EQ(vermilion::check_project(at("p")).value().name, "WeatherAPP");
     EXPECT_EQ(text_of("p/main.cpp"), "x");
 }

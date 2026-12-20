@@ -13,6 +13,8 @@ Build-Depends: debhelper-compat (= 13),
                libsoup-3.0-dev,
                libvte-2.91-gtk4-dev,
                libexpat1-dev,
+               libenchant-2-dev,
+               hunspell-en-us,
                cryptsetup-bin,
                dbus-daemon,
                libgtest-dev,
@@ -26,6 +28,7 @@ Package: vermilion
 Architecture: any
 Depends: ${misc:Depends},
          ${shlibs:Depends},
+Recommends: hunspell-en-us,
 Description: light, fast text and code editor
  Vermilion Editor is a light, fast text and code editor for Linux, with syntax
  colours for many languages and a classic, keyboard-first window.

@@ -89,7 +89,9 @@ BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstoc
               '<a href="../feed.xml">Atom feed</a> for readers.')
 GUIDES_INTRO = ("Guides to the parts of Linux that you meet every day while writing code, each a few "
                 "pages long. They currently cover the permissions that decide who may read, change "
-                "or execute a file, and the symbolic links that let one path stand for another.")
+                "or execute a file, the symbolic links that let one path stand for another, and the "
+                "race conditions that arise when a program's result depends on the timing of events "
+                "that it does not control.")
 PER_PAGE = 7
 FEED_MAX = 20
 # A page's description for search results is cut at a word to this many characters; the picture
@@ -688,7 +690,7 @@ def main(argv):
     with open(os.path.join(site, "feed.xml"), "w", encoding="utf-8") as f:
         f.write(feed(entries))
 
-    # The sitemap: every page but the forwarding ones, the front page first; a post's time is never
+    # The sitemap: every page but the forwarding ones and 404.html, the front page first; a post's time is never
     # before its own, a list of posts takes its newest post's, and the hand-written pages theirs in
     # website/.
     stamps = {}
@@ -698,7 +700,7 @@ def main(argv):
             if name.endswith(".html"):
                 found.append(os.path.relpath(os.path.join(folder, name), site).replace(os.sep, "/"))
     for page in sorted(found):
-        if page in forwards:
+        if page in forwards or page == "404.html":
             continue
         if page in news:
             path = "website/news.html"

@@ -61,12 +61,13 @@ while IFS= read -r link; do
 done < <(grep -ho 'href="[^"]*/releases/download/[^"]*"' "${pages[@]}" | sed 's/^href="//; s/"$//' | sort -u)
 
 # Every status box leads to the news of this release, all are the same, and the news has its item.
-# A page in a folder reaches the site's root through ../, so its box is compared without that.
+# A page in a folder reaches the site's root through ../, and 404.html, which answers at any
+# address, through /, so each box is compared without that.
 for page in "${pages[@]}"; do
   rel=${page#"$site"/}
   box=$work/status.${rel//\//__}
   awk '/<section class="box status"/,/<\/section>/' "$page" |
-    sed -E 's#(href|src)="(\.\./)+#\1="#g' >"$box"
+    sed -E 's#(href|src)="(\.\./)+#\1="#g; s#(href|src)="/([^/])#\1="\2#g' >"$box"
   [ -s "$box" ] || die "$rel has no status box"
   grep -q "href=\"news.html#$tag\"" "$box" ||
     die "the status box of $rel does not lead to the news of $tag"

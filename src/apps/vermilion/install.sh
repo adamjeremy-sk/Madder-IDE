@@ -40,6 +40,7 @@ package_for() {
     libgtk-4.so.1) printf 'libgtk-4-1' ;;
     libgtksourceview-5.so.0) printf 'libgtksourceview-5-0' ;;
     libgraphene-1.0.so.0) printf 'libgraphene-1.0-0' ;;
+    libenchant-2.so.2) printf 'libenchant-2-2' ;;
     libpango-1.0.so.0) printf 'libpango-1.0-0' ;;
     libglib-2.0.so.0|libgobject-2.0.so.0|libgio-2.0.so.0) printf 'libglib2.0-0t64' ;;
     'libstdc++.so.6') printf 'libstdc++6' ;;

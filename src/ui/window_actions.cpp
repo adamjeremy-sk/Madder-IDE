@@ -95,6 +95,17 @@ void on_word_wrap(GSimpleAction* action, GVariant* value, gpointer data) {
     self(data)->set_word_wrap(g_variant_get_boolean(value) != FALSE);
     g_simple_action_set_state(action, value);
 }
+// As Word Wrap: the state follows the active document (MainWindow::update_spelling_state()).
+void on_check_spelling(GSimpleAction* action, GVariant* value, gpointer data) {
+    g_simple_action_set_state(action, value);
+    self(data)->set_check_spelling(g_variant_get_boolean(value) != FALSE);
+}
+void on_next_misspelt(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->next_misspelt(true);
+}
+void on_previous_misspelt(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->next_misspelt(false);
+}
 void on_reopen_encoding(GSimpleAction*, GVariant* parameter, gpointer data) {
     self(data)->reopen_as(text_of(parameter));
 }
@@ -141,6 +152,9 @@ const GActionEntry kActions[] = {
     {"next-tab", on_next_tab, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"previous-tab", on_previous_tab, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"word-wrap", nullptr, nullptr, "false", on_word_wrap, {0, 0, 0}},
+    {"check-spelling", nullptr, nullptr, "false", on_check_spelling, {0, 0, 0}},
+    {"next-misspelt", on_next_misspelt, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"previous-misspelt", on_previous_misspelt, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"reopen-encoding", on_reopen_encoding, "s", nullptr, nullptr, {0, 0, 0}},
     {"save-encoding", on_save_encoding, "s", nullptr, nullptr, {0, 0, 0}},
     {"line-ending", on_line_ending, "s", nullptr, nullptr, {0, 0, 0}},

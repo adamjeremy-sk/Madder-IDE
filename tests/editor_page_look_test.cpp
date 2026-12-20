@@ -18,6 +18,7 @@
 #include "test_resource.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
+#include "ui/editor_text_view.h"
 #include "ui/font_css.h"
 
 namespace {
@@ -135,6 +136,27 @@ TEST_F(LookTest, TheLightLookComesBack) {
     EXPECT_EQ(scheme_id(page), std::string(kLightScheme));
     EXPECT_TRUE(gtk_source_view_get_highlight_current_line(source_view(page)));
     EXPECT_EQ(gtk_source_view_get_tab_width(source_view(page)), 4u);
+}
+
+TEST_F(LookTest, TheMisspeltWordsDotsFollowTheScheme) {
+    EditorPage page(quiet_callbacks());
+    ASSERT_TRUE(vermilion::ui::is_editor_text_view(page.view()));
+    const auto colour = [&page] {
+        const GdkRGBA rgba = vermilion::ui::editor_text_view_underline_colour(page.view());
+        g_autofree char* text = gdk_rgba_to_string(&rgba);
+        return std::string(text);
+    };
+    const auto named = [](const char* hex) {
+        GdkRGBA rgba{};
+        gdk_rgba_parse(&rgba, hex);
+        g_autofree char* text = gdk_rgba_to_string(&rgba);
+        return std::string(text);
+    };
+    EXPECT_EQ(colour(), named(vermilion::ui::kMisspeltLight));
+    page.apply_look(dark_look());
+    EXPECT_EQ(colour(), named(vermilion::ui::kMisspeltDark));
+    page.apply_look(EditorLook{});
+    EXPECT_EQ(colour(), named(vermilion::ui::kMisspeltLight));
 }
 
 TEST_F(LookTest, TheClassIsOnTheTextViewOnceAndOnlyThere) {

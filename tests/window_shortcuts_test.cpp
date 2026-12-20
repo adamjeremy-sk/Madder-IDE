@@ -43,6 +43,8 @@ const std::vector<Expected>& expected_table() {
         {"win.go-to-line", {"<Control>g"}},
         {"win.next-tab", {"<Control>Page_Down"}},
         {"win.previous-tab", {"<Control>Page_Up"}},
+        {"win.next-misspelt", {"F7"}},
+        {"win.previous-misspelt", {"<Shift>F7"}},
         {"win.settings", {"<Control>comma"}},
         {"win.help-index", {"F1"}},
     };

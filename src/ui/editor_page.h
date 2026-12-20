@@ -176,10 +176,11 @@ public:
     // highlight of the cursor's line, the tab width, the view's auto-indent (Enter starts the new
     // line with the indentation of the line above), the buffer's shading of the bracket beside the
     // cursor and its partner, and the class vm-editor on the text view, so that the font rule of
-    // ui/font_style.h reaches it. The Tab key inserts spaces (as many as the tab width, which also
-    // is how wide a tab character is drawn). A page made new has the default look until its tabs
-    // give it the wanted one. Nothing else of the page changes: the text, the cursor and the undo
-    // history stay. The code is in editor_page_look.cpp.
+    // ui/font_style.h reaches it, and the colour of the misspelt words' dots
+    // (ui/editor_text_view.h) of the scheme. The Tab key inserts spaces (as many as the tab width,
+    // which also is how wide a tab character is drawn). A page made new has the default look until
+    // its tabs give it the wanted one. Nothing else of the page changes: the text, the cursor and
+    // the undo history stay. The code is in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
 
     // Line, column, mode, tab width and language; the format fields are left to the caller.

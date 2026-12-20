@@ -254,26 +254,26 @@ run "$folder/install.sh" --uninstall
 expect "second uninstall: status" "$status" 1
 line "second uninstall: why" "$out" "Vermilion is not installed here: $list is missing."
 
-# 7. Programs that cannot run: a missing library, then a glibc that is too old. Nothing is
-# installed.
+# 7. Programs that cannot run: a missing library (Enchant 2's too, LB-34), then a glibc that is
+# too old. Nothing is installed. Each stand-in prints the loader's line from a here-document.
 rm -f "$root/deb"
-for kind in library glibc; do
-  cp -a "$folder" "$root/$kind" || exit 2
+for missing in libgtksourceview-5.so.0:libgtksourceview-5-0 libenchant-2.so.2:libenchant-2-2; do
+  library=${missing%%:*} package=${missing#*:}
+  cp -a "$folder" "$root/$library" || exit 2
+  loader="vermilion: error while loading shared libraries: $library: cannot open shared object"
+  loader+=' file: No such file or directory'
+  printf '#!/bin/sh\ncat >&2 <<"END"\n%s\nEND\nexit 127\n' "$loader" >"$root/$library/bin/vermilion"
+  run "$root/$library/install.sh"
+  expect "$library: nothing" "$status $(exists "$bin/vermilion") $(exists "$list")" "1 no no"
+  expect "$library: the lines" "$out" "Vermilion cannot run on this system:
+  missing: $library (package $package)
+  sudo apt install $package
+Nothing was installed."
 done
-# Each stand-in prints, as the loader would, a line given in a quoted here-document.
-loader='vermilion: error while loading shared libraries: libgtksourceview-5.so.0: cannot open'
-loader+=' shared object file: No such file or directory'
-printf '#!/bin/sh\ncat >&2 <<"END"\n%s\nEND\nexit 127\n' "$loader" >"$root/library/bin/vermilion"
+cp -a "$folder" "$root/glibc" || exit 2
 loader="vermilion: /lib/x86_64-linux-gnu/libc.so.6: version \`GLIBC_2.99' not found"
 loader+=' (required by vermilion)'
 printf '#!/bin/sh\ncat >&2 <<"END"\n%s\nEND\nexit 1\n' "$loader" >"$root/glibc/bin/vermilion"
-run "$root/library/install.sh"
-expect "missing library: status" "$status" 1
-expect "missing library: the lines" "$out" "Vermilion cannot run on this system:
-  missing: libgtksourceview-5.so.0 (package libgtksourceview-5-0)
-  sudo apt install libgtksourceview-5-0
-Nothing was installed."
-expect "missing library: no file" "$(exists "$bin/vermilion") $(exists "$list")" "no no"
 run "$root/glibc/install.sh"
 expect "old glibc: status" "$status" 1
 expect "old glibc: the lines" "$out" "Vermilion cannot run on this system:

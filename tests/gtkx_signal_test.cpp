@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for gtkx::connect and SignalConnection, using GListStore and GSimpleAction signals.
+// Tests for gtkx::connect, connect_after and SignalConnection, using GListStore and GSimpleAction
+// signals.
 
 #include <gtest/gtest.h>
 
 #include <gio/gio.h>
 
 #include <memory>
+#include <string>
 
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -113,6 +115,26 @@ TEST(GtkxSignal, DestructorDisconnects) {
     }
     g_action_activate(G_ACTION(raw), nullptr);
     EXPECT_EQ(count, 1);
+}
+
+TEST(GtkxSignal, ConnectAfterRunsAfterTheOrdinaryHandlers) {
+    ObjectPtr<GSimpleAction> action = ObjectPtr<GSimpleAction>::adopt(
+        static_cast<GSimpleAction*>(g_simple_action_new("test", nullptr)));
+    GSimpleAction* raw = G_SIMPLE_ACTION(action.get());
+
+    std::string order;
+    {
+        SignalConnection after = vermilion::gtkx::connect_after<void(GSimpleAction*, GVariant*)>(
+            raw, "activate", [&](GSimpleAction*, GVariant*) { order += "after "; });
+        SignalConnection plain = connect<void(GSimpleAction*, GVariant*)>(
+            raw, "activate", [&](GSimpleAction*, GVariant*) { order += "plain "; });
+        ASSERT_TRUE(static_cast<bool>(after));
+        g_action_activate(G_ACTION(raw), nullptr);
+    }
+    g_action_activate(G_ACTION(raw), nullptr);
+    EXPECT_EQ(order, "plain after ");
+    EXPECT_FALSE(static_cast<bool>(
+        vermilion::gtkx::connect_after<void(GObject*)>(nullptr, "notify", [](GObject*) {})));
 }
 
 TEST(GtkxSignal, ExplicitDisconnectStops) {

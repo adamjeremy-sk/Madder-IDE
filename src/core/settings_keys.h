@@ -41,6 +41,28 @@ inline constexpr bool kAutoIndentDefault = true;
 inline constexpr const char* kHighlightMatchingBrackets = "highlight_matching_brackets";
 inline constexpr bool kHighlightMatchingBracketsDefault = false;
 
+// Spell checking (LB-34): misspelt words in the comments and strings of code, and in all of a
+// text, get a dotted red line; the default for every document, which Tools > Check Spelling turns
+// on or off for the document at hand. Boolean.
+inline constexpr const char* kCheckSpelling = "check_spelling";
+inline constexpr bool kCheckSpellingDefault = false;
+
+// The language spelling is checked in: the tag of an installed dictionary, such as "en_GB". Empty
+// text means the system's language, and that is the default. Text.
+inline constexpr const char* kSpellingLanguage = "spelling_language";
+inline constexpr const char* kSpellingLanguageDefault = "";
+
+// The words of Vermilion's own list (words.txt in the settings folder; in the IDE inside a project,
+// the project's .vermilion/dictionary.txt) count as spelt right, and the right-click menu offers to
+// add a word to it. Boolean.
+inline constexpr const char* kSpellingVermilionWords = "spelling_vermilion_words";
+inline constexpr bool kSpellingVermilionWordsDefault = true;
+
+// The words of the personal list that Enchant keeps for every program (~/.config/enchant) count as
+// spelt right, and the right-click menu offers to add a word to it. Boolean.
+inline constexpr const char* kSpellingPersonalWords = "spelling_personal_words";
+inline constexpr bool kSpellingPersonalWordsDefault = true;
+
 // [files]
 inline constexpr const char* kFilesGroup = "files";
 

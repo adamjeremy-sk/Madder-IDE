@@ -366,6 +366,22 @@ keep_cached() {
   done
 }
 
+# Ends the run, whichever way it ends: stops the keep-alive and its sleep, which hold the output
+# open too, then closes this script's output and waits up to 5 s for tee, so that the last lines
+# are in the log and on the screen before the script returns (LB-32). The exit status stays.
+finish() {
+  local n=0
+  if [ -n "${warm-}" ]; then
+    pkill -P "$warm" 2>/dev/null
+    kill "$warm" 2>/dev/null
+  fi
+  exec >&- 2>&-
+  while [ -n "${tee_pid-}" ] && kill -0 "$tee_pid" 2>/dev/null && [ "$n" -lt 50 ]; do
+    sleep 0.1
+    n=$((n + 1))
+  done
+}
+
 main() {
   local dry=0 stage remaining
   if [ "${1-}" = --dry-run ]; then
@@ -391,8 +407,10 @@ main() {
   out="evidence/$tag"
   mkdir -p "$out" || exit 2
   exec > >(tee -a "$out/release.log") 2>&1
+  tee_pid=$!
+  trap finish EXIT
   say "Vermilion Editor $version ($tag), $repo, $(git branch --show-current)"
-  need git gh gpg curl python3 sha256sum cmp dpkg-deb dput dpkg-buildpackage cmake ctest
+  need git gh gpg curl python3 sha256sum cmp dpkg-deb dput dpkg-buildpackage cmake ctest pkill
   gh auth status >/dev/null 2>&1 || die "gh is not logged in: gh auth login"
   remaining=
   for stage in $stages; do
@@ -423,7 +441,6 @@ main() {
   check_passphrase
   keep_cached &
   warm=$!
-  trap 'kill "$warm" 2>/dev/null' EXIT
   for stage in $remaining; do
     say "$stage"
     "stage_$stage"

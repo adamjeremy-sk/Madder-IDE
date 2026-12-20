@@ -6,7 +6,7 @@ set -u -o pipefail
 
 # Usage: check_links.sh PROGRAM [LIBRARY.a ...]
 # Fails when PROGRAM needs VTE, libsoup, libsecret or expat, or defines a strong symbol of one of
-# the static libraries named after it. Weak symbols (copies of templates and inline functions) are
+# the static libraries named after it. Enchant 2 (spell checking, LB-34) is allowed. Weak symbols (copies of templates and inline functions) are
 # left out: any program may hold its own copy of them. A library built with link-time optimisation,
 # as in the package build, is named as not checked: the optimisation makes a program's own functions
 # local, so nm finds none of the library's in it whatever it holds (LB-29).

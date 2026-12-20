@@ -42,6 +42,8 @@ private:
 
     template <typename Sig, typename F>
     friend SignalConnection connect(gpointer instance, const char* signal_name, F&& callback);
+    template <typename Sig, typename F>
+    friend SignalConnection connect_after(gpointer instance, const char* signal_name, F&& callback);
 
     WeakRefPtr weak_;
     gulong handler_id_ = 0;
@@ -77,21 +79,41 @@ void holder_destroy_notify(gpointer data, GClosure* closure) {
 
 } // namespace detail
 
+namespace detail {
+
+// Connects `callback` with `flags`; the handler's id, or 0 when nothing was connected.
+template <typename Sig, typename F>
+gulong connect_with(gpointer instance, const char* signal_name, F&& callback, GConnectFlags flags) {
+    if (instance == nullptr) {
+        return 0;
+    }
+    std::unique_ptr<Holder<Sig>> holder(new Holder<Sig>());
+    holder->fn = std::forward<F>(callback);
+    const gulong id =
+        g_signal_connect_data(instance, signal_name, G_CALLBACK(&Trampoline<Sig>::call),
+                              holder.get(), &holder_destroy_notify<Sig>, flags);
+    if (id != 0) {
+        holder.release();
+    }
+    return id;
+}
+
+} // namespace detail
+
 template <typename Sig, typename F>
 SignalConnection connect(gpointer instance, const char* signal_name, F&& callback) {
-    if (instance == nullptr) {
-        return SignalConnection();
-    }
-    std::unique_ptr<detail::Holder<Sig>> holder(new detail::Holder<Sig>());
-    holder->fn = std::forward<F>(callback);
-    gulong id =
-        g_signal_connect_data(instance, signal_name, G_CALLBACK(&detail::Trampoline<Sig>::call),
-                              holder.get(), &detail::holder_destroy_notify<Sig>, G_CONNECT_DEFAULT);
-    if (id == 0) {
-        return SignalConnection();
-    }
-    holder.release();
-    return SignalConnection(instance, id);
+    const gulong id = detail::connect_with<Sig>(instance, signal_name, std::forward<F>(callback),
+                                                G_CONNECT_DEFAULT);
+    return id == 0 ? SignalConnection() : SignalConnection(instance, id);
+}
+
+// As connect(), but the callback runs after the signal's default handler (G_CONNECT_AFTER): after
+// a text buffer's "insert-text" the location points past the inserted text.
+template <typename Sig, typename F>
+SignalConnection connect_after(gpointer instance, const char* signal_name, F&& callback) {
+    const gulong id = detail::connect_with<Sig>(instance, signal_name, std::forward<F>(callback),
+                                                G_CONNECT_AFTER);
+    return id == 0 ? SignalConnection() : SignalConnection(instance, id);
 }
 
 } // namespace vermilion::gtkx

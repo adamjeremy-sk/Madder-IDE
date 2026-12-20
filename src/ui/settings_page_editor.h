@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Editor tab of the Settings window: the width of a tab, auto-indent and bracket shading.
+// The Editor tab of the Settings window: the width of a tab, auto-indent, bracket shading and spell
+// checking.
 
 #pragma once
 
 #include <gtk/gtk.h>
 
+#include <string>
 #include <vector>
 
 #include "core/editor_settings.h"
@@ -17,10 +19,16 @@ namespace vermilion::ui {
 // The fields tab_width, auto_indent and highlight_matching_brackets of EditorSettings, in two
 // columns (M2.8): the row "Tab width:" with a drop-down of "4 spaces" and "8 spaces" (the Tab key
 // inserts that many spaces, M2.5 design), then the check boxes "Auto-indent" and "Matching
-// brackets", each alone on its row. No notes and short labels: the manual says what they do.
+// brackets", each alone on its row. Then spell checking (LB-34): the check box "Check spelling"
+// (check_spelling), the row "Language:" with a drop-down of "System" and each installed dictionary
+// (spelling_language; a language of the settings that is not installed is added at the end, so it
+// is kept), or the words "No dictionary is installed" when there is none, and the check boxes
+// "Vermilion's word list" and "Personal word list" (spelling_vermilion_words,
+// spelling_personal_words). No notes and short labels: the manual says what they do.
 class EditorSettingsPage : public SettingsPage {
 public:
-    EditorSettingsPage();
+    // `languages`: the installed dictionaries (SpellChecker::languages()).
+    explicit EditorSettingsPage(std::vector<std::string> languages = {});
 
     GtkWidget* widget() const override { return grid_; }
     void store(EditorSettings& settings) const override;
@@ -30,19 +38,40 @@ public:
     // The inverse: 1 gives 8; any other index gives 4.
     static int tab_width_at(unsigned index);
 
-    // The controls (borrowed), for the tests.
+    // The label of the first entry of the language drop-down: the system's language ("").
+    static constexpr const char* kSystemLanguage = "System";
+    // What the Language row says when Enchant finds no dictionary.
+    static constexpr const char* kNoDictionary = "No dictionary is installed";
+
+    // The controls (borrowed), for the tests; language_dropdown() is null without a dictionary and
+    // no_dictionary_label() null with one.
     GtkWidget* tab_width_dropdown() const { return dropdown_; }
     GtkWidget* auto_indent_check() const { return auto_indent_; }
     GtkWidget* brackets_check() const { return brackets_; }
+    GtkWidget* spelling_check() const { return spelling_; }
+    GtkWidget* language_dropdown() const { return language_; }
+    GtkWidget* no_dictionary_label() const { return no_dictionary_; }
+    GtkWidget* vermilion_words_check() const { return vermilion_words_; }
+    GtkWidget* personal_words_check() const { return personal_words_; }
 
 protected:
     void show_settings(const EditorSettings& settings) override;
 
 private:
-    GtkWidget* grid_ = nullptr; // the widgets are borrowed; the page's widget owns them
+    void add_spelling_rows();
+
+    std::vector<std::string> languages_; // the drop-down's entries after "System"
+    std::string kept_language_;          // a language of the settings that is not installed
+    GtkWidget* grid_ = nullptr;          // the widgets are borrowed; the page's widget owns them
     GtkWidget* dropdown_ = nullptr;
     GtkWidget* auto_indent_ = nullptr;
     GtkWidget* brackets_ = nullptr;
+    GtkWidget* spelling_ = nullptr;
+    GtkWidget* language_ = nullptr;
+    GtkStringList* language_names_ = nullptr; // borrowed; the drop-down owns its model
+    GtkWidget* no_dictionary_ = nullptr;
+    GtkWidget* vermilion_words_ = nullptr;
+    GtkWidget* personal_words_ = nullptr;
     std::vector<gtkx::SignalConnection> signals_;
 };
 

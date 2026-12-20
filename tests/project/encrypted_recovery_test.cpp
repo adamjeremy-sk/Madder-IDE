@@ -55,8 +55,9 @@ TEST_F(EncryptedRecovery, IsMadeUnderTheMountPointAndLeftOutOfGit) {
     EXPECT_EQ(text_of("mount/.vermilion/recovery/ide/a.vrec"), "head text");
     EXPECT_EQ(mode_of("mount/.vermilion/recovery"), 0700u);
     EXPECT_EQ(mode_of("mount/.vermilion/recovery/ide"), 0700u);
-    // git leaves out everything in .vermilion but the two files it names again.
-    EXPECT_EQ(text_of("mount/.vermilion/.gitignore"), "/*\n!/.gitignore\n!/project.vpf\n");
+    // git leaves out everything in .vermilion but the files it names again.
+    EXPECT_EQ(text_of("mount/.vermilion/.gitignore"),
+              "/*\n!/.gitignore\n!/project.vpf\n!/dictionary.txt\n");
     // Once made, it is opened as it is.
     ASSERT_TRUE(recovery().is_ok());
     EXPECT_EQ(names_in("mount/.vermilion/recovery/ide"), Names{"a.vrec"});

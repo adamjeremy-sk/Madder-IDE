@@ -41,6 +41,9 @@ a terminated process never costs you your text.
 - **Recover All** appears when two or more copies are waiting, and recovers every readable copy, in order, without
   additional questions.
 - A copy that cannot be read is called damaged, and for it the only alternatives are Discard and Decide Later.
+- A copy of a file that lies inside an open LUKS2 disk image is neither recovered nor compared, by Recover, Compare and
+  Recover All alike: it stays for Vermilion IDE, and the status bar says so (see [Opening and saving
+  files](open-and-save.md)).
 - When the last question is answered and some copies were kept, the status bar indicates the number of copies that
   remain.
 - When On start in Settings is Reopen last tabs, the tabs of the previous quit open after the last question (see [The
