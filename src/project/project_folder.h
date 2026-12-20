@@ -23,6 +23,8 @@ inline constexpr const char* kIgnoreFileName = ".gitignore";    // shared, commi
 inline constexpr const char* kUserFileName = "user.vpf";        // one person's own
 inline constexpr const char* kUserBackupName = ".user.vpf.bak"; // its last good copy
 inline constexpr const char* kUserBadName = "user.vpf.bad";     // a damaged one set aside
+// The project's dictionary, shared and committed (LB-34).
+inline constexpr const char* kDictionaryName = "dictionary.txt";
 
 // The open .vermilion/ folder of one project. Every path the project's own folder is reached by may
 // hold links (it is the person's), but .vermilion itself and the files in it must be real: each is

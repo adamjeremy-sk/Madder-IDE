@@ -16,9 +16,11 @@
 
 namespace vermilion {
 
-// What .vermilion/.gitignore holds: git leaves out everything in the folder but the two shared
-// files, so a personal file added by a later Vermilion is never committed either.
-inline constexpr const char* kIgnoreFileText = "/*\n!/.gitignore\n!/project.vpf\n";
+// What .vermilion/.gitignore holds: git leaves out everything in the folder but the shared files
+// (project.vpf and the project's dictionary, LB-34), so a personal file added by a later Vermilion
+// is never committed either.
+inline constexpr const char* kIgnoreFileText =
+    "/*\n!/.gitignore\n!/project.vpf\n!/dictionary.txt\n";
 
 // What load_user() found.
 enum class UserState {

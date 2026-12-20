@@ -11,6 +11,7 @@
 #include <string_view>
 #include <utility>
 
+#include "core/spell_language.h"
 #include "project/project_format.h"
 #include "project/xml_allowlist.h"
 #include "project/xml_messages.h"
@@ -20,7 +21,11 @@ namespace vermilion {
 
 namespace {
 
-// The list of project.vpf: <project format="N"> holding one <name> of at most kProjectNameLength.
+// The element of the spelling language (a name never changes).
+constexpr const char* kSpellingLanguageElement = "spelling-language";
+
+// The list of project.vpf: <project format="N"> holding one <name> of at most kProjectNameLength
+// and at most one <spelling-language> of at most kLanguageTagLength.
 XmlElementRule project_rule() {
     XmlElementRule name;
     name.name = "name";
@@ -28,6 +33,12 @@ XmlElementRule project_rule() {
     name.max_count = 1;
     name.value = XmlValue::Text;
     name.max_length = kProjectNameLength;
+
+    XmlElementRule language;
+    language.name = kSpellingLanguageElement;
+    language.max_count = 1;
+    language.value = XmlValue::Text;
+    language.max_length = kLanguageTagLength;
 
     XmlElementRule project;
     project.name = "project";
@@ -41,6 +52,7 @@ XmlElementRule project_rule() {
     format.max_length = 4;
     project.attributes.push_back(format);
     project.children.push_back(name);
+    project.children.push_back(language);
     return project;
 }
 
@@ -72,21 +84,37 @@ Result<ProjectFile> parse_project_file(std::string_view bytes, const std::string
         return Result<ProjectFile>::err(Error{xml_read_message(
             path, line, column, xml_value_subject("name") + bad_name_reason(text))});
     }
+    const XmlNode* language = xml_child(document.value().root, kSpellingLanguageElement);
+    const std::string tag = language == nullptr ? std::string() : xml_text_of(*language);
+    if (language != nullptr && !is_language_tag(tag)) {
+        return Result<ProjectFile>::err(Error{
+            xml_read_message(path, language->line, language->column,
+                             xml_value_subject(kSpellingLanguageElement) + " not a language tag")});
+    }
     ProjectFile out;
     out.name = text;
+    out.spelling_language = tag;
     out.format = format.value().version;
     out.newer = format.value().newer;
     return Result<ProjectFile>::ok(out);
 }
 
-Result<std::string> project_file_text(const std::string& name) {
+Result<std::string> project_file_text(const std::string& name,
+                                      const std::string& spelling_language) {
     if (!is_project_name(name)) {
         return Result<std::string>::err(Error{"not a project name"});
+    }
+    if (!spelling_language.empty() && !is_language_tag(spelling_language)) {
+        return Result<std::string>::err(Error{"not a language tag"});
     }
     XmlNode project = xml_element("project");
     project.attributes.push_back(XmlAttribute{kFormatAttribute, std::to_string(kProjectFormat)});
     project.children.push_back(xml_element("name"));
     project.children.back().children.push_back(xml_text(name));
+    if (!spelling_language.empty()) {
+        project.children.push_back(xml_element(kSpellingLanguageElement));
+        project.children.back().children.push_back(xml_text(spelling_language));
+    }
     XmlDocument document;
     document.root = std::move(project);
     return write_xml(document);
