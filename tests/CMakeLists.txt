@@ -547,6 +547,18 @@ target_link_libraries(vermilion_spell_checker_tests PRIVATE
     PkgConfig::GLIB2)
 gtest_discover_tests(vermilion_spell_checker_tests)
 
+# The spelling adapter and the editor text view's dotted line on a real buffer and view, with the
+# real dictionary (the tests skip without a display), and a 20 MB document's stalls.
+add_executable(vermilion_spell_display_tests spell_adapter_test.cpp)
+target_link_libraries(vermilion_spell_display_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_spell_display_tests)
+
 add_executable(vermilion_ui_tests ui_resources_test.cpp manual_resources_test.cpp)
 target_link_libraries(vermilion_ui_tests PRIVATE
     GTest::gtest_main
