@@ -443,6 +443,25 @@ target_link_libraries(vermilion_file_opener_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_file_opener_tests)
 
+# The hand-over of a file inside an encrypted project and GTK's recent entry taken out, on a real
+# display and the session bus (the tests skip without them), with a stand-in vermilion-ide: a
+# GApplication with the IDE's ID, so GLib exports what it exports for the IDE.
+add_executable(vermilion_stand_in_ide stand_in_ide.cpp)
+target_include_directories(vermilion_stand_in_ide PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(vermilion_stand_in_ide PRIVATE vermilion_warnings PkgConfig::GIO2)
+add_executable(vermilion_hand_over_tests encrypted_hand_over_test.cpp)
+target_link_libraries(vermilion_hand_over_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTK4)
+target_compile_definitions(vermilion_hand_over_tests PRIVATE
+    VERMILION_STAND_IN_IDE="$<TARGET_FILE:vermilion_stand_in_ide>")
+add_dependencies(vermilion_hand_over_tests vermilion_stand_in_ide)
+gtest_discover_tests(vermilion_hand_over_tests)
+
 # FileProbe on a real GIO thread pool and main loop, no window and no display (GTK4 is linked for
 # the GIO headers only; no widget is created).
 add_executable(vermilion_file_probe_tests file_probe_test.cpp)
