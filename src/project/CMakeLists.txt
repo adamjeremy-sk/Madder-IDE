@@ -6,8 +6,10 @@
 add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cpp xml_writer.cpp
     xml_allowlist.cpp folder_read.cpp folder_write.cpp project_folder.cpp project_format.cpp
     project_file.cpp project_token.cpp user_seal.cpp user_file.cpp project_list.cpp
-    project_places.cpp user_store.cpp project_open.cpp project_sequence.cpp)
+    project_places.cpp user_store.cpp project_open.cpp project_sequence.cpp luks_header.cpp
+    luks_json_text.cpp)
 target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
-    PRIVATE vermilion_warnings vermilion_noexc PkgConfig::GLIB2 PkgConfig::EXPAT)
+    PRIVATE vermilion_warnings vermilion_noexc PkgConfig::GLIB2 PkgConfig::JSONGLIB
+    PkgConfig::EXPAT)
