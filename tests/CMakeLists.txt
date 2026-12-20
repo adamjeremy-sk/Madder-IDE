@@ -536,6 +536,17 @@ target_link_libraries(vermilion_recent_menu_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_recent_menu_tests)
 
+# The spell checker over Enchant 2 with a real dictionary (hunspell-en-us; a missing one fails the
+# tests, as cryptsetup-bin does for the project tests): no window and no display.
+add_executable(vermilion_spell_checker_tests spell_checker_test.cpp)
+target_link_libraries(vermilion_spell_checker_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GLIB2)
+gtest_discover_tests(vermilion_spell_checker_tests)
+
 add_executable(vermilion_ui_tests ui_resources_test.cpp manual_resources_test.cpp)
 target_link_libraries(vermilion_ui_tests PRIVATE
     GTest::gtest_main
@@ -562,7 +573,7 @@ set_tests_properties(TestResource.RegisteredInOnePlace PROPERTIES WILL_FAIL TRUE
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon or project code
-# (M2.9; expat and the project library since M3.1).
+# (M2.9; expat and the project library since M3.1); Enchant 2 it may (spell checking, LB-34).
 add_test(NAME LinkCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
     $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
