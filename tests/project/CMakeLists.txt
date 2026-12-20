@@ -5,8 +5,9 @@
 # the LUKS2 header check, on headers built in code (luks_fixture) and made by the real cryptsetup at
 # a cheap cost (those fail, rather than skip, without cryptsetup), with the replay of its fuzz
 # target's inputs, the containers' names, cryptsetup's commands and the tool that
-# runs them (against a fake script and, at a cheap cost, the real cryptsetup), the recovery key, and
-# the container's file.
+# runs them (against a fake script and, at a cheap cost, the real cryptsetup), the recovery key, the
+# container's file, and the udisks client against a fake udisks on a private bus (fake_udisks, which
+# needs dbus-daemon: its tests fail without it).
 add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
     xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
@@ -16,7 +17,7 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     luks_json_test.cpp luks_header_cryptsetup_test.cpp luks_fuzz_one.cpp luks_fuzz_replay_test.cpp
     container_name_test.cpp luks_commands_test.cpp luks_tool_test.cpp
     luks_tool_cryptsetup_test.cpp recovery_key_test.cpp container_file_test.cpp container_part_test.cpp fake_udisks.cpp
-    fake_udisks_calls.cpp)
+    fake_udisks_calls.cpp udisks_client_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
