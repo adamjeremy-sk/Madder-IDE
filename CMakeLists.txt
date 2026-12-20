@@ -31,6 +31,8 @@ pkg_check_modules(GIOUNIX2 REQUIRED IMPORTED_TARGET gio-unix-2.0)
 pkg_check_modules(LIBSOUP3 REQUIRED IMPORTED_TARGET libsoup-3.0)
 pkg_check_modules(VTE REQUIRED IMPORTED_TARGET vte-2.91-gtk4)
 pkg_check_modules(EXPAT REQUIRED IMPORTED_TARGET expat)
+# Spell checking (LB-34): Enchant 2, which both programs link (the editor base).
+pkg_check_modules(ENCHANT REQUIRED IMPORTED_TARGET enchant-2)
 
 find_package(GTest REQUIRED)
 enable_testing()
