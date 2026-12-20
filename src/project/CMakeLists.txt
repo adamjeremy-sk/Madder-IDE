@@ -2,15 +2,16 @@
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # The project library vermilion_project: the project files' XML, the .vermilion folder, the
 # project files themselves, and the encrypted projects' LUKS2 header check, names,
-# cryptsetup's commands, run through GIO, the recovery key, and the container's file, made, filled
-# and grown. Only vermilion-ide links it (from M3.3), and it reads with expat, which the light
-# editor never links (LinkCheck.Vermilion).
+# cryptsetup's commands, run through GIO, the recovery key, the container's file, made, filled and
+# grown, and the udisks calls on a D-Bus connection. Only vermilion-ide links it (from M3.3), and
+# it reads with expat, which the light editor never links (LinkCheck.Vermilion).
 add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cpp xml_writer.cpp
     xml_allowlist.cpp folder_read.cpp folder_write.cpp project_folder.cpp project_format.cpp
     project_file.cpp project_token.cpp user_seal.cpp user_file.cpp project_list.cpp
     project_places.cpp user_store.cpp project_open.cpp project_sequence.cpp luks_header.cpp
     luks_json_text.cpp luks_json.cpp container_name.cpp luks_commands.cpp
-    luks_tool.cpp recovery_key.cpp container_file.cpp container_file_system.cpp container_part.cpp udisks_call.cpp)
+    luks_tool.cpp recovery_key.cpp container_file.cpp container_file_system.cpp container_part.cpp udisks_call.cpp
+    udisks_client.cpp)
 target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
