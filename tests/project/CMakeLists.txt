@@ -5,7 +5,8 @@
 # the LUKS2 header check, on headers built in code (luks_fixture) and made by the real cryptsetup at
 # a cheap cost (those fail, rather than skip, without cryptsetup), with the replay of its fuzz
 # target's inputs, the containers' names, cryptsetup's commands and the tool that
-# runs them (against a fake script and, at a cheap cost, the real cryptsetup), and the recovery key.
+# runs them (against a fake script and, at a cheap cost, the real cryptsetup), the recovery key, and
+# the container's file.
 add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
     xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
@@ -14,7 +15,7 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     project_open_test.cpp project_sequence_test.cpp luks_fixture.cpp luks_header_test.cpp
     luks_json_test.cpp luks_header_cryptsetup_test.cpp luks_fuzz_one.cpp luks_fuzz_replay_test.cpp
     container_name_test.cpp luks_commands_test.cpp luks_tool_test.cpp
-    luks_tool_cryptsetup_test.cpp recovery_key_test.cpp)
+    luks_tool_cryptsetup_test.cpp recovery_key_test.cpp container_file_test.cpp container_part_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
