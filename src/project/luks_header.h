@@ -97,9 +97,8 @@ std::string luks_not_ours_reason(std::string_view what);
 // - no LUKS label, no subsystem, nothing in the padding, and a UUID of 36 lower-case characters
 //   (8-4-4-4-12 hexadecimal digits) followed by NUL bytes only;
 // - the JSON area (check_luks_json(), luks_json.h) holds exactly the metadata of Vermilion's
-// command
-//   line with the key slots `expect` names, each argon2id with at least `floor`'s memory and passes
-//   (else luks_weaker_reason).
+//   command line with the key slots `expect` names, each argon2id with at least `floor`'s memory
+//   and passes (else luks_weaker_reason).
 // Reads nothing else and changes nothing.
 Result<LuksHeader> check_luks_header(std::string_view bytes, const LuksFloor& floor,
                                      LuksSlots expect);

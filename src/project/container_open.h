@@ -69,10 +69,9 @@ struct OpenOutcome {
 // 1. core dumps off for this process (never set back), before a byte of it is read; refused
 //    while G_DBUS_DEBUG would print the messages, the secret among them (kDbusDebugReason);
 // 2. the file opened once (ContainerFile::open, rules.file_system): from here on only this
-// descriptor
-//    is used; its write lease taken (FileLease): kOtherProgramReason while another program has it
-//    open (AlreadyUnlocked when that is a loop device of it), and at every check after this one,
-//    once another program opened it;
+//    descriptor is used; its write lease taken (FileLease): kOtherProgramReason while another
+//    program has it open (AlreadyUnlocked when that is a loop device of it), and at every check
+//    after this one, once another program opened it;
 // 3. its header area settled with its header backup beside it (settle_header(), while the lease is
 //    held: a backup of its own written in where the container's header is damaged or older,
 //    header_restored; a new backup written from a header that passes where there was none or an
