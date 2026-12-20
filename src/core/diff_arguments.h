@@ -42,11 +42,13 @@ struct DiffFiles {
 // out, core/launch_arguments.h), each already resolved by the caller against the launch's working
 // folder; a file named like the option is a file here. Not exactly two: diff_usage_message()
 // alone. Otherwise each of the two, the first before the second: no path gives
-// not_local_message(name); classify_path() gives Missing:
-// missing_no_terminal_message(name), Directory: directory_message(name), Other:
-// not_regular_message(name), File: accepted. When both are accepted, `left` and `right` hold them
-// (the same path twice is accepted). Nothing is asked and nothing is created.
-DiffFiles make_diff_files(const std::vector<ArgumentFile>& files);
+// not_local_message(name); a path that look_at_path_in() (with `kernel`) finds inside an
+// open encrypted project gives encrypted_file_message(name, digits) (core/encrypted_messages.h),
+// whatever it is; otherwise its kind gives Missing: missing_no_terminal_message(name), Directory:
+// directory_message(name), Other: not_regular_message(name), File: accepted. When both are
+// accepted, `left` and `right` hold them (the same path twice is accepted). Nothing is asked and
+// nothing is created.
+DiffFiles make_diff_files(const std::vector<ArgumentFile>& files, const KernelView& kernel = {});
 
 // The name of a file's side in the middle of a sentence: NAME in single quotes, "'a.txt'".
 std::string quoted_file_name(std::string_view name);

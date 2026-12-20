@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for encrypted_place and the place in look_at_path and in the command line's files, on a
-// fake /sys made in the test's folder as the kernel shows a container that udisks opened (a
-// device-mapper device on a loop device), and a fake mount table.
+// Tests for encrypted_place and the place in look_at_path, in the command line's files and in
+// --diff, on a fake /sys made in the test's folder as the kernel shows a container that udisks
+// opened (a device-mapper device on a loop device), and a fake mount table.
 
 #include <gtest/gtest.h>
 
@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/diff_arguments.h"
 #include "core/encrypted_place.h"
 #include "core/open_arguments.h"
 #include "open_test_dir.h"
@@ -397,6 +398,23 @@ TEST_F(FakeSys, ALoopDevicesFileIsJudgedByStatWithoutTheMountTable) {
     const unsigned int minor_number = major(st.st_dev) == 7 && minor(st.st_dev) == 1 ? 2 : 1;
     show_loop("loop1", (path_of("inner.img") + "\n").c_str(), "7:" + std::to_string(minor_number));
     EXPECT_EQ(encrypted_place(7, minor_number, kernel()), kPlace);
+}
+
+TEST_F(FakeSys, DiffRefusesAFileInsideAProject) {
+    show_device_of("/proc", Device{});
+    fs::create_directory_symlink("/proc", root_ / "project");
+    const std::string outside = make_file("a.txt");
+    const vermilion::DiffFiles inside = vermilion::make_diff_files(
+        {{"a.txt", outside}, {"project/version", path_of("project/version")}}, kernel());
+    EXPECT_EQ(inside.messages,
+              std::vector<std::string>{"project/version is in the encrypted project 0f3a7c1e"});
+    EXPECT_TRUE(inside.left.path.empty());
+    const vermilion::DiffFiles missing = vermilion::make_diff_files(
+        {{"a.txt", outside}, {"gone", path_of("project/gone")}}, kernel());
+    EXPECT_EQ(missing.messages,
+              std::vector<std::string>{"gone is in the encrypted project 0f3a7c1e"});
+    EXPECT_TRUE(vermilion::make_diff_files({{"a.txt", outside}, {"a.txt", outside}}, kernel())
+                    .messages.empty());
 }
 
 } // namespace

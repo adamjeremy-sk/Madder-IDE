@@ -6,16 +6,22 @@
 
 #include <utility>
 
+#include "core/encrypted_messages.h"
+
 namespace vermilion {
 
 namespace {
 
 // Why `argument` cannot be compared, or an empty text when it can.
-std::string refusal(const ArgumentFile& argument) {
+std::string refusal(const ArgumentFile& argument, const KernelView& kernel) {
     if (!argument.path.has_value()) {
         return not_local_message(argument.name);
     }
-    switch (classify_path(*argument.path)) {
+    const PathLook look = look_at_path_in(*argument.path, kernel);
+    if (look.place) {
+        return encrypted_file_message(argument.name, look.place->digits);
+    }
+    switch (look.kind) {
     case PathKind::Missing:
         return missing_no_terminal_message(argument.name);
     case PathKind::Directory:
@@ -45,14 +51,14 @@ std::string diff_usage_message() {
     return "--diff needs exactly two files: vermilion --diff FILE1 FILE2";
 }
 
-DiffFiles make_diff_files(const std::vector<ArgumentFile>& files) {
+DiffFiles make_diff_files(const std::vector<ArgumentFile>& files, const KernelView& kernel) {
     DiffFiles result;
     if (files.size() != 2) {
         result.messages.push_back(diff_usage_message());
         return result;
     }
     for (const ArgumentFile& file : files) {
-        std::string message = refusal(file);
+        std::string message = refusal(file, kernel);
         if (!message.empty()) {
             result.messages.push_back(std::move(message));
         }
