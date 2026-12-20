@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Helpers of the spell checking display tests: Enchant's folder, a window with an editor text
-// view, a checker, and the words a buffer has marked.
+// Helpers of the spell checking display tests: Enchant's folder, the cache folder, a window with an
+// editor text view, a checker, and the words a buffer has marked.
 
 #pragma once
 
@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "diff_pixels.h"
+#include "spell_test_enchant.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
 #include "ui/spell_adapter.h"
@@ -25,16 +26,28 @@
 namespace spell_test {
 
 inline bool g_display = false;
+inline std::string g_cache_root; // XDG_CACHE_HOME of the suite, before GTK starts
 
-// Each test gets a folder of its own for Enchant's personal lists (ENCHANT_CONFIG_DIR) and
-// Vermilion's list; the tests skip without a display.
+// Each suite gets a cache folder of its own (GTK and the GL driver write there, never into the
+// person's ~/.cache), and each test a folder for Enchant (spell_test_enchant.h) and Vermilion's
+// list; the tests skip without a display.
 class SpellDisplayTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
+        g_autofree char* cache = g_dir_make_tmp("vermilion-spell-cache-XXXXXX", nullptr);
+        if (cache != nullptr) {
+            g_cache_root = cache;
+            g_setenv("XDG_CACHE_HOME", cache, TRUE);
+        }
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
         }
+    }
+
+    static void TearDownTestSuite() {
+        std::error_code ec;
+        std::filesystem::remove_all(g_cache_root, ec);
     }
 
     void SetUp() override {
@@ -44,8 +57,7 @@ protected:
         g_autofree char* made = g_dir_make_tmp("vermilion-spell-view-XXXXXX", nullptr);
         ASSERT_NE(made, nullptr);
         root_ = made;
-        std::filesystem::create_directories(root_ + "/enchant");
-        g_setenv("ENCHANT_CONFIG_DIR", (root_ + "/enchant").c_str(), TRUE);
+        use_test_enchant(root_ + "/enchant");
         checker_ = std::make_unique<vermilion::ui::SpellChecker>(
             root_ + "/vermilion/words.txt",
             std::vector<std::string>{"en_US.UTF-8", "en_US", "en", "C"});
@@ -60,7 +72,7 @@ protected:
             gtk_window_destroy(GTK_WINDOW(window_));
         }
         checker_.reset();
-        g_unsetenv("ENCHANT_CONFIG_DIR");
+        leave_test_enchant();
         std::error_code ec;
         std::filesystem::remove_all(root_, ec);
     }

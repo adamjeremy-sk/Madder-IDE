@@ -12,6 +12,15 @@
 
 namespace vermilion::ui {
 
+SpellOptions spell_options_of(const EditorSettings& settings) {
+    SpellOptions options;
+    options.check = settings.check_spelling;
+    options.language = settings.spelling_language;
+    options.vermilion_words = settings.spelling_vermilion_words;
+    options.personal_words = settings.spelling_personal_words;
+    return options;
+}
+
 SpellChecker::SpellChecker(std::string list_path, std::vector<std::string> locales)
     : list_path_(std::move(list_path)), locales_(std::move(locales)) {}
 

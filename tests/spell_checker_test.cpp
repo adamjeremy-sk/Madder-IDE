@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "core/spell_word_list.h"
+#include "spell_test_enchant.h"
 #include "ui/spell_checker.h"
 #include "ui/spell_dictionary.h"
 #include "ui/spell_pool.h"
@@ -36,7 +37,8 @@ using vermilion::ui::SpellPool;
 using vermilion::ui::SpellWords;
 
 // Each test gets its own folder for Enchant's personal lists (ENCHANT_CONFIG_DIR, which Enchant
-// reads at every request) and for Vermilion's list, removed afterwards.
+// reads at every request), with hunspell first and aspell's home there (spell_test_enchant.h), and
+// for Vermilion's list, removed afterwards.
 class SpellCheckerTest : public ::testing::Test {
 protected:
     void SetUp() override {
@@ -45,12 +47,11 @@ protected:
         root_ = made;
         enchant_ = root_ + "/enchant";
         list_ = root_ + "/vermilion/words.txt";
-        fs::create_directories(enchant_);
-        g_setenv("ENCHANT_CONFIG_DIR", enchant_.c_str(), TRUE);
+        spell_test::use_test_enchant(enchant_);
     }
 
     void TearDown() override {
-        g_unsetenv("ENCHANT_CONFIG_DIR");
+        spell_test::leave_test_enchant();
         std::error_code ec;
         fs::remove_all(root_, ec);
     }
@@ -287,6 +288,23 @@ TEST_F(SpellCheckerTest, AListenerTakenOutByAnotherIsNotToldAnyMore) {
     second = spell.listen([&](const std::string&) { told.push_back("second"); });
     spell.ignore_all("word");
     EXPECT_EQ(told, (std::vector<std::string>{"first"}));
+}
+
+TEST(SpellOptionsOf, TheyAreTheSettingsSpellingFields) {
+    vermilion::EditorSettings settings;
+    EXPECT_TRUE(vermilion::ui::spell_options_of(settings) == SpellOptions{});
+    settings.check_spelling = true;
+    settings.spelling_language = "en_GB";
+    settings.spelling_vermilion_words = false;
+    settings.spelling_personal_words = false;
+    const SpellOptions options = vermilion::ui::spell_options_of(settings);
+    EXPECT_TRUE(options.check);
+    EXPECT_EQ(options.language, "en_GB");
+    EXPECT_FALSE(options.vermilion_words);
+    EXPECT_FALSE(options.personal_words);
+    SpellOptions other = options;
+    other.language = "en_US";
+    EXPECT_TRUE(other != options);
 }
 
 TEST_F(SpellCheckerTest, CorrectionsComeFromTheLanguageGiven) {

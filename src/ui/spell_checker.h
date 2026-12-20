@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "core/editor_settings.h"
 #include "core/result.h"
 #include "core/spell_word_list.h"
 #include "ui/spell_pool.h"
@@ -35,6 +36,9 @@ inline bool operator==(const SpellOptions& a, const SpellOptions& b) {
 inline bool operator!=(const SpellOptions& a, const SpellOptions& b) {
     return !(a == b);
 }
+
+// The options of `settings`: check_spelling, spelling_language and the two lists' boxes.
+SpellOptions spell_options_of(const EditorSettings& settings);
 
 // The words a check counts as spelt right besides the dictionary's, as one value that is never
 // changed once made, so a worker job can read it while the main thread makes the next one.

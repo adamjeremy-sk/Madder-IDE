@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <set>
 #include <string>
 #include <vector>
@@ -148,20 +149,42 @@ TEST_F(SpellPassTest, AChangeOfLanguageChecksEverythingAgain) {
 }
 
 TEST_F(SpellPassTest, TypingHoldsThePassBack) {
+    // The first key comes as soon as the first piece is back, so however fast the machine checks,
+    // nearly all of the 20,000 lines (about 110 pieces) are left, the misspelt last line among
+    // them: while keys come sooner after each other than the pause, no piece goes out.
     show(prose(20000, 19999), nullptr);
-    diff_pixels::spin(200);
-    ASSERT_FALSE(adapter_->settled());
-    GtkTextIter end;
-    gtk_text_buffer_get_start_iter(text(), &end);
-    gtk_text_buffer_insert(text(), &end, "x", -1);
-    diff_pixels::spin_until([this] { return !adapter_->sending(); });
-    const std::size_t before = adapter_->received();
-    for (int key = 0; key < 10; ++key) {
-        gtk_text_buffer_get_start_iter(text(), &end);
-        gtk_text_buffer_insert(text(), &end, "x", -1);
-        diff_pixels::spin(50);
+    ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->received() > 0; }));
+    const gint64 pause = static_cast<gint64>(vermilion::ui::SpellAdapter::kEditPauseMs) * 1000;
+    GtkTextIter start;
+    std::size_t before = 0;
+    bool held = false;
+    // A burst in which a machine too busy to turn the main loop let a key come only after the
+    // pause lets the pass go on, as it should, and proves nothing: it is typed again.
+    for (int burst = 0; burst < 5 && !held; ++burst) {
+        gtk_text_buffer_get_start_iter(text(), &start);
+        gtk_text_buffer_insert(text(), &start, "x", -1);
+        diff_pixels::spin_until([this] { return !adapter_->sending(); });
+        before = adapter_->received();
+        gint64 last = 0;
+        gint64 longest = 0;
+        for (int key = 0; key < 10; ++key) {
+            gtk_text_buffer_get_start_iter(text(), &start);
+            gtk_text_buffer_insert(text(), &start, "x", -1);
+            const gint64 now = g_get_monotonic_time();
+            if (key > 0) {
+                longest = std::max(longest, now - last);
+            }
+            last = now;
+            diff_pixels::spin(50);
+        }
+        longest = std::max(longest, g_get_monotonic_time() - last);
+        if (longest < pause) {
+            held = true;
+            EXPECT_EQ(adapter_->received(), before);
+            EXPECT_FALSE(line_marked(19999));
+        }
     }
-    EXPECT_EQ(adapter_->received(), before);
+    ASSERT_TRUE(held);
     ASSERT_TRUE(diff_pixels::spin_until([this, before] { return adapter_->received() > before; }));
 }
 
