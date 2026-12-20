@@ -49,12 +49,15 @@ void MainWindow::open_settings() {
             if (appearance_ != nullptr) {
                 appearance_->apply(chosen);
             }
+            apply_spelling(chosen);
+            update_state();
         };
         // The focus goes back to the text.
         host.closed = [this] { focus_active_view(); };
         settings_window_ = std::make_unique<SettingsWindow>(window_, std::move(host));
         settings_window_->add_page("Appearance", std::make_unique<AppearancePage>());
-        settings_window_->add_page("Editor", std::make_unique<EditorSettingsPage>());
+        settings_window_->add_page("Editor",
+                                   std::make_unique<EditorSettingsPage>(spell_.languages()));
         settings_window_->add_page(
             "Files", std::make_unique<FilesSettingsPage>(has_start_setting(program_)));
         settings_window_destroy_ =

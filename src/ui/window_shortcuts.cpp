@@ -35,6 +35,8 @@ const Shortcut kShortcuts[] = {
     {"win.go-to-line", {"<Control>g", nullptr, nullptr}},
     {"win.next-tab", {"<Control>Page_Down", nullptr, nullptr}},
     {"win.previous-tab", {"<Control>Page_Up", nullptr, nullptr}},
+    {"win.next-misspelt", {"F7", nullptr, nullptr}},
+    {"win.previous-misspelt", {"<Shift>F7", nullptr, nullptr}},
     {"win.settings", {"<Control>comma", nullptr, nullptr}},
     {"win.help-index", {"F1", nullptr, nullptr}},
 };

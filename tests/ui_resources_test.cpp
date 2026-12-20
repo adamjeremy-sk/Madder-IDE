@@ -223,6 +223,34 @@ TEST(UiResources, ToolsMenuHasCompareWithDiskAboveSettings) {
     EXPECT_EQ(ui.find("Compare with", label + 1), std::string::npos);
 }
 
+// Spell checking (LB-34): Check Spelling, Next and Previous Misspelt Word in a section of their own
+// between Compare with Disk and Settings, each in one menu only.
+TEST(UiResources, ToolsMenuHasTheSpellingItemsBetweenCompareAndSettings) {
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    const char* order[] = {
+        "label\">_Tools</attribute>",
+        "win.compare-with-disk</attribute>",
+        "</section>",
+        "_Check Spelling</attribute><attribute name=\"action\">win.check-spelling<",
+        "_Next Misspelt Word</attribute><attribute "
+        "name=\"action\">win.next-misspelt<",
+        "_Previous Misspelt Word</attribute><attribute "
+        "name=\"action\">win.previous-misspelt<",
+        "</section>",
+        "win.settings</attribute>"};
+    std::size_t last = 0;
+    for (const char* text : order) {
+        SCOPED_TRACE(text);
+        const std::size_t at = ui.find(text, last);
+        ASSERT_NE(at, std::string::npos);
+        last = at + 1;
+    }
+    for (const char* action :
+         {"win.check-spelling<", "win.next-misspelt<", "win.previous-misspelt<"}) {
+        EXPECT_EQ(ui.find(action, ui.find(action) + 1), std::string::npos) << action;
+    }
+}
+
 TEST(UiResources, ToolsMenuHasSettings) {
     std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
     EXPECT_NE(ui.find("_Tools</attribute>"), std::string::npos);

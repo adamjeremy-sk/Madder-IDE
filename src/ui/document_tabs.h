@@ -23,6 +23,8 @@
 #include "ui/file_probe.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
+#include "ui/spell_adapter.h"
+#include "ui/spell_checker.h"
 #include "ui/status_bar.h"
 
 namespace vermilion::ui {
@@ -159,6 +161,15 @@ public:
     void set_look(const EditorLook& look);
     const EditorLook& look() const { return look_; }
 
+    // Spell checking (LB-34): every page, open now or made later, gets an adapter and the spelling
+    // entries of its right-click menu on `checker` (borrowed: it must outlive this object), or
+    // none with nullptr. The code is in document_tabs_spelling.cpp.
+    void set_spell_checker(SpellChecker* checker);
+
+    // The spelling adapter of id, or of the active document; nullptr without one (borrowed).
+    SpellAdapter* spelling(DocumentId id) const;
+    SpellAdapter* active_spelling() const;
+
 private:
     struct Page;
 
@@ -184,6 +195,7 @@ private:
     void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
     void on_press(double x, double y);
     void refresh_label(Page& page);
+    void attach_spelling(Page& page);
     void notify_if_active(DocumentId id);
     void on_page_changed();
     void select_active();
@@ -204,6 +216,7 @@ private:
     DocumentObserver* observer_ = nullptr;
     // The look that every new page gets (set_look).
     EditorLook look_;
+    SpellChecker* spell_ = nullptr;  // borrowed; set_spell_checker()
     gtkx::ObjectPtr<GtkWidget> box_; // holds the notebook; sees presses before the notebook
     gtkx::ObjectPtr<GtkWidget> notebook_;
     std::vector<std::unique_ptr<Page>> pages_;

@@ -168,6 +168,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
+    start_spelling();
     if (starts_with_blank_page(program_)) {
         tabs_.add_untitled();
         blank_id_ = list_.active();
@@ -258,6 +259,7 @@ void MainWindow::update_state() {
         g_simple_action_set_state(G_SIMPLE_ACTION(wrap),
                                   g_variant_new_boolean(editor != nullptr && editor->wraps()));
     }
+    update_spelling_state();
     std::optional<CursorStatus> status = tabs_.active_status();
     if (status) {
         status_.show_document(*status);
