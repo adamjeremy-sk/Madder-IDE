@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/settings_file.h"
@@ -26,6 +27,20 @@ std::string token(int n) {
 
 KnownProject project(int n) {
     return {"/p/" + std::to_string(n), "Project " + std::to_string(n), token(n)};
+}
+
+// A container UUID whose eight digits end in `n` (0 to 9), and an encrypted project with it.
+std::string uuid(int n) {
+    return "0f3a7c1" + std::to_string(n) + "-5b2d-4e8f-9a6c-1d2e3f405162";
+}
+
+// A volume key's digest as the list keeps it (LuksHeader::key_digest), ending in `n`.
+std::string digest(int n) {
+    return std::string(63, 'd') + std::to_string(n);
+}
+
+KnownProject encrypted(int n) {
+    return {"/c/" + uuid(n).substr(0, 8) + ".pvp", "", token(n), uuid(n), "2026-12-16", digest(n)};
 }
 
 // The paths of the list, in its order.
@@ -90,6 +105,80 @@ TEST(ProjectListTest, TheOldestIsDroppedPastTheLimit) {
     EXPECT_EQ(list.entries().size(), 200u);
     EXPECT_EQ(list.entries().front(), project(200));
     EXPECT_EQ(list.entries().back(), project(1));
+}
+
+TEST(ProjectListTest, AnEncryptedEntryIsKnownByItsUuidAndItsKeyDigest) {
+    ProjectList list;
+    list.put_first(project(1));
+    ASSERT_TRUE(list.put_first(encrypted(2)));
+    ASSERT_TRUE(list.put_first(encrypted(3)));
+    EXPECT_EQ(*list.with_uuid(uuid(2)), encrypted(2));
+    EXPECT_EQ(*list.with_path("/c/0f3a7c13.pvp"), encrypted(3));
+    EXPECT_EQ(list.with_uuid(""), nullptr);
+    EXPECT_TRUE(vermilion::is_known_container(list, uuid(2), digest(2)));
+    EXPECT_FALSE(vermilion::is_known_container(list, uuid(4), digest(4)));
+    // A copy of the UUID without the volume key: another digest.
+    EXPECT_FALSE(vermilion::is_known_container(list, uuid(2), digest(3)));
+    EXPECT_FALSE(vermilion::is_known_container(list, uuid(2), ""));
+    // An entry with its UUID takes its place, whatever else differs: the file renamed, then opened.
+    KnownProject renamed = encrypted(2);
+    renamed.path = "/c/copy.pvp";
+    renamed.token = token(7);
+    renamed.last_opened = vermilion::list_date_today();
+    ASSERT_TRUE(list.put_first(renamed));
+    EXPECT_EQ(paths(list), (std::vector<std::string>{"/c/copy.pvp", "/c/0f3a7c13.pvp", "/p/1"}));
+    // Another's path and a regular project's token are taken over too.
+    KnownProject other = encrypted(5);
+    other.path = "/c/0f3a7c13.pvp";
+    other.token = token(1);
+    ASSERT_TRUE(list.put_first(other));
+    EXPECT_EQ(paths(list), (std::vector<std::string>{"/c/0f3a7c13.pvp", "/c/copy.pvp"}));
+}
+
+TEST(ProjectListTest, AnEncryptedEntryStateIniCannotGiveBackIsRefused) {
+    const std::pair<std::string KnownProject::*, const char*> refused[] = {
+        {&KnownProject::name, "Secret"},
+        {&KnownProject::path, "/c/0f3a7c12.img"},
+        {&KnownProject::path, "c/0f3a7c12.pvp"},
+        {&KnownProject::token, "pvp"},
+        {&KnownProject::uuid, "0F3A7C12-5B2D-4E8F-9A6C-1D2E3F405162"},
+        {&KnownProject::uuid, "0f3a7c12"},
+        {&KnownProject::last_opened, ""},
+        {&KnownProject::last_opened, "2026-02-29"},
+        {&KnownProject::last_opened, "2026-13-01"},
+        {&KnownProject::last_opened, "2026-00-10"},
+        {&KnownProject::last_opened, "2026-12-00"},
+        {&KnownProject::last_opened, "0000-12-16"},
+        {&KnownProject::last_opened, "20x6-12-16"},
+        {&KnownProject::last_opened, "2026/12/16"},
+        {&KnownProject::last_opened, "2026-12-16 "},
+        {&KnownProject::key_digest, ""},
+        {&KnownProject::key_digest, "D"},
+        {&KnownProject::key_digest, "ddd"},
+        {&KnownProject::key_digest,
+         "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"},
+        {&KnownProject::key_digest,
+         "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"},
+        {&KnownProject::key_digest,
+         "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd0"},
+    };
+    ProjectList list;
+    list.put_first(encrypted(1));
+    for (const auto& [field, value] : refused) {
+        KnownProject entry = encrypted(2);
+        entry.*field = value;
+        EXPECT_FALSE(list.put_first(entry)) << value;
+    }
+    KnownProject dated = project(3); // a regular project has no date and no digest
+    dated.last_opened = "2026-12-16";
+    EXPECT_FALSE(list.put_first(dated));
+    KnownProject digested = project(3);
+    digested.key_digest = digest(3);
+    EXPECT_FALSE(list.put_first(digested));
+    EXPECT_EQ(list.entries(), std::vector<KnownProject>{encrypted(1)});
+    KnownProject leap = encrypted(2);
+    leap.last_opened = "2024-02-29";
+    EXPECT_TRUE(list.put_first(leap));
 }
 
 class ProjectListFile : public project_test::FolderTest {
@@ -157,6 +246,80 @@ TEST_F(ProjectListFile, ALineOfAnotherFormIsDropped) {
     EXPECT_EQ(list.entries()[0].name, "One");
     EXPECT_EQ(list.entries()[1].name, "Number Three");
     EXPECT_TRUE(vermilion::load_projects(file, "light").entries().empty());
+}
+
+TEST_F(ProjectListFile, AnEncryptedEntryIsALineWithoutItsName) {
+    ProjectList list;
+    list.put_first(project(1));
+    list.put_first({"/c/a b\\c%20\n.pvp", "", token(2), uuid(2), "2024-02-29", digest(2)});
+    list.put_first(encrypted(3));
+    EXPECT_EQ(saved(list).entries(), list.entries());
+    SettingsFile file(at("state.ini"));
+    file.load();
+    EXPECT_EQ(file.get_string("ide", "projects", ""),
+              "pvp " + token(3) + " file:///c/0f3a7c13.pvp " + uuid(3) + " " + digest(3) +
+                  " 2026-12-16\npvp " + token(2) + " file:///c/a%20b%5Cc%2520%0A.pvp " + uuid(2) +
+                  " " + digest(2) + " 2024-02-29\n" + token(1) + " file:///p/1 Project 1");
+}
+
+// Lines someone could write into state.ini (pass 3, J1), each with the token, UUID or path of an
+// honest entry, before the honest lines and after them.
+TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
+    ProjectList honest;
+    honest.put_first(encrypted(2));
+    honest.put_first(project(1));
+    SettingsFile file(at("state.ini"));
+    vermilion::store_projects(honest, file, "ide");
+    const std::string lines = file.get_string("ide", "projects", "");
+    const std::string t = " " + token(1);
+    const std::string d = " " + digest(2) + " ";
+    const std::string u = " " + uuid(2) + d;
+    const std::string at_x = t + " file:///c/x.pvp" + u;
+    const std::string hostile[] = {
+        "pvp pvp file:///c/x.pvp" + u + "2026-12-16",
+        "pvp 0123 file:///c/x.pvp" + u + "2026-12-16",
+        "pvp" + t + " file:///c/x.pvp 0F3A7C12-5B2D-4E8F-9A6C-1D2E3F405162" + d + "2026-12-16",
+        "pvp" + t + " file:///c/x.pvp ../../etc/passwd" + d + "2026-12-16",
+        "pvp" + t + " file:///c/x.pvp " + uuid(2) + " 2026-12-16", // the form before fix A9
+        "pvp" + t + " file:///c/x.pvp " + uuid(2) + " " + std::string(64, 'D') + " 2026-12-16",
+        "pvp" + t + " file:///c/x.pvp " + uuid(2) + " " + digest(2) + "0 2026-12-16",
+        "pvp" + t + " http://example.invalid/x.pvp" + u + "2026-12-16",
+        "pvp" + t + " file://host/c/x.pvp" + u + "2026-12-16",
+        "pvp" + t + " file:x.pvp" + u + "2026-12-16",
+        "pvp" + t + " file:///c/a%00b.pvp" + u + "2026-12-16",
+        "pvp" + t + " file:///dev/zero" + u + "2026-12-16",
+        "pvp" + at_x + "2026-13-45",
+        "pvp" + at_x + "99999-01-01",
+        "pvp" + at_x,
+        "pvp" + at_x + "2026-12-16 extra",
+        "pvp" + at_x + "2026-12-16 Secret Name",
+        "pvp" + at_x + "2026-12-16\r",
+        "pvp " + at_x + "2026-12-16",
+        "pvp" + t + " file:///c/x.pvp " + d + "2026-12-16",
+        "pvp\t" + token(1) + "\tfile:///c/x.pvp\t" + uuid(2) + "\t" + digest(2) + "\t2026-12-16",
+        "pvp" + t + " file:///p/2 Project",
+        "pvp",
+        "pvp ",
+        "",
+    };
+    for (const std::string& line : hostile) {
+        file.set_string("ide", "projects", line + "\n" + lines);
+        EXPECT_EQ(vermilion::load_projects(file, "ide").entries(), honest.entries()) << line;
+        file.set_string("ide", "projects", lines + "\n" + line);
+        EXPECT_EQ(vermilion::load_projects(file, "ide").entries(), honest.entries()) << line;
+    }
+    // After them, lines with their token, UUID or path are dropped; a renamed file and a regular
+    // project named "pvp" are kept.
+    file.set_string("ide", "projects",
+                    lines + "\npvp" + at_x + "2026-12-16\npvp " + token(8) + " file:///c/y.pvp" +
+                        u + "2026-12-16\npvp " + token(5) + " file:///c/0f3a7c12.pvp " + uuid(5) +
+                        d + "2026-12-16\npvp " + token(6) + " file:///c/deadbeef.pvp " + uuid(6) +
+                        d + "2026-12-16\n" + token(7) + " file:///p/7 pvp");
+    const ProjectList kept = vermilion::load_projects(file, "ide");
+    ASSERT_EQ(paths(kept),
+              (std::vector<std::string>{"/p/1", "/c/0f3a7c12.pvp", "/c/deadbeef.pvp", "/p/7"}));
+    EXPECT_EQ(kept.entries()[2].uuid, uuid(6));
+    EXPECT_EQ(kept.entries()[3].name, "pvp");
 }
 
 } // namespace
