@@ -71,7 +71,7 @@ protected:
 TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     GtkWidget* grid = page_->widget();
     ASSERT_TRUE(GTK_IS_GRID(grid));
-    ASSERT_EQ(page_->left_cells().size(), 1u);
+    ASSERT_EQ(page_->left_cells().size(), 2u); // and the spelling Language row (LB-34)
     GtkWidget* label = page_->left_cells()[0];
     ASSERT_TRUE(GTK_IS_LABEL(label));
     EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(label))), std::string("_Tab width:"));
@@ -80,6 +80,12 @@ TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     EXPECT_EQ(cell_of(grid, page_->tab_width_dropdown()), std::vector<int>({1, 0, 1}));
     EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 1, 2}));
     EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 2, 2}));
+    // Spell checking below them (LB-34); without a dictionary the Language row says so.
+    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 3, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[1]), std::vector<int>({0, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 5, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 6, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -88,7 +94,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 4);
+    EXPECT_EQ(children, 9); // four of the editing settings, five of spell checking
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
