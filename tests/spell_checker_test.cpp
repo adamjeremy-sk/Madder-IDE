@@ -63,6 +63,18 @@ protected:
         return all.str();
     }
 
+    // A hunspell dictionary of the test's own, under the tag en_ZZ and holding "hello" and
+    // "zyxquill", in Enchant's folder for the user's hunspell dictionaries
+    // (<ENCHANT_CONFIG_DIR>/hunspell, read before the system's by Enchant 2.3 and 2.8): a second
+    // tag that needs no dictionary of the machine's. Since Enchant 2.8.7 a tag is matched to a
+    // dictionary of exactly that name, so "en" is not served by en_US.dic (Ubuntu 26.10).
+    std::string own_dictionary() const {
+        fs::create_directories(enchant_ + "/hunspell");
+        std::ofstream(enchant_ + "/hunspell/en_ZZ.aff") << "SET UTF-8\n";
+        std::ofstream(enchant_ + "/hunspell/en_ZZ.dic") << "2\nhello\nzyxquill\n";
+        return "en_ZZ";
+    }
+
     // A checker on this test's list, with the options given and en_US as the system's language.
     std::unique_ptr<SpellChecker> checker(const SpellOptions& options) const {
         auto made = std::make_unique<SpellChecker>(
@@ -156,6 +168,7 @@ TEST_F(SpellCheckerTest, ThePersonalListCountsOnlyWhenItIsOn) {
 }
 
 TEST_F(SpellCheckerTest, ThePoolLendsADictionaryToOneThreadAtATime) {
+    const std::string own = own_dictionary();
     const auto pool = std::make_shared<SpellPool>();
     {
         SpellPool::Lease first = pool->take("en_US");
@@ -171,13 +184,15 @@ TEST_F(SpellCheckerTest, ThePoolLendsADictionaryToOneThreadAtATime) {
         SpellPool::Lease again = pool->take("en_US");
         EXPECT_EQ(pool->opened(), 2u);
         EXPECT_EQ(pool->idle(), 1u);
-        SpellPool::Lease other = pool->take("en"); // another tag: never one of en_US's
+        SpellPool::Lease other = pool->take(own); // another tag: never one of en_US's
         ASSERT_TRUE(other);
-        EXPECT_EQ(other->tag(), "en");
+        EXPECT_EQ(other->tag(), own);
+        EXPECT_TRUE(other->knows("zyxquill", false)); // the test's own dictionary, not en_US
+        EXPECT_FALSE(other->knows("world", false));
         EXPECT_EQ(pool->opened(), 3u);
         SpellPool::Lease moved;
         moved = std::move(other);
-        EXPECT_EQ(moved->tag(), "en");
+        EXPECT_EQ(moved->tag(), own);
     }
     EXPECT_EQ(pool->idle(), 3u);
     EXPECT_FALSE(pool->take("xx_YY"));
