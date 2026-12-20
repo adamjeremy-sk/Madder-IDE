@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "project/container_session.h"
+#include "project/folder_write.h"
 #include "project/project_folder.h"
 #include "project/project_token.h"
 #include "project/user_seal.h"
@@ -48,7 +50,8 @@ struct KnownBy {
     std::string moved_from;
 };
 
-// The project of `list` whose number the file `name` of `folder` is sealed with, or nullptr.
+// The regular project of `list` whose number the file `name` of `folder` is sealed with, or
+// nullptr.
 const KnownProject* sealed_by(const ProjectFolder& folder, const char* name,
                               const ProjectList& list) {
     const FolderBytes found = folder.read(name, kUserLimits.max_bytes);
@@ -58,14 +61,18 @@ const KnownProject* sealed_by(const ProjectFolder& folder, const char* name,
     }
     const std::vector<KnownProject>& known = list.entries();
     const auto it = std::find_if(known.begin(), known.end(), [&seal](const KnownProject& project) {
-        return is_sealed_by(*seal, project.token);
+        return !project.encrypted() && is_sealed_by(*seal, project.token);
     });
     return it == known.end() ? nullptr : &*it;
 }
 
-// Steps 1 to 3 of open_project(); an empty token when the project is not known.
+// Steps 1 to 3 of open_project(); an empty token when the project is not known. The list's
+// encrypted projects are never taken for this one.
 KnownBy known_by(const ProjectFolder& folder, const ProjectList& list) {
     const KnownProject* here = list.with_path(folder.project());
+    if (here != nullptr && here->encrypted()) {
+        here = nullptr;
+    }
     const KnownProject* moved = nullptr;
     for (const char* name : {kUserFileName, kUserBackupName}) {
         const KnownProject* known = sealed_by(folder, name, list);
@@ -85,9 +92,20 @@ KnownBy known_by(const ProjectFolder& folder, const ProjectList& list) {
     return {here == nullptr ? std::string() : here->token, std::string()};
 }
 
-} // namespace
+// The project in `files`, its project.vpf read; no number yet.
+Result<OpenedProject> start_open(const ProjectFolder& files) {
+    Result<ProjectFile> file = read_project(files);
+    if (!file.is_ok()) {
+        return Result<OpenedProject>::err(file.error());
+    }
+    OpenedProject project;
+    project.path = files.project();
+    project.file = std::move(file).value();
+    return Result<OpenedProject>::ok(std::move(project));
+}
 
-Status create_project(const std::string& folder, const std::string& name) {
+// create_project() once the folder may hold a project.
+Status make_project(const std::string& folder, const std::string& name) {
     const Result<std::string> text = project_file_text(name);
     if (!text.is_ok()) {
         return Status::err(text.error());
@@ -107,6 +125,20 @@ Status create_project(const std::string& folder, const std::string& name) {
     return made.value().write(kProjectFileName, text.value(), FolderWrite::NewOnly);
 }
 
+} // namespace
+
+Status create_project(const std::string& folder, const std::string& name,
+                      const KernelView& kernel) {
+    if (encrypted_place(folder, kernel)) {
+        return Status::err(folder_write_error(folder, kInsideEncryptedReason));
+    }
+    return make_project(folder, name);
+}
+
+Status create_encrypted_project(const ContainerSession& session, const std::string& name) {
+    return make_project(session.mount_point(), name);
+}
+
 Result<ProjectFile> check_project(const std::string& folder) {
     const Result<ProjectFolder> opened = ProjectFolder::open(folder);
     if (!opened.is_ok()) {
@@ -116,19 +148,21 @@ Result<ProjectFile> check_project(const std::string& folder) {
 }
 
 Result<OpenedProject> open_project(const std::string& folder, ProjectList& list,
-                                   const KeySources& sources) {
+                                   const KeySources& sources, const KernelView& kernel) {
+    if (encrypted_place(folder, kernel)) {
+        return Result<OpenedProject>::err(
+            Error{"Could not open " + folder + ": " + kInsideEncryptedReason});
+    }
     const Result<ProjectFolder> opened = ProjectFolder::open(folder);
     if (!opened.is_ok()) {
         return Result<OpenedProject>::err(opened.error());
     }
     const ProjectFolder& files = opened.value();
-    Result<ProjectFile> file = read_project(files);
-    if (!file.is_ok()) {
-        return Result<OpenedProject>::err(file.error());
+    Result<OpenedProject> started = start_open(files);
+    if (!started.is_ok()) {
+        return started;
     }
-    OpenedProject project;
-    project.path = files.project();
-    project.file = std::move(file).value();
+    OpenedProject project = std::move(started).value();
     KnownBy known = known_by(files, list);
     project.token = std::move(known.token);
     project.moved_from = std::move(known.moved_from);
@@ -143,6 +177,24 @@ Result<OpenedProject> open_project(const std::string& folder, ProjectList& list,
     project.user = load_user(files, project.token);
     list.put_first({project.path, project.file.name, project.token});
     return Result<OpenedProject>::ok(std::move(project));
+}
+
+Result<OpenedProject> open_encrypted_project(const ContainerSession& session,
+                                             const std::string& token) {
+    const Result<ProjectFolder> opened = ProjectFolder::open(session.mount_point());
+    if (!opened.is_ok()) {
+        return Result<OpenedProject>::err(opened.error());
+    }
+    Result<OpenedProject> started = start_open(opened.value());
+    if (started.is_ok()) {
+        OpenedProject& project = started.value();
+        project.token = token;
+        project.keeps = !token.empty() && opened.value().writable();
+        if (!token.empty()) {
+            project.user = load_user(opened.value(), token);
+        }
+    }
+    return started;
 }
 
 } // namespace vermilion

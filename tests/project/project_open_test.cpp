@@ -413,4 +413,25 @@ TEST_F(ProjectOpen, AReadOnlyProjectOpensAndKeepsNothing) {
     EXPECT_EQ(listed(), Names{at("p")});
 }
 
+// The list's encrypted projects (M3.2b) are never taken for a regular one: not by the number its
+// user.vpf is sealed with, not by its path.
+TEST_F(ProjectOpen, AnEncryptedEntryIsNeverTakenForThisProject) {
+    make_project("p");
+    make_project("c.pvp");
+    const OpenedProject first = open("p");
+    close("p", first, "a.cpp");
+    const std::string uuid = "0f3a7c1e-5b2d-4e8f-9a6c-1d2e3f405162";
+    list_ = ProjectList();
+    ASSERT_TRUE(list_.put_first(
+        {at("gone.pvp"), "", first.token, uuid, "2026-12-16", std::string(64, 'd')}));
+    const OpenedProject got = open("p");
+    EXPECT_NE(got.token, first.token);
+    EXPECT_EQ(got.moved_from, "");
+    EXPECT_EQ(listed(), (Names{at("p"), at("gone.pvp")}));
+    list_ = ProjectList();
+    ASSERT_TRUE(
+        list_.put_first({at("c.pvp"), "", first.token, uuid, "2026-12-16", std::string(64, 'd')}));
+    EXPECT_NE(open("c.pvp").token, first.token);
+}
+
 } // namespace

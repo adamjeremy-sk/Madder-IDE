@@ -162,7 +162,7 @@ std::optional<ContainerError> make_inside(ContainerSession& session, const LuksT
     if (std::optional<ContainerError> error = mount_container(session, rules, cancel)) {
         return error;
     }
-    const Status made = create_project(session.mount_point(), name);
+    const Status made = create_encrypted_project(session, name);
     if (!made) {
         return refused(made.error().message);
     }

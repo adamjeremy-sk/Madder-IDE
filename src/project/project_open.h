@@ -7,6 +7,7 @@
 
 #include <string>
 
+#include "core/encrypted_place.h"
 #include "core/hash_key.h"
 #include "core/result.h"
 #include "project/project_file.h"
@@ -15,14 +16,29 @@
 
 namespace vermilion {
 
+class ContainerSession;
+
+// The REASON of the plain routes' refusal of a folder inside an open encrypted container (review
+// 2, finding 5): such a project is made and opened only with its container, through the encrypted
+// entries below, so that its name never reaches the list of projects (state.ini).
+inline constexpr const char* kInsideEncryptedReason =
+    "it is inside an open encrypted container; an encrypted project is opened from its .pvp file";
+
 // Makes a project named `name` of the folder `folder`, which must exist: its .vermilion folder, the
 // .gitignore in it and project.vpf, the last written last, so that a folder is a project only once
-// everything is there. An error, and no project: a name that is not is_project_name() ("not a
-// project name"), a folder that holds a project.vpf already ("Could not write PATH: File exists"),
-// one that cannot be written ("Could not write PATH: REASON"), or one whose .vermilion is a link or
-// a file (ProjectFolder::create()'s error). An empty .vermilion folder or its .gitignore may stay
-// behind.
-Status create_project(const std::string& folder, const std::string& name);
+// everything is there. An error, and no project: a folder inside an open encrypted container
+// (encrypted_place() with `kernel`): "Could not write PATH: " kInsideEncryptedReason; a name that
+// is not is_project_name() ("not a project name"), a folder that holds a project.vpf already
+// ("Could not write PATH: File exists"), one that cannot be written ("Could not write PATH:
+// REASON"), or one whose .vermilion is a link or a file (ProjectFolder::create()'s error). An
+// empty .vermilion folder or its .gitignore may stay behind.
+Status create_project(const std::string& folder, const std::string& name,
+                      const KernelView& kernel = {});
+
+// The encrypted make's own way to create_project(): the project named `name` made in the mount
+// point of `session`, the container that Vermilion mounted and checked (container_make.h). The
+// same errors but the refusal.
+Status create_encrypted_project(const ContainerSession& session, const std::string& name);
 
 // Reads project.vpf of the project in `folder` and nothing else: what a switch checks before the
 // open project is closed. An error reads "Could not read PATH: REASON".
@@ -55,8 +71,17 @@ struct OpenedProject {
 //    place, and a project the list has dropped, get one too: their user.vpf is Elsewhere, and they
 //    start fresh.
 // Nothing is written but the last good copy, with .gitignore when it is gone (load_user()). An
-// error, with `list` unchanged, is check_project()'s.
+// error, with `list` unchanged, is check_project()'s, or for a folder inside an open encrypted
+// container (encrypted_place() with `kernel`) "Could not open PATH: " kInsideEncryptedReason.
 Result<OpenedProject> open_project(const std::string& folder, ProjectList& list,
-                                   const KeySources& sources);
+                                   const KeySources& sources, const KernelView& kernel = {});
+
+// The encrypted open's own way to open_project() (for M3.3): the project in the mount point of
+// `session`, with the secret number `token` that the list's encrypted entry holds, or a new one.
+// The list is not touched, so the project's name goes nowhere outside the container; the caller
+// keeps the encrypted entry. `keeps` is false without a token or in a folder that cannot be
+// written. The errors are check_project()'s.
+Result<OpenedProject> open_encrypted_project(const ContainerSession& session,
+                                             const std::string& token);
 
 } // namespace vermilion

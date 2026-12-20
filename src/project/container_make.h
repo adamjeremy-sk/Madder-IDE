@@ -50,7 +50,7 @@ struct MakeOutcome : OpenOutcome {
 // 5. LoopSetup, Unlock with the password, then ext4 made on it (Format: owned by this user,
 //    labelled with the digits);
 // 6. mount_container(), the open's steps 7 to 13;
-// 7. create_project() in the mount point with `name`, which goes nowhere else.
+// 7. create_encrypted_project() in the mount point with `name`, which goes nowhere else.
 // `cancel` (may be null) is also looked at between the steps. Any failure once the file is made
 // locks and detaches what was attached, then removes the file if its name still leads to it, and
 // its header backup; when the lock fails, both stay and the message adds "; it could not be locked
