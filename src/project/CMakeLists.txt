@@ -12,7 +12,8 @@ add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cp
     project_places.cpp user_store.cpp project_open.cpp project_sequence.cpp luks_header.cpp
     luks_json_text.cpp luks_json.cpp container_name.cpp luks_commands.cpp
     luks_tool.cpp recovery_key.cpp container_file.cpp container_file_system.cpp container_part.cpp udisks_call.cpp
-    udisks_client.cpp container_checks.cpp container_session.cpp container_open.cpp header_backup.cpp container_backup.cpp)
+    udisks_client.cpp container_checks.cpp container_session.cpp container_open.cpp
+    container_keys.cpp header_backup.cpp container_backup.cpp)
 target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
