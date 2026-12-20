@@ -7,8 +7,8 @@
 # target's inputs, the containers' names, cryptsetup's commands and the tool that
 # runs them (against a fake script and, at a cheap cost, the real cryptsetup), the recovery key, the
 # container's file, and the udisks client against a fake udisks on a private bus (fake_udisks, which
-# needs dbus-daemon: its tests fail without it), and the container opened, checked and locked
-# against that fake, on headers the real cryptsetup made.
+# needs dbus-daemon: its tests fail without it), and the container opened, checked and locked,
+# made, grown and its keys changed against that fake, with the real cryptsetup.
 add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
     xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
@@ -19,7 +19,7 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     container_name_test.cpp luks_commands_test.cpp luks_tool_test.cpp
     luks_tool_cryptsetup_test.cpp recovery_key_test.cpp container_file_test.cpp container_part_test.cpp fake_udisks.cpp
     fake_udisks_calls.cpp udisks_client_test.cpp container_checks_test.cpp
-    container_open_test.cpp container_make_test.cpp)
+    container_open_test.cpp container_late_test.cpp container_make_test.cpp container_keys_test.cpp container_keys_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
