@@ -91,10 +91,18 @@ bool FileOpener::start(const std::string& path) {
     return true;
 }
 
-// A file over the limit is asked about before its check reads it, and a file that could not be
-// measured goes to its check, which reports why.
+// A file inside an encrypted project goes before anything else, a file over the limit is asked
+// about before its check reads it, and a file that could not be measured goes to its check, which
+// reports why.
 void FileOpener::on_looked(const std::string& path, const PathLook& look) {
     std::string title = gtkx::take_string(g_filename_display_basename(path.c_str()));
+    if (look.place) {
+        if (callbacks_.encrypted) {
+            callbacks_.encrypted(path, title, *look.place);
+        }
+        file_done();
+        return;
+    }
     if (look.kind != PathKind::File) {
         callbacks_.message("Could not open " + quoted(title) + ".");
         callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, look.kind));

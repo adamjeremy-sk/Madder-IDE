@@ -38,6 +38,11 @@ public:
         std::function<void(const std::string&, const std::string&, const ScanResult&, bool)> open;
         // The queue is empty again: every file asked for is opened, refused or cancelled.
         std::function<void()> idle;
+        // A file inside an open encrypted project (path, title, its project): it was neither
+        // checked nor opened, and the receiver hands it over or refuses it
+        // (core/editor_program.h). Without one, such a file is only skipped.
+        std::function<void(const std::string&, const std::string&, const EncryptedPlace&)>
+            encrypted = {};
     };
 
     // parent is borrowed; it must outlive this object.
@@ -55,11 +60,12 @@ public:
     // after Open Anyway) or, once it is checked, looks binary or has a very long line, so a large
     // binary file is asked about twice. Each path is first looked at (look_at_path in
     // core/open_arguments.h) on a worker thread, so that a network share that does not answer
-    // holds up the files behind it, not the window (LB-25). A path that is missing, a folder or
-    // not a regular file is refused then with a status line and an error, and the next file goes
-    // on. Files asked for while one is being looked at or checked wait their turn. `remember` is
-    // handed to Callbacks::open for each of them (the tabs reopened at a start pass false: they do
-    // not go on the recent list).
+    // holds up the files behind it, not the window (LB-25). A path inside an open encrypted
+    // project (PathLook::place), whatever it is, goes to Callbacks::encrypted then and is never
+    // read. A path that is missing, a folder or not a regular file is refused then with a status
+    // line and an error, and the next file goes on. Files asked for while one is being looked at or
+    // checked wait their turn. `remember` is handed to Callbacks::open for each of them (the tabs
+    // reopened at a start pass false: they do not go on the recent list).
     void open_paths(const std::vector<std::string>& paths, bool remember = true);
 
     // The same for one file.

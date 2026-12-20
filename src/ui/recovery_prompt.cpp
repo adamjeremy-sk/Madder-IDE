@@ -13,6 +13,7 @@
 #include "core/recovery_answers.h"
 #include "core/recovery_offer.h"
 #include "core/recovery_question.h"
+#include "ui/recovery_encrypted.h"
 #include "ui/recovery_io.h"
 
 namespace vermilion::ui {
@@ -136,11 +137,17 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         next();
     }
 
+    // Reads the copy with this id on a worker thread, and where its file lies (look): a copy of a
+    // file inside an encrypted project is then left for the IDE (leave_for_ide()).
+    void read(const std::string& id, std::function<void(CopyRead)> done) {
+        read_recovery_copy(store, id, std::move(done), look);
+    }
+
     // Reads the copy and, when it is whole, makes it a document.
     void recover(RecoveryItem item) {
         std::string id = item.id;
         std::weak_ptr<Core> weak = weak_from_this();
-        read_recovery_copy(store, id, [weak, item = std::move(item)](CopyRead read) mutable {
+        read(id, [weak, item = std::move(item)](CopyRead read) mutable {
             std::shared_ptr<Core> self = weak.lock();
             if (!self) {
                 return;
@@ -156,7 +163,8 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             show_unreadable(std::move(item), std::move(read.problem));
             return;
         }
-        bool adopted = open(std::move(item), std::move(*read.copy));
+        bool adopted =
+            !leave_for_ide(read, host.message) && open(std::move(item), std::move(*read.copy));
         if (adopted) {
             offer.answered();
         } else {
@@ -177,7 +185,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     void compare(RecoveryItem item) {
         std::string id = item.id;
         std::weak_ptr<Core> weak = weak_from_this();
-        read_recovery_copy(store, id, [weak, item = std::move(item)](CopyRead read) mutable {
+        read(id, [weak, item = std::move(item)](CopyRead read) mutable {
             std::shared_ptr<Core> self = weak.lock();
             if (!self) {
                 return;
@@ -192,6 +200,11 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     void compare_read(RecoveryItem item, CopyRead read) {
         if (!read.copy.has_value()) {
             show_unreadable(std::move(item), std::move(read.problem));
+            return;
+        }
+        if (leave_for_ide(read, host.message)) {
+            offer.decide_later();
+            next();
             return;
         }
         RecoveryHeader header = read.copy->header;
@@ -232,7 +245,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         RecoveryItem item = queue[queue_next];
         std::string id = item.id;
         std::weak_ptr<Core> weak = weak_from_this();
-        read_recovery_copy(store, id, [weak, item = std::move(item)](CopyRead read) mutable {
+        read(id, [weak, item = std::move(item)](CopyRead read) mutable {
             std::shared_ptr<Core> self = weak.lock();
             if (!self) {
                 return;
@@ -240,7 +253,8 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             if (!read.copy.has_value()) {
                 logging::warning("recovery: cannot read the copy " + item.id + ": " + read.problem);
                 ++self->skipped;
-            } else if (!self->open(std::move(item), std::move(*read.copy))) {
+            } else if (leave_for_ide(read, self->host.message) ||
+                       !self->open(std::move(item), std::move(*read.copy))) {
                 ++self->skipped;
             }
             ++self->queue_next;
@@ -300,6 +314,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     std::size_t skipped = 0;
     std::vector<RecoveryItem> queue;
     std::size_t queue_next = 0;
+    PlaceLook look = place_of_file;
 };
 
 RecoveryPrompt::RecoveryPrompt(RecoveryStore store, Host host)
@@ -313,6 +328,10 @@ void RecoveryPrompt::start() {
 
 bool RecoveryPrompt::finished() const {
     return core_->finished();
+}
+
+void RecoveryPrompt::set_place_look(PlaceLook look) {
+    core_->look = std::move(look);
 }
 
 } // namespace vermilion::ui
