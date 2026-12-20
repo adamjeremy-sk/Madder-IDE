@@ -121,6 +121,17 @@ protected:
         }
     }
 
+    // The numbers of a fake container's device: 252:0, or 252:1 when the disk the test's folder
+    // lies on has 252:0 itself (as on GitHub's Ubuntu 24.04 runner), since every file on that disk
+    // would otherwise lie on the container.
+    std::pair<unsigned int, unsigned int> container_numbers() const {
+        struct stat st;
+        if (::stat(root_.c_str(), &st) == 0 && major(st.st_dev) == 252 && minor(st.st_dev) == 0) {
+            return {252, 1};
+        }
+        return {252, 0};
+    }
+
     // Shows `device` with the numbers of the device that `path` is on.
     void show_device_of(const std::string& path, const Device& device) {
         struct stat st;
@@ -240,10 +251,12 @@ TEST_F(FakeSys, AMissingFileInsideAProjectIsOpenedNotAskedAbout) {
 // The project is mounted at T/my project (its device shown as the container), a folder here on the
 // test's own disk: a name below it is inside by its text, wherever a link leads.
 TEST_F(FakeSys, ANameBelowAProjectsMountPointIsInsideWhateverItLeadsTo) {
-    show(252, 0, Device{});
+    const auto [dev_major, dev_minor] = container_numbers();
+    show(dev_major, dev_minor, Device{});
     const std::string point = make_dir("my project");
-    std::ofstream(root_ / "mountinfo") << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:0 / "
-                                       << path_of("my\\040project") << " rw - ext4 /dev/dm-0 rw\n";
+    std::ofstream(root_ / "mountinfo")
+        << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 " << dev_major << ":" << dev_minor << " / "
+        << path_of("my\\040project") << " rw - ext4 /dev/dm-0 rw\n";
     fs::create_directory_symlink("/proc", point + "/out");
     fs::create_symlink("loop", point + "/loop");
     make_file("a.txt");
@@ -275,10 +288,12 @@ TEST_F(FakeSys, ANameBelowAProjectsMountPointIsInsideWhateverItLeadsTo) {
 // Other names of the same files (pass 3, P-1): the kernel's links in /proc and /dev/fd, and a
 // person's own link to the mount point, lead into the project without its mount point's text.
 TEST_F(FakeSys, ANameThatLeadsIntoAProjectThroughLinksIsInside) {
-    show(252, 0, Device{});
+    const auto [dev_major, dev_minor] = container_numbers();
+    show(dev_major, dev_minor, Device{});
     const std::string point = make_dir("my project");
-    std::ofstream(root_ / "mountinfo") << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:0 / "
-                                       << path_of("my\\040project") << " rw - ext4 /dev/dm-0 rw\n";
+    std::ofstream(root_ / "mountinfo")
+        << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 " << dev_major << ":" << dev_minor << " / "
+        << path_of("my\\040project") << " rw - ext4 /dev/dm-0 rw\n";
     const std::string away = make_dir("away");
     fs::create_directory_symlink(away, point + "/out");
     fs::create_directory_symlink(point, path_of("mine"));
