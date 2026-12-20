@@ -16,6 +16,7 @@
       <li>Crash recovery that shows what it will restore</li>
       <li>A reload or a choice when a file changes on disk</li>
       <li>Find and Replace, with regular expressions</li>
+      <li>Spell checking of comments, strings and text, with F7 to the next misspelt word</li>
       <li>Encodings and line endings kept as found</li>
       <li>Light, Dark or Follow system colours</li>
       <li>A built-in, searchable manual (F1)</li>

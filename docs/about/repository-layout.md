@@ -3,9 +3,9 @@ Each top-level directory has one responsibility, and the code keeps a strict dep
 
 | Path | Holds |
 |---|---|
-| `src/core/` | Logic without GTK: documents, encodings, search, settings, crash recovery, the diff, the manual's parser, the default programs |
+| `src/core/` | Logic without GTK: documents, encodings, search, settings, crash recovery, the diff, the manual's parser, the default programs, and spell checking's word rules and word lists |
 | `src/project/` | The IDE's project library, without GTK: the project files' XML, read with expat and checked against each file's list of what it may hold, the `.vermilion/` folder and its files, the project list, and the order in which a project opens, switches and closes |
-| `src/ui/` | The editor base, the static library `vermilion_editor`: the windows, tabs, search windows, Settings, Help and Compare, with `gtkx/`, a small helper layer over GObject |
+| `src/ui/` | The editor base, the static library `vermilion_editor`: the windows, tabs, search windows, Settings, Help and Compare, the spell checker over Enchant 2, with `gtkx/`, a small helper layer over GObject |
 | `src/apps/` | One folder per program, with its thin `main()`, desktop entry, manual page and install rules: `vermilion/`, and `vermilion-ide/`, whose desktop entry, manual page and install rules come with its first release |
 | `src/ctxmon/core/` | The model monitor's logic, without GTK |
 | `src/ctxmon/ui/` | The monitor's cards and graphs (planned, M6) |

@@ -36,13 +36,19 @@ The window reads the settings file again whenever it opens.
   tab; see [Comparing with the file on disk](comparing-with-disk.md).
 
 ## Editor
-- **Tab width** is 4 or 8; the Tab key inserts exactly that many spaces, and the status bar displays the width as "Tab
+- **Tab width** is 4 spaces or 8 spaces; the Tab key inserts exactly that many spaces, and the status bar displays the width as "Tab
   Width".
 - **Auto-indent**, on by default, begins every new line that Enter creates with the identical spaces and tabs that
   begin the previous line, whereas Shift+Enter always starts at the left edge, without indentation; see [Edit
   commands](edit-commands.md).
 - **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
   the Compare window never shades either, whatever this setting specifies.
+- **Check spelling**, off by default, checks the spelling of every document that Tools → Check Spelling has not given
+  a choice of its own, and **Language** chooses the dictionary, System by default; see [Spell
+  checking](spell-checking.md).
+- **Vermilion's word list** and **Personal word list**, both on by default, decide whether the words of Vermilion's
+  own list and of Enchant's personal list count as spelt right, and whether the right-click menu offers to add a word
+  to each.
 
 ## Files
 - **On start** is either Blank page, the default, which creates an empty "Untitled 1", or Reopen last tabs, which
@@ -70,6 +76,10 @@ it preserves every key and group that it does not recognise.
 | `[editor]` | `tab_width` | `4`, `8` | `4` |
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
+| `[editor]` | `check_spelling` | `true`, `false` | `false` |
+| `[editor]` | `spelling_language` | a dictionary's tag such as `en_GB`; empty means the system's language | empty (the system's language) |
+| `[editor]` | `spelling_vermilion_words` | `true`, `false` | `true` |
+| `[editor]` | `spelling_personal_words` | `true`, `false` | `true` |
 | `[files]` | `confirm_large_reload` | `true`, `false` | `true` |
 | `[files]` | `large_file_limit` | 10 to 10000 | 100 |
 | `[files]` | `long_line_limit` | 10000 to 5000000 | 350000 |

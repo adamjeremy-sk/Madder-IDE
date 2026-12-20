@@ -5,6 +5,7 @@
 # has no pictures.
 window-and-tabs main-window.png The main window with three files open in tabs
 search-and-replace find-replace.png The Replace window over the main window, at the fifth of eleven matches
+spell-checking spell-check.png The right-click menu on a misspelt word in a comment, with its corrections
 settings settings.png The Settings window at its Appearance tab
 comparing-with-disk compare.png The Compare window on two versions of a file
 help help.png The Help window at the topic on comparing with the file on disk

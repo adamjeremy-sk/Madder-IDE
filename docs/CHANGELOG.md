@@ -3,6 +3,18 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.8 (2026-12-20)
+### Added
+- Spell checking, off until Check spelling in Settings, Editor tab, turns it on for every document, or Tools > Check Spelling for the active one: a dotted red line marks each misspelt word in the comments and strings of code and in all of a text.
+- The right-click menu of a misspelt word offers up to five corrections, Add to Vermilion's Dictionary, Add to Personal Dictionary and Ignore All, and its Language submenu sets the document's own language.
+- Tools > Next Misspelt Word (F7) and Previous Misspelt Word (Shift+F7) select the next or previous marked word, going round the ends of the text.
+- The Editor tab of Settings chooses the spelling language and whether Vermilion's word list, `~/.config/vermilion/words.txt`, and the personal list that Enchant keeps for every program count as spelt right.
+- The manual's topic Spell checking, which also says how to install the dictionary of another language.
+### Changed
+- The light editor is now a beta: its planned features for 0.1.x are complete, and the releases from 0.1.1 to 0.1.7 brought fixes and hardening.
+- Vermilion needs Enchant 2 (`libenchant-2-2`), and the package recommends `hunspell-en-us`, the US English dictionary.
+- A file inside an open LUKS2 disk image, an encrypted container kept in a file, no longer opens in a tab: it is handed to Vermilion IDE, or refused with the reason when the IDE is missing or does not take it, and Save As and `--diff` refuse it too.
+
 ## 0.1.7 (2026-12-15)
 ### Fixed
 - A file with a part that is invalid in UTF-16 or Windows-1252, such as half of a surrogate pair, opens read-only with that part shown as escapes, as invalid UTF-8 already did, instead of not opening at all.

@@ -7,6 +7,7 @@ topic per page, and opens inside the application from Help → Index or with F1.
 - [Opening and saving files](open-and-save.md)
 - [Edit commands](edit-commands.md)
 - [Find, Replace and Go to Line](search-and-replace.md)
+- [Spell checking](spell-checking.md)
 
 ## Files and safety
 - [Encodings and line endings](encodings-and-line-endings.md)

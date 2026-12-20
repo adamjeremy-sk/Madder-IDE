@@ -20,7 +20,7 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 ## Versions
 | Version | Contents | Milestones |
 |---|---|---|
-| 0.1.x | The light editor `vermilion` alone, 0.1.0 at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, a short README and its pages; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
+| 0.1.x | The light editor `vermilion` alone, 0.1.0 at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, spell checking (0.1.8), a short README and its pages; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
 | 0.2.x | The IDE `vermilion-ide`: projects, encrypted projects, the Panel and Explorer; build and run with gcc and clang problems; Find in Files; code intelligence through clangd, Format File and Go to File; Vermilion builds itself (DOGFOOD 2 and 3); the snap of both editors (M4.6); 0.2.0 at M3's end, with projects, encrypted projects, the Panel and Explorer | M3 and M4 |
 | 0.3.x | The Agent tab, 0.3.0 at M5's end: outside coding agents through ACP (OpenCode first), an MCP server giving them the editor and editing through its tabs, sessions and slash commands; then Vermilion's own agent (M5b) | M5 and M5b |
 | 0.4.x | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
@@ -248,4 +248,5 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 
 ## Backlog (not scheduled)
 Multi-cursor editing, a theme system, SSH, session restore beyond the file tabs that M2.7 reopens, and indexed search were considered and dropped from the first scope on 2026-11-05.
-The MCP server, which lets outside agents use Vermilion's tools, moved into M5 on 2026-12-09, its editing tools and Vermilion's own agent joined the work to 1.0 on 2026-12-11, and spell checking, printing and git integration wait unscheduled, and a plugin system is open to a contributor through an accepted issue.
+The MCP server, which lets outside agents use Vermilion's tools, moved into M5 on 2026-12-09, its editing tools and Vermilion's own agent joined the work to 1.0 on 2026-12-11, printing and git integration wait unscheduled, and a plugin system is open to a contributor through an accepted issue.
+Spell checking left the backlog: gate LB-34 built it outside the milestones, and it shipped in 0.1.8 on 2026-12-20.

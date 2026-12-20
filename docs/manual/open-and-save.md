@@ -18,6 +18,12 @@
   unread.
 - Only regular files open: a folder, a named pipe, a device or a missing path is refused with a message, from File →
   Open… just as from the command line or Open Recent.
+- A file inside an open LUKS2 disk image, an encrypted container kept in a file, never opens in a tab, whichever way
+  it comes: Vermilion hands it to Vermilion IDE, starting the IDE if necessary, and the status bar reports "“name” is
+  in an encrypted project: Vermilion IDE opens it.", whereas "Could not open “name”" gives the reason when the IDE is
+  not installed, cannot start or does not take the file.
+  No tab, recent entry or recovery copy is made for such a file, Save As refuses a name inside the image, and
+  `vermilion --diff` refuses it too; an encrypted disk or USB stick is no such image, and its files open as usual.
 - A file that contains NUL characters resembles a binary file, and a file with a line longer than 350,000 characters
   (Long line limit, a setting; see [Settings](settings.md)) can make any text editor slow or unresponsive. For either,
   Vermilion first asks "Open Anyway" or "Cancel", and a binary file opened anyway is read-only.

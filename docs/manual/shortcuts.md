@@ -21,10 +21,13 @@
 | Shift+F3 | Find Previous |
 | Ctrl+H | Replace… |
 | Ctrl+G | Go to Line… |
-| Ctrl+Page Down | Next tab (after the last tab comes the first) |
-| Ctrl+Page Up | Previous tab (before the first tab comes the last) |
+| Ctrl+Page Down | View → Next Tab (after the last tab comes the first) |
+| Ctrl+Page Up | View → Previous Tab (before the first tab comes the last) |
 | Ctrl+D | Tools → Compare with Disk |
+| F7 | Tools → Next Misspelt Word, while the document is checked for spelling |
+| Shift+F7 | Tools → Previous Misspelt Word, while the document is checked for spelling |
 | Ctrl+Comma | Tools → Settings… |
+| Shift+F10, Menu | Open the right-click menu at the cursor, with its spelling entries while the document is checked |
 | Insert | Switch between inserting (INS) and overwriting (OVR) |
 | Alt | Show the access letters in the menu bar |
 | Escape | In a question or in the Settings window: Cancel |

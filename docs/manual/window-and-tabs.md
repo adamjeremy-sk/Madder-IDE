@@ -5,7 +5,9 @@ From top to bottom the window contains the menu bar (File, Edit, Search, View, T
 the editor, and the status bar; there is no toolbar, because every command resides in a menu that displays its
 shortcut. Holding Alt reveals the underlined access letters in the menu bar. Tools → Compare with Disk (Ctrl+D)
 displays the active document beside its file (see [Comparing with the file on disk](comparing-with-disk.md)), and
-Tools → Settings… (Ctrl+Comma) opens the Settings window (see [Settings](settings.md)). Help → Index (F1) opens this
+Tools → Settings… (Ctrl+Comma) opens the Settings window (see [Settings](settings.md)). Tools → Check Spelling turns
+spell checking on or off for the active document, whose misspelt words Next Misspelt Word (F7) and Previous Misspelt
+Word (Shift+F7) select in turn (see [Spell checking](spell-checking.md)). Help → Index (F1) opens this
 manual, and Help → About displays the application's icon, version and licence.
 
 ## Size and position
@@ -46,6 +48,8 @@ manual, and Help → About displays the application's icon, version and licence.
 - Its × button, a middle click on the tab, or File → Close Tab (Ctrl+W) closes a tab.
 - When the active tab closes, the tab to its left becomes active (or the one to its right if it was the first),
   whereas closing any other tab leaves the active tab unaffected.
+- View → Next Tab (Ctrl+Page Down) and View → Previous Tab (Ctrl+Page Up) activate the neighbouring tab, going round
+  from the last tab to the first and back.
 - Dragging a tab moves it to another position; when there are more tabs than fit, the arrows at either end of the tab
   strip and the mouse wheel over the tabs scroll through them.
 - Vermilion never closes a tab on its own initiative.
