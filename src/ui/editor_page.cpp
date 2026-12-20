@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "core/saved_check.h"
+#include "ui/editor_text_view.h"
 #include "ui/file_inspector.h"
 #include "ui/gtkx/string.h"
 #include "ui/source_language.h"
@@ -42,7 +43,7 @@ EditorPage::EditorPage(Callbacks callbacks)
       scrolled_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_scrolled_window_new())) {
     auto buffer = gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
     gtk_source_buffer_set_implicit_trailing_newline(buffer.get(), FALSE);
-    GtkWidget* view = gtk_source_view_new_with_buffer(buffer.get());
+    GtkWidget* view = editor_text_view_new(buffer.get()); // underlines misspelt words (LB-34)
     gtk_source_view_set_show_line_numbers(GTK_SOURCE_VIEW(view), TRUE);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(view), TRUE);
     gtk_widget_add_css_class(scrolled_.get(), "vm-editor-well");
