@@ -7,12 +7,13 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
     project_folder_test.cpp project_file_test.cpp user_seal_test.cpp project_token_test.cpp
     user_file_test.cpp project_list_test.cpp project_places_test.cpp user_store_test.cpp
-    project_open_test.cpp project_sequence_test.cpp)
+    project_open_test.cpp project_sequence_test.cpp luks_fixture.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
     vermilion_warnings
-    PkgConfig::GLIB2)
+    PkgConfig::GLIB2
+    PkgConfig::JSONGLIB)
 # The fuzz target's seeds and the inputs it has found, replayed by xml_fuzz_replay_test.cpp.
 target_compile_definitions(vermilion_project_tests PRIVATE
     VERMILION_FUZZ_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz")
