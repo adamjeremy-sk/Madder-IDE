@@ -15,12 +15,14 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     project_open_test.cpp project_sequence_test.cpp luks_fixture.cpp luks_header_test.cpp
     luks_json_test.cpp luks_header_cryptsetup_test.cpp luks_fuzz_one.cpp luks_fuzz_replay_test.cpp
     container_name_test.cpp luks_commands_test.cpp luks_tool_test.cpp
-    luks_tool_cryptsetup_test.cpp recovery_key_test.cpp container_file_test.cpp container_part_test.cpp)
+    luks_tool_cryptsetup_test.cpp recovery_key_test.cpp container_file_test.cpp container_part_test.cpp fake_udisks.cpp
+    fake_udisks_calls.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
     vermilion_warnings
     PkgConfig::GLIB2
+    PkgConfig::GIO2
     PkgConfig::JSONGLIB)
 # The fuzz targets' seeds and the inputs they have found, replayed by xml_fuzz_replay_test.cpp and
 # luks_fuzz_replay_test.cpp.
