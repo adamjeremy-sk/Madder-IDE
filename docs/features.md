@@ -14,4 +14,4 @@ What the light editor `vermilion` does today, in brief: the [manual](manual/inde
 - **[The manual inside](manual/help.md):** F1 opens the whole manual in its own window, with contents, a search and Back and Forward.
 
 ## In development
-- **Encrypted projects, for the IDE:** a project in a container of its own, named by random digits, encrypted with AES-256 and locked when you close it, leave it idle or put the computer to sleep; it is built and has passed a first round of security testing, and comes with version 0.2.0, and [a page of its own](about/encrypted-projects.md) describes how it is secured and how it has been tested.
+- **Encrypted projects, for the IDE:** a project in a container of its own, named by random digits, encrypted with AES-256 and locked when you close it, leave it idle or put the computer to sleep; its core is built and has passed rounds of attacks on three Ubuntu releases, and it comes with version 0.2.0, and [a page of its own](about/encrypted-projects.md) describes how it is secured and how it has been tested.

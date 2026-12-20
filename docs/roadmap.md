@@ -12,10 +12,10 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (443 points): M0 15 (3%) · M1 19 (4%) · M2 100 (23%) · M3 73 (16%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (11%) · M6 41 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 150 of 443 points done (M0 15, M1 19, M2 100, M3 16), 33.9%, shown as 33%.
+- **Shares** (452 points): M0 15 (3%) · M1 19 (4%) · M2 100 (22%) · M3 82 (18%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (11%) · M6 41 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
+- **Now**: 164 of 452 points done (M0 15, M1 19, M2 100, M3 30), 36.3%, shown as 36%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 33% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
+**Progress**: `███████░░░░░░░░░░░░░` 36% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
 ## Versions
 | Version | Contents | Milestones |
@@ -39,7 +39,7 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 - **ctxmon**: its logic came first (M1), ported from its Python original, which stays the tests' oracle until M6.1 removes every Python file, and M6 adds its window and the PC readings.
 
 ## M0: Reset and foundation
-**Status**: ☑ 2026/11/07 · Size: 15 points, 4% of the work
+**Status**: ☑ 2026/11/07 · Size: 15 points, 3% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | M0.5c2 | Format check `tools/check_format.sh` as ctest `Format.Check`: `clang-format --dry-run --Werror` on every `.cpp` and `.h` in `src` and `tests` (clang-format 18.1.3 on Adam's machine); skipped, not failed, when clang-format is missing | 67 tests pass | Tiny | ☑ 2026/11/07 |
 
 ## M1: Model monitor logic (core, tests from the Python oracle)
-**Status**: ☑ 2026/11/10 · Size: 19 points, 5% of the work
+**Status**: ☑ 2026/11/10 · Size: 19 points, 4% of the work
 
 Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/core` with GLib, `GRegex` and json-glib but no GTK, and its tests in `tests/ctxmon/`; its functions take text, JSON strings or a directory root, without HTTP, threads or polling (M6.4), and the expected values come from the frozen Python original through the oracle script.
 
@@ -76,7 +76,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Tiny | ☑ 2026/11/10 |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☑ 2026/12/08, closed by its review and the v0.1.0 tag · Size: 100 points, 24% of the work
+**Status**: ☑ 2026/12/08, closed by its review and the v0.1.0 tag · Size: 100 points, 22% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M2.11 | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files | Small | ☑ 2026/12/07 |
 
 ## M3: Projects, the Panel and Explorer (v0.2.0)
-**Status**: ☐ · Size: 73 points, 16% of the work
+**Status**: ☐ · Size: 82 points, 18% of the work
 
 - The design, decided on 2026-12-08, replaced the directory sidebar planned on 2026-11-05.
 
@@ -113,7 +113,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.0 | Split `main_window.cpp` and `document_tabs.cpp`; then the `vermilion-ide` executable: a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`, a `--help` without the default-program options, the empty window at every start | Both files below the review mark, behaviour unchanged; the IDE starts empty | Medium | ☑ 2026/12/13 |
 | M3.1 | XML in core: expat reads into a document tree of our own that keeps comments and unknown elements, our writer, limits on size and depth; `libexpat1-dev` in CMake, CI and `debian/control` | Round-trip and hostile-file tests pass; `LinkCheck.Vermilion` fails if the light editor links expat | Large | ☑ 2026/12/14 |
 | M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Very large | ☑ 2026/12/15 |
-| M3.2b | Encrypted projects in core: a project made as encrypted lives in a LUKS2 container file named by eight random digits, so that its name shows nowhere outside it; AES-256 with argon2id, a password of at least 15 characters and a recovery key; the container's header checked before and after every opening; its space reserved, filled with random data and grown on request | Opens, locks and grows; tests for every check of the header; a regular project is unchanged | Large | ☐ |
+| M3.2b | Encrypted projects in core: a project made as encrypted lives in a LUKS2 container file named by eight random digits, so that its name shows nowhere outside it; AES-256 with argon2id, a password of at least 15 characters and a recovery key; the container's header checked before and after every opening; its space reserved, filled with random data and grown on request | Opens, locks and grows; tests for every check of the header; a regular project is unchanged | Giant | ☑ 2026/12/20 |
 | M3.2c | The guard: a service of the person's session that locks an encrypted project after 5 minutes without input (1 to 60), at sleep, when the IDE crashes and at the next login after a crash of the desktop, and clears what other programs leave behind, such as thumbnails | Each way of locking is tested, crashes included | Large | ☐ |
 | M3.2d | The attach helper: a small program running as root beside the guard, which attaches a checked encrypted project on Ubuntu releases whose udisks would otherwise ask for an administrator's password at every opening | Its own review and round of attacks pass | Medium | ☐ |
 | M3.3 | Project commands: the new File menu in both programs, New Project…, New Project from Folder…, the Projects window, Recent Projects, Close Project, Save Project, the Project tabs setting | The menus and the Projects window work, and a project's tabs come back | Large | ☐ |
@@ -150,7 +150,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M4.6 | The snap: one `vermilion` snap holding both editors, with classic confinement requested as an IDE | It installs from the Snap Store and opens files anywhere | Tiny | ☐ |
 
 ## M5: The Agent tab (v0.3.0)
-**Status**: ☐ · Size: 36 points, 9% of the work
+**Status**: ☐ · Size: 36 points, 8% of the work
 
 - Vermilion hosts an outside coding agent through ACP, OpenCode first, and gives agents the editor through an MCP server of its own, whose tools also edit from M5.8, so that an agent's changes wait in the tabs as unsaved edits until someone reviews and saves them.
 
@@ -167,7 +167,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M5.9 | OpenCode through the tabs: started with its own write and edit tools denied, so every change it makes waits in a tab for review | An OpenCode session changes files only through the tabs | Medium | ☐ |
 
 ## M5b: Vermilion's own agent (0.3.x)¹
-**Status**: ☐ · Size: 50 points, 12% of the work
+**Status**: ☐ · Size: 50 points, 11% of the work
 
 - Our own coding agent works in the Agent tab beside OpenCode, as an ACP agent in a separate process that talks to llama.cpp through its OpenAI-compatible interface, reaches the editor through Vermilion's MCP server and edits only through the tabs, so every change waits for review.
 - The gates below are a preliminary sketch, and their division and sizes are settled at M5b's plan, once OpenCode working through the tabs has shown which tools matter.
