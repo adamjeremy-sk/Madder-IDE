@@ -4,30 +4,63 @@
 
 #include "core/open_arguments.h"
 
+#include <glib.h>
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
 
 #include <cerrno>
 #include <cstddef>
+#include <memory>
 #include <set>
 #include <string>
 #include <string_view>
 
 namespace vermilion {
 
+namespace {
+
+// What stat() found: a regular file, a folder, or anything else.
+PathKind kind_of(mode_t mode) {
+    if (S_ISREG(mode)) {
+        return PathKind::File;
+    }
+    return S_ISDIR(mode) ? PathKind::Directory : PathKind::Other;
+}
+
+} // namespace
+
 PathKind classify_path(const std::string& path) {
-    return look_at_path(path).kind;
+    struct stat st;
+    if (::stat(path.c_str(), &st) != 0) {
+        return errno == ENOENT || errno == ENOTDIR ? PathKind::Missing : PathKind::File;
+    }
+    return kind_of(st.st_mode);
 }
 
 PathLook look_at_path(const std::string& path) {
+    return look_at_path_in(path, KernelView{});
+}
+
+PathLook look_at_path_in(const std::string& path, const KernelView& kernel) {
     struct stat st;
     if (::stat(path.c_str(), &st) != 0) {
-        const bool missing = errno == ENOENT || errno == ENOTDIR;
-        return PathLook{missing ? PathKind::Missing : PathKind::File, std::nullopt};
+        const PathKind kind =
+            errno == ENOENT || errno == ENOTDIR ? PathKind::Missing : PathKind::File;
+        return PathLook{kind, std::nullopt, encrypted_place(path, kernel)};
     }
-    if (S_ISREG(st.st_mode)) {
-        return PathLook{PathKind::File, static_cast<std::uint64_t>(st.st_size)};
+    PathLook look{kind_of(st.st_mode), std::nullopt,
+                  encrypted_place(major(st.st_dev), minor(st.st_dev), kernel)};
+    if (!look.place) {
+        look.place = encrypted_place_by_name(path, kernel);
     }
-    return PathLook{S_ISDIR(st.st_mode) ? PathKind::Directory : PathKind::Other, std::nullopt};
+    if (!look.place) {
+        std::unique_ptr<gchar, decltype(&g_free)> folder(g_path_get_dirname(path.c_str()), &g_free);
+        look.place = encrypted_place(folder.get(), kernel);
+    }
+    if (look.kind == PathKind::File) {
+        look.size = static_cast<std::uint64_t>(st.st_size);
+    }
+    return look;
 }
 
 Answer parse_answer(std::string_view text) {
@@ -78,7 +111,8 @@ std::string not_local_message(const std::string& name) {
     return "Cannot open " + name + ": only files on this computer can be opened.";
 }
 
-OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments) {
+OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
+                              const KernelView& kernel) {
     OpenRequest request;
     std::set<std::string> seen;
     for (const ArgumentFile& argument : arguments) {
@@ -95,7 +129,11 @@ OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments) {
             request.paths.push_back(path);
             break;
         case PathKind::Missing:
-            request.missing.push_back(MissingFile{argument.name, path, request.paths.size()});
+            if (encrypted_place(path, kernel)) {
+                request.paths.push_back(path);
+            } else {
+                request.missing.push_back(MissingFile{argument.name, path, request.paths.size()});
+            }
             break;
         case PathKind::Directory:
             request.messages.push_back(directory_message(argument.name));
