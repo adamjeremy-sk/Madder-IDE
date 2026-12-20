@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # The tests of the project library (src/project): the project files' XML with the replay of the
-# fuzz target's inputs, the .vermilion folder and its files, and projects listed, opened and closed.
+# fuzz target's inputs, the .vermilion folder and its files, projects listed, opened and closed,
+# and the LUKS2 header check, on headers built in code (luks_fixture) and made by the real
+# cryptsetup at a cheap cost (those fail, rather than skip, without cryptsetup).
 add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
     xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
     project_folder_test.cpp project_file_test.cpp user_seal_test.cpp project_token_test.cpp
     user_file_test.cpp project_list_test.cpp project_places_test.cpp user_store_test.cpp
     project_open_test.cpp project_sequence_test.cpp luks_fixture.cpp luks_header_test.cpp
-    luks_header_cryptsetup_test.cpp)
+    luks_json_test.cpp luks_header_cryptsetup_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
