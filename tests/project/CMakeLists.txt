@@ -10,7 +10,8 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     project_folder_test.cpp project_file_test.cpp user_seal_test.cpp project_token_test.cpp
     user_file_test.cpp project_list_test.cpp project_places_test.cpp user_store_test.cpp
     project_open_test.cpp project_sequence_test.cpp luks_fixture.cpp luks_header_test.cpp
-    luks_json_test.cpp luks_header_cryptsetup_test.cpp)
+    luks_json_test.cpp luks_header_cryptsetup_test.cpp luks_fuzz_one.cpp
+    container_name_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
@@ -43,4 +44,13 @@ if(VERMILION_FUZZ)
         vermilion_warnings
         PkgConfig::GLIB2)
     target_link_options(vermilion_xml_fuzz PRIVATE -fsanitize=fuzzer)
+    # luks_fixture reseals the headers it changes; it reports misuse through GoogleTest.
+    add_executable(vermilion_luks_fuzz luks_fuzz_one.cpp luks_fixture.cpp)
+    target_include_directories(vermilion_luks_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(vermilion_luks_fuzz PRIVATE
+        GTest::gtest
+        vermilion_project
+        vermilion_warnings
+        PkgConfig::GLIB2)
+    target_link_options(vermilion_luks_fuzz PRIVATE -fsanitize=fuzzer)
 endif()
