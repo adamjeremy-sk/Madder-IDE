@@ -19,7 +19,7 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     container_name_test.cpp luks_commands_test.cpp luks_tool_test.cpp
     luks_tool_cryptsetup_test.cpp recovery_key_test.cpp container_file_test.cpp container_part_test.cpp fake_udisks.cpp
     fake_udisks_calls.cpp udisks_client_test.cpp container_checks_test.cpp
-    container_open_test.cpp)
+    container_open_test.cpp container_make_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
     vermilion_project
