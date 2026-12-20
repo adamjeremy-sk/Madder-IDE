@@ -32,7 +32,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>The editor with a C++ file open, and the Compare window on two versions of it</caption>
-      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.7/res/github/vermilion-light.png</image>
+      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.8/res/github/vermilion-light.png</image>
     </screenshot>
   </screenshots>
   <provides>
@@ -44,6 +44,7 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.8" date="2026-12-20" type="stable"/>
     <release version="0.1.7" date="2026-12-15" type="stable"/>
     <release version="0.1.6" date="2026-12-13" type="stable"/>
     <release version="0.1.5" date="2026-12-12" type="stable"/>

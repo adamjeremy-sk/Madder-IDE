@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(vermilion VERSION 0.1.7 LANGUAGES CXX)
+project(vermilion VERSION 0.1.8 LANGUAGES CXX)
 # A pre-release mark after the version, such as "~rc1"; empty for a release. A plain variable, not
 # a cache entry, so that every build folder takes the value written here.
 set(VERMILION_VERSION_SUFFIX "")
