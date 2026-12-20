@@ -44,7 +44,9 @@ time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ, in UTC) when it is set.
 A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
 strip, status and download boxes, footer), with its own title and the strip's current link; in a
-page of a folder, the frame's relative links and pictures are given from that folder. The
+page of a folder, the frame's relative links and pictures are given from that folder. Its head
+also gets its own description (its first paragraph outside a quote, cut at a word to 160
+characters), its canonical address and the Open Graph lines a shared link shows. The
 Markdown is CommonMark with tables (markdown-it-py, Ubuntu's python3-markdown-it), as GitHub shows it;
 each table cell carries its column's heading (data-label), which a narrow screen shows beside it.
 A link to one of these documents, relative or to its page on GitHub, leads to its page here; a post's
@@ -86,10 +88,14 @@ BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstoc
               "bugs we found and fixed and on the larger steps along the way, with an "
               '<a href="../feed.xml">Atom feed</a> for readers.')
 GUIDES_INTRO = ("Guides to the parts of Linux that you meet every day while writing code, each a few "
-                "pages long, beginning with the permissions that decide who may read, change or run a "
-                "file.")
+                "pages long. They currently cover the permissions that decide who may read, change "
+                "or execute a file, and the symbolic links that let one path stand for another.")
 PER_PAGE = 7
 FEED_MAX = 20
+# A page's description for search results is cut at a word to this many characters; the picture
+# that a shared link shows is the main window.
+DESCRIPTION_MAX = 160
+SHARE_IMAGE = SITE_URL + "images/main-window.png"
 POST_ZONE = datetime.timezone(datetime.timedelta(hours=-6), "UTC-6")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
           "October", "November", "December"]
@@ -118,6 +124,57 @@ def framed(text, here):
         return text
     return re.sub(r'\b(href|src)="(?![a-z][a-z0-9+.-]*:|/|#)([^"]*)"',
                   lambda m: '%s="%s%s"' % (m.group(1), up, m.group(2)), text)
+
+
+def description_of(body):
+    """The description of a page whose body is BODY: its first paragraph outside a quote of at
+    least 60 characters (a date line is passed over), as plain text, cut to DESCRIPTION_MAX
+    characters at the end of a sentence or else at a word; None when it has no paragraph."""
+    text = re.sub(r"<blockquote>.*?</blockquote>", "", body, flags=re.S)
+    plains = [" ".join(html.unescape(re.sub(r"<[^>]+>", "", p)).split())
+              for p in re.findall(r"<p>(.*?)</p>", text, flags=re.S)]
+    if not plains:
+        return None
+    plain = next((p for p in plains if len(p) >= 60), plains[0])
+    if plain.endswith(":"):
+        plain = plain[:-1] + "."
+    if len(plain) > DESCRIPTION_MAX:
+        cut = plain[:DESCRIPTION_MAX]
+        end = max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "))
+        if end >= 60:
+            plain = cut[:end + 1]
+        else:
+            plain = cut[:DESCRIPTION_MAX - 1].rsplit(" ", 1)[0].rstrip(",;:") + "\u2026"
+    return plain
+
+
+def attribute(text):
+    """TEXT made safe inside an HTML attribute in double quotes."""
+    return html.escape(text, quote=False).replace('"', "&quot;")
+
+
+def page_head(before, page, title, description, kind):
+    """The head of the page PAGE from the front page's BEFORE: its own title, description, address
+    for search engines (canonical) and the lines a shared link shows (Open Graph), KIND being
+    "article" or "website"."""
+    head = re.sub(r"<title>.*?</title>",
+                  "<title>%s - Vermilion Editor</title>" % html.escape(title), before,
+                  count=1, flags=re.S)
+    head = re.sub(r'\n<link rel="canonical"[^>]*>|\n<meta property="og:[^>]*>', "", head)
+    if description:
+        head = re.sub(r'(<meta name="description" content=")[^"]*(">)',
+                      lambda m: m.group(1) + attribute(description) + m.group(2), head, count=1)
+    shown = re.search(r'<meta name="description" content="([^"]*)">', head).group(1)
+    url = SITE_URL + link(page, "index.html")
+    lines = ['<link rel="canonical" href="%s">' % url,
+             '<meta property="og:type" content="%s">' % kind,
+             '<meta property="og:site_name" content="Vermilion Editor">',
+             '<meta property="og:title" content="%s">' % attribute(title),
+             '<meta property="og:description" content="%s">' % shown,
+             '<meta property="og:url" content="%s">' % url,
+             '<meta property="og:image" content="%s">' % SHARE_IMAGE]
+    return re.sub(r'(<meta name="description" content="[^"]*">)',
+                  lambda m: m.group(1) + "\n" + "\n".join(lines), head, count=1)
 
 
 def forward(new):
@@ -155,7 +212,7 @@ def pages_of(root):
         ("docs/CONTRIBUTING.md", "contributing.html", "contributing.html"),
         ("docs/features.md", "features.html", "features.html"),
         ("docs/about/comparison.md", "comparison.html", "comparison.html"),
-        ("docs/about/encrypted-projects.md", "encrypted-projects.html", "features.html"),
+        ("docs/about/encrypted-projects.md", "encrypted-projects.html", "encrypted-projects.html"),
     ]
     manual = os.path.join(root, "docs", "manual")
     for name in sorted(os.listdir(manual)):
@@ -442,6 +499,9 @@ def news_pages(site):
             page = page.replace("<title>News - Vermilion Editor</title>",
                                 "<title>News, page %d - Vermilion Editor</title>" % n, 1)
             page = page.replace("<h1>News</h1>", "<h1>News, page %d</h1>" % n, 1)
+            page = page.replace('"%snews.html"' % SITE_URL, '"%s%s"' % (SITE_URL, names[n - 1]))
+            page = page.replace('<meta property="og:title" content="News">',
+                                '<meta property="og:title" content="News, page %d">' % n, 1)
         pages[names[n - 1]] = page
     return pages
 
@@ -609,10 +669,9 @@ def main(argv):
 
     written = []
     for page, (body, title, current) in out.items():
-        head = re.sub(r"<title>.*?</title>",
-                      "<title>%s - Vermilion Editor</title>" % html.escape(title), before,
-                      count=1, flags=re.S)
-        head = framed(head, page)
+        kind = "article" if (page.startswith("guides/") and page != "guides/index.html") or (
+            page.startswith("blog/") and page not in names) else "website"
+        head = framed(page_head(before, page, title, description_of(body), kind), page)
         mark = up_from(page) + current
         head = head.replace('<a href="%s">' % mark, '<a href="%s" aria-current="page">' % mark, 1)
         os.makedirs(os.path.dirname(os.path.join(site, page)), exist_ok=True)

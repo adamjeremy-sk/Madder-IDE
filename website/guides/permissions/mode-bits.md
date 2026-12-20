@@ -89,6 +89,7 @@ When a process tries to open a file, the kernel picks **exactly one** class of p
 **Checking stops at the first match and never falls through to the next class**, so a file with mode `---rwxrwx` (`077`) can't be read by its own owner, even though everyone else can:
 
 ```console
+alice$ cd /tmp
 alice$ echo hi > own.txt && chmod 077 own.txt
 alice$ cat own.txt
 cat: own.txt: Permission denied
