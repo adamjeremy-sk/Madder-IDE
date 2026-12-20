@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for the end of the start-up question's walk (Host::ended): a fake window, the real store.
+// Tests for the end of the start-up question's walk (Host::ended), and for the copies it leaves for
+// Vermilion IDE (a file in an encrypted project): a fake window, the real store.
 
 #include <gtest/gtest.h>
 
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -15,8 +17,10 @@
 #include <system_error>
 #include <vector>
 
+#include "core/encrypted_place.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
+#include "ui/recovery_io.h"
 #include "ui/recovery_prompt.h"
 
 namespace {
@@ -69,7 +73,7 @@ protected:
             return true;
         };
         host.message = [this](const std::string& text) { events.push_back("message " + text); };
-        host.compare = [](RecoveryPrompt::Comparison) {};
+        host.compare = [this](RecoveryPrompt::Comparison) { events.push_back("compare"); };
         host.ended = [this] { events.push_back("ended"); };
         return host;
     }
@@ -78,8 +82,9 @@ protected:
         ASSERT_TRUE(store.write(id, header, text).is_ok());
     }
 
-    void start() {
+    void start(const vermilion::ui::PlaceLook& look = vermilion::ui::place_of_file) {
         prompt = std::make_unique<RecoveryPrompt>(store, host());
+        prompt->set_place_look(look);
         prompt->start();
     }
 
@@ -120,7 +125,7 @@ protected:
 
     std::string root = make_root();
     RecoveryStore store{root, RecoveryProgram::Light};
-    // close_blank, add, message and ended, in order.
+    // close_blank, add, compare, message and ended, in order.
     Strings events;
     // After the store and the events, which it uses, so it goes first.
     std::unique_ptr<RecoveryPrompt> prompt;
@@ -173,6 +178,43 @@ TEST_F(PromptEndedTest, NoEndWhenThePromptIsDestroyedDuringTheWalk) {
     answer("Recover");
     settle();
     EXPECT_EQ(0, ended_count());
+}
+
+// A copy whose file lies in an encrypted project is neither recovered into a tab nor compared,
+// by Recover, Compare or Recover All: it is kept for Vermilion IDE, with a line that says so.
+TEST_F(PromptEndedTest, ACopyOfAFileInAnEncryptedProjectIsLeftForTheIde) {
+    const std::string file = root + "/inside.txt";
+    std::ofstream(file) << "on disk";
+    g_autofree char* uri = g_filename_to_uri(file.c_str(), nullptr, nullptr);
+    const std::string ids[] = {kA, kB, "cccccccc-0000-4000-8000-000000000003",
+                               "dddddddd-0000-4000-8000-000000000004"};
+    for (const std::string& id : ids) {
+        RecoveryHeader header;
+        header.uri = uri;
+        header.copied_us = 100;
+        put(id, header, "the text inside");
+    }
+    start([file](const std::string& path) {
+        return path == file
+                   ? std::optional<vermilion::EncryptedPlace>({"/c/0f3a7c1e.pvp", "0f3a7c1e"})
+                   : std::nullopt;
+    });
+    const std::string line = "message “inside.txt” is in the encrypted project 0f3a7c1e: its "
+                             "recovery copy is kept for Vermilion IDE.";
+    for (const char* button : {"Compare", "Recover", "Recover All"}) {
+        ASSERT_TRUE(wait_question()) << button;
+        answer(button);
+        ASSERT_TRUE(wait([&] { return !events.empty() && events.back() != "close_blank"; }));
+    }
+    ASSERT_TRUE(wait([&] { return ended_count() > 0; }));
+    EXPECT_EQ((Strings{line, line, line, line,
+                       "message 4 recovery copies were kept. They are offered again at the next "
+                       "start.",
+                       "ended"}),
+              events);
+    for (const std::string& id : ids) {
+        EXPECT_TRUE(fs::exists(store.path_of(id))) << id;
+    }
 }
 
 } // namespace

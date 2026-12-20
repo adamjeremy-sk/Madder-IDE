@@ -7,12 +7,12 @@
 <p align="center"><em>All of the editor, none of the platform</em></p>
 
 <p align="center">
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 33%
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 36%
 </p>
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2809-brightgreen" alt="Tests: 2809"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-3147-brightgreen" alt="Tests: 3147"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-alpha-orange" alt="Light editor: alpha"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-pre--alpha-orange" alt="IDE: pre-alpha"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -32,7 +32,7 @@
   about 20 MB of memory beyond what an empty GTK 4 window takes.
 - **Your files come first:** a save replaces the old file only once it is complete and is then read back to check it,
   and after a crash every edited document is offered back.
-- **Encrypted projects, planned for the IDE:** a project in a container of its own, named by random digits,
+- **Encrypted projects, coming in the IDE's 0.2.0:** a project in a container of its own, named by random digits,
   encrypted with AES-256 and locked when you close it, leave it idle or put the computer to sleep.
 - **Side-by-side compare:** a document beside its file on disk, or two files with `vermilion --diff`, and F3 moves
   between the differences.

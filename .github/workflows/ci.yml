@@ -4,8 +4,9 @@
 # the display tests under a virtual X server. A gate branch reuses the compiled files of its last
 # run (ccache); main builds from nothing. A second job builds the package as the PPA does, on 26.10,
 # and fails on any warning. On pull requests a third checks that every commit carries its author's
-# sign-off. A fourth fuzzes the project files' XML for a minute (M3.1). A push to a gate branch runs
-# nothing: there CI runs only when asked (workflow_dispatch).
+# sign-off. A fourth fuzzes the project files' XML (M3.1) and the LUKS2 header check (M3.2b) for a
+# minute each. A push to a gate branch runs nothing: there CI runs only when asked
+# (workflow_dispatch).
 # Every action is pinned to a full commit hash with its version in a comment, so that a moved tag
 # runs no new code here (LB-15; the test Workflows.PinnedActions). The pins are moved by hand.
 name: CI
@@ -83,7 +84,7 @@ jobs:
             libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
             libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-format ccache \
             xvfb xauth dbus-daemon at-spi2-core libgl1-mesa-dri desktop-file-utils \
-            gtk-update-icon-cache appstream
+            gtk-update-icon-cache appstream cryptsetup-bin
 
       - name: Set the compiler cache folder
         run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
@@ -150,10 +151,11 @@ jobs:
           echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"
 
   fuzz:
-    # The project files' XML reader, allowlist and writer under libFuzzer, with the address and
-    # undefined-behaviour sanitizers, for a minute (M3.1). A failure prints the input that caused
-    # it in base64, for tests/project/fuzz/found/ with its fix.
-    name: Fuzz the project files' XML
+    # The project files' XML reader, allowlist and writer (M3.1), then the LUKS2 header check
+    # (M3.2b), under libFuzzer with the address and undefined-behaviour sanitizers, for a minute
+    # each. A failure prints the input that caused it in base64, for tests/project/fuzz/found/ (or
+    # luks_found/) with its fix.
+    name: Fuzz the project files' XML and the LUKS2 header
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -174,10 +176,10 @@ jobs:
             libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-18 \
             libclang-rt-18-dev
 
-      - name: Build the fuzz target
+      - name: Build the fuzz targets
         run: |
           cmake -S . -B fuzz -DVERMILION_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++-18
-          cmake --build fuzz --target vermilion_xml_fuzz --parallel "$(nproc)"
+          cmake --build fuzz --target vermilion_xml_fuzz vermilion_luks_fuzz --parallel "$(nproc)"
 
       # The corpus folder comes first, so new inputs go there and the repository stays as it is.
       - name: Fuzz for a minute
@@ -188,6 +190,15 @@ jobs:
           fuzz/tests/project/vermilion_xml_fuzz -max_total_time=60 -timeout=10 \
             -rss_limit_mb=2048 -dict=tests/project/fuzz/xml.dict -artifact_prefix=fuzz/crashes/ \
             fuzz/corpus $inputs
+
+      - name: Fuzz the LUKS2 header for a minute
+        run: |
+          mkdir -p fuzz/luks_corpus fuzz/crashes
+          inputs=tests/project/fuzz/luks_seeds
+          found=tests/project/fuzz/luks_found
+          if [ -d "$found" ]; then inputs="$inputs $found"; fi
+          fuzz/tests/project/vermilion_luks_fuzz -max_total_time=60 -timeout=10 \
+            -rss_limit_mb=2048 -artifact_prefix=fuzz/crashes/ fuzz/luks_corpus $inputs
 
       - name: Show the input that failed
         if: failure()

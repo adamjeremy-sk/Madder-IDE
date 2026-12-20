@@ -11,10 +11,13 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/document_list.h"
 #include "core/external_change.h"
+#include "core/open_arguments.h"
+#include "ui/background_task.h"
 #include "ui/document_saver.h"
 #include "ui/document_tabs.h"
 #include "ui/gtkx/async_guard.h"
@@ -51,8 +54,20 @@ public:
     // File > Save: Save As for an untitled document. done (optional) gets true once saved.
     void save(DocumentId id, std::function<void(bool)> done = {});
 
-    // File > Save As: asks for a name, then saves there.
+    // File > Save As: asks for a name, then saves there (save_to).
     void save_as(DocumentId id, std::function<void(bool)> done = {});
+
+    // Save As with the name chosen (an absolute path): the path is looked at on a worker thread
+    // first (LB-25). A name inside an open encrypted project (PathLook::place) is refused with an
+    // error and a status line (encrypted_save_refusal in core/encrypted_messages.h), and its entry
+    // leaves GTK's list of recent files (ui/recent_forget.h), which the dialog may have made;
+    // nothing is written. A name that another tab shows is refused (already_open_error).
+    // Otherwise the document is saved there. done (optional) gets true once saved.
+    void save_to(DocumentId id, const std::string& path, std::function<void(bool)> done = {});
+
+    // How a chosen name is looked at, on a worker thread: look_at_path unless a test sets another.
+    using Looker = std::function<PathLook(const std::string&)>;
+    void set_looker(Looker looker) { looker_ = std::move(looker); }
 
     // Closing a tab: looks at the document's file first (for at most look_limit_ms), then closes a
     // document that needs no save at once, or asks Save / Close Without Saving / Cancel for one
@@ -77,6 +92,9 @@ private:
 
     void start(DocumentId id, const std::string& path, bool overwrite_changes,
                std::function<void(bool)> done);
+    // The look of save_to() has ended (save_controller_place.cpp).
+    void save_looked(DocumentId id, const std::string& path, const PathLook& look,
+                     std::function<void(bool)> done);
     void finish(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     void continue_close(DocumentId id, FileLook look);
@@ -103,6 +121,8 @@ private:
     std::vector<std::function<void()>> deferred_;
     bool idle_pending_ = false;
     LookLimit look_limit_;                         // callbacks_.look with its time limit
+    Looker looker_ = look_at_path;                 // set_looker()
+    BackgroundScope looks_;                        // the looks of save_to(); none after this
     gtkx::AsyncGuard<SaveController> guard_{this}; // last member: it goes first
 };
 

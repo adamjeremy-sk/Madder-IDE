@@ -21,6 +21,7 @@
 #include <thread>
 #include <vector>
 
+#include "core/encrypted_place.h"
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
 #include "core/text_scan.h"
@@ -252,6 +253,53 @@ TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
                                         "Could not open " + quoted("missing.txt") + "."}));
     EXPECT_EQ(opened, std::vector<std::string>{"after.txt"});
     EXPECT_GT(opener.check_us(), 0);
+}
+
+// Step 10: whatever lies inside an encrypted project goes to the callback before any question,
+// refusal or check (a file over the large-file limit, a FIFO, a missing name), and the next file
+// still opens.
+TEST_F(FileOpenerCheckTest, AFileInAnEncryptedProjectIsNeitherCheckedNorOpened) {
+    const vermilion::EncryptedPlace place{"/home/tester/0f3a7c1e.pvp", "0f3a7c1e"};
+    ASSERT_TRUE(fs::create_directory(fs::path(root_) / "project"));
+    const std::string large = write_file("project/large.txt", 2 * 1024 * 1024);
+    const std::string pipe = (fs::path(root_) / "project/pipe").string();
+    ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+    const std::string missing = (fs::path(root_) / "project/missing.txt").string();
+    const std::string after = write_file("after.txt", 100);
+    std::vector<std::string> handed;
+    FileOpener::Callbacks callbacks{[](const std::string&) {},
+                                    [this](const std::string&, const std::string&) { ++errors_; },
+                                    [](const std::string&) { return false; },
+                                    [this](const std::string&, const std::string& title,
+                                           const ScanResult&, bool) { titles_.push_back(title); },
+                                    [this] { ++idle_; },
+                                    [&handed, place](const std::string& path,
+                                                     const std::string& title,
+                                                     const vermilion::EncryptedPlace& found) {
+                                        EXPECT_EQ(found, place);
+                                        handed.push_back(path + " " + title);
+                                    }};
+    opener_ = std::make_unique<FileOpener>(nullptr, callbacks);
+    opener_->set_large_file_limit(1);
+    int asked = 0;
+    opener_->set_asker([&asked](const std::string&, const std::string&,
+                                const std::vector<std::string>&,
+                                std::function<void(int)>) { ++asked; });
+    const std::string project = (fs::path(root_) / "project/").string();
+    opener_->set_looker([project, place](const std::string& path) {
+        vermilion::PathLook look = vermilion::look_at_path(path);
+        if (path.rfind(project, 0) == 0) {
+            look.place = place;
+        }
+        return look;
+    });
+    opener_->open_paths({large, pipe, missing, after});
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(handed, (std::vector<std::string>{large + " large.txt", pipe + " pipe",
+                                                missing + " missing.txt"}));
+    EXPECT_EQ(titles_, std::vector<std::string>{"after.txt"});
+    EXPECT_EQ(errors_, 0);
+    EXPECT_EQ(asked, 0);
 }
 
 } // namespace

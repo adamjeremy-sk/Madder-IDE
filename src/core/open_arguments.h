@@ -11,25 +11,37 @@
 #include <string_view>
 #include <vector>
 
+#include "core/encrypted_place.h"
+
 namespace vermilion {
 
 // What a path is on disk. A symbolic link is judged by its target; a link whose target is missing
 // is Missing, and so is a name below a file ("a.txt/x"). A failure other than "no such file" (a
 // folder that cannot be entered, a link loop) counts as File, so that opening the file reports
-// the real error.
+// the real error. classify_path() asks the disk once (stat) and never looks under /sys.
 enum class PathKind { Missing, File, Directory, Other };
 
 PathKind classify_path(const std::string& path);
 
-// One look at a path: what it is, and the size in bytes of a regular file. A path that counts as
-// File because of another failure has no size. It asks the disk once (stat), which waits for as
+// One look at a path: what it is, the size in bytes of a regular file, and the open encrypted
+// project it lies inside (encrypted_place(), core/encrypted_place.h; for a Missing path, the
+// project of the nearest folder above it). A path that exists but lies in no project by its
+// device gets the project its name lies in (encrypted_place_by_name()), or else the project of the
+// folder that holds it, if any: a link inside a project that leads out of it is still a name
+// inside it. A path that counts as File because of another failure has no size, and the place of
+// its name. It asks the disk once or twice (stat), or once more for each missing level of a
+// Missing path, and reads the mount table and a few small files under /sys. A stat waits for as
 // long as a network share that does not answer, so the editor looks on a worker thread (LB-25).
 struct PathLook {
     PathKind kind = PathKind::Missing;
     std::optional<std::uint64_t> size;
+    std::optional<EncryptedPlace> place;
 };
 
 PathLook look_at_path(const std::string& path);
+
+// look_at_path() with what the kernel shows at `kernel`, for the tests, which make a fake one.
+PathLook look_at_path_in(const std::string& path, const KernelView& kernel);
 
 // A typed answer to the question about creating a missing file.
 enum class Answer { Yes, No, Ask };
@@ -72,11 +84,15 @@ struct OpenRequest {
     std::vector<std::string> messages; // one refusal per rejected argument, argument order
 };
 
-// Sorts the arguments with classify_path(). File: into `paths`. Missing: into `missing`.
-// Directory: directory_message(name) into `messages`. Other: not_regular_message(name).
-// No path (not a local file): not_local_message(name). A path that occurs twice is dealt with
-// once, at its first occurrence; arguments without a path are never merged.
-OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments);
+// Sorts the arguments with classify_path(). File: into `paths`. Missing: into `missing`, unless
+// it lies inside an open encrypted project (encrypted_place() with `kernel`): then into
+// `paths`, so that it is handed over or refused as an existing file is (FileOpener), and never
+// asked about or created. Directory: directory_message(name) into `messages`. Other:
+// not_regular_message(name). No path (not a local file): not_local_message(name). A path that
+// occurs twice is dealt with once, at its first occurrence; arguments without a path are never
+// merged.
+OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
+                              const KernelView& kernel = {});
 
 // The paths to open after the questions: `request.paths`, with the path of every missing file
 // whose entry in `created` is true put back at its `position` (argument order). A `created` that

@@ -15,6 +15,7 @@
 #include "core/document_list.h"
 #include "core/recovery_store.h"
 #include "core/text_format.h"
+#include "ui/recovery_io.h"
 
 namespace vermilion::ui {
 
@@ -24,6 +25,10 @@ namespace vermilion::ui {
 // loop. Everything runs on the main loop; a copy is read on a worker thread (ui/recovery_io.h).
 // Every call to Host comes from the main loop and none comes after the prompt is destroyed: a
 // question, a read or a file time that is still on its way then ends without effect.
+//
+// A copy whose file lies inside an open encrypted project (looked at on the worker thread that
+// reads it) is neither recovered into a tab nor compared, by Recover, Compare or Recover All: it
+// is kept for Vermilion IDE, and a status line says so (encrypted_copy_message()).
 //
 // Compare (M2.6, amendment A3) reads the copy on a worker thread as Recover does; a copy whose
 // text cannot be used is then asked about again as damaged, as Recover does. A whole copy goes to
@@ -107,6 +112,9 @@ public:
     // True once the walk has ended: every copy was recovered, deleted or kept, and the closing
     // message (if any) was sent. False before start().
     bool finished() const;
+
+    // For the tests: where the copies' files lie is looked at by `look` (on a worker thread).
+    void set_place_look(PlaceLook look);
 
 private:
     struct Core;

@@ -22,6 +22,7 @@
 #include "ui/appearance_host.h"
 #include "ui/diff_launcher.h"
 #include "ui/document_tabs.h"
+#include "ui/encrypted_hand_over.h"
 #include "ui/external_change_controller.h"
 #include "ui/file_opener.h"
 #include "ui/find_window.h"
@@ -240,10 +241,11 @@ private:
     // The replacement text and the scope of the Replace window. After search_, which it uses; it
     // is destroyed before search_, whose session keeps the buffer alive for its marks.
     ReplaceController replace_;
-    DocumentTabs tabs_;      // after list_ and status_, which it uses
-    FileOpener opener_;      // after tabs_ and status_, which it uses
-    SaveController saves_;   // after tabs_; DocumentTabs reports saves to it
-    FormatCommands formats_; // after tabs_
+    DocumentTabs tabs_;           // after list_ and status_, which it uses
+    EncryptedHandOver hand_over_; // files inside encrypted projects; after status_, which it uses
+    FileOpener opener_;           // after tabs_, hand_over_ and status_, which it uses
+    SaveController saves_;        // after tabs_; DocumentTabs reports saves to it
+    FormatCommands formats_;      // after tabs_
     // After tabs_ and status_, which its callbacks use, so it is destroyed before them; its
     // destructor deletes the recovery copies of the documents that are still open.
     RecoveryController recovery_;

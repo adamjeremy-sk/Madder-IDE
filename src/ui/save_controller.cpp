@@ -99,14 +99,7 @@ void SaveController::on_chosen(GObject* source, GAsyncResult* result, gpointer t
         report(done, false);
         return;
     }
-    const DocumentRecord* other = self->list_.find_by_path(path);
-    if (other != nullptr && other->id != id) {
-        OpenQuestion problem = already_open_error(other->title);
-        self->callbacks_.error(problem.message, problem.detail);
-        report(done, false);
-        return;
-    }
-    self->start(id, path, false, std::move(done));
+    self->save_to(id, path, std::move(done));
 }
 
 void SaveController::request_close(DocumentId id) {

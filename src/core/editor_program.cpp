@@ -4,6 +4,10 @@
 
 #include "core/editor_program.h"
 
+#include <glib.h>
+
+#include <cstddef>
+#include <optional>
 #include <string>
 
 namespace vermilion {
@@ -88,6 +92,40 @@ std::string default_option_refusal(RecoveryProgram program, std::string_view opt
     line += option;
     line += " instead.\n";
     return line;
+}
+
+EncryptedFileAction encrypted_file_action(RecoveryProgram program) {
+    switch (program) {
+    case RecoveryProgram::Light:
+        return EncryptedFileAction::HandOver;
+    case RecoveryProgram::Ide:
+        return EncryptedFileAction::Refuse;
+    }
+    return EncryptedFileAction::Refuse;
+}
+
+bool takes_handed_over_files(RecoveryProgram program) {
+    return program == RecoveryProgram::Ide;
+}
+
+std::optional<std::string> find_ide(std::string_view search_path) {
+    std::size_t start = 0;
+    while (start <= search_path.size()) {
+        std::size_t end = search_path.find(':', start);
+        if (end == std::string_view::npos) {
+            end = search_path.size();
+        }
+        const std::string folder(search_path.substr(start, end - start));
+        if (g_path_is_absolute(folder.c_str())) {
+            const std::string file = folder + "/" + program_command(RecoveryProgram::Ide);
+            if (g_file_test(file.c_str(), G_FILE_TEST_IS_REGULAR) &&
+                g_file_test(file.c_str(), G_FILE_TEST_IS_EXECUTABLE)) {
+                return file;
+            }
+        }
+        start = end + 1;
+    }
+    return std::nullopt;
 }
 
 } // namespace vermilion

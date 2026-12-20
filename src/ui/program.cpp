@@ -17,6 +17,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
@@ -163,6 +164,19 @@ void on_activate(GtkApplication* app, AppState& state) {
     show_window(app, state, true);
 }
 
+// Files handed over on the session bus (GApplication's Open; the IDE only, from the light
+// editor's hand-over): opened as files of the command line are, so each is looked at first.
+void on_open(GtkApplication* app, GFile** files, int count, AppState& state) {
+    std::vector<std::string> paths;
+    for (int i = 0; i < count; ++i) {
+        std::unique_ptr<char, decltype(&g_free)> path(g_file_get_path(files[i]), &g_free);
+        if (path) {
+            paths.emplace_back(path.get());
+        }
+    }
+    show_window(app, state, false).open_command_line(paths, {});
+}
+
 // An accepted `vermilion --diff FILE1 FILE2` (amendment A2): the diff window shows the two files,
 // over the main window when there is one (as Compare with Disk), else alone with its own look.
 // Each comparison (the first and every Refresh) reads both paths again with the launcher's
@@ -223,8 +237,12 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     AppState state;
     state.info = &info;
     vermilion::gtkx::ObjectPtr<GtkApplication> app =
-        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(
-            gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE));
+        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(gtk_application_new(
+            info.application_id,
+            static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_COMMAND_LINE |
+                                           (vermilion::takes_handed_over_files(info.program)
+                                                ? G_APPLICATION_HANDLES_OPEN
+                                                : 0))));
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
     state.diff = std::make_unique<vermilion::ui::DiffLauncher>(application);
@@ -238,6 +256,12 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         });
     vermilion::gtkx::SignalConnection activate = vermilion::gtkx::connect<void(GtkApplication*)>(
         application, "activate", [&state](GtkApplication* active) { on_activate(active, state); });
+    vermilion::gtkx::SignalConnection open =
+        vermilion::gtkx::connect<void(GtkApplication*, GFile**, int, const char*)>(
+            application, "open",
+            [&state](GtkApplication* active, GFile** files, int count, const char*) {
+                on_open(active, files, count, state);
+            });
     vermilion::gtkx::SignalConnection command_line =
         vermilion::gtkx::connect<int(GApplication*, GApplicationCommandLine*)>(
             application, "command-line",

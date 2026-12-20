@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -45,5 +46,27 @@ bool takes_default_options(RecoveryProgram program);
 // option and " instead.", as in "vermilion-ide has no --make-default: run vermilion --make-default
 // instead.".
 std::string default_option_refusal(RecoveryProgram program, std::string_view option);
+
+// What a program does with a file inside an open encrypted project (core/encrypted_place.h),
+// whichever way the file comes: the light editor hands it to the IDE (HandOver) on the session
+// bus; the IDE refuses it (Refuse) until it can open the project the file belongs to (M3.3).
+// Either way nothing about the file is written: no tab, no recent entry, no recovery copy.
+enum class EncryptedFileAction { HandOver, Refuse };
+
+EncryptedFileAction encrypted_file_action(RecoveryProgram program);
+
+// The IDE's application ID: the name it owns on the session bus while it runs.
+inline constexpr const char* kIdeApplicationId = "io.github.adamjeremy_sk.VermilionIde";
+
+// Whether the program takes files handed to it on the session bus (GApplication's Open, which
+// needs G_APPLICATION_HANDLES_OPEN): the IDE does, from the light editor's hand-over, which never
+// puts the file's path on a command line; the light editor does not.
+bool takes_handed_over_files(RecoveryProgram program);
+
+// The IDE's program file found on `search_path`, the value of PATH: the first of its folders, in
+// order, that holds a regular, executable file named program_command(RecoveryProgram::Ide). Only
+// absolute folders are searched, since an empty or relative element names the working folder,
+// where anyone may have left a program of that name. Nothing when no folder holds one.
+std::optional<std::string> find_ide(std::string_view search_path);
 
 } // namespace vermilion

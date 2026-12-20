@@ -11,6 +11,7 @@
 
 #include "core/file_stamp.h"
 #include "core/recovery_answers.h"
+#include "core/recovery_question.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -44,12 +45,14 @@ void on_time(GObject* source, GAsyncResult* result, gpointer data) {
 // One copy read on a worker thread: the store and id it started with, the callback and the
 // result to hand back on the main loop.
 struct ReadJob {
-    ReadJob(RecoveryStore store, std::string id, std::function<void(CopyRead)> done)
-        : store(std::move(store)), id(std::move(id)), done(std::move(done)) {}
+    ReadJob(RecoveryStore store, std::string id, std::function<void(CopyRead)> done, PlaceLook look)
+        : store(std::move(store)), id(std::move(id)), done(std::move(done)), look(std::move(look)) {
+    }
 
     RecoveryStore store;
     std::string id;
     std::function<void(CopyRead)> done;
+    PlaceLook look;
     CopyRead result;
 };
 
@@ -70,6 +73,8 @@ void read_thread(GTask* task, gpointer /*source_object*/, gpointer task_data,
         if (problem) {
             job->result.problem = *problem;
         } else {
+            const std::optional<std::string> path = recovery_path(copy.header);
+            job->result.place = path ? job->look(*path) : std::nullopt;
             job->result.copy = std::move(copy);
         }
     }
@@ -94,9 +99,13 @@ void query_file_time(const std::string& path,
         G_FILE_QUERY_INFO_NONE, G_PRIORITY_DEFAULT, nullptr, &on_time, query.release());
 }
 
+std::optional<EncryptedPlace> place_of_file(const std::string& path) {
+    return encrypted_place(path);
+}
+
 void read_recovery_copy(const RecoveryStore& store, const std::string& id,
-                        std::function<void(CopyRead)> done) {
-    auto job = std::make_unique<ReadJob>(store, id, std::move(done));
+                        std::function<void(CopyRead)> done, PlaceLook look) {
+    auto job = std::make_unique<ReadJob>(store, id, std::move(done), std::move(look));
     auto task = gtkx::ObjectPtr<GTask>::adopt(g_task_new(nullptr, nullptr, &on_copy, nullptr));
     g_task_set_task_data(task.get(), job.release(), free_job);
     g_task_run_in_thread(task.get(), read_thread);

@@ -81,7 +81,7 @@ int open_folder(int above, const char* name) {
 // The error for a folder that did not open. A link gives ELOOP or ENOTDIR, as a file does.
 Error folder_error() {
     if (errno == ELOOP || errno == ENOTDIR) {
-        return Error{"open folder: a link, or not a folder"};
+        return Error{kRecoveryLinkMessage};
     }
     return errno_error("open folder");
 }
@@ -122,14 +122,25 @@ Result<RecoveryFolder> RecoveryFolder::make(const std::string& path) {
     if (above.value() < 0) {
         return Made::err(folder_error());
     }
-    if (::mkdirat(above.value(), name, 0700) != 0 && errno != EEXIST) {
-        return Made::err(errno_error("make folder"));
+    return make_in(above.value(), {name});
+}
+
+Result<RecoveryFolder> RecoveryFolder::make_in(int above,
+                                               std::initializer_list<const char*> names) {
+    using Made = Result<RecoveryFolder>;
+    RecoveryFolder folder(-1);
+    for (const char* name : names) {
+        const int from = folder.fd_ < 0 ? above : folder.fd_;
+        if (::mkdirat(from, name, 0700) != 0 && errno != EEXIST) {
+            return Made::err(errno_error("make folder"));
+        }
+        const int fd = open_folder(from, name);
+        if (fd < 0) {
+            return Made::err(folder_error());
+        }
+        folder = RecoveryFolder(fd); // and the one before it closed
     }
-    const int fd = open_folder(above.value(), name);
-    if (fd < 0) {
-        return Made::err(folder_error());
-    }
-    return Made::ok(RecoveryFolder(fd));
+    return Made::ok(std::move(folder));
 }
 
 RecoveryFolder::~RecoveryFolder() {

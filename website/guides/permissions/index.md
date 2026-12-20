@@ -6,13 +6,13 @@ Every file on a Unix-like system (Linux, macOS, the BSDs, Solaris, AIX…) carri
 
 ## The guides
 
-| File | Covers | Start here if you… |
+| Page | Covers | Start here if you… |
 |---|---|---|
-| [**mode-bits.md**](mode-bits.md) | The 12 permission bits and 4 type bits, how the kernel picks user/group/other, `r`/`w`/`x` on files vs directories, setuid/setgid/sticky, the umask, ACLs and other layers | want to understand *what* permissions actually do |
-| [**symbolic-notation.md**](symbolic-notation.md) | Reading `ls -l` strings (including `s S t T`), the full `chmod` symbolic grammar (`ugoa`, `+-=`, `rwxXst`), `X`, the umask trap, recipes | need to read a listing or make a targeted change |
-| [**octal-notation.md**](octal-notation.md) | Digit values, the fourth digit, conversions, umask arithmetic, the GNU directory caveat, octal in languages and YAML, `find -perm`, a common-modes reference | want numbers: `chmod 640`, scripts, config files |
+| [**Mode bits**](mode-bits.md) | The 12 permission bits and 4 type bits, how the kernel picks user/group/other, `r`/`w`/`x` on files vs directories, setuid/setgid/sticky, the umask, ACLs and other layers | want to understand *what* permissions actually do |
+| [**Symbolic notation**](symbolic-notation.md) | Reading `ls -l` strings (including `s S t T`), the full `chmod` symbolic grammar (`ugoa`, `+-=`, `rwxXst`), `X`, the umask trap, recipes | need to read a listing or make a targeted change |
+| [**Octal notation**](octal-notation.md) | Digit values, the fourth digit, conversions, umask arithmetic, the GNU directory caveat, octal in languages and YAML, `find -perm`, a common-modes reference | want numbers: `chmod 640`, scripts, config files |
 
-**Suggested reading order:** mode bits → symbolic → octal, though each file also stands on its own.
+**Suggested reading order:** mode bits → symbolic → octal, though each page also stands on its own.
 
 ## One mode, three views
 

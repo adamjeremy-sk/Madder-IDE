@@ -3,6 +3,7 @@
 // The IDE `vermilion-ide`: its application ID, its recovery folder and its --help text; the editor
 // base does the rest (run_program), asking core/editor_program.h where the IDE differs.
 
+#include "core/editor_program.h"
 #include "ui/program.h"
 
 namespace {
@@ -19,7 +20,7 @@ constexpr char kUsage[] =
 
 int main(int argc, char** argv) {
     vermilion::ui::ProgramInfo ide;
-    ide.application_id = "io.github.adamjeremy_sk.VermilionIde";
+    ide.application_id = vermilion::kIdeApplicationId;
     ide.program = vermilion::RecoveryProgram::Ide;
     ide.usage = kUsage;
     return vermilion::ui::run_program(ide, argc, argv);

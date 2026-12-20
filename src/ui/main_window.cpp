@@ -84,6 +84,12 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                            }
                        },
                        [this](DocumentId id) { file_opened(id); }}),
+      hand_over_(program_,
+                 EncryptedHandOver::Callbacks{
+                     [this](const std::string& message) { status_.show_message(message); },
+                     [this](const std::string& message, const std::string& detail) {
+                         show_error(message, detail);
+                     }}),
       opener_(window_,
               FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
@@ -100,7 +106,9 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                   },
                   [this](const std::string& path, const std::string& title, const ScanResult& scan,
                          bool remember) { open_checked_file(path, title, scan, remember); },
-                  [this] { on_open_queue_idle(); }}),
+                  [this] { on_open_queue_idle(); },
+                  [this](const std::string& path, const std::string& title,
+                         const EncryptedPlace& place) { hand_over_.take(path, title, place); }}),
       saves_(window_, list_, tabs_,
              SaveController::Callbacks{
                  [this] { refresh(); },

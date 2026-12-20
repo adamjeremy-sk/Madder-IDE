@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,6 +30,9 @@ struct RecoveryPrefix {
     std::uint64_t size = 0;
 };
 
+// The message for a folder on the way that is a link, or no folder.
+inline constexpr const char* kRecoveryLinkMessage = "open folder: a link, or not a folder";
+
 // ".../vermilion/recovery/light", open. Both of Vermilion's own folders on that path, "recovery"
 // and the program's, must be real folders: a link in the place of either would send the copies of
 // unsaved text, and their deletion, somewhere else, so it is refused (LB-12). A link further up is
@@ -45,6 +49,14 @@ public:
 
     // The same, but makes what is missing first, the folders above included, with mode 0700.
     static Result<RecoveryFolder> make(const std::string& path);
+
+    // The folder that `names` (one or more) lead to from the open folder `above`, which stays the
+    // caller's: each name is made with mode 0700 when nothing has it, and opened from the one
+    // before without following a link, so a link at any level is refused, never followed, and
+    // nothing is made where it leads. For a folder inside something another person may have made,
+    // such as an encrypted project received from someone (M3.2b), where make() would follow a
+    // link above its own two folders. Errors as make()'s.
+    static Result<RecoveryFolder> make_in(int above, std::initializer_list<const char*> names);
 
     ~RecoveryFolder();
     RecoveryFolder(RecoveryFolder&& other) noexcept;
