@@ -32,7 +32,7 @@ add_library(vermilion_idle_notify OBJECT ${IDLE_NOTIFY_CODE})
 target_link_libraries(vermilion_idle_notify PRIVATE PkgConfig::WAYLAND_CLIENT)
 
 add_library(vermilion_guard STATIC drive_users.cpp drive_sockets.cpp
-    program_ending.cpp trace_prefixes.cpp
+    program_ending.cpp png_text.cpp trace_prefixes.cpp thumbnail_clean.cpp gvfs_metadata_clean.cpp
     recent_clean.cpp off_loop_open.cpp
     worker_task.cpp
     ${IDLE_NOTIFY_HEADER}
