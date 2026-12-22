@@ -35,7 +35,7 @@ add_library(vermilion_guard STATIC drive_users.cpp drive_finder.cpp drive_socket
     program_ending.cpp png_text.cpp trace_prefixes.cpp thumbnail_clean.cpp gvfs_metadata_clean.cpp
     recent_clean.cpp guard_schedule.cpp off_loop_open.cpp idle_choice.cpp idle_x11.cpp
     idle_gnome.cpp idle_wayland.cpp logind_watch.cpp logind_sessions.cpp xfce_screensaver.cpp
-    worker_task.cpp crash_note.cpp trace_cleaning.cpp opening.cpp
+    worker_task.cpp crash_note.cpp trace_cleaning.cpp inner_mounts.cpp opening.cpp ide_process.cpp
     wayland_limits.cpp
     x11_helper.cpp
     ${IDLE_NOTIFY_HEADER}
