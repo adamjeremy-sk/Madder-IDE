@@ -24,7 +24,7 @@
 # on a private session bus with the fake logind, the fake udisks and the IDE's own client in this
 # process (service_fixture), or a stand-in IDE that crashes through the real crash handler, a
 # program of its own (test_ide.cpp, vermilion_guard_test_ide).
-add_executable(vermilion_guard_tests test_children.cpp drive_sockets_test.cpp
+add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp drive_sockets_test.cpp
     proc_lines_test.cpp program_ending_test.cpp test_png.cpp trace_fixture.cpp
     trace_prefixes_test.cpp
     gvfs_metadata_clean_test.cpp recent_clean_test.cpp
