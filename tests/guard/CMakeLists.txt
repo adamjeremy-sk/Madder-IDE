@@ -26,6 +26,8 @@
 # program of its own (test_ide.cpp, vermilion_guard_test_ide).
 add_executable(vermilion_guard_tests test_children.cpp drive_sockets_test.cpp
     proc_lines_test.cpp test_png.cpp trace_fixture.cpp
+    recent_clean_test.cpp
+    fake_mutter.cpp
     ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
     ../project/fake_systemd.cpp ../project/private_bus.cpp
     off_loop_open_test.cpp)
