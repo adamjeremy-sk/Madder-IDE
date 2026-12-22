@@ -23,7 +23,7 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     container_checks_test.cpp
     container_open_test.cpp container_late_test.cpp container_make_test.cpp
     container_keys_test.cpp encrypted_recovery_test.cpp project_open_encrypted_test.cpp
-    header_backup_test.cpp container_backup_test.cpp crash_record_test.cpp
+    header_backup_test.cpp container_backup_test.cpp crash_record_test.cpp crash_child.cpp
     project_spelling_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main

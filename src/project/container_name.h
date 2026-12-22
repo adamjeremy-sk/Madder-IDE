@@ -36,6 +36,18 @@ bool is_container_uuid(std::string_view text);
 // The first kContainerDigits characters of `uuid`; empty when it is not is_container_uuid.
 std::string container_digits(std::string_view uuid);
 
+// Whether `digits` are a container's digits as container_digits() gives them: kContainerDigits
+// lower-case hexadecimal digits, and nothing else.
+bool is_container_digits(std::string_view digits);
+
+// The UUID of the file system inside the container whose LUKS UUID is `luks_uuid`
+// (is_container_uuid): the first 16 bytes of SHA-256 of "vermilion-fs " and the LUKS UUID, made a
+// version 4 UUID and written as make_container_uuid() writes one. The making gives the file system
+// this UUID, so the guard can name gvfs's notes of it from the project list alone, once the drive
+// is locked; it is never the LUKS UUID itself, which would give two devices one name in
+// /dev/disk/by-uuid. Empty when `luks_uuid` is not is_container_uuid.
+std::string container_fs_uuid(std::string_view luks_uuid);
+
 // The name of the container file for `digits` (container_digits): the digits and kContainerSuffix.
 std::string container_file_name(std::string_view digits);
 
