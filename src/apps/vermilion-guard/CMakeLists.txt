@@ -34,7 +34,7 @@ target_link_libraries(vermilion_idle_notify PRIVATE PkgConfig::WAYLAND_CLIENT)
 add_library(vermilion_guard STATIC drive_users.cpp drive_sockets.cpp session_core.cpp
     program_ending.cpp png_text.cpp trace_prefixes.cpp thumbnail_clean.cpp gvfs_metadata_clean.cpp
     recent_clean.cpp guard_schedule.cpp off_loop_open.cpp
-    worker_task.cpp
+    worker_task.cpp trace_cleaning.cpp
     ${IDLE_NOTIFY_HEADER}
     $<TARGET_OBJECTS:vermilion_idle_notify>)
 target_include_directories(vermilion_guard PUBLIC ${CMAKE_SOURCE_DIR}/src
