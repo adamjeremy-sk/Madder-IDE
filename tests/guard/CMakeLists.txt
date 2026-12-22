@@ -28,7 +28,8 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     proc_lines_test.cpp session_core_test.cpp program_ending_test.cpp test_png.cpp trace_fixture.cpp
     png_text_test.cpp trace_prefixes_test.cpp
     gvfs_metadata_clean_test.cpp recent_clean_test.cpp guard_schedule_test.cpp
-    fake_mutter.cpp
+    fake_mutter.cpp idle_gnome_test.cpp
+    fake_logind.cpp
     ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
     ../project/fake_systemd.cpp ../project/private_bus.cpp
     trace_cleaning_test.cpp
