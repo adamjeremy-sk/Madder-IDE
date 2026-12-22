@@ -41,7 +41,7 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     png_text_test.cpp trace_prefixes_test.cpp
     gvfs_metadata_clean_test.cpp recent_clean_test.cpp guard_schedule_test.cpp
     idle_choice_test.cpp test_server.cpp fake_mutter.cpp idle_gnome_test.cpp
-    idle_wayland_test.cpp fake_logind.cpp
+    idle_wayland_test.cpp fake_logind.cpp logind_watch_test.cpp logind_sessions_test.cpp
     xfce_screensaver_test.cpp ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
     ../project/fake_systemd.cpp ../project/private_bus.cpp crash_note_test.cpp
     trace_cleaning_test.cpp
