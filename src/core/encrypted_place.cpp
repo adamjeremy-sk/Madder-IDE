@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Whether a path lies inside an open encrypted project, or another open LUKS2 disk image: the
-// device the path is on, then what the kernel shows of that device under /sys, which any user may
-// read.
+// Whether a path lies inside an open encrypted project: the device the path is on, then what the
+// kernel shows of that device under /sys and in the mount table, which any user may read.
 
 #include "core/encrypted_place.h"
 
@@ -111,14 +110,58 @@ constexpr int kMaxLinks = 40;
 std::optional<EncryptedPlace> named_place(const std::string& path, const KernelView& kernel,
                                           int steps, bool* table_read);
 
+// The mount table as this process sees it (`kernel.mountinfo`), or nothing when it cannot be read.
+std::optional<std::vector<MountEntry>> read_mount_table(const KernelView& kernel);
+
+// Whether `name` is `digits`, or those followed by a number: the folder udisks mounts a project
+// at, and the one it takes when that name is taken ("0f3a7c1e", "0f3a7c1e1").
+bool is_project_folder(std::string_view name, std::string_view digits) {
+    return name.substr(0, digits.size()) == digits &&
+           name.find_first_not_of("0123456789", digits.size()) == std::string_view::npos;
+}
+
+// Whether `place`, LUKS2 on one loop device, whose device's folder under /sys is `device`, is a
+// project of Vermilion's: its file is named as one, or it is mounted at its digits (a project
+// renamed while it is open, review 2, finding 1). Nothing when that cannot be told: the file, the
+// device's numbers or the mount table cannot be read.
+std::optional<bool> is_vermilions(const EncryptedPlace& place, const std::string& device,
+                                  const KernelView& kernel) {
+    if (place.container.empty()) {
+        return std::nullopt;
+    }
+    if (place.digits.empty()) {
+        return false; // cryptsetup gives every LUKS2 device its whole UUID
+    }
+    if (ends_with(place.container, kSuffix)) {
+        return true;
+    }
+    const std::optional<std::string> numbers = read_text(device + "/dev"); // "252:0"
+    const std::optional<std::vector<MountEntry>> table = read_mount_table(kernel);
+    if (!numbers || !table) {
+        return std::nullopt;
+    }
+    for (const MountEntry& mount : *table) {
+        const std::string mounted =
+            std::to_string(mount.dev_major) + ":" + std::to_string(mount.dev_minor) + "\n";
+        const std::string_view point = mount.mount_point;
+        if (mounted == *numbers &&
+            is_project_folder(point.substr(point.rfind('/') + 1), place.digits)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The open encrypted container that the device whose folder under /sys is `device` rests on,
 // `steps` steps down at most (pass 3, P-2: a disk image kept inside an open project, attached and
 // mounted, holds the project's bytes on a device of its own). LUKS2 on exactly one loop device is
-// the container itself. Else a loop device is judged by its file, by that file's name in the
+// the container itself when it is Vermilion's (is_vermilions()), and counts as it, with no file,
+// when that cannot be told. Else a loop device is judged by its file, by that file's name in the
 // mount table (the kernel's name holds no link), or by stat() when the table cannot be read; and
-// a device that rests on others (device-mapper: LVM, LUKS1, a LUKS2 on a disk; RAID) by each of
-// them. A device that rests on nothing is no container. Inside, with an empty place, when the
-// steps run out with more below, or a loop device's file cannot be read.
+// a device that rests on others (device-mapper: LVM, LUKS1, a LUKS2 on a disk, or one on a loop
+// device that is not Vermilion's; RAID) by each of them. A device that rests on nothing is no
+// container. Inside, with an empty place, when the steps run out with more below, or a loop
+// device's file cannot be read.
 std::optional<EncryptedPlace> device_place(const std::string& device, const KernelView& kernel,
                                            int steps);
 
@@ -146,7 +189,14 @@ std::optional<EncryptedPlace> device_place(const std::string& device, const Kern
     const bool luks2 = dm_uuid && dm_uuid->compare(0, kCryptPrefix.size(), kCryptPrefix) == 0;
     const std::string loop = luks2 ? only_loop_below(device) : "";
     if (!loop.empty()) {
-        return EncryptedPlace{loop_file(kernel.sys + "/block/" + loop), luks_digits(*dm_uuid)};
+        EncryptedPlace place{loop_file(kernel.sys + "/block/" + loop), luks_digits(*dm_uuid)};
+        const std::optional<bool> ours = is_vermilions(place, device, kernel);
+        if (!ours) {
+            place.container.clear();
+        }
+        if (ours.value_or(true)) {
+            return place;
+        } // else someone's own image, or a home kept in one: judged by where its file lies
     }
     const bool is_loop = g_file_test((device + "/loop").c_str(), G_FILE_TEST_IS_DIR);
     const std::string file = is_loop ? loop_file(device) : "";
@@ -174,7 +224,6 @@ std::optional<EncryptedPlace> device_place(const std::string& device, const Kern
     return std::nullopt;
 }
 
-// The mount table as this process sees it (`kernel.mountinfo`), or nothing when it cannot be read.
 std::optional<std::vector<MountEntry>> read_mount_table(const KernelView& kernel) {
     const std::optional<std::string> text = read_text(kernel.mountinfo);
     if (!text) {
@@ -312,7 +361,7 @@ std::optional<EncryptedPlace> name_place(const std::string& path, const KernelVi
 } // namespace
 
 bool EncryptedPlace::is_project() const {
-    return !digits.empty() && ends_with(container, kSuffix);
+    return !digits.empty() && !container.empty();
 }
 
 std::optional<EncryptedPlace> encrypted_place(unsigned int dev_major, unsigned int dev_minor,

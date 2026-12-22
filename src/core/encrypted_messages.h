@@ -39,7 +39,7 @@ inline constexpr const char* kIdeSilentReason = "it did not answer in time";
 std::string ide_refused_reason(const std::string& reason);
 
 // The IDE's refusal of a file in `place`: "Could not open “T”" / "“T” is in the encrypted project
-// D. Open the project to edit it.", or, when the place is not a .pvp (EncryptedPlace::is_project),
+// D. Open the project to edit it.", or, when it cannot be told (EncryptedPlace::is_project()),
 // "“T” is in an encrypted disk image that was not opened by Vermilion."
 OpenQuestion encrypted_open_refusal(const std::string& title, const EncryptedPlace& place);
 
