@@ -31,7 +31,7 @@ add_custom_command(OUTPUT ${IDLE_NOTIFY_CODE}
 add_library(vermilion_idle_notify OBJECT ${IDLE_NOTIFY_CODE})
 target_link_libraries(vermilion_idle_notify PRIVATE PkgConfig::WAYLAND_CLIENT)
 
-add_library(vermilion_guard STATIC
+add_library(vermilion_guard STATIC drive_users.cpp drive_sockets.cpp
     off_loop_open.cpp
     ${IDLE_NOTIFY_HEADER}
     $<TARGET_OBJECTS:vermilion_idle_notify>)
