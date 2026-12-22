@@ -24,7 +24,8 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     container_open_test.cpp container_late_test.cpp container_make_test.cpp
     container_keys_test.cpp encrypted_recovery_test.cpp project_open_encrypted_test.cpp
     header_backup_test.cpp container_backup_test.cpp crash_record_test.cpp crash_child.cpp
-    crash_pipe_test.cpp process_maps_test.cpp
+    crash_pipe_test.cpp process_maps_test.cpp elf_build_id_test.cpp
+    name_map_script_test.cpp
     project_spelling_test.cpp)
 target_link_libraries(vermilion_project_tests PRIVATE
     GTest::gtest_main
@@ -34,9 +35,10 @@ target_link_libraries(vermilion_project_tests PRIVATE
     PkgConfig::GIO2
     PkgConfig::JSONGLIB)
 # The fuzz targets' seeds and the inputs they have found, replayed by xml_fuzz_replay_test.cpp and
-# luks_fuzz_replay_test.cpp.
+# luks_fuzz_replay_test.cpp, and the name map's script, run by name_map_script_test.cpp.
 target_compile_definitions(vermilion_project_tests PRIVATE
-    VERMILION_FUZZ_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz")
+    VERMILION_FUZZ_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz"
+    VERMILION_NAME_MAP_SCRIPT="${CMAKE_SOURCE_DIR}/tools/name_map.sh")
 gtest_discover_tests(vermilion_project_tests)
 
 # Writes the LUKS2 header fuzz target's seeds, built by luks_fixture, into the folder it is given:
