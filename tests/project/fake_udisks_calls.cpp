@@ -50,16 +50,29 @@ void fail(GDBusMethodInvocation* invocation, const std::string& text, const char
 
 } // namespace
 
+int FakeUdisks::number_for(const std::string& kind, int& next) const {
+    int n = script_.reuse_numbers ? 0 : next;
+    while (script_.reuse_numbers && objects_.count(kBlocks + kind + std::to_string(n)) != 0 &&
+           !gone(kBlocks + kind + std::to_string(n))) {
+        ++n;
+    }
+    ++next;
+    return n;
+}
+
 std::string FakeUdisks::new_loop(const std::string& backing) {
-    const int n = next_loop_++;
+    const int n = number_for("loop", next_loop_);
+    remove(kBlocks + "loop" + std::to_string(n)); // one that let its file go stays until then
     const std::string object =
         add(kBlocks + "loop" + std::to_string(n), {"Block", "Loop", "Encrypted"});
     put(object, "Block", "Device", byte_string(bytes_of("/dev/loop" + std::to_string(n))));
-    put(object, "Block", "DeviceNumber", g_variant_new_uint64(makedev(7, n)));
+    put(object, "Block", "DeviceNumber", g_variant_new_uint64(makedev(7, next_loop_ - 1)));
     put(object, "Block", "IdType", g_variant_new_string("crypto_LUKS"));
+    put(object, "Block", "IdUUID", g_variant_new_string(""));
     put(object, "Block", "CryptoBackingDevice", g_variant_new_object_path("/"));
     put(object, "Loop", "BackingFile", byte_string(backing));
     put(object, "Loop", "Autoclear", g_variant_new_boolean(FALSE));
+    put(object, "Loop", "SetupByUID", g_variant_new_uint32(::getuid()));
     return object;
 }
 
@@ -179,8 +192,11 @@ void FakeUdisks::respond(const std::string& object, const std::string& method, G
         g_variant_get_child(parameters, 0, "&s", &label);
     } else if (method == "Block.Format") {
         g_autoptr(GVariant) options = g_variant_get_child_value(parameters, 1);
+        const char* uuid = "";
         g_variant_lookup(options, "label", "&s", &label);
+        g_variant_lookup(options, "uuid", "&s", &uuid);
         put(object, "Block", "IdType", g_variant_new_string("ext4"));
+        put(object, "Block", "IdUUID", g_variant_new_string(uuid));
     } else if (method == "Filesystem.Mount") {
         const std::string point =
             !script_.mount_point.empty()
@@ -279,15 +295,16 @@ void FakeUdisks::unlock(const std::string& loop, GVariant* parameters,
 }
 
 std::string FakeUdisks::cleartext(const std::string& loop) {
-    const int n = next_cleartext_++;
+    const int n = number_for("dm_2d", next_cleartext_);
     const bool system = script_.cleartext_file_system;
     const std::string made = add(kBlocks + "dm_2d" + std::to_string(n),
                                  system ? std::vector<std::string>{"Block", "Filesystem"}
                                         : std::vector<std::string>{"Block"});
     put(made, "Block", "Device", byte_string(bytes_of("/dev/dm-" + std::to_string(n))));
-    put(made, "Block", "DeviceNumber", g_variant_new_uint64(makedev(252, n)));
+    put(made, "Block", "DeviceNumber", g_variant_new_uint64(makedev(252, next_cleartext_ - 1)));
     put(made, "Block", "IdType",
         g_variant_new_string(system ? script_.cleartext_type.c_str() : ""));
+    put(made, "Block", "IdUUID", g_variant_new_string(""));
     put(made, "Block", "CryptoBackingDevice", g_variant_new_object_path(loop.c_str()));
     if (system) {
         put(made, "Filesystem", "MountPoints", mount_points({}));

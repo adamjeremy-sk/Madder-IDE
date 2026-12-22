@@ -3,6 +3,7 @@
 // The fake udisks: its interfaces on a private bus, its thread, its objects, and the tests' side.
 
 #include "fake_udisks.h"
+#include "private_bus.h"
 
 #include <gtest/gtest.h>
 #include <unistd.h>
@@ -30,6 +31,7 @@ constexpr const char* kInterfaces = R"xml(<node>
  <property name='Device' type='ay' access='read'/>
  <property name='DeviceNumber' type='t' access='read'/>
  <property name='IdType' type='s' access='read'/>
+ <property name='IdUUID' type='s' access='read'/>
  <property name='CryptoBackingDevice' type='o' access='read'/>
 </interface>
 <interface name='org.freedesktop.UDisks2.Loop'>
@@ -37,6 +39,7 @@ constexpr const char* kInterfaces = R"xml(<node>
  <method name='SetAutoclear'><arg type='b'/><arg type='a{sv}'/></method>
  <property name='BackingFile' type='ay' access='read'/>
  <property name='Autoclear' type='b' access='read'/>
+ <property name='SetupByUID' type='u' access='read'/>
 </interface>
 <interface name='org.freedesktop.UDisks2.Encrypted'>
  <method name='Unlock'><arg type='s'/><arg type='a{sv}'/><arg type='o' direction='out'/></method>
@@ -68,9 +71,8 @@ FakeUdisks::FakeUdisks() {
     node_ = g_dbus_node_info_new_for_xml(kInterfaces, nullptr);
     vtable_.method_call = on_call;
     vtable_.get_property = on_get;
-    bus_ = g_test_dbus_new(G_TEST_DBUS_NONE);
-    g_test_dbus_up(bus_);
-    address_ = g_test_dbus_get_bus_address(bus_);
+    bus_ = test_bus::private_bus_up();
+    address_ = test_bus::private_bus_address(bus_);
     context_ = g_main_context_new();
     loop_ = g_main_loop_new(context_, FALSE);
     thread_ = std::thread([this] { serve(); });
@@ -93,8 +95,7 @@ FakeUdisks::~FakeUdisks() {
     if (bus_ != nullptr) {
         g_main_loop_unref(loop_);
         g_main_context_unref(context_);
-        g_test_dbus_down(bus_);
-        g_object_unref(bus_);
+        test_bus::private_bus_down(bus_);
         g_dbus_node_info_unref(node_);
     }
 }
@@ -118,11 +119,19 @@ void FakeUdisks::start() {
         g_dbus_node_info_lookup_interface(node_, "org.freedesktop.DBus.ObjectManager"), &vtable_,
         this, nullptr, nullptr));
     add("/org/freedesktop/UDisks2/Manager", {"Manager"});
+    request_name();
+}
+
+void FakeUdisks::request_name() {
     g_autoptr(GVariant) owned = g_dbus_connection_call_sync(
         connection_, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
         "RequestName", g_variant_new("(su)", "org.freedesktop.UDisks2", 4u), G_VARIANT_TYPE("(u)"),
         G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr);
     ASSERT_NE(owned, nullptr);
+}
+
+void FakeUdisks::take_name() {
+    on_service([this] { request_name(); });
 }
 
 void FakeUdisks::on_service(const std::function<void()>& job) const {
@@ -170,6 +179,13 @@ void FakeUdisks::before_next(const std::string& method, std::function<void()> jo
     on_service([&] { jobs_[method] = std::move(job); });
 }
 
+void FakeUdisks::forget() {
+    on_service([&] {
+        failures_.clear();
+        jobs_.clear();
+    });
+}
+
 std::string FakeUdisks::add_loop(const std::string& backing) {
     std::string object;
     on_service([&] { object = new_loop(backing); });
@@ -179,6 +195,15 @@ std::string FakeUdisks::add_loop(const std::string& backing) {
 void FakeUdisks::set_property(const std::string& object, const std::string& interface,
                               const std::string& name, GVariant* value) {
     on_service([&] { put(object, interface, name, value); });
+}
+
+void FakeUdisks::before_next_read(const std::string& object, const std::string& name,
+                                  std::function<void()> job) {
+    before_next(object + " " + name, std::move(job));
+}
+
+void FakeUdisks::lose(const std::string& object) {
+    on_service([&] { remove(object); });
 }
 
 void FakeUdisks::detach(const std::string& loop) {
@@ -204,6 +229,16 @@ bool FakeUdisks::has(const std::string& object) const {
     bool found = false;
     on_service([&] { found = objects_.count(object) != 0; });
     return found;
+}
+
+dev_t FakeUdisks::device_number(const std::string& object) const {
+    guint64 number = 0;
+    on_service([&] {
+        if (GVariant* value = find(object, "Block", "DeviceNumber")) {
+            number = g_variant_get_uint64(value);
+        }
+    });
+    return static_cast<dev_t>(number);
 }
 
 int FakeUdisks::received_fd() const {
@@ -256,7 +291,14 @@ void FakeUdisks::on_call(GDBusConnection*, const char*, const char* object, cons
 GVariant* FakeUdisks::on_get(GDBusConnection*, const char*, const char* object,
                              const char* interface, const char* name, GError** error,
                              gpointer self) {
-    GVariant* value = static_cast<FakeUdisks*>(self)->find(object, last_word(interface), name);
+    auto* fake = static_cast<FakeUdisks*>(self);
+    const auto job = fake->jobs_.find(std::string(object) + " " + name);
+    if (job != fake->jobs_.end()) {
+        const std::function<void()> run = std::move(job->second);
+        fake->jobs_.erase(job);
+        run();
+    }
+    GVariant* value = fake->find(object, last_word(interface), name);
     if (value == nullptr) {
         g_set_error(error, G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS, "No property %s", name);
         return nullptr;
