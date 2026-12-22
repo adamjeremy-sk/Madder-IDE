@@ -43,7 +43,7 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     idle_choice_test.cpp test_server.cpp fake_mutter.cpp idle_gnome_test.cpp
     idle_wayland_test.cpp fake_logind.cpp
     xfce_screensaver_test.cpp ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
-    ../project/fake_systemd.cpp ../project/private_bus.cpp
+    ../project/fake_systemd.cpp ../project/private_bus.cpp crash_note_test.cpp
     trace_cleaning_test.cpp
     off_loop_open_test.cpp)
 target_compile_definitions(vermilion_guard_tests PRIVATE

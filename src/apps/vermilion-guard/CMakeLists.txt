@@ -34,7 +34,7 @@ target_link_libraries(vermilion_idle_notify PRIVATE PkgConfig::WAYLAND_CLIENT)
 add_library(vermilion_guard STATIC drive_users.cpp drive_finder.cpp drive_sockets.cpp session_core.cpp
     program_ending.cpp png_text.cpp trace_prefixes.cpp thumbnail_clean.cpp gvfs_metadata_clean.cpp
     recent_clean.cpp guard_schedule.cpp off_loop_open.cpp idle_choice.cpp idle_x11.cpp
-    idle_gnome.cpp idle_wayland.cpp logind_watch.cpp xfce_screensaver.cpp
+    idle_gnome.cpp idle_wayland.cpp logind_watch.cpp logind_sessions.cpp xfce_screensaver.cpp
     worker_task.cpp crash_note.cpp trace_cleaning.cpp opening.cpp
     wayland_limits.cpp
     x11_helper.cpp
