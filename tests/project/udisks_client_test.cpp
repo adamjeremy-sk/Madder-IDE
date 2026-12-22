@@ -38,6 +38,7 @@ const std::string kLoop = kBlocks + "loop0";
 const std::string kClear = kBlocks + "dm_2d0";
 const std::string kNoAsk = "{'auth.no_user_interaction': <true>}";
 const std::string kFailed = "org.freedesktop.UDisks2.Error.Failed";
+const std::string kUuid = "0f3a7c1e-5b2d-4c8e-9a1f-3d6b8e2c4a70";
 
 // The value of `result`, or a failure of the test and an empty value.
 template <typename T>
@@ -80,7 +81,9 @@ protected:
 
 TEST_F(UdisksClientTest, EachCallGoesWithItsArgumentsAndNeverLetsPolkitAsk) {
     open_container();
-    EXPECT_TRUE(client_->format_ext4(kClear, "0f3a7c1e").is_ok());
+    EXPECT_EQ(value_of(client_->id_uuid(kClear)), "");
+    EXPECT_TRUE(client_->format_ext4(kClear, "0f3a7c1e", kUuid).is_ok());
+    EXPECT_EQ(value_of(client_->id_uuid(kClear)), kUuid);
     EXPECT_TRUE(client_->set_label(kClear, "0f3a7c1e").is_ok());
     EXPECT_EQ(value_of(client_->mount(kClear)),
               "/run/media/" + std::string(g_get_user_name()) + "/0f3a7c1e");
@@ -98,7 +101,8 @@ TEST_F(UdisksClientTest, EachCallGoesWithItsArgumentsAndNeverLetsPolkitAsk) {
         {kLoop, "Encrypted.Unlock", "('" + kPassphrase + "', " + kNoAsk + ")"},
         {kClear, "Block.Format",
          "('ext4', {'auth.no_user_interaction': <true>, 'take-ownership': <true>, "
-         "'label': <'0f3a7c1e'>})"},
+         "'label': <'0f3a7c1e'>, 'uuid': <'" +
+             kUuid + "'>})"},
         {kClear, "Filesystem.SetLabel", "('0f3a7c1e', " + kNoAsk + ")"},
         {kClear, "Filesystem.Mount", "(" + kNoAsk + ",)"},
         {kLoop, "Loop.SetAutoclear", "(true, " + kNoAsk + ")"},
@@ -184,10 +188,10 @@ TEST_F(UdisksClientTest, PropertiesAndLookupsAreRead) {
     EXPECT_TRUE(value_of(client_->loops_with_backing_file(at("none.pvp"))).empty());
     EXPECT_EQ(value_of(client_->cleartext_of(kLoop)), kClear);
     EXPECT_EQ(value_of(client_->cleartext_of(again)), std::nullopt);
-    // The fake refuses to lock a mounted device, as udisks does.
+    // The fake refuses to lock a mounted device, as udisks does (Failed, the device "busy").
     const vermilion::UdisksStatus locked = client_->lock(kLoop);
-    EXPECT_EQ(locked.error().reason, "udisks' Lock failed: Error locking /dev/dm-0 (/dev/loop0): "
-                                     "Failed to deactivate device: Device or resource busy");
+    EXPECT_EQ(locked.error().failure, UdisksFailure::Busy);
+    EXPECT_EQ(locked.error().reason, vermilion::kUdisksBusyReason);
     ASSERT_TRUE(client_->unmount(kClear).is_ok());
     ASSERT_TRUE(client_->lock(kLoop).is_ok());
     EXPECT_EQ(value_of(client_->cleartext_of(kLoop)), std::nullopt);

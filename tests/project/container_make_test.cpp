@@ -38,7 +38,7 @@ TEST_F(ContainerMakeTest, MakesAnEncryptedProjectThatItsRecoveryKeyOpens) {
     EXPECT_EQ(
         fake_->calls()[3].arguments,
         "('ext4', {'auth.no_user_interaction': <true>, 'take-ownership': <true>, 'label': <'" +
-            digits_ + "'>})");
+            digits_ + "'>, 'uuid': <'" + vermilion::container_fs_uuid(uuid_) + "'>})");
     EXPECT_EQ(::prctl(PR_GET_DUMPABLE, 0, 0, 0, 0), 0);
     // The lease ended with the make: another program opens the file without waiting.
     const int other = ::open(file_.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
@@ -48,6 +48,10 @@ TEST_F(ContainerMakeTest, MakesAnEncryptedProjectThatItsRecoveryKeyOpens) {
     const vermilion::ContainerSession& session = *made->session;
     EXPECT_EQ(session.mount_point(), mount_);
     EXPECT_EQ(session.facts().uuid, uuid_);
+    // Its file system carries the UUID derived from the container's, by which gvfs names its notes
+    // of the drive (never the container's own: two devices would claim one name).
+    EXPECT_EQ(client_->id_uuid(session.cleartext()).value(), vermilion::container_fs_uuid(uuid_));
+    EXPECT_NE(client_->id_uuid(session.cleartext()).value(), uuid_);
     // Named before LoopSetup: the loop shows the file's own name, and no part file is left.
     EXPECT_EQ(session.path(), file_);
     EXPECT_EQ(client_->backing_file(session.loop()).value(), file_);

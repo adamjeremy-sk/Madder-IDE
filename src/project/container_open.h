@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/encrypted_place.h"
 #include "core/result.h"
 #include "project/container_checks.h"
 #include "project/container_file.h"
@@ -37,7 +38,8 @@ enum class ContainerKey {
 };
 
 // What an open needs beyond the container. The defaults are Vermilion's own; the tests give a
-// cheap floor, their own places and mount table, a file system answer, and a smaller least size.
+// cheap floor, their own places and mount table, a file system answer, a smaller least size, and
+// their own view of the kernel.
 struct OpenRules {
     LuksFloor floor = kLuksFloor;
     MountPlaces places;
@@ -45,6 +47,7 @@ struct OpenRules {
     FileSystemCall file_system = file_system_of;
     std::uint64_t least_bytes = kContainerLeastBytes; // the smallest container made or opened
     uid_t owner = ::getuid(); // the user whose project root opens read-write: the real user
+    KernelView kernel;        // where encrypted_place() looks
 };
 
 // Why a step stopped: its kind and its REASON.
@@ -67,7 +70,11 @@ struct OpenOutcome {
 // reference of its own to its connection), in this order; any failure from step 5 on unmounts,
 // locks and detaches at once:
 // 1. core dumps off for this process (never set back), before a byte of it is read; refused
-//    while G_DBUS_DEBUG would print the messages, the secret among them (kDbusDebugReason);
+//    while G_DBUS_DEBUG would print the messages, the secret among them (kDbusDebugReason), and
+//    when the file's folder lies inside an open encrypted project (encrypted_place() with
+//    rules.kernel: kInsideEncryptedReason, project_open.h): a project is never kept inside another
+//    (R1f-4 (c)), but what another tool encrypted, such as a home kept by systemd-homed, is an
+//    ordinary place (R3-15; both by Adam's decision of 2026-12-21);
 // 2. the file opened once (ContainerFile::open, rules.file_system): from here on only this
 //    descriptor is used; its write lease taken (FileLease): kOtherProgramReason while another
 //    program has it open (AlreadyUnlocked when that is a loop device of it), and at every check

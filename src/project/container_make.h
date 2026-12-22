@@ -35,9 +35,12 @@ struct MakeOutcome : OpenOutcome {
 // `folder`, with `password`, and opens it, in this order:
 // 1. core dumps off for this process (never set back);
 // 2. refused before anything is made: G_DBUS_DEBUG set to print messages (kDbusDebugReason), a
-//    password that is not is_password_allowed()
-//    (kPasswordRuleMessage alone), a name that is not is_project_name() ("not a project name"),
-//    no cryptsetup (rules.find_tool), no random bytes for the recovery key (rules.sources);
+//    folder inside an open encrypted project (encrypted_place() with rules.kernel:
+//    kInsideEncryptedReason; a project is never kept inside another, R1f-4 (c), but a home or an
+//    image encrypted by another tool is an ordinary place, R3-15), a password that
+//    is not is_password_allowed() (kPasswordRuleMessage alone), a name that is not
+//    is_project_name() ("not a project name"), no cryptsetup (rules.find_tool), no random bytes
+//    for the recovery key (rules.sources);
 // 3. a new UUID (make_container_uuid(rules.sources)) names the file, made and filled by
 //    ContainerFile::make() (its refusals, `progress` and `cancel`, rules.file_system); while the
 //    name is taken, a new UUID, kMakeTries times at most;
@@ -48,7 +51,7 @@ struct MakeOutcome : OpenOutcome {
 //    written as its header backup beside it (header_backup.h; kBackupNotWrittenReason with the
 //    system's reason when it cannot be);
 // 5. LoopSetup, Unlock with the password, then ext4 made on it (Format: owned by this user,
-//    labelled with the digits);
+//    labelled with the digits, its UUID container_fs_uuid() of the container's);
 // 6. mount_container(), the open's steps 7 to 13;
 // 7. create_encrypted_project() in the mount point with `name`, which goes nowhere else.
 // `cancel` (may be null) is also looked at between the steps. Any failure once the file is made

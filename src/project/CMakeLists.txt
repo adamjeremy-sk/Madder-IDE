@@ -13,7 +13,7 @@ add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cp
     project_places.cpp user_store.cpp project_open.cpp project_sequence.cpp luks_header.cpp
     luks_json_text.cpp luks_json.cpp container_name.cpp luks_commands.cpp
     luks_tool.cpp recovery_key.cpp container_file.cpp container_file_system.cpp container_part.cpp udisks_call.cpp
-    udisks_client.cpp container_checks.cpp container_session.cpp container_open.cpp
+    udisks_client.cpp udisks_guard.cpp container_checks.cpp container_session.cpp container_open.cpp
     container_keys.cpp container_make.cpp encrypted_recovery.cpp header_backup.cpp
     container_backup.cpp crash_record.cpp crash_pipe.cpp
     project_dictionary.cpp)

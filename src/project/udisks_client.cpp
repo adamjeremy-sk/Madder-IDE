@@ -7,13 +7,13 @@
 #include <algorithm>
 #include <functional>
 
+#include "project/container_name.h"
 #include "project/udisks_call.h"
 
 namespace vermilion {
 
 namespace {
 
-constexpr const char* kRoot = "/org/freedesktop/UDisks2";
 constexpr const char* kManager = "/org/freedesktop/UDisks2/Manager";
 constexpr const char* kManagerInterface = "org.freedesktop.UDisks2.Manager";
 constexpr const char* kBlock = "org.freedesktop.UDisks2.Block";
@@ -48,22 +48,12 @@ UdisksResult<std::string> path_property(const UdisksReply& reply) {
     return *path;
 }
 
-// All of udisks' objects at once: their interfaces and properties (a{oa{sa{sv}}}).
-UdisksReply managed_objects(const UdisksBus& bus) {
-    UdisksReply reply = udisks_call(bus, kRoot, "org.freedesktop.DBus.ObjectManager",
-                                    "GetManagedObjects", nullptr, "(a{oa{sa{sv}}})");
-    if (reply.value) {
-        reply.value.reset(g_variant_get_child_value(reply.value.get(), 0));
-    }
-    return reply;
-}
-
 // The objects, among all of udisks', whose property `name` of `interface` is of `type` and
 // `matches`.
 UdisksResult<std::vector<std::string>>
 objects_where(const UdisksBus& bus, const char* interface, const char* name, const char* type,
               const std::function<bool(GVariant*)>& matches) {
-    const UdisksReply reply = managed_objects(bus);
+    const UdisksReply reply = udisks_managed_objects(bus);
     if (!reply.value) {
         return reply.error;
     }
@@ -182,9 +172,11 @@ UdisksStatus UdisksClient::set_autoclear(const std::string& loop, bool value) co
                             g_variant_new("(b@a{sv})", value, udisks_options()), "()"));
 }
 
-UdisksStatus UdisksClient::format_ext4(const std::string& block, const std::string& label) const {
+UdisksStatus UdisksClient::format_ext4(const std::string& block, const std::string& label,
+                                       const std::string& uuid) const {
     GVariant* extra = udisks_options({{"take-ownership", g_variant_new_boolean(TRUE)},
-                                      {"label", g_variant_new_string(label.c_str())}});
+                                      {"label", g_variant_new_string(label.c_str())},
+                                      {"uuid", g_variant_new_string(uuid.c_str())}});
     return done(udisks_call(bus(), block, kBlock, "Format",
                             g_variant_new("(s@a{sv})", "ext4", extra), "()"));
 }
@@ -216,6 +208,14 @@ UdisksResult<std::string> UdisksClient::id_type(const std::string& block) const 
     return std::string(g_variant_get_string(reply.value.get(), nullptr));
 }
 
+UdisksResult<std::string> UdisksClient::id_uuid(const std::string& block) const {
+    const UdisksReply reply = udisks_property(bus(), block, kBlock, "IdUUID", "s");
+    if (!reply.value) {
+        return reply.error;
+    }
+    return std::string(g_variant_get_string(reply.value.get(), nullptr));
+}
+
 UdisksResult<dev_t> UdisksClient::device_number(const std::string& block) const {
     const UdisksReply reply = udisks_property(bus(), block, kBlock, "DeviceNumber", "t");
     if (!reply.value) {
@@ -235,7 +235,7 @@ UdisksResult<std::string> UdisksClient::backing_file(const std::string& loop) co
 UdisksResult<std::vector<std::string>> UdisksClient::mount_points(const std::string& block) const {
     // From all objects, not a property read: udisks answers a read of a Filesystem property of a
     // block without that interface with an error (pass 3, L1).
-    const UdisksReply reply = managed_objects(bus());
+    const UdisksReply reply = udisks_managed_objects(bus());
     if (!reply.value) {
         return reply.error;
     }
@@ -285,6 +285,49 @@ UdisksClient::cleartext_of(const std::string& encrypted) const {
         return std::optional<std::string>();
     }
     return std::optional<std::string>(found.value().front());
+}
+
+UdisksResult<std::string> UdisksClient::container_uuid(const std::string& encrypted,
+                                                       const std::string& cleartext) const {
+    const UdisksResult<std::string> luks = id_uuid(encrypted);
+    const UdisksResult<std::string> system = luks ? id_uuid(cleartext) : luks;
+    if (!system) {
+        return system.error();
+    }
+    const std::string own = container_fs_uuid(luks.value());
+    return !own.empty() && system.value() == own ? luks.value() : std::string();
+}
+
+UdisksResult<std::vector<std::string>>
+UdisksClient::unlocked_containers(const std::string& digits) const {
+    const UdisksResult<std::vector<std::string>> named =
+        objects_where(bus(), kBlock, "IdUUID", "s", [&digits](GVariant* value) {
+            return container_digits(g_variant_get_string(value, nullptr)) == digits;
+        });
+    if (!named) {
+        return named.error();
+    }
+    std::vector<std::string> found;
+    for (const std::string& block : named.value()) {
+        const UdisksResult<std::optional<std::string>> cleartext = cleartext_of(block);
+        if (!cleartext) {
+            return cleartext.error();
+        }
+        const UdisksResult<std::string> uuid = cleartext.value()
+                                                   ? container_uuid(block, *cleartext.value())
+                                                   : UdisksResult<std::string>(std::string());
+        if (!uuid) {
+            const UdisksResult<bool> there = lists(*cleartext.value());
+            if (there && !there.value()) {
+                continue; // locked just now
+            }
+            return uuid.error();
+        }
+        if (!uuid.value().empty()) {
+            found.push_back(block);
+        }
+    }
+    return found;
 }
 
 } // namespace vermilion
