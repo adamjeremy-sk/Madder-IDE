@@ -30,7 +30,7 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     gvfs_metadata_clean_test.cpp recent_clean_test.cpp guard_schedule_test.cpp
     fake_mutter.cpp idle_gnome_test.cpp
     fake_logind.cpp
-    ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
+    xfce_screensaver_test.cpp ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
     ../project/fake_systemd.cpp ../project/private_bus.cpp
     trace_cleaning_test.cpp
     off_loop_open_test.cpp)
