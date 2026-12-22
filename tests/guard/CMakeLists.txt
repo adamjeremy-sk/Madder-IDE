@@ -25,7 +25,8 @@
 # process (service_fixture), or a stand-in IDE that crashes through the real crash handler, a
 # program of its own (test_ide.cpp, vermilion_guard_test_ide).
 add_executable(vermilion_guard_tests test_children.cpp drive_sockets_test.cpp
-    proc_lines_test.cpp test_png.cpp trace_fixture.cpp
+    proc_lines_test.cpp program_ending_test.cpp test_png.cpp trace_fixture.cpp
+    trace_prefixes_test.cpp
     recent_clean_test.cpp
     fake_mutter.cpp
     ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
