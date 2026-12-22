@@ -586,12 +586,13 @@ add_test(NAME TestResource.RegisteredInOnePlace
 set_tests_properties(TestResource.RegisteredInOnePlace PROPERTIES WILL_FAIL TRUE)
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon or project code
-# (M2.9; expat and the project library since M3.1); Enchant 2 it may (spell checking, LB-34).
+# The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon, project or guard
+# code (M2.9; expat and the project library since M3.1, the guard's library since M3.2c); Enchant 2
+# it may (spell checking, LB-34).
 add_test(NAME LinkCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
     $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
-    $<TARGET_FILE:vermilion_project>)
+    $<TARGET_FILE:vermilion_project> $<TARGET_FILE:vermilion_guard>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
 # The script itself, on small programs built with and without link-time optimisation (LB-29).
 add_test(NAME LinkCheck.Rules
@@ -860,3 +861,4 @@ gtest_discover_tests(vermilion_diff_folds_tests)
 
 add_subdirectory(ctxmon)
 add_subdirectory(project)
+add_subdirectory(guard)

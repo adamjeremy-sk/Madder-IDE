@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The tests of the guard's library (src/apps/vermilion-guard): the drive's users found among
+# children the test starts (test_children) and in a /proc built in the test's folder, the /proc
+# lines they are read from, the session's core, and programs ended. A test ends only the children it
+# started itself. Then the traces of the drive's files, cleaned in a temporary home (trace_fixture)
+# from thumbnails built in code (test_png), gvfs's notes and the recently used files list. Then the
+# idle schedule, on timelines of input, work and the screen's lock. Then the idle sources: their
+# choice over fake sources; X11 on the test's display with input made by XTest (skipped with "no
+# display" without one, as the UI tests are: CI runs the tests under Xvfb and fails on that skip)
+# and on a private Xvfb ended under it; GNOME against a fake Mutter on a private bus (fake_mutter,
+# which needs dbus-daemon); Wayland's notices on tables, a stand-in compositor that offers version 2
+# of the idle notice (test_compositor.cpp, vermilion_guard_test_compositor, with the protocol's
+# server code made by wayland-scanner), and a headless sway that the test starts (skipped with
+# "sway is not installed" without it). Then logind's delay locks and the person's
+# sessions against a fake logind on a private bus (fake_logind, which needs dbus-daemon too), and
+# the XFCE screensaver's state against a fake screensaver on another. Then the secure lock: its
+# crash note, one cleaning of the traces with gvfs's daemon on the project tests' fake user manager
+# (fake_systemd), the mounts inside a drive, the lock's steps and its course on the main loop, and
+# the login check, against the project tests' fake udisks (fake_udisks) with a container opened on
+# it (lock_fixture) and fake finders and enders that never reach a real process. Then the service:
+# the crash pipe read in whole records, a pidfd's end, the IDE's facts read at registration, the
+# store of each session's last input, a container checked with udisks, and the service end to end
+# on a private session bus with the fake logind, the fake udisks and the IDE's own client in this
+# process (service_fixture), or a stand-in IDE that crashes through the real crash handler, a
+# program of its own (test_ide.cpp, vermilion_guard_test_ide).
+add_executable(vermilion_guard_tests
+    ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
+    ../project/fake_systemd.cpp ../project/private_bus.cpp
+    off_loop_open_test.cpp)
+target_include_directories(vermilion_guard_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/project)
+target_link_libraries(vermilion_guard_tests PRIVATE
+    GTest::gtest_main
+    vermilion_guard
+    vermilion_warnings
+    PkgConfig::GLIB2
+    PkgConfig::GIO2
+    PkgConfig::X11
+    PkgConfig::XTST
+    PkgConfig::WAYLAND_CLIENT)
+gtest_discover_tests(vermilion_guard_tests)
