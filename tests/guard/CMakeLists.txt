@@ -24,16 +24,31 @@
 # on a private session bus with the fake logind, the fake udisks and the IDE's own client in this
 # process (service_fixture), or a stand-in IDE that crashes through the real crash handler, a
 # program of its own (test_ide.cpp, vermilion_guard_test_ide).
+set(TEST_IDLE_NOTIFY_HEADER ${CMAKE_CURRENT_BINARY_DIR}/ext-idle-notify-v1-server-protocol.h)
+add_custom_command(OUTPUT ${TEST_IDLE_NOTIFY_HEADER}
+    COMMAND ${WAYLAND_SCANNER_PROGRAM} server-header
+        ${WAYLAND_PROTOCOLS_DIR}/staging/ext-idle-notify/ext-idle-notify-v1.xml
+        ${TEST_IDLE_NOTIFY_HEADER}
+    DEPENDS ${WAYLAND_PROTOCOLS_DIR}/staging/ext-idle-notify/ext-idle-notify-v1.xml VERBATIM)
+add_executable(vermilion_guard_test_compositor test_compositor.cpp ${TEST_IDLE_NOTIFY_HEADER}
+    $<TARGET_OBJECTS:vermilion_idle_notify>)
+target_include_directories(vermilion_guard_test_compositor PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(vermilion_guard_test_compositor PRIVATE vermilion_warnings vermilion_noexc
+    PkgConfig::WAYLAND_SERVER)
+
 add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp drive_sockets_test.cpp
     proc_lines_test.cpp session_core_test.cpp program_ending_test.cpp test_png.cpp trace_fixture.cpp
     png_text_test.cpp trace_prefixes_test.cpp
     gvfs_metadata_clean_test.cpp recent_clean_test.cpp guard_schedule_test.cpp
-    fake_mutter.cpp idle_gnome_test.cpp
+    test_server.cpp fake_mutter.cpp idle_gnome_test.cpp
     fake_logind.cpp
     xfce_screensaver_test.cpp ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
     ../project/fake_systemd.cpp ../project/private_bus.cpp
     trace_cleaning_test.cpp
     off_loop_open_test.cpp)
+target_compile_definitions(vermilion_guard_tests PRIVATE
+    VERMILION_GUARD_TEST_COMPOSITOR="$<TARGET_FILE:vermilion_guard_test_compositor>")
+add_dependencies(vermilion_guard_tests vermilion_guard_test_compositor)
 target_include_directories(vermilion_guard_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/project)
 target_link_libraries(vermilion_guard_tests PRIVATE
     GTest::gtest_main
