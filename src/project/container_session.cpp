@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <utility>
 
+#include "project/container_name.h"
+
 namespace vermilion {
 
 namespace {
@@ -228,13 +230,34 @@ LockReport lock_container(ContainerSession& session) {
     return session.close();
 }
 
+UdisksResult<std::vector<std::string>> loops_of_container(const UdisksClient& client,
+                                                          const std::string& file) {
+    UdisksResult<std::vector<std::string>> loops = client.loops_with_backing_file(file);
+    const std::string name = file.substr(file.rfind('/') + 1);
+    if (!loops || !is_container_file_name(name)) {
+        return loops;
+    }
+    const UdisksResult<std::vector<std::string>> unlocked =
+        client.unlocked_containers(name.substr(0, kContainerDigits));
+    if (!unlocked) {
+        return unlocked.error();
+    }
+    std::vector<std::string>& all = loops.value();
+    for (const std::string& loop : unlocked.value()) {
+        if (std::find(all.begin(), all.end(), loop) == all.end()) {
+            all.push_back(loop);
+        }
+    }
+    return loops;
+}
+
 LockReport lock_outside(const UdisksClient& client, const std::string& path) {
     g_autofree char* folder = g_path_get_dirname(path.c_str());
     g_autofree char* name = g_path_get_basename(path.c_str());
     char* real = ::realpath(folder, nullptr);
     const std::string file = std::string(real != nullptr ? real : folder) + "/" + name;
     std::free(real);
-    const UdisksResult<std::vector<std::string>> loops = client.loops_with_backing_file(file);
+    const UdisksResult<std::vector<std::string>> loops = loops_of_container(client, file);
     if (!loops) {
         return failed(loops.error());
     }

@@ -373,6 +373,50 @@ TEST_F(ContainerOpenTest, AContainerUnlockedOutsideIsNeverUsedAndCanBeLocked) {
     expect_nothing_attached();
 }
 
+// Unlocked outside, renamed while it was open and named as before since, udisks knowing it by the
+// other name: it is found by its UUIDs, and never "locked" while it still stands (S3a-4). Another
+// container is left alone.
+TEST_F(ContainerOpenTest, AContainerThatUdisksKnowsByAnotherNameIsFoundAndLocked) {
+    {
+        OpenOutcome crashed = open();
+        ASSERT_TRUE(crashed) << crashed.message;
+        crashed.session->release();
+    }
+    const std::string loop = fake_udisks::kBlocks + "loop0";
+    const std::string clear = fake_udisks::kBlocks + "dm_2d0";
+    const std::string digits = file_.substr(file_.rfind('/') + 1, vermilion::kContainerDigits);
+    const std::string uuid = digits + "-5b2d-4e8f-9a6c-1d2e3f405162";
+    const std::string system = vermilion::container_fs_uuid(uuid);
+    fake_->set_property(loop, "Loop", "BackingFile",
+                        g_variant_new_bytestring(at("My project.pvp").c_str()));
+    fake_->set_property(loop, "Block", "IdUUID", g_variant_new_string(uuid.c_str()));
+    fake_->set_property(clear, "Block", "IdUUID", g_variant_new_string(system.c_str()));
+    EXPECT_TRUE(vermilion::lock_outside(*client_, at("9a8b7c6d.pvp")).locked); // nothing of it
+    EXPECT_TRUE(fake_->has(clear));
+    EXPECT_EQ(open().failure, ContainerFailure::AlreadyUnlocked);
+    EXPECT_TRUE(vermilion::lock_outside(*client_, file_).locked);
+    EXPECT_FALSE(fake_->has(clear));
+}
+
+// Another program locks it between two reads of udisks: nothing is left to lock, no failure (R5-6).
+TEST_F(ContainerOpenTest, AContainerLockedWhileItIsLookedForIsNoFailure) {
+    {
+        OpenOutcome crashed = open();
+        ASSERT_TRUE(crashed) << crashed.message;
+        crashed.session->release();
+    }
+    const std::string loop = fake_udisks::kBlocks + "loop0";
+    const std::string clear = fake_udisks::kBlocks + "dm_2d0";
+    const std::string digits = file_.substr(file_.rfind('/') + 1, vermilion::kContainerDigits);
+    fake_->set_property(loop, "Loop", "BackingFile",
+                        g_variant_new_bytestring(at("My project.pvp").c_str()));
+    fake_->set_property(loop, "Block", "IdUUID",
+                        g_variant_new_string((digits + "-5b2d-4e8f-9a6c-1d2e3f405162").c_str()));
+    fake_->before_next_read(clear, "IdUUID", [this, clear] { fake_->lose(clear); });
+    const vermilion::LockReport report = vermilion::lock_outside(*client_, file_);
+    EXPECT_TRUE(report.locked) << report.reason;
+}
+
 TEST_F(ContainerOpenTest, ALockWhileAProgramUsesTheProjectChangesNothing) {
     std::optional<OpenOutcome> opened = open();
     ASSERT_TRUE(*opened) << opened->message;

@@ -143,10 +143,16 @@ private:
 // can be called again.
 LockReport lock_container(ContainerSession& session);
 
+// The loop devices of the container file `file` (links above its name resolved): those that udisks
+// shows with that file, and those with its digits' container unlocked over them, whatever udisks
+// calls their file: one renamed while it was open and named so again has another there (S3a-4).
+UdisksResult<std::vector<std::string>> loops_of_container(const UdisksClient& client,
+                                                          const std::string& file);
+
 // Locks the container file `path` found already unlocked outside Vermilion (open_container()'s
 // AlreadyUnlocked): for each loop device of that file (links above its name resolved), its file
 // system unmounted if mounted (not forced), the cleartext device locked and the loop detached, as
-// lock_container() does. `locked` with nothing done when no loop device has that file.
+// lock_container() does. `locked` with nothing done when loops_of_container() gives none.
 LockReport lock_outside(const UdisksClient& client, const std::string& path);
 
 } // namespace vermilion

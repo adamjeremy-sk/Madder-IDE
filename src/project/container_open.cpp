@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "project/container_backup.h"
+#include "project/project_open.h"
 #include "project/recovery_key.h"
 
 namespace vermilion {
@@ -42,7 +43,7 @@ std::optional<ContainerError> check_still_same(const ContainerSession& session) 
 // Step 4: no loop device has the file already.
 std::optional<ContainerError> unlocked_outside(const UdisksClient& client,
                                                const std::string& file) {
-    const UdisksResult<std::vector<std::string>> loops = client.loops_with_backing_file(file);
+    const UdisksResult<std::vector<std::string>> loops = loops_of_container(client, file);
     if (!loops) {
         return udisks_error(loops.error());
     }
@@ -129,6 +130,10 @@ OpenOutcome open_container(const UdisksClient& client, const std::string& path, 
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     if (dbus_debug_prints_messages(g_getenv("G_DBUS_DEBUG"))) {
         return stopped(path, ContainerFailure::Refused, kDbusDebugReason);
+    }
+    g_autofree char* folder = g_path_get_dirname(path.c_str());
+    if (encrypted_place(folder, rules.kernel)) { // a project inside another: refused (R1f-4 (c))
+        return stopped(path, ContainerFailure::Refused, kInsideEncryptedReason);
     }
     PlainKey recovery;
     if (key == ContainerKey::RecoveryKey) {
