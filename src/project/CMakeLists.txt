@@ -17,7 +17,7 @@ add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cp
     container_keys.cpp container_make.cpp encrypted_recovery.cpp header_backup.cpp
     container_backup.cpp crash_record.cpp crash_pipe.cpp process_maps.cpp elf_build_id.cpp
     name_map.cpp guard_settings.cpp guard_protocol.cpp guard_protocol_parse.cpp
-    project_dictionary.cpp)
+    systemd_user.cpp project_dictionary.cpp)
 target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
