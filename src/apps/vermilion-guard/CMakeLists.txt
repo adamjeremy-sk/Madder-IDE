@@ -38,7 +38,7 @@ add_library(vermilion_guard STATIC drive_users.cpp drive_finder.cpp drive_socket
     worker_task.cpp crash_note.cpp trace_cleaning.cpp inner_mounts.cpp opening.cpp ide_process.cpp
     lock_steps.cpp
     secure_lock.cpp login_sweep.cpp one_shot.cpp pid_watch.cpp crash_reader.cpp ide_facts.cpp
-    input_store.cpp container_check.cpp guard_ide.cpp
+    input_store.cpp container_check.cpp guard_ide.cpp guard_service.cpp
     wayland_limits.cpp
     x11_helper.cpp
     ${IDLE_NOTIFY_HEADER}
