@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The descriptors a Wayland display sends, counted by a look at its socket, and libwayland's log
-// kept to a few lines a minute.
+// What one read of a Wayland display may take, the descriptors in it, seen by a look at its socket
+// beforehand, and libwayland's log kept to a few lines a minute.
 
 #include "apps/vermilion-guard/wayland_limits.h"
 
+#include <dlfcn.h>
 #include <glib.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <cstdarg>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -41,8 +43,18 @@ void write_log(const char* format, va_list arguments) {
 
 } // namespace
 
-int peek_wayland_descriptors(int fd) {
-    char data[4096];
+void limit_wayland_reads(wl_display* display) {
+    using SetMost = void (*)(wl_display*, std::size_t);
+    // Looked up as the guard runs: libwayland has it since 1.22.90, Ubuntu 24.04's has not.
+    const auto set_most =
+        reinterpret_cast<SetMost>(::dlsym(RTLD_DEFAULT, "wl_display_set_max_buffer_size"));
+    if (set_most != nullptr) {
+        set_most(display, kWaylandReadBytes);
+    }
+}
+
+bool wayland_descriptor_waits(int fd) {
+    char data[kWaylandReadBytes];
     alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int) * kMostInOneMessage)];
     iovec into{data, sizeof data};
     msghdr message{};
@@ -50,8 +62,9 @@ int peek_wayland_descriptors(int fd) {
     message.msg_iovlen = 1;
     message.msg_control = control;
     message.msg_controllen = sizeof control;
+    // The kernel joins the messages that wait until one with descriptors, and ends the look there.
     if (::recvmsg(fd, &message, MSG_PEEK | MSG_DONTWAIT | MSG_CMSG_CLOEXEC) <= 0) {
-        return 0;
+        return false;
     }
     std::vector<int> copies;
     for (cmsghdr* header = CMSG_FIRSTHDR(&message); header != nullptr;
@@ -63,17 +76,17 @@ int peek_wayland_descriptors(int fd) {
             std::memcpy(copies.data() + first, CMSG_DATA(header), count * sizeof(int));
         }
     }
-    const int seen = static_cast<int>(copies.size());
-    if (!copies.empty()) {
-        run_on_worker(
-            [copies] {
-                for (const int copy : copies) {
-                    ::close(copy);
-                }
-            },
-            [] {});
+    if (copies.empty()) {
+        return (message.msg_flags & MSG_CTRUNC) != 0; // the guard has no room for a copy
     }
-    return (message.msg_flags & MSG_CTRUNC) != 0 ? seen + kWaylandMostDescriptors + 1 : seen;
+    run_on_worker(
+        [copies] {
+            for (const int copy : copies) {
+                ::close(copy);
+            }
+        },
+        [] {});
+    return true;
 }
 
 bool wayland_log_allowed(WaylandLogWindow& window, std::int64_t now_us) {

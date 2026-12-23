@@ -74,9 +74,10 @@ bool is_local_wayland_display(const std::string& display);
 // inhibitors, so a video player would hold a lock back. The connection is read in the main loop,
 // where reading never waits (wl_display_prepare_read, read_events, dispatch_pending, flush); a
 // connection lost, a protocol error, a sync not answered within `answer_ms` (one is sent every
-// `sync_ms`), the bound seat or notifier removed (global_remove), or more than
-// kWaylandMostDescriptors descriptors sent (peek_wayland_descriptors() before each read) stops the
-// source. libwayland's log is kept quiet (quiet_wayland_log()).
+// `sync_ms`), the bound seat or notifier removed (global_remove), or a descriptor sent
+// (wayland_descriptor_waits() before each of these reads) stops the source. One read takes
+// kWaylandReadBytes at most (limit_wayland_reads()), and libwayland's log is kept quiet
+// (quiet_wayland_log()).
 class WaylandIdleSource final : public IdleSource {
 public:
     // `display` is the IDE's WAYLAND_DISPLAY: an absolute path, or the name of a socket in
@@ -118,7 +119,6 @@ private:
     wl_callback* sync_ = nullptr; // the sync not yet answered
     IdleSourceEvents events_;
     bool working_ = false;
-    int received_ = 0; // descriptors the display has sent
     WaylandIdleState state_;
     OffLoopOpen opening_; // last: given up first when the source goes
 };

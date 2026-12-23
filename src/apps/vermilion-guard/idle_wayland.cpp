@@ -167,6 +167,7 @@ OpenedHandle open_display(const std::string& path, int limit_ms) {
     if (display == nullptr) {
         return {nullptr, 0, "Could not connect to the IDE's Wayland display"};
     }
+    limit_wayland_reads(display);
     static const wl_registry_listener registry_listener = {on_global, on_global_remove};
     static const wl_callback_listener done_listener = {on_done};
     auto bound = std::make_unique<Bound>();
@@ -333,12 +334,9 @@ void WaylandIdleSource::opened(const OpenedHandle& opened) {
 }
 
 void WaylandIdleSource::read_connection(bool failed) {
-    if (!failed) {
-        received_ += peek_wayland_descriptors(wl_display_get_fd(display_));
-        if (received_ > kWaylandMostDescriptors) {
-            stop(kDescriptorsReason);
-            return;
-        }
+    if (!failed && wayland_descriptor_waits(wl_display_get_fd(display_))) {
+        stop(kDescriptorsReason);
+        return;
     }
     while (!failed && wl_display_prepare_read(display_) != 0) {
         failed = wl_display_dispatch_pending(display_) < 0; // events already queued go first

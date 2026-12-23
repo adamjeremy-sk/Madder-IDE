@@ -9,12 +9,14 @@
 
 #include <glib.h>
 #include <poll.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <csignal>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -352,6 +354,71 @@ TEST(WaylandLimits, AtMostTenLogLinesAMinute) {
     EXPECT_TRUE(vermilion::wayland_log_allowed(window, 0)); // a clock that went back starts again
 }
 
+// Sends `bytes` bytes to `socket`, with `count` descriptors of its own when that is not 0.
+void send_bytes(int socket, std::size_t bytes, int count) {
+    std::vector<char> data(bytes, 'x');
+    const std::vector<int> fds(static_cast<std::size_t>(count), socket);
+    iovec from{data.data(), data.size()};
+    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int) * 32)] = {};
+    msghdr message{};
+    message.msg_iov = &from;
+    message.msg_iovlen = 1;
+    if (count > 0) {
+        message.msg_control = control;
+        message.msg_controllen = CMSG_SPACE(sizeof(int) * fds.size());
+        cmsghdr* header = CMSG_FIRSTHDR(&message);
+        header->cmsg_level = SOL_SOCKET;
+        header->cmsg_type = SCM_RIGHTS;
+        header->cmsg_len = CMSG_LEN(sizeof(int) * fds.size());
+        std::memcpy(CMSG_DATA(header), fds.data(), sizeof(int) * fds.size());
+    }
+    ASSERT_EQ(::sendmsg(socket, &message, MSG_NOSIGNAL), static_cast<ssize_t>(bytes));
+}
+
+// A descriptor is seen though a message without one waits before it (a later libwayland takes both
+// in one read), and the look leaves everything for the read.
+TEST(WaylandLimits, SeesADescriptorInAnyMessageThatWaits) {
+    int ends[2];
+    ASSERT_EQ(::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends), 0);
+    const auto waits = [&ends] { return vermilion::wayland_descriptor_waits(ends[0]); };
+    char data[64];
+    EXPECT_FALSE(waits());
+    send_bytes(ends[1], 12, 0);
+    EXPECT_FALSE(waits());
+    send_bytes(ends[1], 12, 1);
+    EXPECT_TRUE(waits());
+    EXPECT_TRUE(waits());                                            // it took nothing away
+    EXPECT_EQ(::recv(ends[0], data, sizeof data, MSG_DONTWAIT), 24); // the kernel drops the copy
+    EXPECT_FALSE(waits());
+    ::close(ends[0]);
+    ::close(ends[1]);
+}
+
+// A display that has sent more than one read takes: the read ends at its limit, whatever the
+// libwayland (a later one would go on while there is more).
+TEST(WaylandLimits, OneReadOfADisplayTakesNoMoreThanItsLimit) {
+    vermilion::quiet_wayland_log();
+    int ends[2];
+    ASSERT_EQ(::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends), 0);
+    wl_display* display = wl_display_connect_to_fd(ends[0]); // owns ends[0]
+    ASSERT_NE(display, nullptr);
+    vermilion::limit_wayland_reads(display);
+    std::vector<std::uint32_t> events;
+    while (events.size() * sizeof(std::uint32_t) < 3 * vermilion::kWaylandReadBytes) {
+        events.insert(events.end(), {1, (12u << 16) | 1u, 0xff000000u}); // delete_id of no object
+    }
+    const int sent = static_cast<int>(events.size() * sizeof(std::uint32_t));
+    ASSERT_EQ(::send(ends[1], events.data(), static_cast<std::size_t>(sent), MSG_NOSIGNAL), sent);
+    ASSERT_EQ(wl_display_prepare_read(display), 0);
+    EXPECT_EQ(wl_display_read_events(display), 0);
+    int left = 0;
+    ASSERT_EQ(::ioctl(ends[0], FIONREAD, &left), 0);
+    EXPECT_LT(left, sent);
+    EXPECT_GE(left, sent - static_cast<int>(vermilion::kWaylandReadBytes));
+    wl_display_disconnect(display);
+    ::close(ends[1]);
+}
+
 TEST_F(WaylandCompositorTest, StopsWhenTheDisplayPushesDescriptorsItNeverAskedFor) {
     bool ready = false; // GTask's pool (where the copies are closed) made before the count
     vermilion::run_on_worker([] {}, [&ready] { ready = true; });
@@ -363,7 +430,7 @@ TEST_F(WaylandCompositorTest, StopsWhenTheDisplayPushesDescriptorsItNeverAskedFo
         << open_descriptors() - before << " descriptors more";
     EXPECT_EQ(told_.stopped, "The Wayland display sent descriptors that the guard never asks for");
     iterate_for(200); // the peeked copies are closed on a worker
-    EXPECT_LE(open_descriptors(), before + 2 * vermilion::kWaylandMostDescriptors);
+    EXPECT_LE(open_descriptors(), before);
     source_.reset();
     EXPECT_TRUE(iterate_until([&] { return open_descriptors() < before; }, 2000));
 }

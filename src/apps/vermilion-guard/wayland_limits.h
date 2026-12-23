@@ -1,25 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// What a Wayland display may push into the guard: the descriptors it sends, which the Wayland
-// idle source never asks for, and libwayland's log lines, which a display can make without end.
+// What a Wayland display may push into the guard: how much one read takes, the descriptors it
+// sends, which the Wayland idle source never asks for, and libwayland's log lines, which a display
+// can make without end.
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+
+struct wl_display;
 
 namespace vermilion {
 
-// The most descriptors a display may send the Wayland idle source before it is stopped. None of
-// the source's objects is ever sent one (the events of ext-idle-notify-v1, wl_seat, wl_registry,
-// wl_callback and wl_display carry none), and libwayland keeps each one until the display is
-// closed (up to about a thousand per connection), so they would use up the guard's descriptors.
-inline constexpr int kWaylandMostDescriptors = 32;
+// The most bytes one read of a display takes: libwayland's own buffer up to 1.22, and what
+// limit_wayland_reads() asks of a later one.
+inline constexpr std::size_t kWaylandReadBytes = 4096;
 
-// How many descriptors the next read of the Wayland socket `fd` takes, seen without taking its
-// data (recvmsg with MSG_PEEK, never waiting). The copies the look makes are closed on a worker,
-// since closing a file of a stalled FUSE mount waits. More than kWaylandMostDescriptors when they
-// do not fit in the look (MSG_CTRUNC); 0 when nothing has come.
-int peek_wayland_descriptors(int fd);
+// Holds each read of `display` to kWaylandReadBytes. From 1.22.90 on libwayland reads until the
+// socket is empty, into buffers without a limit, so a display that never stops sending would keep
+// the guard in one read for ever. An older libwayland has the limit built in. Call it before the
+// first read.
+void limit_wayland_reads(wl_display* display);
+
+// Whether a descriptor waits in the next kWaylandReadBytes of the Wayland socket `fd`, the most
+// its next read takes; seen without taking anything (recvmsg with MSG_PEEK, never waiting). One is
+// enough to give a display up: none of the Wayland idle source's objects is ever sent one (the
+// events of ext-idle-notify-v1, wl_seat, wl_registry, wl_callback and wl_display carry none), and
+// libwayland keeps each until the display is closed, up to about a thousand of a connection. The
+// copies the look makes are closed on a worker, since closing a file of a stalled FUSE mount waits.
+bool wayland_descriptor_waits(int fd);
 
 // The most lines of libwayland's log written to the guard's log in a minute.
 inline constexpr int kWaylandLogLines = 10;
