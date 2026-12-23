@@ -121,8 +121,9 @@ TEST_F(NameMapScriptTest, NamesAReturnAddressOfThisProgram) {
     ASSERT_TRUE(map);
     void* frames[8];
     ASSERT_GE(take_backtrace_here(frames, 8), 2);
-    EXPECT_EQ(name_of(*map, reinterpret_cast<std::uintptr_t>(frames[0])),
-              "take_backtrace_here(void**, int)");
+    // An optimised build may name a copy of the function: "... [clone .constprop.0]".
+    const std::string inner = name_of(*map, reinterpret_cast<std::uintptr_t>(frames[0]));
+    EXPECT_EQ(inner.rfind("take_backtrace_here(void**, int)", 0), 0u) << inner;
     EXPECT_NE(name_of(*map, reinterpret_cast<std::uintptr_t>(frames[1]))
                   .find("NameMapScriptTest_NamesAReturnAddressOfThisProgram_Test::TestBody()"),
               std::string::npos);
