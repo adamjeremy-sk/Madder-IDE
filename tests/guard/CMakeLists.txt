@@ -44,7 +44,8 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     idle_wayland_test.cpp fake_logind.cpp logind_watch_test.cpp logind_sessions_test.cpp
     xfce_screensaver_test.cpp ../project/fake_udisks.cpp ../project/fake_udisks_calls.cpp
     ../project/fake_systemd.cpp ../project/private_bus.cpp lock_fixture.cpp crash_note_test.cpp
-    trace_cleaning_test.cpp
+    trace_cleaning_test.cpp opening_test.cpp
+    inner_mounts_test.cpp lock_steps_test.cpp
     container_check_test.cpp
     off_loop_open_test.cpp)
 target_compile_definitions(vermilion_guard_tests PRIVATE
