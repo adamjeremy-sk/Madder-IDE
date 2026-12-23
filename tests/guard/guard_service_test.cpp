@@ -7,6 +7,8 @@
 #include <gtest/gtest.h>
 #include <unistd.h>
 
+#include <algorithm>
+
 #include "guard_test_values.h"
 #include "service_fixture.h"
 #include "test_loop.h"

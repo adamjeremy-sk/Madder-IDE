@@ -7,6 +7,7 @@
 #include "apps/vermilion-guard/drive_users.h"
 
 #include <gtest/gtest.h>
+#include <sched.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <unistd.h>
@@ -65,6 +66,9 @@ TEST_F(DriveUsersTest, FindsTheTestsChildrenByWhatHoldsTheFolder) {
 TEST_F(DriveUsersTest, FindsAChildWhoseHoldIsOnlyInASecondThread) {
     if (!own_device_) {
         GTEST_SKIP() << "the test's folder shares a file system with its working folder";
+    }
+    if (::unshare(0) != 0) { // changes nothing: it only asks whether the call is allowed
+        GTEST_SKIP() << "unshare() is not allowed here, as in a container";
     }
     make_file("open", "text");
     struct Case {

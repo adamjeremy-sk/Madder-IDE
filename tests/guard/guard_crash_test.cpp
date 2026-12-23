@@ -60,6 +60,10 @@ TEST_F(ServiceTest, WritesTheNoteOfACrashedIdeIntoItsProjectThenLocksIt) {
 TEST_F(ServiceTest, LogsACrashNoteItCouldNotWrite) {
     setup_.times.schedule_speed = 10;
     setup_.times.login_grace_ms = 60000;
+    struct stat folder {};
+    ASSERT_EQ(::stat(at("mount").c_str(), &folder), 0);
+    fake_->set_property(container_.cleartext, "Block", "DeviceNumber",
+                        g_variant_new_uint64(folder.st_dev + 1)); // another device
     std::string log;
     const GLogFunc before = g_log_set_default_handler(
         [](const char*, GLogLevelFlags, const char* message, gpointer data) {

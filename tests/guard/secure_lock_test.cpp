@@ -272,11 +272,15 @@ TEST_F(SecureLockTest, WritesTheCrashNoteBeforeTheUnmount) {
     EXPECT_EQ(bytes_of("mount/.vermilion/crash/" + name), vermilion::crash_note_text(note));
 }
 
-// A file system over the drive's folder (here: the folder is not on the drive's device 252:0):
-// the note is refused rather than written outside the container (R1f-7).
+// A file system over the drive's folder (here the drive is given a number that the folder's disk
+// does not have): the note is refused rather than written outside the container (R1f-7).
 TEST_F(SecureLockTest, WritesNoCrashNoteIntoWhatIsMountedOverTheDrive) {
     auto crashed = request(LockReason::Crash);
     crashed.crash = vermilion::CrashNote{};
+    struct stat folder_status {};
+    ASSERT_EQ(::stat(mount_.c_str(), &folder_status), 0);
+    fake_->set_property(container_.cleartext, "Block", "DeviceNumber",
+                        g_variant_new_uint64(folder_status.st_dev + 1)); // another device
     const auto lock = lock_of(crashed);
     const auto reports = run(*lock);
     EXPECT_NE(reports.back().note_error.find(vermilion::kCrashNoteNotOnDriveReason),

@@ -24,22 +24,24 @@ using vermilion::Result;
 template <typename Fixture>
 class WithHomedHome : public Fixture {
 protected:
-    // The folder `folder` shown as that home's mount point, on a fake /sys and mount table.
+    // The folder `folder` shown as that home's mount point, on a fake /sys and mount table of their
+    // own: the test's disk may have the numbers of the container that SetUp() shows, 252:0.
     vermilion::KernelView homed_home(const std::string& folder) const {
-        const std::string device = "sys/dev/block/252:100/";
-        for (const char* made : {"sys/dev/block/252:100/dm", "sys/block/loop0/loop",
-                                 "sys/dev/block/252:100/slaves/loop0/loop"}) {
+        const std::string device = "homed/sys/dev/block/252:100/";
+        for (const char* made : {"homed/sys/dev/block/252:100/dm", "homed/sys/block/loop0/loop",
+                                 "homed/sys/dev/block/252:100/slaves/loop0/loop"}) {
             this->make_folder(made);
         }
         this->make_file(device + "dev", "252:100\n");
         this->make_file(device + "dm/uuid",
                         "CRYPT-LUKS2-1a2b3c4d5b2d4e8f9a6c1d2e3f405162-home-tester\n");
-        for (const std::string& loop : {device + "slaves/loop0", std::string("sys/block/loop0")}) {
+        for (const std::string& loop :
+             {device + "slaves/loop0", std::string("homed/sys/block/loop0")}) {
             this->make_file(loop + "/loop/backing_file", "/home/tester.home\n");
         }
-        this->make_file("mountinfo", "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:100 / " +
-                                         this->at(folder) + " rw - ext4 /dev/dm-0 rw\n");
-        return {this->at("sys"), this->at("mountinfo")};
+        this->make_file("homed/mountinfo", "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:100 / " +
+                                               this->at(folder) + " rw - ext4 /dev/dm-0 rw\n");
+        return {this->at("homed/sys"), this->at("homed/mountinfo")};
     }
 };
 
