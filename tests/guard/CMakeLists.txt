@@ -36,7 +36,7 @@ target_include_directories(vermilion_guard_test_compositor PRIVATE ${CMAKE_CURRE
 target_link_libraries(vermilion_guard_test_compositor PRIVATE vermilion_warnings vermilion_noexc
     PkgConfig::WAYLAND_SERVER)
 
-add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp drive_sockets_test.cpp
+add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp drive_finder_test.cpp drive_sockets_test.cpp
     proc_lines_test.cpp session_core_test.cpp program_ending_test.cpp test_png.cpp trace_fixture.cpp
     png_text_test.cpp trace_prefixes_test.cpp thumbnail_clean_test.cpp
     gvfs_metadata_clean_test.cpp recent_clean_test.cpp guard_schedule_test.cpp
