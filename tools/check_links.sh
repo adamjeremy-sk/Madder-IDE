@@ -4,15 +4,22 @@
 # Checks that a program links no library and no code that it must not hold.
 set -u -o pipefail
 
-# Usage: check_links.sh PROGRAM [LIBRARY.a ...]
+# Usage: check_links.sh [--no-gui] PROGRAM [LIBRARY.a ...]
 # Fails when PROGRAM needs VTE, libsoup, libsecret or expat, or defines a strong symbol of one of
-# the static libraries named after it. Enchant 2 (spell checking, LB-34) is allowed. Weak symbols (copies of templates and inline functions) are
-# left out: any program may hold its own copy of them. A library built with link-time optimisation,
-# as in the package build, is named as not checked: the optimisation makes a program's own functions
-# local, so nm finds none of the library's in it whatever it holds (LB-29).
+# the static libraries named after it. Enchant 2 (spell checking, LB-34) is allowed. With --no-gui
+# the libraries it must not need are GTK, GDK, Pango, GtkSourceView and VTE instead (the guard,
+# which needs expat through the project library). Weak symbols (copies of templates and inline
+# functions) are left out: any program may hold its own copy of them. A library built with link-time
+# optimisation, as in the package build, is named as not checked: the optimisation makes a program's
+# own functions local, so nm finds none of the library's in it whatever it holds (LB-29).
 
+no_gui=0
+if [ "${1-}" = "--no-gui" ]; then
+  no_gui=1
+  shift
+fi
 if [ "$#" -lt 1 ]; then
-  printf 'usage: check_links.sh PROGRAM [LIBRARY.a ...]\n'
+  printf 'usage: check_links.sh [--no-gui] PROGRAM [LIBRARY.a ...]\n'
   exit 2
 fi
 
@@ -52,12 +59,19 @@ printf 'needs: %s\n' "$(printf '%s\n' "$needed" | paste -sd ' ')"
 
 forbidden=0
 while IFS= read -r lib; do
-  case "$lib" in
-  libvte-* | libsoup-* | libsecret-* | libexpat.*)
-    printf 'FORBIDDEN-LIBRARY %s\n' "$lib"
-    forbidden=$((forbidden + 1))
-    ;;
-  esac
+  if [ "$no_gui" -eq 1 ]; then
+    case "$lib" in
+    libgtk-* | libgdk-* | libpango* | libgtksourceview-* | libvte-*) ;;
+    *) continue ;;
+    esac
+  else
+    case "$lib" in
+    libvte-* | libsoup-* | libsecret-* | libexpat.*) ;;
+    *) continue ;;
+    esac
+  fi
+  printf 'FORBIDDEN-LIBRARY %s\n' "$lib"
+  forbidden=$((forbidden + 1))
 done < <(printf '%s\n' "$needed")
 
 program_symbols=$(strong_symbols "$program")

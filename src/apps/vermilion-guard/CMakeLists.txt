@@ -49,3 +49,7 @@ target_link_libraries(vermilion_guard
     PUBLIC vermilion_project vermilion_core
     PRIVATE vermilion_warnings vermilion_noexc PkgConfig::GLIB2 PkgConfig::GIO2 PkgConfig::X11
     PkgConfig::XI PkgConfig::WAYLAND_CLIENT)
+
+add_executable(vermilion-guard main.cpp)
+target_link_libraries(vermilion-guard PRIVATE vermilion_guard vermilion_warnings vermilion_noexc
+    PkgConfig::GLIB2 PkgConfig::GIO2)

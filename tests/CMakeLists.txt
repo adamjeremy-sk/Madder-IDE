@@ -594,6 +594,14 @@ add_test(NAME LinkCheck.Vermilion
     $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
     $<TARGET_FILE:vermilion_project> $<TARGET_FILE:vermilion_guard>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
+# The guard needs no GTK, GDK, Pango, GtkSourceView or VTE (M3.2c).
+add_test(NAME LinkCheck.Guard
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh --no-gui $<TARGET_FILE:vermilion-guard>)
+set_tests_properties(LinkCheck.Guard PROPERTIES SKIP_RETURN_CODE 77)
+# The guard's usage names its two options, never the X11 helper's hidden one (fix C3).
+add_test(NAME Guard.HelpHidesTheHelper COMMAND $<TARGET_FILE:vermilion-guard> --help)
+set_tests_properties(Guard.HelpHidesTheHelper PROPERTIES PASS_REGULAR_EXPRESSION
+    "Usage:.*--version" FAIL_REGULAR_EXPRESSION "helper|x11-input")
 # The script itself, on small programs built with and without link-time optimisation (LB-29).
 add_test(NAME LinkCheck.Rules
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links_test.sh ${CMAKE_SOURCE_DIR}/tools/check_links.sh
