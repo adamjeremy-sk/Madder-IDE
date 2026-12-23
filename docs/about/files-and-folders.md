@@ -22,6 +22,9 @@ A damaged `state.ini` reopens no tabs and produces an empty recent list, and Ver
 | A project's shared file, meant to be committed | `<folder>/.vermilion/project.vpf` |
 | A project's dictionary, the words its people add for spell checking, meant to be committed | `<folder>/.vermilion/dictionary.txt` |
 | A project's personal files, which git ignores: its open tabs and expanded folders with their last good copy, its agent settings and its flushed items | `<folder>/.vermilion/` |
+| An encrypted project's container, named by eight random digits, with a hidden copy of its encrypted key beside it | `<folder>/<digits>.pvp`, `<folder>/.<digits>.pvp.header` |
+| The guard's service file, written only when the guard is not installed from a package | `~/.local/share/systemd/user/vermilion-guard.service` |
+| The notes of the IDE's last crashes, kept inside an encrypted project | `<folder>/.vermilion/crash/` |
 | A project's readable description | `<folder>/PROJECT.md` |
 | The address and token of Vermilion's MCP server, readable by you alone | `$XDG_RUNTIME_DIR` |
 

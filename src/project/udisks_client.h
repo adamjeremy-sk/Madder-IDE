@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -45,7 +46,7 @@ enum class UdisksFailure {
     WrongPassword, // udisks' Failed saying "Incorrect passphrase" or "No key available":
                    // kLuksWrongKeyReason, the same words as cryptsetup's
     NotAuthorized, // udisks' NotAuthorized*: polkit allows it only at the screen
-    Busy,          // udisks' DeviceBusy: a program uses a file in the mounted project
+    Busy,          // a program uses a file in the project: DeviceBusy, or a Lock refused busy
     NoUdisks,      // no system bus, or no udisks on it
     TimedOut,      // no answer in time: udisks may still be doing it (kUdisksTimedOutReason)
     Other,         // anything else: "udisks' METHOD failed: udisks' own words"
@@ -101,6 +102,12 @@ private:
 
 using UdisksStatus = UdisksResult<Unit>;
 
+// A loop device and its file, as the guard finds the person's containers.
+struct UdisksLoop {
+    std::string object;       // ".../block_devices/loop0"
+    std::string backing_file; // as the kernel names it; empty once the loop has gone
+};
+
 // udisks (org.freedesktop.UDisks2) on a bus connection. Objects are named by their D-Bus object
 // paths as udisks gives them. Every call waits for its answer (at most kUdisksTimeoutMs; then
 // TimedOut, while udisks may still be doing it) and passes auth.no_user_interaction, so polkit
@@ -138,7 +145,8 @@ public:
     UdisksResult<std::string> mount(const std::string& filesystem) const;
     // Unmounts `filesystem`, not forced: Busy while a program uses a file in it.
     UdisksStatus unmount(const std::string& filesystem) const;
-    // Locks `encrypted`: its cleartext device goes.
+    // Locks `encrypted`: its cleartext device goes. Busy while a program still holds it (udisks'
+    // Failed with the device "busy" in its words).
     UdisksStatus lock(const std::string& encrypted) const;
     // Detaches the loop device `loop`; while it is unlocked, only marks it to go at Lock. Refused
     // (NotAuthorized) once its file was renamed or deleted, and once it has gone.
@@ -147,8 +155,11 @@ public:
     // unlocked, it goes at Lock even if its file was renamed. Set while nothing holds it open
     // (before Unlock), it goes at once (24.04, 26.04, 26.10).
     UdisksStatus set_autoclear(const std::string& loop, bool value) const;
-    // Makes an ext4 file system on `block`, labelled `label`, its root folder owned by the caller.
-    UdisksStatus format_ext4(const std::string& block, const std::string& label) const;
+    // Makes an ext4 file system on `block`, labelled `label`, with the UUID `uuid` (mkfs.ext4 -U;
+    // Vermilion gives one derived from the container's, by which gvfs names its notes of the
+    // drive's files), its root folder owned by the caller.
+    UdisksStatus format_ext4(const std::string& block, const std::string& label,
+                             const std::string& uuid) const;
     // Resizes the LUKS device `encrypted` to `size` bytes (0: all its loop device holds, which
     // udisks refreshes first), proved by `passphrase`.
     UdisksStatus resize_encrypted(const std::string& encrypted, std::uint64_t size,
@@ -159,6 +170,8 @@ public:
     // Properties. Byte strings (Device, BackingFile, MountPoints) must end in their one NUL,
     // else kUdisksAnswerReason.
     UdisksResult<std::string> id_type(const std::string& block) const; // "ext4"
+    // The UUID of the file system on `block`; empty when udisks knows of none.
+    UdisksResult<std::string> id_uuid(const std::string& block) const;
     UdisksResult<dev_t> device_number(const std::string& block) const; // makedev(252, 0)
     UdisksResult<std::string> device(const std::string& block) const;  // "/dev/dm-0"
     // The loop's file, as the kernel names it; empty once the loop has gone (its object stays).
@@ -171,8 +184,32 @@ public:
     // The loop objects whose backing file is `path` (as the kernel gives it: links resolved), from
     // all of udisks' objects at once. A loop whose BackingFile is not one path is not counted.
     UdisksResult<std::vector<std::string>> loops_with_backing_file(const std::string& path) const;
+    // The unlocked containers of Vermilion's whose digits are `digits`, whatever their files are
+    // called now: each block whose IdUUID, the LUKS UUID, begins with them, with a cleartext device
+    // whose IdUUID is container_fs_uuid() of it.
+    UdisksResult<std::vector<std::string>> unlocked_containers(const std::string& digits) const;
+    // Whether the encrypted device `encrypted`, unlocked as `cleartext`, is a container of
+    // Vermilion's, by that pair of UUIDs, which no rename changes: its LUKS UUID; empty when not.
+    UdisksResult<std::string> container_uuid(const std::string& encrypted,
+                                             const std::string& cleartext) const;
     // The cleartext object of the unlocked `encrypted` device; nothing while it is locked.
     UdisksResult<std::optional<std::string>> cleartext_of(const std::string& encrypted) const;
+
+    // The guard's calls (udisks_guard.cpp). Unmounts `filesystem` by force, which udisks does
+    // lazily (MNT_DETACH): nothing new can reach it, the programs that hold it keep what they have
+    // open, and its device stays busy until they let go.
+    UdisksStatus force_unmount(const std::string& filesystem) const;
+    // The cleartext device of every unlocked encrypted device, by that device, from all of udisks'
+    // objects at once.
+    UdisksResult<std::map<std::string, std::string>> cleartexts() const;
+    // The loop devices that `uid` attached, with their files, from all of udisks' objects at once.
+    // A loop whose BackingFile is not one path is not counted.
+    UdisksResult<std::vector<UdisksLoop>> loops_of_user(uid_t uid) const;
+    // The file system that udisks shows mounted at `mount_point`; nothing when none is.
+    UdisksResult<std::optional<std::string>>
+    filesystem_mounted_at(const std::string& mount_point) const;
+    // Whether udisks lists the object `object` now, from all of its objects at once.
+    UdisksResult<bool> lists(const std::string& object) const;
 
 private:
     struct Unref {

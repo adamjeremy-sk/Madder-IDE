@@ -48,6 +48,10 @@ UdisksReply udisks_call(const UdisksBus& bus, const std::string& object, const c
 UdisksReply udisks_property(const UdisksBus& bus, const std::string& object, const char* interface,
                             const char* name, const char* type);
 
+// All of udisks' objects at once, their interfaces and their properties: the a{oa{sa{sv}}} itself
+// as the value.
+UdisksReply udisks_managed_objects(const UdisksBus& bus);
+
 // The path in a byte string (ay) that ends in its one NUL; nothing when it does not.
 std::optional<std::string> udisks_path(GVariant* bytes);
 

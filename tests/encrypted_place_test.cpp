@@ -87,6 +87,7 @@ protected:
         if (!numbers.empty()) {
             fs::create_directory_symlink("../../devices/virtual/block/" + name,
                                          root_ / "sys/dev/block" / numbers);
+            std::ofstream(folder / "dev") << numbers << "\n";
         }
         if (dm_uuid != nullptr) {
             fs::create_directories(folder / "dm");
@@ -161,25 +162,24 @@ const Case kCases[] = {
     {"LUKS1", with_uuid("CRYPT-LUKS1-0f3a7c1e5b2d4e8f9a6c1d2e3f405162-luks-x\n"), std::nullopt},
     {"plain dm-crypt", with_uuid("CRYPT-PLAIN-luks-x\n"), std::nullopt},
     {"capital digits", with_uuid("CRYPT-LUKS2-0F3A7C1E5B2D4E8F9A6C1D2E3F405162-luks-x\n"), kPlace},
-    {"a UUID cut short", with_uuid("CRYPT-LUKS2-0f3a"), EncryptedPlace{kPlace.container, ""}},
+    {"a UUID cut short", with_uuid("CRYPT-LUKS2-0f3a"), std::nullopt},
     {"nothing below", with_slaves({}), std::nullopt},
     {"two loop devices below", with_slaves({"loop0", "loop1"}), std::nullopt},
     {"a USB stick below", with_slaves({"sdb1"}), std::nullopt},
     {"LVM below (dm-12)", with_slaves({"dm-12"}), std::nullopt},
     {"a loop device's partition below", with_slaves({"loop0p1"}), std::nullopt},
     {"a loop device without a number", with_slaves({"loop"}), std::nullopt},
-    // Any file, or none that can be read: the kernel's name follows a rename (review 2, finding 1).
+    // Its file cannot be read: it may be a project. Not mounted at its digits, an image with
+    // another name is not one (LB-42).
     {"no backing file", with_backing(nullptr), EncryptedPlace{"", "0f3a7c1e"}},
-    {"another file", with_backing("/home/tester/acme.img\n"),
-     EncryptedPlace{"/home/tester/acme.img", "0f3a7c1e"}},
-    {".pvp then more", with_backing("/home/tester/0f3a7c1e.pvp.bak (deleted)\n"),
-     EncryptedPlace{"/home/tester/0f3a7c1e.pvp.bak", "0f3a7c1e"}},
+    {"someone's own image", with_backing("/home/tester/acme.img\n"), std::nullopt},
+    {".pvp then more", with_backing("/home/tester/0f3a7c1e.pvp.bak (deleted)\n"), std::nullopt},
 };
 
 class EncryptedDevice : public FakeSys, public ::testing::WithParamInterface<Case> {};
 
 // A loop device below is judged by its file, which lies on a disk here (8:1, not shown).
-TEST_P(EncryptedDevice, IsInsideWhenItIsLuks2OnALoopDevice) {
+TEST_P(EncryptedDevice, IsInsideWhenItIsAProjectOnALoopDevice) {
     show(252, 0, GetParam().device);
     std::ofstream(root_ / "mountinfo") << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n";
     EXPECT_EQ(encrypted_place(252, 0, kernel()), GetParam().expected) << GetParam().what;
@@ -384,6 +384,83 @@ TEST_F(FakeSys, AFileOnADiskImageKeptInAProjectIsInside) {
     const std::string notes = path_of("image/notes.txt");
     EXPECT_EQ(encrypted_place(notes, kernel()), kPlace);
     EXPECT_EQ(vermilion::look_at_path_in(notes, kernel()).place, kPlace);
+}
+
+// A LUKS2 container that Vermilion did not make is an ordinary place, whatever tool opened it
+// (LB-42): a home kept by systemd-homed, and an image the Disks app opened. A project kept in such
+// a home is still one.
+TEST_F(FakeSys, AContainerThatIsNotVermilionsIsAnOrdinaryPlace) {
+    const std::string home = make_dir("home");
+    const std::string image = make_dir("Private");
+    const std::string project = make_dir("0f3a7c1e");
+    show_block("dm-1", "CRYPT-LUKS2-1a2b3c4d5b2d4e8f9a6c1d2e3f405162-home-tester\n", {"loop1"},
+               "252:101");
+    show_loop("loop1", "/home/tester.home\n");
+    show_block("dm-2", "CRYPT-LUKS2-2b3c4d5e5b2d4e8f9a6c1d2e3f405162-luks-x\n", {"loop2"},
+               "252:102");
+    show_loop("loop2", (home + "/private.img\n").c_str());
+    show_block("dm-3", kDmUuid, {"loop3"}, "252:103");
+    show_loop("loop3", (home + "/0f3a7c1e.pvp\n").c_str());
+    std::ofstream(root_ / "mountinfo")
+        << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:101 / " << home
+        << " rw - ext4 /dev/dm-1 rw\n61 29 252:102 / " << image
+        << " rw - ext4 /dev/dm-2 rw\n62 29 252:103 / " << project << " rw - ext4 /dev/dm-3 rw\n";
+    for (const std::string& folder : {home, image}) {
+        EXPECT_EQ(encrypted_place(folder + "/a.txt", kernel()), std::nullopt) << folder;
+        EXPECT_EQ(vermilion::encrypted_place_by_name(folder, kernel()), std::nullopt) << folder;
+        EXPECT_EQ(vermilion::look_at_path_in(folder + "/a.txt", kernel()).place, std::nullopt);
+    }
+    EXPECT_EQ(encrypted_place(252, 101, kernel()), std::nullopt);
+    EXPECT_EQ(encrypted_place(252, 102, kernel()), std::nullopt);
+    EXPECT_EQ(encrypted_place(home + "/0f3a7c1e.pvp", kernel()), std::nullopt);
+    EXPECT_EQ(encrypted_place(project + "/a.txt", kernel()),
+              (EncryptedPlace{home + "/0f3a7c1e.pvp", "0f3a7c1e"}));
+    const vermilion::OpenRequest request =
+        vermilion::make_open_request({{"new.txt", home + "/new.txt"}}, kernel());
+    EXPECT_EQ(request.missing.size(), 1u); // asked about, as anywhere
+}
+
+// A project whose file no longer has a project's name (renamed while it is open, or attached again
+// under its new name) is known by where udisks mounts it: a folder named by its digits, or by them
+// and a number when that name was taken (LB-42; review 2, finding 1).
+TEST_F(FakeSys, ARenamedProjectIsKnownByTheFolderItIsMountedAt) {
+    show(252, 100, with_backing("/home/tester/a.img\n"));
+    const EncryptedPlace renamed{"/home/tester/a.img", "0f3a7c1e"};
+    const std::pair<std::string, Place> cases[] = {
+        {"0f3a7c1e", renamed},       {"0f3a7c1e1", renamed},        {"0f3a7c1e12", renamed},
+        {"0f3a7c1ex", std::nullopt}, {"0f3a7c1", std::nullopt},     {"x0f3a7c1e", std::nullopt},
+        {"1a2b3c4d", std::nullopt},  {"0f3a7c1e/sub", std::nullopt}};
+    for (const auto& [folder, place] : cases) {
+        const std::string point = path_of("media/" + folder);
+        std::ofstream(root_ / "mountinfo")
+            << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:100 / " << point
+            << " rw - ext4 /dev/dm-0 rw\n";
+        EXPECT_EQ(encrypted_place(252, 100, kernel()), place) << folder;
+        EXPECT_EQ(vermilion::encrypted_place_by_name(point + "/a.txt", kernel()), place) << folder;
+    }
+    EXPECT_TRUE(renamed.is_project());
+    // Another device mounted at those digits says nothing of this one.
+    std::ofstream(root_ / "mountinfo") << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 8:2 / "
+                                       << path_of("media/0f3a7c1e") << " rw - ext4 /dev/sda2 rw\n";
+    EXPECT_EQ(encrypted_place(252, 100, kernel()), std::nullopt);
+    // Without the mount table it cannot be told: inside, with no file, so not known as a project.
+    fs::remove(root_ / "mountinfo");
+    EXPECT_EQ(encrypted_place(252, 100, kernel()), (EncryptedPlace{"", "0f3a7c1e"}));
+    EXPECT_FALSE((EncryptedPlace{"", "0f3a7c1e"}).is_project());
+}
+
+// Someone's own LUKS2 image kept inside an open project holds the project's bytes: inside it.
+TEST_F(FakeSys, AnImageOfSomeonesOwnKeptInAProjectIsInsideTheProject) {
+    show(252, 100, Device{});
+    const std::string project = path_of("0f3a7c1e");
+    show_block("dm-1", "CRYPT-LUKS2-1a2b3c4d5b2d4e8f9a6c1d2e3f405162-luks-x\n", {"loop1"},
+               "252:101");
+    show_loop("loop1", (project + "/own.img\n").c_str());
+    std::ofstream(root_ / "mountinfo") << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:100 / "
+                                       << project << " rw - ext4 /dev/dm-0 rw\n61 29 252:101 / "
+                                       << path_of("Private") << " rw - ext4 /dev/dm-1 rw\n";
+    EXPECT_EQ(encrypted_place(252, 101, kernel()), kPlace);
+    EXPECT_EQ(vermilion::encrypted_place_by_name(path_of("Private/a.txt"), kernel()), kPlace);
 }
 
 // Images kept one inside another, loopK's file in loop(K-1)'s mount, loop1's on the disk: eight

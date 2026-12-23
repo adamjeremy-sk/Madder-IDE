@@ -6,16 +6,16 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 
 - **Sizes**: each gate is sized by its amount of work, a finished gate by the lines it changed in the code, tests and tools, and a coming gate by comparison with finished ones.
 
-| Size | Tiny | Small | Medium | Large | Very large | Huge | Giant |
-|---|---|---|---|---|---|---|---|
-| Points | 1 | 2 | 3 | 5 | 8 | 10 | 14 |
-| Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
+| Size | Tiny | Small | Medium | Large | Very large | Huge | Giant | Mammoth |
+|---|---|---|---|---|---|---|---|---|
+| Points | 1 | 2 | 3 | 5 | 8 | 10 | 14 | 24 |
+| Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | 12,000 to 20,000 | over 20,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (452 points): M0 15 (3%) · M1 19 (4%) · M2 100 (22%) · M3 82 (18%) · M4 39 (9%) · M5 36 (8%) · M5b 50 (11%) · M6 41 (9%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
-- **Now**: 164 of 452 points done (M0 15, M1 19, M2 100, M3 30), 36.3%, shown as 36%.
+- **Shares** (465 points): M0 15 (3%) · M1 19 (4%) · M2 100 (22%) · M3 95 (20%) · M4 39 (8%) · M5 36 (8%) · M5b 50 (11%) · M6 41 (9%) · M7 26 (6%) · M8 34 (7%) · M9 10 (2%)
+- **Now**: 188 of 465 points done (M0 15, M1 19, M2 100, M3 54), 40.4%, shown as 40%.
 
-**Progress**: `███████░░░░░░░░░░░░░` 36% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
+**Progress**: `████████░░░░░░░░░░░░` 40% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 under way
 
 ## Versions
 | Version | Contents | Milestones |
@@ -104,7 +104,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M2.11 | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files | Small | ☑ 2026/12/07 |
 
 ## M3: Projects, the Panel and Explorer (v0.2.0)
-**Status**: ☐ · Size: 82 points, 18% of the work
+**Status**: ☐ · Size: 95 points, 20% of the work
 
 - The design, decided on 2026-12-08, replaced the directory sidebar planned on 2026-11-05.
 
@@ -114,10 +114,8 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.1 | XML in core: expat reads into a document tree of our own that keeps comments and unknown elements, our writer, limits on size and depth; `libexpat1-dev` in CMake, CI and `debian/control` | Round-trip and hostile-file tests pass; `LinkCheck.Vermilion` fails if the light editor links expat | Large | ☑ 2026/12/14 |
 | M3.2 | Projects in core: `project.vpf`, `user.vpf`, `.vermilion/.gitignore`, the project list in `state.ini`, read-only folders, and the open, close and switch sequence | Tests for every path through the sequence | Very large | ☑ 2026/12/15 |
 | M3.2b | Encrypted projects in core: a project made as encrypted lives in a LUKS2 container file named by eight random digits, so that its name shows nowhere outside it; AES-256 with argon2id, a password of at least 15 characters and a recovery key; the container's header checked before and after every opening; its space reserved, filled with random data and grown on request | Opens, locks and grows; tests for every check of the header; a regular project is unchanged | Giant | ☑ 2026/12/20 |
-| M3.2c | The guard: a service of the person's session that locks an encrypted project after 5 minutes without input (1 to 60), at sleep, when the IDE crashes and at the next login after a crash of the desktop, and clears what other programs leave behind, such as thumbnails | Each way of locking is tested, crashes included | Large | ☐ |
-| M3.2d | The attach helper: a small program running as root beside the guard, which attaches a checked encrypted project on Ubuntu releases whose udisks would otherwise ask for an administrator's password at every opening | Its own review and round of attacks pass | Medium | ☐ |
+| M3.2c | The guard: a service of the person's session that locks an encrypted project after 5 minutes without input (1 to 60), at sleep, when the IDE crashes and at the next login after a crash of the desktop, and clears what other programs leave behind, such as thumbnails | Each way of locking is tested, crashes included | Mammoth | ☑ 2026/12/22 |
 | M3.3 | Project commands: the new File menu in both programs, New Project…, New Project from Folder…, the Projects window, Recent Projects, Close Project, Save Project, the Project tabs setting | The menus and the Projects window work, and a project's tabs come back | Large | ☐ |
-| M3.3b | Security keys: a FIDO2 key such as a YubiKey as a second factor beside an encrypted project's password, built against an emulated key and released only after a test with a real one | The key is needed to open the project; the tests with the emulated key pass | Medium | ☐ |
 | M3.4 | The command line: `--open-project` (`-o`), `--new-project` (`-n`), both together, a bare folder refused, a running IDE switching project | Tests of the options and messages | Small | ☐ |
 | M3.5 | The Panel: the frame, four positions with the restart popup and Restart Now, sizes with Use current size, View → Panel (Ctrl+J), Switch Focus (F6), the Focus items and their setting | Each position, a restart in place and the keys work | Large | ☐ |
 | M3.6 | Explorer's tree: folders read as they open, the order, bold folders ending in `/`, names cut in the middle, hidden files by context, the top setting, `../`, View External, opening files | Tests in core for the order and the rules | Large | ☐ |
@@ -129,13 +127,13 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.12 | The IDE's packages, for the PPA and for each other platform the light editor ships on; two release candidates, each tested by a round of penetration testing; review of M3 and the v0.2.0 tag | v0.2.0, with `vermilion-ide`, is on the PPA and on those platforms | Medium | ☐ |
 
 ## M4: Build and code intelligence (0.2.x)
-**Status**: ☐ · Size: 39 points, 9% of the work
+**Status**: ☐ · Size: 39 points, 8% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
 | M4.1 | Build Settings…: the build command, run command and working folder in `project.vpf`, CMake's commands offered for a CMake project | Tests in core for the fields | Medium | ☐ |
 | M4.2 | *Not used* from 2026-12-09: the detection presets, parked | | | |
-| M4.3 | Build (F7), Run (Ctrl+F5) and Stop on `GSubprocess`, the changed tabs saved first, the output in the Build tab of the Panel; no toolbar | Builds Vermilion itself. **◆ DOGFOOD 2: Vermilion edits and builds its own source** | Large | ☐ |
+| M4.3 | Build (Ctrl+Shift+B), Run (Ctrl+F5) and Stop on `GSubprocess`, the changed tabs saved first, the output in the Build tab of the Panel; no toolbar | Builds Vermilion itself. **◆ DOGFOOD 2: Vermilion edits and builds its own source** | Large | ☐ |
 | M4.4 | Problems from gcc and clang: links in the output, Next and Previous Problem, the counts on the status bar | Tests on sample compiler output, Ninja's relative paths included | Medium | ☐ |
 | M4.4b | The Search tab: Find in Files (Ctrl+Shift+F) on a worker thread, its results in the clickable list of M4.4; the Search menu becomes the tab's menu | Tests in core for the search | Medium | ☐ |
 | M4.4c | Two tab groups in the Panel: Move to Other Group, tabs dragged between the groups, Use current layout in Settings | Both groups work, and their layout comes back at the next start | Medium | ☐ |
@@ -219,7 +217,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M7.7 | Threads: the Debug tab lists the threads, a choice shows its stack | A program with two threads can be stepped through. **◆ DOGFOOD 5: Adam debugs Vermilion with its own debugger** | Medium | ☐ |
 
 ## M8: The wizard, the gate framework and code checks (v0.6.0)
-**Status**: ☐ · Size: 34 points, 8% of the work
+**Status**: ☐ · Size: 34 points, 7% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|

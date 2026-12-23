@@ -130,6 +130,20 @@ expect 'Enchant 2 is allowed' \
 link check: clean
 exit=0'
 
+# With --no-gui, expat is allowed and the GUI's libraries are not.
+"$compiler" -shared -fPIC -Wl,-soname,libgtk-4.so.1 "$root/part.cpp" -o "$root/so/libgtk-4.so.1" &&
+  "$compiler" -O2 -Wl,--no-as-needed "$root/bare.cpp" "$root/so/libgtk-4.so.1" \
+    -o "$root/plain/needs-gtk" || exit 2
+expect 'with --no-gui, expat is allowed' \
+  "$(run --no-gui "$root/lto/needs")" \
+  'link check: clean
+exit=0'
+expect 'with --no-gui, GTK is not' \
+  "$(run --no-gui "$root/plain/needs-gtk")" \
+  'FORBIDDEN-LIBRARY libgtk-4.so.1
+link check: DIRTY
+exit=1'
+
 if [ "$fail" -eq 0 ]; then
   printf 'check_links: every check passed\n'
 fi

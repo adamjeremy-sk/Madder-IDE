@@ -18,6 +18,11 @@ Build-Depends: debhelper-compat (= 13),
                cryptsetup-bin,
                dbus-daemon,
                libgtest-dev,
+               libx11-dev,
+               libxi-dev,
+               libxtst-dev,
+               libwayland-dev,
+               wayland-protocols (>= 1.40),
 Standards-Version: 4.6.2
 Homepage: https://github.com/adamjeremy-sk/Vermilion-Editor
 Vcs-Browser: https://github.com/adamjeremy-sk/Vermilion-Editor

@@ -94,4 +94,35 @@ TEST(ContainerName, TheDigitsNameTheFile) {
     }
 }
 
+TEST(ContainerName, TheFileSystemsUuidIsDerivedFromTheContainers) {
+    // SHA-256 of "vermilion-fs bd93179a-8cb3-4187-bf0b-6bdd37e38c85", its first 16 bytes made
+    // version 4 (worked out apart, with Python's hashlib).
+    const std::string derived = vermilion::container_fs_uuid(luks_fixture::kUuid);
+    EXPECT_EQ(derived, "4021ec22-1049-4df3-a8ca-05c3ae4c12d4");
+    EXPECT_EQ(vermilion::container_fs_uuid(luks_fixture::kUuid), derived); // the same each time
+    EXPECT_NE(derived, luks_fixture::kUuid);
+    const std::string other = vermilion::container_fs_uuid("00000000-0000-0000-0000-000000000000");
+    for (const std::string& uuid : {derived, other}) {
+        ASSERT_TRUE(is_container_uuid(uuid)) << uuid;
+        EXPECT_EQ(uuid[14], '4') << uuid;
+        EXPECT_NE(std::string("89ab").find(uuid[19]), std::string::npos) << uuid;
+    }
+    EXPECT_NE(other, derived);
+    for (const char* bad : {"", "bd93179a", "BD93179A-8CB3-4187-BF0B-6BDD37E38C85"}) {
+        EXPECT_EQ(vermilion::container_fs_uuid(bad), "") << bad;
+    }
+}
+
+TEST(ContainerName, TheFormOfTheDigits) {
+    EXPECT_TRUE(vermilion::is_container_digits("bd93179a"));
+    EXPECT_TRUE(vermilion::is_container_digits("00000000"));
+    const std::string with_nul("bd93179\0", 8);
+    for (const std::string& bad :
+         {std::string(), std::string("bd93179"), std::string("bd93179a0"), std::string("BD93179A"),
+          std::string("bd93179g"), std::string("bd93179a.pvp"), std::string("../93179"),
+          with_nul}) {
+        EXPECT_FALSE(vermilion::is_container_digits(bad)) << bad;
+    }
+}
+
 } // namespace

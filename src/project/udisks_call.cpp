@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string_view>
 
 #include "project/luks_tool.h"
 
@@ -56,10 +57,16 @@ UdisksError sorted(GError* error, const char* method, std::string_view secret) {
         return {UdisksFailure::NoUdisks, kNoUdisksReason};
     }
     const std::string text = udisks_text(error, secret);
-    if (name == "org.freedesktop.UDisks2.Error.Failed" &&
-        (text.find("Incorrect passphrase") != std::string::npos ||
-         text.find("No key available") != std::string::npos)) {
+    const bool failed = name == "org.freedesktop.UDisks2.Error.Failed";
+    if (failed && (text.find("Incorrect passphrase") != std::string::npos ||
+                   text.find("No key available") != std::string::npos)) {
         return {UdisksFailure::WrongPassword, kLuksWrongKeyReason};
+    }
+    // udisks refuses a Lock of a device still in use with Failed, never DeviceBusy; libblockdev
+    // gives the errno's words in the C locale.
+    if (failed && std::string_view(method) == "Lock" &&
+        text.find("Device or resource busy") != std::string::npos) {
+        return {UdisksFailure::Busy, kUdisksBusyReason};
     }
     return {UdisksFailure::Other,
             std::string("udisks' ") + method + " failed" + (text.empty() ? "" : ": " + text)};
@@ -117,6 +124,16 @@ UdisksReply udisks_property(const UdisksBus& bus, const std::string& object, con
         if (!g_variant_is_of_type(reply.value.get(), G_VARIANT_TYPE(type))) {
             return UdisksReply{nullptr, {UdisksFailure::Other, kUdisksAnswerReason}};
         }
+    }
+    return reply;
+}
+
+UdisksReply udisks_managed_objects(const UdisksBus& bus) {
+    UdisksReply reply =
+        udisks_call(bus, "/org/freedesktop/UDisks2", "org.freedesktop.DBus.ObjectManager",
+                    "GetManagedObjects", nullptr, "(a{oa{sa{sv}}})");
+    if (reply.value) {
+        reply.value.reset(g_variant_get_child_value(reply.value.get(), 0));
     }
     return reply;
 }

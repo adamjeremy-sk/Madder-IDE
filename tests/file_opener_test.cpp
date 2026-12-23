@@ -61,6 +61,7 @@ protected:
     // Writes a plain text file of at least `bytes` bytes and returns its path.
     std::string write_file(const std::string& name, std::size_t bytes) {
         const std::string path = (fs::path(root_) / name).string();
+        fs::create_directories(fs::path(path).parent_path());
         std::ofstream out(path, std::ios::binary);
         const std::string line = "a line of plain text\n";
         for (std::size_t written = 0; written < bytes; written += line.size()) {
@@ -300,6 +301,32 @@ TEST_F(FileOpenerCheckTest, AFileInAnEncryptedProjectIsNeitherCheckedNorOpened) 
     EXPECT_EQ(titles_, std::vector<std::string>{"after.txt"});
     EXPECT_EQ(errors_, 0);
     EXPECT_EQ(asked, 0);
+}
+
+// LB-42: a file of someone's own LUKS2 image, which another program opened, opens in a tab as any
+// other: the image is mounted at the test's folder, on a fake /sys and mount table.
+TEST_F(FileOpenerCheckTest, AFileInAnImageThatVermilionDidNotMakeOpens) {
+    make_opener(0);
+    const std::string path = write_file("Private/letter.txt", 100);
+    const fs::path device = fs::path(root_) / "sys/dev/block/252:100";
+    fs::create_directories(device / "dm");
+    fs::create_directories(device / "slaves/loop0/loop");
+    fs::create_directories(fs::path(root_) / "sys/block/loop0/loop");
+    std::ofstream(device / "dev") << "252:100\n";
+    std::ofstream(device / "dm/uuid") << "CRYPT-LUKS2-1a2b3c4d5b2d4e8f9a6c1d2e3f405162-luks-x\n";
+    for (const char* loop : {"sys/dev/block/252:100/slaves/loop0", "sys/block/loop0"}) {
+        std::ofstream(fs::path(root_) / loop / "loop/backing_file") << "/home/tester/private.img\n";
+    }
+    std::ofstream(fs::path(root_) / "mountinfo")
+        << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:100 / " << root_
+        << "/Private rw - ext4 /dev/dm-0 rw\n";
+    const vermilion::KernelView kernel{root_ + "/sys", root_ + "/mountinfo"};
+    opener_->set_looker(
+        [kernel](const std::string& file) { return vermilion::look_at_path_in(file, kernel); });
+    opener_->open_path(path);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(titles_, std::vector<std::string>{"letter.txt"});
+    EXPECT_EQ(errors_, 0);
 }
 
 } // namespace

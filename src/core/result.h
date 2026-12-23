@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -25,7 +26,10 @@ class Result {
 
     std::variant<T, Error> storage_;
 
-    explicit Result(std::variant<T, Error> v) : storage_(std::move(v)) {}
+    // The value or the error is moved straight into its place: a variant made first and then moved
+    // makes GCC 15 warn of a string it takes for unset in the emptied one (-Wmaybe-uninitialized).
+    template <std::size_t Index, typename Held>
+    Result(std::in_place_index_t<Index> place, Held held) : storage_(place, std::move(held)) {}
 
     [[noreturn]] static void die(const char* what) {
         std::fputs(what, stderr);
@@ -34,13 +38,9 @@ class Result {
     }
 
 public:
-    static Result ok(T value) {
-        return Result(std::variant<T, Error>(std::in_place_index<0>, std::move(value)));
-    }
+    static Result ok(T value) { return Result(std::in_place_index<0>, std::move(value)); }
 
-    static Result err(Error error) {
-        return Result(std::variant<T, Error>(std::in_place_index<1>, std::move(error)));
-    }
+    static Result err(Error error) { return Result(std::in_place_index<1>, std::move(error)); }
 
     bool is_ok() const { return storage_.index() == 0; }
 

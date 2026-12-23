@@ -154,8 +154,10 @@ std::optional<ContainerError> make_inside(ContainerSession& session, const LuksT
     if (!unlocked) {
         return udisks_error(unlocked.error());
     }
-    const UdisksStatus formatted =
-        session.client().format_ext4(session.cleartext(), session.facts().digits);
+    // The file system takes a UUID derived from the container's, so the guard can find gvfs's
+    // notes of it by the project list alone, even once the drive is locked.
+    const UdisksStatus formatted = session.client().format_ext4(
+        session.cleartext(), session.facts().digits, container_fs_uuid(session.facts().uuid));
     if (!formatted) {
         return udisks_error(formatted.error());
     }
@@ -180,6 +182,9 @@ MakeOutcome make_container(const UdisksClient& client, const std::string& folder
     // 2. Everything that can refuse at once.
     if (dbus_debug_prints_messages(g_getenv("G_DBUS_DEBUG"))) {
         return stopped(folder, ContainerFailure::Refused, kDbusDebugReason);
+    }
+    if (encrypted_place(folder, rules.kernel)) { // a project inside another: refused (R1f-4 (c))
+        return stopped(folder, ContainerFailure::Refused, kInsideEncryptedReason);
     }
     if (!is_password_allowed(password)) {
         MakeOutcome outcome;

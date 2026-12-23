@@ -36,11 +36,14 @@ TEST(EncryptedMessages, EachTextNamesTheFileAndOnlyTheDigitsOfItsProject) {
                  "Could not open “a.txt”",
                  "“a.txt” is in the encrypted project 0f3a7c1e. Open the project to "
                  "edit it.");
-    // Not a .pvp (another LUKS2 image, or a project renamed while open), or its file unknown.
+    // A project renamed while it is open is told by its digits.
+    expect_texts(vermilion::encrypted_open_refusal("a.txt", {"/home/a/disk.img", "0f3a7c1e"}),
+                 "Could not open “a.txt”",
+                 "“a.txt” is in the encrypted project 0f3a7c1e. Open the project to "
+                 "edit it.");
+    // It could not be told whether the container is a project.
     for (const vermilion::EncryptedPlace& image :
-         {vermilion::EncryptedPlace{"/home/a/disk.img", "0f3a7c1e"},
-          vermilion::EncryptedPlace{"", "0f3a7c1e"},
-          vermilion::EncryptedPlace{"/home/a.pvp", ""}}) {
+         {vermilion::EncryptedPlace{"", "0f3a7c1e"}, vermilion::EncryptedPlace{}}) {
         expect_texts(vermilion::encrypted_open_refusal("a.txt", image), "Could not open “a.txt”",
                      "“a.txt” is in an encrypted disk image that was not opened by Vermilion.");
     }
