@@ -47,6 +47,7 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     trace_cleaning_test.cpp opening_test.cpp
     inner_mounts_test.cpp lock_steps_test.cpp secure_lock_test.cpp secure_lock_traces_test.cpp
     secure_lock_waits_test.cpp login_sweep_test.cpp crash_reader_test.cpp ide_facts_test.cpp
+    input_store_test.cpp
     container_check_test.cpp
     off_loop_open_test.cpp)
 target_compile_definitions(vermilion_guard_tests PRIVATE
