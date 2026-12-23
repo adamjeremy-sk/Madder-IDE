@@ -39,7 +39,7 @@ add_library(vermilion_guard STATIC drive_users.cpp drive_finder.cpp drive_socket
     lock_steps.cpp
     secure_lock.cpp login_sweep.cpp one_shot.cpp pid_watch.cpp crash_reader.cpp ide_facts.cpp
     input_store.cpp container_check.cpp guard_ide.cpp guard_service.cpp guard_service_ides.cpp
-    guard_service_locks.cpp wayland_limits.cpp
+    guard_service_watch.cpp guard_service_locks.cpp guard_service_login.cpp wayland_limits.cpp
     x11_helper.cpp
     ${IDLE_NOTIFY_HEADER}
     $<TARGET_OBJECTS:vermilion_idle_notify>)
