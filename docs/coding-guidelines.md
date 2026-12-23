@@ -14,6 +14,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 
 ## Layers
 - `src/core`, `src/project`, `src/agent` and `src/ctxmon/core` never include GTK, Gdk, Pango, GtkSourceView or VTE headers, which keeps their logic testable without a display, although GLib, GIO and json-glib are allowed there, and expat in `src/project`, which only the IDE links.
+- The guard, `src/apps/vermilion-guard`, includes none of these headers either, since it runs without a window from the start of the computer; it alone includes X11 and Wayland headers, and `LinkCheck.Guard` checks what it links.
 - The interface lives in `src/ui` and `src/ctxmon/ui`, each program's `main()` lives in `src/apps/<program>/` beside its desktop entry and install rules, and a window only assembles its panels.
 
 ## Text, paths and threads
