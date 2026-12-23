@@ -49,6 +49,9 @@ add_executable(vermilion_guard_tests test_children.cpp drive_users_test.cpp driv
     secure_lock_waits_test.cpp login_sweep_test.cpp crash_reader_test.cpp ide_facts_test.cpp
     input_store_test.cpp
     container_check_test.cpp service_fixture.cpp
+    guard_ide_test.cpp
+    guard_service_sleep_test.cpp
+    guard_service_answers_test.cpp
     off_loop_open_test.cpp)
 target_compile_definitions(vermilion_guard_tests PRIVATE
     VERMILION_GUARD_TEST_COMPOSITOR="$<TARGET_FILE:vermilion_guard_test_compositor>")
