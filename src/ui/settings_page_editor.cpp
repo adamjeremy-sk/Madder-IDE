@@ -22,9 +22,12 @@ int EditorSettingsPage::tab_width_at(unsigned index) {
 EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     : languages_(std::move(languages)) {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
-    const char* const widths[] = {"4 spaces", "8 spaces", nullptr};
+    const char* const widths[] = {"4", "8", nullptr};
     dropdown_ = gtk_drop_down_new_from_strings(widths); // floating; the grid takes it over
     add_row(GTK_GRID(grid_), settings_label("_Tab width:", dropdown_), dropdown_);
+    const char* const styles[] = {"Spaces", "Tabs", nullptr};
+    indent_with_ = gtk_drop_down_new_from_strings(styles); // floating; the grid takes it over
+    add_row(GTK_GRID(grid_), settings_label("Indent _with:", indent_with_), indent_with_);
     auto_indent_ =
         gtk_check_button_new_with_mnemonic("Auto-_indent"); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), auto_indent_);
@@ -34,8 +37,10 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     add_typewriter_rows();
     add_spelling_rows();
 
-    signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
-        dropdown_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    for (GtkWidget* dropdown : {dropdown_, indent_with_}) {
+        signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
+            dropdown, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    }
     for (GtkWidget* check : {auto_indent_, brackets_, typewriter_, typewriter_click_, spelling_,
                              vermilion_words_, personal_words_}) {
         signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
@@ -79,6 +84,8 @@ void EditorSettingsPage::add_spelling_rows() {
 
 void EditorSettingsPage::show_settings(const EditorSettings& settings) {
     gtk_drop_down_set_selected(GTK_DROP_DOWN(dropdown_), tab_width_index(settings.tab_width));
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(indent_with_),
+                               settings.indent_with == IndentStyle::Tabs ? 1U : 0U);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(auto_indent_), settings.auto_indent);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(brackets_), settings.highlight_matching_brackets);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_), settings.typewriter_mode);
@@ -105,6 +112,9 @@ void EditorSettingsPage::show_settings(const EditorSettings& settings) {
 
 void EditorSettingsPage::store(EditorSettings& settings) const {
     settings.tab_width = tab_width_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(dropdown_)));
+    settings.indent_with = gtk_drop_down_get_selected(GTK_DROP_DOWN(indent_with_)) == 1
+                               ? IndentStyle::Tabs
+                               : IndentStyle::Spaces;
     settings.auto_indent = gtk_check_button_get_active(GTK_CHECK_BUTTON(auto_indent_)) != FALSE;
     settings.highlight_matching_brackets =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(brackets_)) != FALSE;

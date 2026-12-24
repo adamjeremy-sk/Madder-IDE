@@ -255,6 +255,7 @@ void EditorPage::finish_load(const std::string& path, bool read_only) {
 // means plain text.
 void EditorPage::guess_language(const std::string& path) {
     gtk_source_buffer_set_language(buffer_, guess_source_language(path));
+    look_at_indent();
 }
 
 bool EditorPage::starts_with_bom() const {
@@ -427,6 +428,7 @@ CursorStatus EditorPage::status() const {
     status.column = static_cast<int>(gtk_source_view_get_visual_column(view_, &iter)) + 1;
     status.overwrite = gtk_text_view_get_overwrite(GTK_TEXT_VIEW(view_)) != FALSE;
     status.tab_width = gtk_source_view_get_tab_width(view_);
+    status.tabs = gtk_source_view_get_insert_spaces_instead_of_tabs(view_) == FALSE;
     GtkSourceLanguage* language = gtk_source_buffer_get_language(buffer_); // borrowed
     if (language != nullptr) {
         status.language = gtkx::from_utf8(gtk_source_language_get_name(language));

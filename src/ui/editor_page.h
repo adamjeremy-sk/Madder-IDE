@@ -16,6 +16,7 @@
 #include "core/baseline.h"
 #include "core/editor_look.h"
 #include "core/held_events.h"
+#include "core/indent_style.h"
 #include "core/open_timing.h"
 #include "core/saved_check.h"
 #include "core/text_format.h"
@@ -281,8 +282,10 @@ public:
     // line with the indentation of the line above), the buffer's shading of the bracket beside the
     // cursor and its partner, typewriter mode (ui/typewriter_scroll.h), and the class vm-editor on
     // the text view, so that the font rule of ui/font_style.h reaches it, and the colour of the
-    // misspelt words' dots (ui/editor_text_view.h) of the scheme. The Tab key inserts spaces (as
-    // many as the tab width, which also is how wide a tab character is drawn). A page made new has
+    // misspelt words' dots (ui/editor_text_view.h) of the scheme. The Tab key types a tab or as
+    // many spaces as the tab width (which also is how wide a tab character is drawn):
+    // core/indent_style.h says which, from the language, the text as it was when the language was
+    // guessed (a load, Save As, a recovery) and the look's indent_with. A page made new has
     // the default look until its tabs give it the wanted one. Nothing else of the page changes: the
     // text, the cursor and the undo history stay. The code is in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
@@ -311,6 +314,8 @@ private:
         }
     };
 
+    void look_at_indent(); // how the text is indented, for the Tab key
+    void set_tab_key();
     void begin_load(const std::string& path);
     DocumentLoader::Callbacks loader_callbacks();
     void on_loaded(DocumentLoader::Outcome outcome, const std::string& error);
@@ -370,6 +375,9 @@ private:
     gtkx::SignalConnection lock_keys_; // stops the Undo and Redo keys while the page is locked
     // load() is emptying the buffer, or restore_text() is filling it: that is not an edit.
     bool clearing_ = false;
+    // How the text is indented, if it is, and what Settings say for a text that is not.
+    std::optional<IndentStyle> indented_with_;
+    IndentStyle indent_with_ = IndentStyle::Spaces;
     // The file's path and stamp as they were when the text and the file were last equal; set by
     // a load of checked bytes once it ends well, by a save once its file is read back and by
     // expect_file_time(); dropped by load() and when a save has written the file. After a save

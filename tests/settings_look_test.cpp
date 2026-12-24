@@ -233,7 +233,7 @@ TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {
             xs.push_back(at.x);
         }
     }
-    ASSERT_EQ(xs.size(), 8u); // the Editor tab's Language row too (LB-34)
+    ASSERT_EQ(xs.size(), 9u); // Indent with and the Language row of the Editor tab too
     for (float x : xs) {
         EXPECT_FLOAT_EQ(x, xs.front());
     }

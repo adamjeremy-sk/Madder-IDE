@@ -19,6 +19,7 @@ struct CursorStatus {
     int column = 1; // 1-based, a tab counts as the columns it covers
     bool overwrite = false;
     unsigned tab_width = 4;
+    bool tabs = false; // the Tab key types a tab, not spaces
     std::string language = "Plain Text";
     std::string encoding = "UTF-8";
     std::string line_ending = "LF"; // "Mixed" while a file keeps more than one kind

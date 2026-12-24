@@ -9,6 +9,7 @@
 #include <string>
 
 #include "core/colour_mode.h"
+#include "core/indent_style.h"
 #include "core/settings_file.h"
 #include "core/settings_keys.h"
 #include "core/start_choice.h"
@@ -22,6 +23,7 @@ struct EditorSettings {
     std::string font = settings::kFontDefault;
     // 4 or 8.
     int tab_width = settings::kTabWidthDefault;
+    IndentStyle indent_with = IndentStyle::Spaces;
     // A new line starts with the indentation of the line above.
     bool auto_indent = settings::kAutoIndentDefault;
     // With the cursor beside a bracket, it and its partner are shaded.
@@ -51,7 +53,8 @@ struct EditorSettings {
 
 inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
     return a.colour_mode == b.colour_mode && a.highlight_current_line == b.highlight_current_line &&
-           a.font == b.font && a.tab_width == b.tab_width && a.auto_indent == b.auto_indent &&
+           a.font == b.font && a.tab_width == b.tab_width && a.indent_with == b.indent_with &&
+           a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
            a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click &&
            a.check_spelling == b.check_spelling && a.spelling_language == b.spelling_language &&

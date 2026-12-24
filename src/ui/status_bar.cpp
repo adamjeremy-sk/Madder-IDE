@@ -68,7 +68,7 @@ StatusBar::StatusBar()
 
 void StatusBar::show_document(const CursorStatus& status) {
     set_text(language_, status.language);
-    set_text(tab_width_, "Tab Width: " + std::to_string(status.tab_width));
+    set_text(tab_width_, (status.tabs ? "Tabs: " : "Spaces: ") + std::to_string(status.tab_width));
     set_button_text(encoding_, status.encoding);
     set_button_text(line_ending_, status.line_ending);
     set_text(position_,

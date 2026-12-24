@@ -61,6 +61,8 @@ EditorSettings load_settings(const SettingsFile& file) {
     result.font = file.get_string(settings::kEditorGroup, settings::kFont, settings::kFontDefault);
     result.tab_width =
         file.get_int(settings::kEditorGroup, settings::kTabWidth, settings::kTabWidthDefault);
+    result.indent_with = parse_indent_style(file.get_string(
+        settings::kEditorGroup, settings::kIndentWith, settings::kIndentWithDefault));
     result.auto_indent =
         file.get_bool(settings::kEditorGroup, settings::kAutoIndent, settings::kAutoIndentDefault);
     result.highlight_matching_brackets =
@@ -115,6 +117,10 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     }
     if (next.tab_width != now.tab_width) {
         file.set_int(settings::kEditorGroup, settings::kTabWidth, next.tab_width);
+    }
+    if (next.indent_with != now.indent_with) {
+        file.set_string(settings::kEditorGroup, settings::kIndentWith,
+                        indent_style_id(next.indent_with));
     }
     if (next.auto_indent != now.auto_indent) {
         file.set_bool(settings::kEditorGroup, settings::kAutoIndent, next.auto_indent);

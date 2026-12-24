@@ -33,6 +33,11 @@ inline constexpr const char* kFontFirstChoice = "Monospace 12";
 inline constexpr const char* kTabWidth = "tab_width";
 inline constexpr int kTabWidthDefault = 4;
 
+// What the Tab key types in a document that is not indented yet: "spaces" or "tabs"
+// (core/indent_style.h). Text.
+inline constexpr const char* kIndentWith = "indent_with";
+inline constexpr const char* kIndentWithDefault = "spaces";
+
 // A new line starts with the indentation of the line above (GtkSourceView's auto-indent). Boolean.
 inline constexpr const char* kAutoIndent = "auto_indent";
 inline constexpr bool kAutoIndentDefault = true;

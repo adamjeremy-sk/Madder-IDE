@@ -258,6 +258,21 @@ TEST_F(EditorSettingsFileTest, EverySettingRoundTrips) {
     EXPECT_TRUE(read_back() == settings);
 }
 
+TEST_F(EditorSettingsFileTest, WhatToIndentWithIsAWord) {
+    EXPECT_EQ(default_settings().indent_with, vermilion::IndentStyle::Spaces);
+    EditorSettings settings;
+    settings.indent_with = vermilion::IndentStyle::Tabs;
+    EXPECT_FALSE(settings == default_settings());
+    SettingsFile file(path_);
+    file.load();
+    store_settings(settings, file);
+    ASSERT_TRUE(file.save().is_ok());
+    EXPECT_TRUE(contains(text(), "indent_with=tabs"));
+    EXPECT_TRUE(read_back() == settings);
+    put("[editor]\nindent_with=nothing\n");
+    EXPECT_EQ(read_back().indent_with, vermilion::IndentStyle::Spaces);
+}
+
 TEST_F(EditorSettingsFileTest, TheColourModeWordsAreWritten) {
     for (const char* word : {"light", "dark", "standard_light", "standard_dark"}) {
         EditorSettings settings;
