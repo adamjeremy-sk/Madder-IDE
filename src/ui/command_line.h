@@ -17,7 +17,9 @@
 namespace vermilion::ui {
 
 // Handles the "command-line" signal for launches that name files (a launch without arguments is
-// the caller's business). Each launch is sorted with make_open_request(); folders and other
+// the caller's business). The names of a launch are looked at on worker threads (ArgumentLooks,
+// LB-31); once every one has answered, or none has for kSilentLaunchMs, the launch is sorted with
+// make_open_request(), a silent name among the files to open; folders and other
 // entries that cannot be opened are refused on the launching terminal; a name that does not exist
 // is asked about on that terminal (Y/n) and the file is created on a yes. The questions are read
 // asynchronously, so the main loop (and a window that is already open) keeps running while one
@@ -38,7 +40,7 @@ public:
     using Compare = std::function<void(const DiffFiles& files, std::function<void()> read)>;
 
     // `app` is borrowed and must outlive this object. `done` runs on the main loop once per
-    // launch, when every question of that launch is answered (at once when there are none).
+    // launch, when every name has been looked at and every question of that launch is answered.
     // `compare` (not empty) runs once for each launch that compare() accepts.
     CommandLineHandler(GApplication* app, Done done, Compare compare);
     ~CommandLineHandler();
@@ -58,6 +60,9 @@ public:
     // the files and a `read` that keeps a reference on `cmdline` until it is called, and 0 is
     // returned. Nothing is asked and nothing is created.
     int compare(GApplicationCommandLine* cmdline);
+
+    // How long a launch waits for names that do not answer before the others open.
+    static constexpr unsigned kSilentLaunchMs = 500;
 
 private:
     class Launch;

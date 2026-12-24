@@ -29,14 +29,6 @@ PathKind kind_of(mode_t mode) {
 
 } // namespace
 
-PathKind classify_path(const std::string& path) {
-    struct stat st;
-    if (::stat(path.c_str(), &st) != 0) {
-        return errno == ENOENT || errno == ENOTDIR ? PathKind::Missing : PathKind::File;
-    }
-    return kind_of(st.st_mode);
-}
-
 PathLook look_at_path(const std::string& path) {
     return look_at_path_in(path, KernelView{});
 }
@@ -112,10 +104,11 @@ std::string not_local_message(const std::string& name) {
 }
 
 OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
-                              const KernelView& kernel) {
+                              const std::vector<std::optional<PathLook>>& looks) {
     OpenRequest request;
     std::set<std::string> seen;
-    for (const ArgumentFile& argument : arguments) {
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+        const ArgumentFile& argument = arguments[i];
         if (!argument.path.has_value()) {
             request.messages.push_back(not_local_message(argument.name));
             continue;
@@ -124,12 +117,17 @@ OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
         if (!seen.insert(path).second) {
             continue;
         }
-        switch (classify_path(path)) {
+        if (i >= looks.size() || !looks[i].has_value()) {
+            request.paths.push_back(path);
+            continue;
+        }
+        const PathLook& look = *looks[i];
+        switch (look.kind) {
         case PathKind::File:
             request.paths.push_back(path);
             break;
         case PathKind::Missing:
-            if (encrypted_place(path, kernel)) {
+            if (look.place) {
                 request.paths.push_back(path);
             } else {
                 request.missing.push_back(MissingFile{argument.name, path, request.paths.size()});

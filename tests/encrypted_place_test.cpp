@@ -22,6 +22,7 @@
 #include "core/diff_arguments.h"
 #include "core/encrypted_place.h"
 #include "core/open_arguments.h"
+#include "look_at_all.h"
 #include "open_test_dir.h"
 
 namespace {
@@ -63,6 +64,16 @@ Device with_backing(const char* backing) {
     Device device;
     device.backing = backing;
     return device;
+}
+
+vermilion::OpenRequest request_of(const std::vector<vermilion::ArgumentFile>& arguments,
+                                  const vermilion::KernelView& kernel) {
+    return vermilion::make_open_request(arguments, look_at_all(arguments, kernel));
+}
+
+vermilion::DiffFiles files_of(const std::vector<vermilion::ArgumentFile>& arguments,
+                              const vermilion::KernelView& kernel) {
+    return vermilion::make_diff_files(arguments, kernel);
 }
 
 // The test's folder, with a fake /sys in its folder "sys", laid out as the kernel's: links from
@@ -241,8 +252,7 @@ TEST_F(FakeSys, AMissingFileInsideAProjectIsOpenedNotAskedAbout) {
     fs::create_directory_symlink("/proc", root_ / "project");
     const std::string inside = path_of("project/no-such-folder/new.txt");
     const std::string outside = path_of("new.txt");
-    const vermilion::OpenRequest request =
-        vermilion::make_open_request({{"in", inside}, {"out", outside}}, kernel());
+    const vermilion::OpenRequest request = request_of({{"in", inside}, {"out", outside}}, kernel());
     EXPECT_EQ(request.paths, std::vector<std::string>{inside});
     ASSERT_EQ(request.missing.size(), 1u);
     EXPECT_EQ(request.missing[0].path, outside);
@@ -278,7 +288,7 @@ TEST_F(FakeSys, ANameBelowAProjectsMountPointIsInsideWhateverItLeadsTo) {
     }
     EXPECT_EQ(vermilion::look_at_path_in(point + "/loop", kernel()).kind, PathKind::File);
     const vermilion::OpenRequest request =
-        vermilion::make_open_request({{"new.txt", point + "/out/new.txt"}}, kernel());
+        request_of({{"new.txt", point + "/out/new.txt"}}, kernel());
     EXPECT_EQ(request.paths, std::vector<std::string>{point + "/out/new.txt"});
     EXPECT_TRUE(request.missing.empty());
     std::ofstream(root_ / "mountinfo", std::ios::app) << "not a line of the kernel's\n";
@@ -341,8 +351,8 @@ TEST_F(FakeSys, ANameThatLeadsIntoAProjectThroughLinksIsInside) {
     EXPECT_EQ(vermilion::encrypted_place_by_name("/proc/self/cwd/away/new.txt", kernel()),
               std::nullopt);
     fs::current_path(cwd);
-    const vermilion::OpenRequest request = vermilion::make_open_request(
-        {{"new.txt", "/proc/self/root" + point + "/out/new.txt"}}, kernel());
+    const vermilion::OpenRequest request =
+        request_of({{"new.txt", "/proc/self/root" + point + "/out/new.txt"}}, kernel());
     EXPECT_TRUE(request.missing.empty());
     ::close(folder);
     ::close(file);
@@ -415,8 +425,7 @@ TEST_F(FakeSys, AContainerThatIsNotVermilionsIsAnOrdinaryPlace) {
     EXPECT_EQ(encrypted_place(home + "/0f3a7c1e.pvp", kernel()), std::nullopt);
     EXPECT_EQ(encrypted_place(project + "/a.txt", kernel()),
               (EncryptedPlace{home + "/0f3a7c1e.pvp", "0f3a7c1e"}));
-    const vermilion::OpenRequest request =
-        vermilion::make_open_request({{"new.txt", home + "/new.txt"}}, kernel());
+    const vermilion::OpenRequest request = request_of({{"new.txt", home + "/new.txt"}}, kernel());
     EXPECT_EQ(request.missing.size(), 1u); // asked about, as anywhere
 }
 
@@ -496,17 +505,16 @@ TEST_F(FakeSys, DiffRefusesAFileInsideAProject) {
     show_device_of("/proc", Device{});
     fs::create_directory_symlink("/proc", root_ / "project");
     const std::string outside = make_file("a.txt");
-    const vermilion::DiffFiles inside = vermilion::make_diff_files(
-        {{"a.txt", outside}, {"project/version", path_of("project/version")}}, kernel());
+    const vermilion::DiffFiles inside =
+        files_of({{"a.txt", outside}, {"project/version", path_of("project/version")}}, kernel());
     EXPECT_EQ(inside.messages,
               std::vector<std::string>{"project/version is in the encrypted project 0f3a7c1e"});
     EXPECT_TRUE(inside.left.path.empty());
-    const vermilion::DiffFiles missing = vermilion::make_diff_files(
-        {{"a.txt", outside}, {"gone", path_of("project/gone")}}, kernel());
+    const vermilion::DiffFiles missing =
+        files_of({{"a.txt", outside}, {"gone", path_of("project/gone")}}, kernel());
     EXPECT_EQ(missing.messages,
               std::vector<std::string>{"gone is in the encrypted project 0f3a7c1e"});
-    EXPECT_TRUE(vermilion::make_diff_files({{"a.txt", outside}, {"a.txt", outside}}, kernel())
-                    .messages.empty());
+    EXPECT_TRUE(files_of({{"a.txt", outside}, {"a.txt", outside}}, kernel()).messages.empty());
 }
 
 } // namespace

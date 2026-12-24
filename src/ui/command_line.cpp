@@ -17,6 +17,7 @@
 #include "core/launch_arguments.h"
 #include "core/open_arguments.h"
 #include "core/terminal_text.h"
+#include "ui/argument_looks.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/string.h"
@@ -96,6 +97,8 @@ public:
 private:
     static void on_line(GObject* source, GAsyncResult* result, gpointer ticket);
 
+    // The names have been looked at: sorts them and asks the first question.
+    void on_looked();
     void step();
     void create_current();
     void note(const std::string& message);
@@ -105,6 +108,7 @@ private:
     CommandLineHandler& owner_;
     gtkx::ObjectPtr<GApplicationCommandLine> cmdline_;
     gtkx::ObjectPtr<GDataInputStream> input_; // empty without a terminal
+    std::unique_ptr<ArgumentLooks> looks_;    // until on_looked()
     OpenRequest request_;
     std::unique_ptr<CreateQuestions> questions_;
     std::vector<std::string> messages_;
@@ -114,7 +118,15 @@ private:
 };
 
 void CommandLineHandler::Launch::start() {
-    request_ = make_open_request(argument_files(cmdline_.get()));
+    looks_ = std::make_unique<ArgumentLooks>(
+        argument_files(cmdline_.get()), kSilentLaunchMs,
+        ArgumentLooks::Callbacks{[this] { on_looked(); }, [this] { on_looked(); }});
+    looks_->start();
+}
+
+void CommandLineHandler::Launch::on_looked() {
+    request_ = make_open_request(looks_->arguments(), looks_->looks());
+    looks_.reset(); // a late answer is not needed: the opener looks at a silent name itself
     for (const std::string& message : request_.messages) {
         note(message);
     }

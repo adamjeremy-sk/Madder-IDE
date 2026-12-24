@@ -18,10 +18,8 @@ namespace vermilion {
 // What a path is on disk. A symbolic link is judged by its target; a link whose target is missing
 // is Missing, and so is a name below a file ("a.txt/x"). A failure other than "no such file" (a
 // folder that cannot be entered, a link loop) counts as File, so that opening the file reports
-// the real error. classify_path() asks the disk once (stat) and never looks under /sys.
+// the real error.
 enum class PathKind { Missing, File, Directory, Other };
-
-PathKind classify_path(const std::string& path);
 
 // One look at a path: what it is, the size in bytes of a regular file, and the open encrypted
 // project it lies inside (encrypted_place(), core/encrypted_place.h; for a Missing path, the
@@ -84,15 +82,18 @@ struct OpenRequest {
     std::vector<std::string> messages; // one refusal per rejected argument, argument order
 };
 
-// Sorts the arguments with classify_path(). File: into `paths`. Missing: into `missing`, unless
-// it lies inside an open encrypted project (encrypted_place() with `kernel`): then into
-// `paths`, so that it is handed over or refused as an existing file is (FileOpener), and never
-// asked about or created. Directory: directory_message(name) into `messages`. Other:
+// Sorts the arguments by what was found at their paths: `looks` holds the answer for each argument,
+// in order (look_at_path(); the caller asks on worker threads, LB-31), or nothing for one without a
+// path or whose disk or network share has not answered yet. Such a silent path goes into `paths`:
+// the opener waits for it (FileOpener), and the others open meanwhile. File: into `paths`. Missing:
+// into `missing`, unless it lies inside an open encrypted project (PathLook::place): then into
+// `paths`, so that it is handed over or refused as an existing file is, and never asked about or
+// created. Directory: directory_message(name) into `messages`. Other:
 // not_regular_message(name). No path (not a local file): not_local_message(name). A path that
 // occurs twice is dealt with once, at its first occurrence; arguments without a path are never
 // merged.
 OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
-                              const KernelView& kernel = {});
+                              const std::vector<std::optional<PathLook>>& looks);
 
 // The paths to open after the questions: `request.paths`, with the path of every missing file
 // whose entry in `created` is true put back at its `position` (argument order). A `created` that
