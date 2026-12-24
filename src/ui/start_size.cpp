@@ -1,12 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The main window's size at a start: the size of Settings, made to fit the screens, or maximized.
+// The sizes that windows open at, from the screens.
 
 #include "ui/start_size.h"
 
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
+
+namespace {
+
+// What the frame of the window manager and a panel take of a screen, about, in pixels: GTK tells
+// neither.
+constexpr int kFrameWidth = 16;
+constexpr int kFrameHeight = 80;
+
+std::vector<WindowSize> without_frames(std::vector<WindowSize> screens) {
+    for (WindowSize& screen : screens) {
+        screen.width -= kFrameWidth;
+        screen.height -= kFrameHeight;
+    }
+    return screens;
+}
+
+} // namespace
 
 std::vector<WindowSize> screen_sizes(GdkDisplay* display) {
     std::vector<WindowSize> sizes;
@@ -33,6 +50,21 @@ void apply_start_size(GtkWindow* window, const EditorSettings& settings,
     if (settings.start_maximized) {
         gtk_window_maximize(window);
     }
+}
+
+std::vector<WindowSize> rooms_for(GtkWindow* window) {
+    GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window)); // borrowed
+    GtkWindow* parent = gtk_window_get_transient_for(window);         // borrowed
+    GdkSurface* surface =                                             // borrowed
+        parent != nullptr ? gtk_native_get_surface(GTK_NATIVE(parent)) : nullptr;
+    GdkMonitor* monitor = // borrowed
+        surface != nullptr ? gdk_display_get_monitor_at_surface(display, surface) : nullptr;
+    if (monitor == nullptr) {
+        return without_frames(screen_sizes(display));
+    }
+    GdkRectangle area;
+    gdk_monitor_get_geometry(monitor, &area);
+    return without_frames({WindowSize{area.width, area.height}});
 }
 
 } // namespace vermilion::ui

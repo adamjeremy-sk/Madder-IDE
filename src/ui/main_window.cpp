@@ -30,8 +30,9 @@ namespace {
 constexpr const char* kMenuResource = "/io/github/adamjeremy_sk/Vermilion/menus.ui";
 
 // Commands that need an open document; greyed out in the blank window.
-constexpr const char* kDocumentActions[] = {"close-tab", "copy",         "select-all", "replace",
-                                            "next-tab",  "previous-tab", "go-to-line"};
+constexpr const char* kDocumentActions[] = {"close-tab",  "copy",     "select-all",
+                                            "replace",    "next-tab", "previous-tab",
+                                            "go-to-line", "print",    "print-preview"};
 
 // Commands that change the text, the view or the search: also greyed out while a Replace All job
 // runs, which has locked the text and is using the search. Replace stays on, because it only
@@ -197,6 +198,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                 show_error(message, detail);
             }});
     start_quick_compare();
+    start_printing();
     start_zoom();
     start_recent();
     refresh();
@@ -210,6 +212,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    printing_.reset();
     menu_focus_.reset();
     file_drop_.reset();
     clipboard_changed_.disconnect();
@@ -237,6 +240,9 @@ void MainWindow::present() {
 // document); a cancelled quit keeps nothing.
 bool MainWindow::on_close_request() {
     end_replace_job();
+    if (wait_for_print()) {
+        return true;
+    }
     if (quit_confirmed_) {
         return false;
     }

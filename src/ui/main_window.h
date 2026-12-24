@@ -40,6 +40,7 @@
 #include "ui/manual_library.h"
 #include "ui/menu_focus.h"
 #include "ui/open_report.h"
+#include "ui/print_controller.h"
 #include "ui/recent_menu.h"
 #include "ui/recovery_controller.h"
 #include "ui/recovery_prompt.h"
@@ -101,6 +102,10 @@ public:
     void save();
     void save_as();
     void reload_from_disk(); // File > Reload from Disk (Ctrl+R); may ask first (M2.4)
+    // File > Print... (Ctrl+P) and Print Preview (Ctrl+Shift+P) of the active document, as it is
+    // now, unsaved edits and all. The code is in main_window_print.cpp.
+    void print();
+    void print_preview();
     // Tools > Compare with Disk (Ctrl+D): the active document against its file, in the diff window.
     // The code is in main_window_diff.cpp.
     void compare_with_disk();
@@ -279,6 +284,13 @@ private:
     // The quick compares (main_window_quick_compare.cpp): follows the clipboard; and brings the
     // order of the tabs, the last tab's mark and the two commands up to date.
     void start_quick_compare();
+    // Printing (main_window_print.cpp): makes the controller; what it prints of the active
+    // document.
+    void start_printing();
+    // A print is on its way: says so, and closes the window once it has ended. False at the second
+    // time of asking, so that a printer that never answers cannot keep the window open.
+    bool wait_for_print();
+    std::optional<PrintJob::Document> document_to_print();
     // The zoom (main_window_zoom.cpp): Ctrl and the wheel over the texts; and a new zoom.
     void start_zoom();
     void set_zoom(int percent);
@@ -396,7 +408,9 @@ private:
     // The keyboard goes back to the text after a menu (LB-18). After tabs_, which it asks.
     std::unique_ptr<MenuFocus> menu_focus_;
     std::unique_ptr<FileDrop> file_drop_; // files dropped anywhere on the window (LB-63)
-    FontStyle* font_style_ = nullptr;     // borrowed, may be null: it holds the zoom
+    std::unique_ptr<PrintController> printing_;
+    bool quit_after_print_ = false;   // the window was to close while pages were on their way
+    FontStyle* font_style_ = nullptr; // borrowed, may be null: it holds the zoom
     gtkx::SignalConnection zoom_wheel_;
 };
 

@@ -21,6 +21,8 @@ const Shortcut kShortcuts[] = {
     {"win.reload-from-disk", {"<Control>r", nullptr, nullptr}},
     {"win.compare-with-disk", {"<Control>d", nullptr, nullptr}},
     {"win.rearview-diff", {"<Control><Shift>d", nullptr, nullptr}},
+    {"win.print", {"<Control>p", nullptr, nullptr}},
+    {"win.print-preview", {"<Control><Shift>p", nullptr, nullptr}},
     {"win.close-tab", {"<Control>w", nullptr, nullptr}},
     {"win.quit", {"<Control>q", nullptr, nullptr}},
     {"win.undo", {"<Control>z", nullptr, nullptr}},

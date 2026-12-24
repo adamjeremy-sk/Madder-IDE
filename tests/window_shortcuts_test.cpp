@@ -29,6 +29,8 @@ const std::vector<Expected>& expected_table() {
         {"win.reload-from-disk", {"<Control>r"}},
         {"win.compare-with-disk", {"<Control>d"}},
         {"win.rearview-diff", {"<Control><Shift>d"}},
+        {"win.print", {"<Control>p"}},
+        {"win.print-preview", {"<Control><Shift>p"}},
         {"win.close-tab", {"<Control>w"}},
         {"win.quit", {"<Control>q"}},
         {"win.undo", {"<Control>z"}},

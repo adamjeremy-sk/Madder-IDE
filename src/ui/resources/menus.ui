@@ -25,6 +25,10 @@
         <item><attribute name="label">_Reload from Disk</attribute><attribute name="action">win.reload-from-disk</attribute></item>
       </section>
       <section>
+        <item><attribute name="label">Print Pre_view</attribute><attribute name="action">win.print-preview</attribute></item>
+        <item><attribute name="label">_Print&#x2026;</attribute><attribute name="action">win.print</attribute></item>
+      </section>
+      <section>
         <item><attribute name="label">_Close Tab</attribute><attribute name="action">win.close-tab</attribute></item>
       </section>
       <section>

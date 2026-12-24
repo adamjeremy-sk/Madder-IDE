@@ -377,3 +377,16 @@ window.vm-ask .vm-ask-message {
 window.vm-diff .vm-diff-bar {
     padding: 4px;
 }
+
+/* The print preview: a sheet of paper on a desk, in a sunken field as the text is. */
+window.vm-preview .vm-preview-bar {
+    padding: 4px;
+}
+
+window.vm-preview .vm-preview-desk {
+    background-color: @vm_shadow;
+}
+
+window.vm-preview .vm-preview-sheet {
+    box-shadow: 0 0 0 1px @vm_dark_shadow;
+}

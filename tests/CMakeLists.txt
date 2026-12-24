@@ -496,7 +496,8 @@ gtest_discover_tests(vermilion_typewriter_tests)
 # Printing: the copy of the text, the pages, what is remembered, the job with GTK's dialog, the
 # preview window and the controller, on a real display (the tests skip without one). A printer is
 # not needed: they print to files.
-add_executable(vermilion_print_tests print_text_test.cpp print_layout_test.cpp print_setup_test.cpp)
+add_executable(vermilion_print_tests print_text_test.cpp print_layout_test.cpp print_setup_test.cpp
+    print_job_test.cpp print_preview_window_test.cpp print_controller_test.cpp)
 target_link_libraries(vermilion_print_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

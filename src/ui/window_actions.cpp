@@ -41,6 +41,12 @@ void on_save_as(GSimpleAction*, GVariant*, gpointer data) {
 void on_reload_from_disk(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->reload_from_disk();
 }
+void on_print(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->print();
+}
+void on_print_preview(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->print_preview();
+}
 void on_compare_with_disk(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->compare_with_disk();
 }
@@ -159,6 +165,8 @@ const GActionEntry kActions[] = {
     {"save", on_save, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"save-as", on_save_as, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"reload-from-disk", on_reload_from_disk, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"print", on_print, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"print-preview", on_print_preview, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"compare-with-disk", on_compare_with_disk, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"rearview-diff", on_rearview_diff, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"compare-with-clipboard", on_compare_with_clipboard, nullptr, nullptr, nullptr, {0, 0, 0}},
