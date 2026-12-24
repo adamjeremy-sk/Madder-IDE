@@ -259,7 +259,7 @@ TEST_F(EditorSettingsFileTest, EverySettingRoundTrips) {
 }
 
 TEST_F(EditorSettingsFileTest, TheColourModeWordsAreWritten) {
-    for (const char* word : {"light", "dark"}) {
+    for (const char* word : {"light", "dark", "standard_light", "standard_dark"}) {
         EditorSettings settings;
         settings.colour_mode = vermilion::parse_colour_mode(word);
         SettingsFile file(path_);

@@ -76,11 +76,11 @@ EditorSettings default_settings();
 EditorSettings normalise_settings(EditorSettings settings);
 
 // Reads every setting from `file` (already load()ed). A missing key, a value of the wrong type or
-// a number too large for an int gives the key's default; a colour mode that is not "light",
-// "dark" or "system" gives System; a start choice that is not "blank_page" or "reopen_tabs" gives
-// BlankPage; a tab width other than 4 or 8 gives 4; a long-line limit, large-file limit, window
-// width or window height outside its bounds is moved to the nearest bound. The result is always
-// normalised.
+// a number too large for an int gives the key's default; a colour mode that is none of
+// the words of colour_mode_id() gives System; a start choice that is not "blank_page" or
+// "reopen_tabs" gives BlankPage; a tab width other than 4 or 8 gives 4; a long-line limit,
+// large-file limit, window width or window height outside its bounds is moved to the nearest bound.
+// The result is always normalised.
 EditorSettings load_settings(const SettingsFile& file);
 
 // Remembers in `file` (set_bool, set_int, set_string; the caller calls save()) the settings that

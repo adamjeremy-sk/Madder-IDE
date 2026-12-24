@@ -42,21 +42,29 @@ GtkWidget* size_spin(int lowest, int highest) {
 
 unsigned AppearancePage::colour_mode_index(ColourMode mode) {
     switch (mode) {
-    case ColourMode::Light:
-        return 0;
-    case ColourMode::Dark:
-        return 1;
     case ColourMode::System:
+        return 0;
+    case ColourMode::StandardLight:
+        return 1;
+    case ColourMode::Light:
         return 2;
+    case ColourMode::StandardDark:
+        return 3;
+    case ColourMode::Dark:
+        return 4;
     }
-    return 2;
+    return 0;
 }
 
 ColourMode AppearancePage::colour_mode_at(unsigned index) {
     switch (index) {
-    case 0:
-        return ColourMode::Light;
     case 1:
+        return ColourMode::StandardLight;
+    case 2:
+        return ColourMode::Light;
+    case 3:
+        return ColourMode::StandardDark;
+    case 4:
         return ColourMode::Dark;
     default:
         return ColourMode::System;
@@ -85,9 +93,10 @@ const char* AppearancePage::default_font_text() {
 AppearancePage::AppearancePage() {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
 
-    const char* const modes[] = {"Light", "Dark", "Follow system", nullptr};
+    const char* const modes[] = {"System", "Light",        "Classic Light",
+                                 "Dark",   "Classic Dark", nullptr};
     colour_ = gtk_drop_down_new_from_strings(modes); // floating; the grid takes it over
-    add_row(GTK_GRID(grid_), settings_label("Colour _mode:", colour_), colour_);
+    add_row(GTK_GRID(grid_), settings_label("_Theme:", colour_), colour_);
     highlight_ = gtk_check_button_new_with_mnemonic("_Highlight current line"); // floating
     settings_grid_wide_row(GTK_GRID(grid_), highlight_);
     system_font_ = gtk_check_button_new_with_mnemonic("Use _system font"); // floating

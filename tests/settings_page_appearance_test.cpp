@@ -11,6 +11,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "core/colour_mode.h"
 #include "core/editor_settings.h"
@@ -126,16 +127,16 @@ protected:
 };
 
 TEST(AppearancePageIndex, EveryColourModeHasItsPlaceInTheDropDown) {
-    EXPECT_EQ(AppearancePage::colour_mode_index(ColourMode::Light), 0u);
-    EXPECT_EQ(AppearancePage::colour_mode_index(ColourMode::Dark), 1u);
-    EXPECT_EQ(AppearancePage::colour_mode_index(ColourMode::System), 2u);
-    EXPECT_EQ(AppearancePage::colour_mode_at(0), ColourMode::Light);
-    EXPECT_EQ(AppearancePage::colour_mode_at(1), ColourMode::Dark);
-    EXPECT_EQ(AppearancePage::colour_mode_at(2), ColourMode::System);
+    const ColourMode order[] = {ColourMode::System, ColourMode::StandardLight, ColourMode::Light,
+                                ColourMode::StandardDark, ColourMode::Dark};
+    for (unsigned index = 0; index < 5; ++index) {
+        EXPECT_EQ(AppearancePage::colour_mode_index(order[index]), index);
+        EXPECT_EQ(AppearancePage::colour_mode_at(index), order[index]);
+    }
 }
 
 TEST(AppearancePageIndex, AnIndexOutsideTheListGivesFollowSystem) {
-    EXPECT_EQ(AppearancePage::colour_mode_at(3), ColourMode::System);
+    EXPECT_EQ(AppearancePage::colour_mode_at(5), ColourMode::System);
     EXPECT_EQ(AppearancePage::colour_mode_at(GTK_INVALID_LIST_POSITION), ColourMode::System);
 }
 
@@ -153,7 +154,7 @@ TEST_F(AppearancePageTest, NothingAndNonFontsAreNotMonospace) {
 
 TEST_F(AppearancePageTest, ItStartsWithTheSystemFontBoxCheckedAndTheGenericFontGreyedOut) {
     load(vermilion::default_settings());
-    EXPECT_EQ(selected(), 2u);
+    EXPECT_EQ(selected(), 0u);
     EXPECT_TRUE(active(page_->highlight_check()));
     EXPECT_TRUE(active(page_->system_font_check()));
     EXPECT_FALSE(font_enabled());
@@ -180,17 +181,33 @@ TEST_F(AppearancePageTest, AnEmptyFontShowsTheSystemFontBox) {
     EXPECT_FALSE(font_enabled());
 }
 
+TEST_F(AppearancePageTest, TheDropDownNamesTheFiveThemes) {
+    GListModel* model = gtk_drop_down_get_model(GTK_DROP_DOWN(page_->colour_dropdown()));
+    std::vector<std::string> names;
+    for (guint i = 0; i < g_list_model_get_n_items(model); ++i) {
+        names.emplace_back(gtk_string_list_get_string(GTK_STRING_LIST(model), i));
+    }
+    EXPECT_EQ(names, (std::vector<std::string>{"System", "Light", "Classic Light", "Dark",
+                                               "Classic Dark"}));
+}
+
 TEST_F(AppearancePageTest, LoadShowsEveryColourMode) {
     EditorSettings settings;
     settings.colour_mode = ColourMode::Light;
     load(settings);
-    EXPECT_EQ(selected(), 0u);
+    EXPECT_EQ(selected(), 2u);
     settings.colour_mode = ColourMode::Dark;
     load(settings);
-    EXPECT_EQ(selected(), 1u);
+    EXPECT_EQ(selected(), 4u);
     settings.colour_mode = ColourMode::System;
     load(settings);
-    EXPECT_EQ(selected(), 2u);
+    EXPECT_EQ(selected(), 0u);
+    settings.colour_mode = ColourMode::StandardLight;
+    load(settings);
+    EXPECT_EQ(selected(), 1u);
+    settings.colour_mode = ColourMode::StandardDark;
+    load(settings);
+    EXPECT_EQ(selected(), 3u);
 }
 
 TEST_F(AppearancePageTest, LoadShowsTheCurrentLineSetting) {
@@ -240,9 +257,9 @@ TEST_F(AppearancePageTest, StoreLeavesTheOtherFieldsAlone) {
 
 TEST_F(AppearancePageTest, ChoosingAColourModeIsStored) {
     load(EditorSettings{});
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 1);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 4);
     EXPECT_EQ(stored().colour_mode, ColourMode::Dark);
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 0);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 2);
     EXPECT_EQ(stored().colour_mode, ColourMode::Light);
 }
 
@@ -312,7 +329,7 @@ TEST_F(AppearancePageTest, EveryControlTellsWhenThePersonChangesIt) {
     EditorSettings settings;
     settings.font = font_a_ + " 9";
     load(settings);
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 0);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 1);
     const int after_mode = changes_;
     EXPECT_GE(after_mode, 1);
     set_active(page_->highlight_check(), false);

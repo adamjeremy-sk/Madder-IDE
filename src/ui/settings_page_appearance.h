@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Appearance tab of the Settings window: colour mode, current line, editor font, and the size
+// The Appearance tab of the Settings window: theme, current line, editor font, and the size
 // of the main window at a start.
 
 #pragma once
@@ -21,13 +21,13 @@ namespace vermilion::ui {
 
 // The fields colour_mode, highlight_current_line and font of EditorSettings (design of M2.5), and
 // start_maximized, window_width and window_height, which act at the next start (design of M2.7), in
-// two columns (M2.8). The row "Colour mode:" with a drop-down of Light, Dark and Follow system;
-// then the check boxes: "Highlight current line" alone on its row; "Use system font" (the
-// system's monospace font) with the font button beside it, which is disabled while the box is
-// checked (the font dialog lists monospace fonts only); "Start maximized" with, beside it, a number
-// box for the width, "x", one for the height (each running between its bounds in settings_keys.h),
-// "pixels" and a button "Use current size", which puts the size of the last show_window_size() into
-// the two boxes and is disabled while that size is nothing.
+// two columns (M2.8). The row "Theme:" with a drop-down of System, Light, Classic Light, Dark and
+// Classic Dark (LB-44); then the check boxes: "Highlight current line" alone on its row; "Use
+// system font" (the system's monospace font) with the font button beside it, which is disabled
+// while the box is checked (the font dialog lists monospace fonts only); "Start maximized" with,
+// beside it, a number box for the width, "x", one for the height (each running between its bounds
+// in settings_keys.h), "pixels" and a button "Use current size", which puts the size of the last
+// show_window_size() into the two boxes and is disabled while that size is nothing.
 class AppearancePage : public SettingsPage {
 public:
     AppearancePage();
@@ -36,9 +36,10 @@ public:
     void store(EditorSettings& settings) const override;
     void show_window_size(const std::optional<WindowSize>& size) override;
 
-    // Where each colour mode stands in the drop-down: Light 0, Dark 1, Follow system 2.
+    // Where each choice stands in the drop-down: System 0, Light (StandardLight) 1, Classic Light
+    // (Light) 2, Dark (StandardDark) 3, Classic Dark (Dark) 4.
     static unsigned colour_mode_index(ColourMode mode);
-    // The inverse; an index outside 0 to 2 gives System.
+    // The inverse; an index outside 0 to 4 gives System.
     static ColourMode colour_mode_at(unsigned index);
 
     // True for a PangoFontFamily that is monospace, and for a PangoFontFace whose family is; false

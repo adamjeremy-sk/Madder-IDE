@@ -62,13 +62,13 @@ protected:
     std::unique_ptr<AppearancePage> page_;
 };
 
-TEST_F(AppearanceLayoutTest, TheColourModeRowComesFirstAndTheBoxesFollow) {
+TEST_F(AppearanceLayoutTest, TheThemeRowComesFirstAndTheBoxesFollow) {
     GtkWidget* grid = page_->widget();
     ASSERT_TRUE(GTK_IS_GRID(grid));
     const std::vector<GtkWidget*>& left = page_->left_cells();
     ASSERT_EQ(left.size(), 3u);
     ASSERT_TRUE(GTK_IS_LABEL(left[0]));
-    EXPECT_EQ(label_text(left[0]), std::string("Colour _mode:"));
+    EXPECT_EQ(label_text(left[0]), std::string("_Theme:"));
     EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(left[0])), page_->colour_dropdown());
     EXPECT_EQ(left[1], page_->system_font_check());
     EXPECT_EQ(left[2], page_->maximized_check());
@@ -102,7 +102,7 @@ TEST_F(AppearanceLayoutTest, TheGridHoldsSevenWidgetsAndNoOtherLabel) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
         if (GTK_IS_LABEL(child)) {
-            EXPECT_EQ(label_text(child), std::string("Colour _mode:"));
+            EXPECT_EQ(label_text(child), std::string("_Theme:"));
         }
     }
     EXPECT_EQ(children, 7);

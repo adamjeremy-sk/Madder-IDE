@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The colour mode: its text form and the decision between light and dark.
+// The colour mode: its text form, its theme and the decision between light and dark.
 
 #include "core/colour_mode.h"
 
@@ -47,6 +47,10 @@ bool ends_in_dark(const std::string& theme_name) {
 
 } // namespace
 
+bool is_dark(Theme theme) {
+    return theme == Theme::ClassicDark || theme == Theme::StandardDark;
+}
+
 const char* colour_mode_id(ColourMode mode) {
     switch (mode) {
     case ColourMode::Light:
@@ -55,6 +59,10 @@ const char* colour_mode_id(ColourMode mode) {
         return "dark";
     case ColourMode::System:
         return "system";
+    case ColourMode::StandardLight:
+        return "standard_light";
+    case ColourMode::StandardDark:
+        return "standard_dark";
     }
     return "system";
 }
@@ -66,6 +74,12 @@ ColourMode parse_colour_mode(std::string_view text) {
     }
     if (lower == "dark") {
         return ColourMode::Dark;
+    }
+    if (lower == "standard_light") {
+        return ColourMode::StandardLight;
+    }
+    if (lower == "standard_dark") {
+        return ColourMode::StandardDark;
     }
     return ColourMode::System;
 }
@@ -80,11 +94,27 @@ std::optional<bool> portal_dark_from_color_scheme(std::uint32_t value) {
     return std::nullopt;
 }
 
+Theme resolve_theme(ColourMode mode, const SystemHints& hints) {
+    switch (mode) {
+    case ColourMode::StandardLight:
+        return Theme::StandardLight;
+    case ColourMode::StandardDark:
+        return Theme::StandardDark;
+    case ColourMode::Light:
+    case ColourMode::Dark:
+    case ColourMode::System:
+        break;
+    }
+    return resolve_dark(mode, hints) ? Theme::ClassicDark : Theme::ClassicLight;
+}
+
 bool resolve_dark(ColourMode mode, const SystemHints& hints) {
     switch (mode) {
     case ColourMode::Light:
+    case ColourMode::StandardLight:
         return false;
     case ColourMode::Dark:
+    case ColourMode::StandardDark:
         return true;
     case ColourMode::System:
         break;
