@@ -330,6 +330,17 @@ TEST_F(DiffJobCompare, PlacesCountOnlyForTheTextTheyWereFoundWith) {
     EXPECT_EQ(vermilion::changes_to_visit(later.layout), (std::vector<std::size_t>{0, 1}));
 }
 
+TEST_F(DiffJobCompare, TheWordsThatDifferAreMarkedInTheirRows) {
+    const DiffReport report = compare(request(disk(put("a.txt", "one\nport = 80\nx\n")),
+                                              editor("one\nport = 443\nnothing alike\n")));
+    ASSERT_EQ(report.left_marks.size(), 1u);
+    EXPECT_EQ(report.left_marks[0].row, 1u);
+    EXPECT_EQ(report.left_marks[0].begin, 7u);
+    EXPECT_EQ(report.left_marks[0].end, 9u);
+    ASSERT_EQ(report.right_marks.size(), 1u);
+    EXPECT_EQ(report.right_marks[0].end, 10u);
+}
+
 TEST_F(DiffJobCompare, TheFirstProblemDecidesAndTheReportHoldsOnlyItsMessage) {
     const std::string big(kDiffMaxBytes + 1, 'a');
     const DiffReport missing = compare(request(disk(path_of("absent.txt")), editor(big)));

@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/changed_words.h"
 #include "core/diff_messages.h"
 #include "core/text_lines.h"
 
@@ -197,6 +198,44 @@ std::string pane_text(const DiffLayout& layout, const DiffSide& side, bool left_
     return out;
 }
 
+// The words that differ in the rows that stand for each other.
+void mark_words(DiffReport& report, std::string_view left, std::string_view right,
+                const std::function<bool()>& cancelled) {
+    MyersWork work{kWordSteps, 0, cancelled};
+    const std::vector<std::size_t> left_starts = line_starts(left);
+    const std::vector<std::size_t> right_starts = line_starts(right);
+    const auto line = [](std::string_view text, const std::vector<std::size_t>& starts,
+                         std::size_t at) {
+        std::string_view found = lines_of(text, starts, at, at + 1);
+        if (!found.empty() && found.back() == '\n') {
+            found.remove_suffix(1);
+        }
+        return found;
+    };
+    std::size_t compared = 0;
+    for (const DiffChange& change : report.layout.changes) {
+        for (std::size_t r = change.row_begin; r < change.row_end; ++r) {
+            const DiffRow& row = report.layout.rows[r];
+            if (row.kind != RowKind::Changed) {
+                continue;
+            }
+            if ((cancelled && cancelled()) || ++compared > kMostRowMarks ||
+                report.left_marks.size() >= kMostRowMarks ||
+                report.right_marks.size() >= kMostRowMarks) {
+                return;
+            }
+            const ChangedWords words = changed_words(line(left, left_starts, row.left),
+                                                     line(right, right_starts, row.right), work);
+            for (const WordSpan& span : words.left) {
+                report.left_marks.push_back(RowMark{r, span.begin, span.end});
+            }
+            for (const WordSpan& span : words.right) {
+                report.right_marks.push_back(RowMark{r, span.begin, span.end});
+            }
+        }
+    }
+}
+
 // The snapshot that comes back when the job is stopped: only `cancelled` is set.
 DiffSnapshot stopped() {
     DiffSnapshot snapshot;
@@ -276,6 +315,7 @@ DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool(
                 no_newline_note(left_open ? snapshot.left.name : snapshot.right.name);
         }
         report.message = change_status(report, changes_to_visit(report.layout).front());
+        mark_words(report, snapshot.left.side.text, snapshot.right.side.text, cancelled);
     }
     return report;
 }

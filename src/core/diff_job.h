@@ -111,6 +111,17 @@ enum class ReportKind {
     Different, // at least one change
 };
 
+// Characters `begin` to `end` of row `row` that differ from the row beside it.
+struct RowMark {
+    std::size_t row = 0;
+    std::size_t begin = 0;
+    std::size_t end = 0;
+};
+
+// The most marks of one report, and the most rows looked at for them: a text formatted anew has one
+// for nearly every word, which would tell nobody anything and take GTK seconds.
+inline constexpr std::size_t kMostRowMarks = 20000;
+
 // What the diff window shows. Identical and Different set every field below. Each pane's
 // text is its rows joined by LF, with no LF after the last row, so row r is line r of the pane:
 // a row shows its line of that side without the LF; a filler (no line on that side) is an empty
@@ -129,6 +140,10 @@ struct DiffReport {
     // Different: when exactly one side's text is not empty and does not end with an LF,
     // no_newline_note() of that side's name; otherwise empty.
     std::string newline_note;
+    // Different: the words that differ (core/changed_words.h) in each Changed row, in row order, up
+    // to kMostRowMarks.
+    std::vector<RowMark> left_marks;
+    std::vector<RowMark> right_marks;
 };
 
 // Compares the two sides of `snapshot`. A cancelled snapshot gives a Cancelled report. Then the
