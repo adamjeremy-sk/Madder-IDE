@@ -483,6 +483,15 @@ target_link_libraries(vermilion_look_limit_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_look_limit_tests)
 
+# Typewriter mode on a text view of its own (the tests skip without a display).
+add_executable(vermilion_typewriter_tests typewriter_scroll_test.cpp)
+target_link_libraries(vermilion_typewriter_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_noexc
+    vermilion_warnings)
+gtest_discover_tests(vermilion_typewriter_tests)
+
 # SaveController's look before a close or a quit, with its time limit, on a real display (the tests
 # skip without one): a look that never answers must not keep a tab open or the program running. The
 # reading back of a saved file (LB-49): one that holds something else keeps its tab.
