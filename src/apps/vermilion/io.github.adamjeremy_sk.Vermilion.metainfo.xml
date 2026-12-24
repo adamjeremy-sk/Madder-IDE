@@ -8,6 +8,12 @@
   <project_license>GPL-3.0-or-later</project_license>
   <name>Vermilion Editor</name>
   <summary>Edit text and source files</summary>
+  <summary xml:lang="de">Text- und Quelldateien bearbeiten</summary>
+  <summary xml:lang="es">Editar archivos de texto y de código fuente</summary>
+  <summary xml:lang="fr">Modifier des fichiers texte et du code source</summary>
+  <summary xml:lang="id">Sunting berkas teks dan kode sumber</summary>
+  <summary xml:lang="pt_BR">Editar arquivos de texto e de código-fonte</summary>
+  <summary xml:lang="ru">Правка текстовых файлов и исходного кода</summary>
   <description>
     <p>Vermilion Editor is a light, fast text and code editor for Linux, with syntax colours for many languages and a classic, keyboard-first window.</p>
     <p>It offers:</p>
@@ -42,6 +48,15 @@
     <control>keyboard</control>
     <control>pointing</control>
   </supports>
+  <languages>
+    <lang>en</lang>
+    <lang percentage="100">de</lang>
+    <lang percentage="100">es</lang>
+    <lang percentage="100">fr</lang>
+    <lang percentage="100">id</lang>
+    <lang percentage="100">pt_BR</lang>
+    <lang percentage="100">ru</lang>
+  </languages>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="0.1.8" date="2026-12-20" type="stable"/>

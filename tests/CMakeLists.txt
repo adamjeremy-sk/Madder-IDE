@@ -643,6 +643,9 @@ set_tests_properties(Workflows.PinnedActions PROPERTIES WILL_FAIL TRUE)
 add_test(NAME TestResource.RegisteredInOnePlace
     COMMAND grep -rnw --include=*.cpp vermilion_register_resource ${CMAKE_CURRENT_SOURCE_DIR})
 set_tests_properties(TestResource.RegisteredInOnePlace PROPERTIES WILL_FAIL TRUE)
+# Every text can be translated, and the languages offered are those there are (2026-12-24).
+add_test(NAME Translations.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_translations.sh)
+set_tests_properties(Translations.Check PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon, project or guard

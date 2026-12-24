@@ -66,6 +66,7 @@ stage_version() {
     grep -q .; then
     die "uncommitted changes besides the version files: commit the docs first"
   fi
+  tools/check_translations.sh --complete || die "the translations are not complete"
   result=$(tools/release_version.sh "$root" "$version" "$date") || die "$result"
   printf '%s\n' "$result"
   if [ -n "$(git status --porcelain)" ]; then

@@ -5,6 +5,9 @@
 # nothing in its home, and that its --help names neither.
 set -u -o pipefail
 
+# The texts are compared with the English ones, whatever the language of the system.
+export LC_ALL=C.UTF-8 LANGUAGE=
+
 if [ "$#" -ne 1 ]; then
   printf 'usage: %s PROGRAM\n' "$0" >&2
   exit 2
