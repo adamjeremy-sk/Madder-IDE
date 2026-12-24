@@ -145,4 +145,8 @@ std::array<GdkRGBA, kRowShadeCount> diff_band_colours(GtkSourceStyleScheme* sche
     return colours;
 }
 
+GdkRGBA diff_word_colour(bool dark) {
+    return dark ? GdkRGBA{0.0f, 0.0f, 0.0f, 0.40f} : GdkRGBA{0.90f, 0.55f, 0.0f, 0.35f};
+}
+
 } // namespace vermilion::ui
