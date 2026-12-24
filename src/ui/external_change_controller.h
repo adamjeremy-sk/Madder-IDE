@@ -67,9 +67,15 @@ public:
     virtual std::optional<MergeTexts> begin_merge(DocumentId /*id*/) { return std::nullopt; }
     virtual void give_up_merge(DocumentId /*id*/) {}
     virtual bool end_merge(DocumentId /*id*/, const GatheredEdits& /*edits*/,
-                           const FileStamp& /*stamp*/, FileText /*theirs*/) {
+                           const FileStamp& /*stamp*/, FileText /*theirs*/,
+                           const std::vector<DiffPlace>& /*places*/) {
         return false;
     }
+
+    // How many places of a merge still wait for a choice (EditorPage::undecided()), and all of
+    // them decided as they are.
+    virtual std::size_t undecided(DocumentId /*id*/) const { return 0; }
+    virtual void decide_all(DocumentId /*id*/) {}
 
     // Hides the banner; does nothing when none is shown.
     virtual void hide_banner(DocumentId id) = 0;
@@ -134,11 +140,12 @@ public:
 // and Returned a third, Show diff, which only asks the host's show_diff() for the document and
 // leaves the banner as it is. Before them the banner Changed has Merge, when the document is edited
 // and the host can merge it (external_change_merge.cpp): the changes of the file go into the text,
-// and where both changed the same lines the text stays and the diff window is shown. A merge is
-// given up when the document was saved or loaded, or its text changed, while it was worked out. The
-// banner NotAsSaved has Save Again (the host's save_again()), Reload, which asks as
-// reload_from_disk() does because the text may be the only good one, and Show diff, which is left
-// out when the file is over kLargeFileBytes: the diff window does not compare it.
+// and where both changed the same lines the text stays, the diff window is shown, and a banner of
+// its own stays until every such place is decided there or by its Keep mine. A merge is given up
+// when the document was saved or loaded, or its text changed, while it was worked out. The banner
+// NotAsSaved has Save Again (the host's save_again()), Reload, which asks as reload_from_disk()
+// does because the text may be the only good one, and Show diff, which is left out when the file is
+// over kLargeFileBytes: the diff window does not compare it.
 class ExternalChangeController {
 public:
     // list and host are borrowed and must outlive this object. `timer` is the watcher's debounce
@@ -198,6 +205,9 @@ public:
     // the check that was waiting for it, if any.
     void settled(DocumentId id);
 
+    // A choice was made in the diff window, or taken back: the banner of the open places follows.
+    void places_changed(DocumentId id) { check(id); }
+
     // The path being watched; empty when none.
     const std::string& watched_path() const { return watcher_.path(); }
 
@@ -224,6 +234,7 @@ private:
     void conclude(DocumentId id, const FileStamp& stamp, const FileInspection& seen);
     void finish(DocumentId id);
     void show_banner(DocumentId id, BannerKind kind, bool large = false);
+    void settle_banner(DocumentId id);
     void start_scan(DocumentId id, bool silent);
     void on_scanned(DocumentId id, bool silent, const FileProbe::Result& result);
     void do_reload(DocumentId id, const ScanResult& scan, bool by_hand);
@@ -258,6 +269,7 @@ private:
         static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
     std::set<DocumentId> wanted_;  // checks that wait for a quiet page
     std::set<DocumentId> running_; // documents with a check, scan or answer under way
+    std::map<DocumentId, std::size_t> merged_places_; // open places right after a merge
     std::set<DocumentId> by_hand_; // documents whose scan under way is a File > Reload from Disk
     std::map<DocumentId, std::unique_ptr<FileProbe>> probes_;
     BackgroundScope merges_;                                 // the merges being worked out

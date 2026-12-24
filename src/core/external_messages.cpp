@@ -9,6 +9,15 @@
 
 namespace vermilion {
 
+namespace {
+
+// "1 place", "2 places"
+std::string places_text(std::size_t places) {
+    return std::to_string(places) + (places == 1 ? " place" : " places");
+}
+
+} // namespace
+
 std::string reloaded_message(const std::string& title) {
     return "Reloaded " + quoted(title) + " (changed on disk)";
 }
@@ -53,8 +62,8 @@ BannerButtons banner_buttons(BannerKind kind) {
     return BannerButtons{};
 }
 
-std::string merged_message(const std::string& title, std::size_t taken, std::size_t kept_out) {
-    if (taken == 0 && kept_out == 0) {
+std::string merged_message(const std::string& title, std::size_t taken, std::size_t places) {
+    if (taken == 0 && places == 0) {
         return quoted(title) + " already holds every change made on disk.";
     }
     std::string line = "Merged " + quoted(title) + ": ";
@@ -64,11 +73,34 @@ std::string merged_message(const std::string& title, std::size_t taken, std::siz
         line += std::to_string(taken) + (taken == 1 ? " change" : " changes");
     }
     line += " taken from disk";
-    if (kept_out > 0) {
-        line += "; your lines kept in " + std::to_string(kept_out) +
-                (kept_out == 1 ? " place" : " places");
+    if (places > 0) {
+        line += "; your lines kept in " + places_text(places);
     }
     return line + ".";
+}
+
+std::string undecided_text(const std::string& title, std::size_t places, bool some_decided) {
+    if (some_decided) {
+        return quoted(title) + " was merged. " +
+               (places == 1 ? "One place is" : places_text(places) + " are") + " still undecided.";
+    }
+    return quoted(title) + " was merged. In " + places_text(places) +
+           " you and the file changed the same lines.";
+}
+
+OpenQuestion undecided_question(const std::string& title, std::size_t places) {
+    OpenQuestion question;
+    question.message = "Save " + quoted(title) + " with " + places_text(places) + " undecided?";
+    question.detail = places == 1 ? "Your lines will replace the file's in this place. The file's "
+                                    "version will be gone."
+                                  : "Your lines will replace the file's in these places. The "
+                                    "file's version will be gone.";
+    return question;
+}
+
+std::string undecided_line(std::size_t places) {
+    return places_text(places) + (places == 1 ? " of a merge is" : " of a merge are") +
+           " undecided: a save writes your lines there.";
 }
 
 std::string merged_endings_note(LineEnding disk, LineEnding own) {
@@ -84,7 +116,7 @@ std::string quit_changed_line() {
     return "This file also changed on disk.";
 }
 
-OpenQuestion close_question_for(const std::string& title, CloseCase kind) {
+OpenQuestion close_question_for(const std::string& title, CloseCase kind, std::size_t undecided) {
     OpenQuestion question = close_question(title);
     switch (kind) {
     case CloseCase::Edited:
@@ -97,6 +129,9 @@ OpenQuestion close_question_for(const std::string& title, CloseCase kind) {
         question.detail = "The file was deleted or moved on disk. If you don't save, its text "
                           "will be lost.";
         break;
+    }
+    if (undecided > 0 && kind != CloseCase::FileGone) {
+        question.detail += "\n" + undecided_line(undecided);
     }
     return question;
 }

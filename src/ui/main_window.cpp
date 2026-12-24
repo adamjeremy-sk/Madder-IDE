@@ -131,7 +131,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                      if (external_) {
                          external_->check(id);
                      }
-                 }}),
+                 },
+                 [this](DocumentId id) { compare_document(id); }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },

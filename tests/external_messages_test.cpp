@@ -150,6 +150,41 @@ TEST(MergeMessages, TheyCountWhatWasTakenAndWhatStayed) {
               "Could not merge \u201ca.txt\u201d. The file cannot be read.");
 }
 
+TEST(MergeMessages, TheyCountWhatIsStillToDecide) {
+    using vermilion::undecided_text;
+    EXPECT_EQ(undecided_text("a.txt", 2, false),
+              "\u201ca.txt\u201d was merged. In 2 places you and the file changed the same lines.");
+    EXPECT_EQ(undecided_text("a.txt", 1, false),
+              "\u201ca.txt\u201d was merged. In 1 place you and the file changed the same lines.");
+    EXPECT_EQ(undecided_text("a.txt", 2, true),
+              "\u201ca.txt\u201d was merged. 2 places are still undecided.");
+    EXPECT_EQ(undecided_text("a.txt", 1, true),
+              "\u201ca.txt\u201d was merged. One place is still undecided.");
+}
+
+TEST(MergeMessages, TheQuestionBeforeASaveSaysWhatIsLost) {
+    vermilion::OpenQuestion question = vermilion::undecided_question("a.txt", 2);
+    EXPECT_EQ(question.message, "Save \u201ca.txt\u201d with 2 places undecided?");
+    EXPECT_EQ(question.detail, "Your lines will replace the file's in these places. The file's "
+                               "version will be gone.");
+    question = vermilion::undecided_question("a.txt", 1);
+    EXPECT_EQ(question.message, "Save \u201ca.txt\u201d with 1 place undecided?");
+    EXPECT_EQ(question.detail,
+              "Your lines will replace the file's in this place. The file's version will be gone.");
+}
+
+TEST(MergeMessages, TheQuestionBeforeAClosingTellsOfThemToo) {
+    EXPECT_EQ(close_question_for("a.txt", CloseCase::EditedFileChanged, 1).detail,
+              close_question_for("a.txt", CloseCase::EditedFileChanged).detail +
+                  "\n1 place of a merge is undecided: a save writes your lines there.");
+    EXPECT_EQ(close_question_for("a.txt", CloseCase::Edited, 3).detail,
+              close_question("a.txt").detail +
+                  "\n3 places of a merge are undecided: a save writes your lines there.");
+    // Nothing of the file is there to be replaced.
+    EXPECT_EQ(close_question_for("a.txt", CloseCase::FileGone, 3).detail,
+              close_question_for("a.txt", CloseCase::FileGone).detail);
+}
+
 // Only a changed file has it: not one that came back, is large, or does not hold the last save.
 TEST(MergeMessages, OnlyTheChangedBannerHasTheButton) {
     EXPECT_EQ(vermilion::banner_buttons(BannerKind::Changed).merge, "Merge");

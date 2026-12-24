@@ -51,6 +51,11 @@ void SaveController::save(DocumentId id, std::function<void(bool)> done) {
         save_as(id, std::move(done));
         return;
     }
+    const std::size_t places = undecided(id);
+    if (places > 0) {
+        ask_undecided(id, places, std::move(done));
+        return;
+    }
     start(id, record->path, false, std::move(done));
 }
 
@@ -147,11 +152,11 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         return;
     }
     OpenQuestion question = close_question_for(
-        record->title, close_case(record->modified, record->deleted_on_disk, look));
+        record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
     ask(parent_, question.message, question.detail, {"Save", "Close Without Saving", "Cancel"},
         [this, id](int button) {
             if (button == kSave) {
-                save(id, [this, id](bool saved) {
+                save_decided(id, [this, id](bool saved) {
                     if (saved) {
                         tabs_.close(id);
                     }
@@ -249,14 +254,14 @@ void SaveController::next_quit_question() {
     auto looked = quit_looks_.find(id);
     const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
     OpenQuestion question = close_question_for(
-        record->title, close_case(record->modified, record->deleted_on_disk, look));
+        record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
     quit_asking_ = true;
     ask(parent_, question.message, question.detail, {"Save", "Close Without Saving", "Cancel"},
         [this, id](int button) {
             quit_asking_ = false;
             if (button == kSave) {
                 quit_saving_ = id;
-                save(id, [this, round = quit_round_](bool saved) {
+                save_decided(id, [this, round = quit_round_](bool saved) {
                     if (round != quit_round_) {
                         return; // the quit has begun again since
                     }

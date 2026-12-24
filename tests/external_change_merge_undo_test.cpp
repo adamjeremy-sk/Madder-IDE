@@ -165,8 +165,9 @@ TEST_F(MergeTest, WhatIsTypedOnAfterAMergeThatTookNothing) {
     others_write("1\ntheirs\n3\n4\n5\n6\n7\n8\n9\n");
     merge();
     type("c");
-    EXPECT_FALSE(page()->banner_visible());
+    EXPECT_EQ(page()->banner_text(), vermilion::undecided_text("a.txt", 1, false));
     gtk_text_buffer_undo(buffer());
+    ASSERT_TRUE(pump_until([this] { return merge_button() != nullptr; })); // changed on disk again
     expect_a_question("one Undo");
     for (int i = 0; i < 4; ++i) {
         gtk_text_buffer_undo(buffer());

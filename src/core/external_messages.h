@@ -54,7 +54,7 @@ BannerButtons banner_buttons(BannerKind kind);
 
 // After the banner's Merge: how many changes of the file the text took, and in how many places it
 // stays as it is because both changed the same lines.
-// taken, none kept out:
+// taken, no such place:
 //     "Merged \u201cT\u201d: 3 changes taken from disk."
 // both:
 //     "Merged \u201cT\u201d: 3 changes taken from disk; your lines kept in 1 place."
@@ -62,7 +62,22 @@ BannerButtons banner_buttons(BannerKind kind);
 //     "Merged \u201cT\u201d: nothing taken from disk; your lines kept in 2 places."
 // neither:
 //     "\u201cT\u201d already holds every change made on disk."
-std::string merged_message(const std::string& title, std::size_t taken, std::size_t kept_out);
+std::string merged_message(const std::string& title, std::size_t taken, std::size_t places);
+
+// The banner while such places wait for a choice, and its two buttons, "Show diff" and "Keep mine":
+// "\u201cT\u201d was merged. In 2 places you and the file changed the same lines." (after the
+// first choice, with the places left: "One place is", "2 places are" + " still undecided.")
+std::string undecided_text(const std::string& title, std::size_t places, bool some_decided);
+
+// The question before a save writes over the file's version of such places, whose buttons are
+// "Save Anyway", "Show Diff" and "Cancel":
+// "Save \u201cT\u201d with 2 places undecided?" /
+// "Your lines will replace the file's in these places. The file's version will be gone."
+OpenQuestion undecided_question(const std::string& title, std::size_t places);
+
+// The extra line of the question before a document with such places closes:
+// "2 places of a merge are undecided: a save writes your lines there."
+std::string undecided_line(std::size_t places);
 
 // Added to it when the file's line endings changed too, which a merge does not take:
 // " The file has CRLF line endings now; a save writes LF."
@@ -82,7 +97,9 @@ std::string quit_changed_line();
 // FileGone:          "Save \u201cT\u201d before closing?" /
 //                    "The file was deleted or moved on disk. If you don't save, its text will be
 //                    lost."
-OpenQuestion close_question_for(const std::string& title, CloseCase kind);
+// With `undecided` places a line feed and undecided_line() follow, but for FileGone.
+OpenQuestion close_question_for(const std::string& title, CloseCase kind,
+                                std::size_t undecided = 0);
 
 // The question File > Reload from Disk asks, for the two kinds of reload_ask(). `go` is the label
 // of the button that reloads (the other button is always Cancel). `disk_size` is the size of the

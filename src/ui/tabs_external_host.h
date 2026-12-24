@@ -43,7 +43,9 @@ public:
     std::optional<MergeTexts> begin_merge(DocumentId id) override;
     void give_up_merge(DocumentId id) override;
     bool end_merge(DocumentId id, const GatheredEdits& edits, const FileStamp& stamp,
-                   FileText theirs) override;
+                   FileText theirs, const std::vector<DiffPlace>& places) override;
+    std::size_t undecided(DocumentId id) const override;
+    void decide_all(DocumentId id) override;
     void hide_banner(DocumentId id) override;
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message) override;
     void mark_modified(DocumentId id) override;

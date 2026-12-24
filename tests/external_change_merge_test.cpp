@@ -40,7 +40,7 @@ TEST_F(MergeTest, WhereBothChangedALineMineStaysAndTheDiffWindowShowsIt) {
     EXPECT_EQ(text(), "1\nmine\n3\n4\nfive\n6\n7\n8\n9\n");
     EXPECT_EQ(messages_.back(), vermilion::merged_message("a.txt", 1, 1));
     EXPECT_EQ(diffs_, 1);
-    EXPECT_FALSE(page()->banner_visible());
+    EXPECT_EQ(page()->banner_text(), vermilion::undecided_text("a.txt", 1, false));
 }
 
 TEST_F(MergeTest, WhatIsTypedWhileTheFileIsReadIsInIt) {

@@ -167,6 +167,7 @@ protected:
                 external_->check(id);
             }
         };
+        callbacks.show_diff = [this](DocumentId) { ++shown_; };
         saves_ = std::make_unique<SaveController>(parent_, list_, *tabs_, std::move(callbacks),
                                                   kShortLimitMs);
         write_file(path_, "one\n");
@@ -308,6 +309,7 @@ protected:
     std::vector<DocumentSaver::Outcome> outcomes_;
     std::vector<DocumentId> told_;
     std::vector<bool> busy_when_told_; // whether the page was busy, each time the window was told
+    int shown_ = 0;                    // how often a question's Show Diff was pressed
     DocumentId id_ = 0;
 };
 

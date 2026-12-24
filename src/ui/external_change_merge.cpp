@@ -38,7 +38,7 @@ struct ExternalChangeController::Merged {
     std::string problem;
     GatheredEdits edits;
     std::size_t taken = 0;
-    std::size_t kept_out = 0;
+    std::vector<DiffPlace> places;
     bool new_endings = false; // the file's line endings are other ones than before
     FileText theirs;
 };
@@ -145,11 +145,12 @@ ExternalChangeController::work_merge(const MergeTexts& texts, const std::string&
                                               kEditorName, kAnyLength);
         return merged;
     }
-    const MergePlan plan = plan_merge(base.text, mine.text, theirs.text, DiffLimits{}, cancelled);
+    const MergePlan plan =
+        plan_merge(base.text, mine.text, theirs.text, DiffLimits{}, cancelled, texts.open);
     merged.edits =
         gather_edits(*texts.mine, edits_in_characters(*texts.mine, plan.edits), kMostEdits);
     merged.taken = plan.taken;
-    merged.kept_out = plan.places.size();
+    merged.places = plan.places;
     merged.new_endings = theirs.text.find('\n') != std::string::npos &&
                          theirs.format.line_ending != texts.base.format.line_ending;
     merged.theirs.format = theirs.format;
@@ -170,18 +171,19 @@ void ExternalChangeController::on_merged(DocumentId id, const FileStamp& stamp,
         refuse_merge(id, merged.problem);
         return;
     }
-    if (!host_.end_merge(id, merged.edits, stamp, merged.theirs)) {
+    if (!host_.end_merge(id, merged.edits, stamp, merged.theirs, merged.places)) {
         refuse_merge(id, "The text was changed meanwhile. Try again.");
         return;
     }
-    host_.hide_banner(id);
-    std::string message = merged_message(record->title, merged.taken, merged.kept_out);
+    merged_places_.erase(id);
+    settle_banner(id);
+    std::string message = merged_message(record->title, merged.taken, merged.places.size());
     if (merged.new_endings && merged.theirs.format.line_ending != record->format.line_ending) {
         message +=
             merged_endings_note(merged.theirs.format.line_ending, record->format.line_ending);
     }
     host_.message(message);
-    if (merged.kept_out > 0) {
+    if (!merged.places.empty()) {
         host_.show_diff(id);
     }
     finish(id);

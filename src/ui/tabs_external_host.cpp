@@ -72,11 +72,23 @@ void TabsExternalHost::give_up_merge(DocumentId id) {
 }
 
 bool TabsExternalHost::end_merge(DocumentId id, const GatheredEdits& edits, const FileStamp& stamp,
-                                 FileText theirs) {
+                                 FileText theirs, const std::vector<DiffPlace>& places) {
     EditorPage* page = tabs_.editor(id); // borrowed
-    const bool ended = page != nullptr && page->end_merge(edits, stamp, std::move(theirs));
+    const bool ended = page != nullptr && page->end_merge(edits, stamp, std::move(theirs), places);
     tabs_.note_lock();
     return ended;
+}
+
+std::size_t TabsExternalHost::undecided(DocumentId id) const {
+    const EditorPage* page = tabs_.editor(id); // borrowed
+    return page != nullptr ? page->undecided() : 0;
+}
+
+void TabsExternalHost::decide_all(DocumentId id) {
+    EditorPage* page = tabs_.editor(id); // borrowed
+    if (page != nullptr) {
+        page->decide_all();
+    }
 }
 
 void TabsExternalHost::hide_banner(DocumentId id) {

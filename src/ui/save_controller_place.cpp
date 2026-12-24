@@ -51,6 +51,11 @@ void SaveController::save_looked(DocumentId id, const std::string& path, const P
         }
         return;
     }
+    const DocumentRecord* record = list_.find(id);
+    if (record != nullptr && record->path == path) {
+        save(id, std::move(done)); // its own file: what a save asks is asked
+        return;
+    }
     start(id, path, false, std::move(done));
 }
 

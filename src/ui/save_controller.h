@@ -44,6 +44,9 @@ public:
         // The file of a save holds something else than what was saved (LB-49): the document is
         // still edited, and this shows why. May be empty.
         std::function<void(DocumentId)> not_as_saved = {};
+        // Show Diff on the question about undecided places: the document against its file. May be
+        // empty.
+        std::function<void(DocumentId)> show_diff = {};
     };
 
     // parent, list and tabs are borrowed and must outlive this object. look_limit_ms: how long a
@@ -57,7 +60,8 @@ public:
 
     // File > Save: Save As for an untitled document. done (optional) gets true once the document is
     // saved, its file read back and right, and nothing was changed meanwhile: only then may a tab
-    // or the window close.
+    // or the window close. While places of a merge wait for a choice (EditorPage::undecided()) it
+    // asks first, since the file's version of them would go: Save Anyway, Show Diff or Cancel.
     void save(DocumentId id, std::function<void(bool)> done = {});
 
     // File > Save As: asks for a name, then saves there (save_to).
@@ -114,6 +118,9 @@ private:
     void tell_read_back(DocumentId id);
     void go_on_after_save(DocumentId id, bool well);
     void ask_save_anyway(DocumentId id, const Pending& pending);
+    void save_decided(DocumentId id, std::function<void(bool)> done);
+    void ask_undecided(DocumentId id, std::size_t places, std::function<void(bool)> done);
+    std::size_t undecided(DocumentId id) const;
     void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     void continue_close(DocumentId id, FileLook look);
