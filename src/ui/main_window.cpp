@@ -177,6 +177,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         EditorPage* page = tabs_.active_editor(); // borrowed
         return page != nullptr ? page->view() : nullptr;
     });
+    start_quick_compare();
     start_recent();
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.
@@ -190,6 +191,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
     menu_focus_.reset();
+    clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
@@ -264,6 +266,7 @@ void MainWindow::update_state() {
         g_simple_action_set_state(G_SIMPLE_ACTION(wrap),
                                   g_variant_new_boolean(editor != nullptr && editor->wraps()));
     }
+    update_quick_compare();
     update_spelling_state();
     std::optional<CursorStatus> status = tabs_.active_status();
     if (status) {

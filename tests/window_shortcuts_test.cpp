@@ -28,6 +28,7 @@ const std::vector<Expected>& expected_table() {
         {"win.save-as", {"<Control><Shift>s"}},
         {"win.reload-from-disk", {"<Control>r"}},
         {"win.compare-with-disk", {"<Control>d"}},
+        {"win.rearview-diff", {"<Control><Shift>d"}},
         {"win.close-tab", {"<Control>w"}},
         {"win.quit", {"<Control>q"}},
         {"win.undo", {"<Control>z"}},
@@ -106,6 +107,13 @@ TEST_F(WindowShortcutsTest, ControlDComparesWithDisk) {
     EXPECT_EQ(accels[0], spelled("<Control>d"));
     EXPECT_FALSE(accels[0].empty());
     EXPECT_EQ(actions_of("<Control>d"), std::vector<std::string>{"win.compare-with-disk"});
+}
+
+// Compare with Clipboard has no key of its own (Adam, 2026-12-22): Alt+T, then B.
+TEST_F(WindowShortcutsTest, OfTheQuickComparesOnlyRearviewDiffHasAKey) {
+    EXPECT_EQ(accels_of("win.rearview-diff"),
+              std::vector<std::string>{spelled("<Control><Shift>d")});
+    EXPECT_TRUE(accels_of("win.compare-with-clipboard").empty());
 }
 
 TEST_F(WindowShortcutsTest, EveryKeyOfTheTableIsSet) {

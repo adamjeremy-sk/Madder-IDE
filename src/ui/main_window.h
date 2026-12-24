@@ -18,6 +18,7 @@
 #include "core/recovery_store.h"
 #include "core/settings_file.h"
 #include "core/spell_word_list.h"
+#include "core/tab_history.h"
 #include "core/text_scan.h"
 #include "ui/appearance_controller.h"
 #include "ui/appearance_host.h"
@@ -99,6 +100,12 @@ public:
     // Tools > Compare with Disk (Ctrl+D): the active document against its file, in the diff window.
     // The code is in main_window_diff.cpp.
     void compare_with_disk();
+    // Tools > Rearview Diff (Ctrl+Shift+D): the active document against the one of the last tab the
+    // person was in, which carries a mark; Tools > Compare with Clipboard: its selection, or all of
+    // it, against the clipboard's text. In the diff window, the active document on the right. The
+    // code is in main_window_quick_compare.cpp.
+    void rearview_diff();
+    void compare_with_clipboard();
     void close_active();
     void quit();
     void edit(const char* widget_action); // runs e.g. "clipboard.copy" on the active editor
@@ -238,6 +245,10 @@ private:
     // Show diff): does nothing for an unknown document, one without a page, or an untitled one
     // (main_window_diff.cpp).
     void compare_document(DocumentId id);
+    // The quick compares (main_window_quick_compare.cpp): follows the clipboard; and brings the
+    // order of the tabs, the last tab's mark and the two commands up to date.
+    void start_quick_compare();
+    void update_quick_compare();
     // Spell checking (main_window_spelling.cpp): the checker takes the options of Settings and the
     // tabs take the checker, before the first page; Apply gives it the new options; the state of
     // the Tools items follows the active document; the system's language names.
@@ -251,6 +262,9 @@ private:
     DiffLauncher& diff_;            // borrowed; the application owns it for the whole session
     const RecoveryProgram program_; // the program the window belongs to (light or IDE)
     DocumentList list_;
+    // The order in which the person was in the tabs (LB-41); before tabs_, which may call refresh()
+    // while they are destroyed.
+    TabHistory tab_history_;
     StatusBar status_;
     // The one search of the Find window (and, later, the Replace window). Before tabs_: the tabs
     // may call refresh(), which uses it, while they are destroyed, so it must outlive them.
@@ -342,6 +356,8 @@ private:
     // reach settings_, appearance_ and tabs_, which are declared before it.
     std::unique_ptr<SettingsWindow> settings_window_;
     gtkx::SignalConnection settings_window_destroy_;
+    GdkClipboard* clipboard_ = nullptr; // borrowed; the display owns it (start_quick_compare)
+    gtkx::SignalConnection clipboard_changed_;
     // The keyboard goes back to the text after a menu (LB-18). After tabs_, which it asks.
     std::unique_ptr<MenuFocus> menu_focus_;
 };

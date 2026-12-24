@@ -220,7 +220,11 @@ TEST(UiResources, ToolsMenuHasCompareWithDiskAboveSettings) {
     EXPECT_LT(line, settings) << "Settings is in a section of its own, below a line";
     EXPECT_EQ(ui.find("win.compare-with-disk", action + 1), std::string::npos)
         << "Compare with Disk is in one menu only";
-    EXPECT_EQ(ui.find("Compare with", label + 1), std::string::npos);
+    const std::size_t clipboard = ui.find("Compare with Clip_board</attribute>", label);
+    EXPECT_LT(clipboard, line) << "the quick compares are in the same section";
+    EXPECT_LT(ui.find("_Rearview Diff</attribute>", clipboard), line);
+    EXPECT_LT(ui.find("win.compare-with-clipboard<"), line);
+    EXPECT_LT(ui.find("win.rearview-diff<"), line);
 }
 
 // Spell checking (LB-34): Check Spelling, Next and Previous Misspelt Word in a section of their own
@@ -288,6 +292,7 @@ TEST(UiResources, BothStructuresHaveTheRulesOfEveryWindow) {
         for (const char* rule :
              {"window.vm-main notebook > header > tabs > tab:checked",
               "window.vm-main scrolledwindow.vm-editor-well", "window.vm-main button.vm-tab-close",
+              "window.vm-main notebook > header > tabs > tab.vm-last-tab {",
               "window.vm-main box.vm-change-banner {", "window.vm-main menubutton.vm-status-panel",
               "window.vm-settings spinbutton", "window.aboutdialog label > selection",
               "-gtk-icon-size: 128px;", "window.vm-help .vm-help-bar {",
