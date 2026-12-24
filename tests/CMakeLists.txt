@@ -834,7 +834,8 @@ gtest_discover_tests(vermilion_diff_find_tests)
 
 # The diff launcher on a real display (the tests skip without one): the one diff window and the
 # comparisons shown in it, run on a worker thread.
-add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp)
+add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp
+    diff_choice_window_test.cpp)
 target_link_libraries(vermilion_diff_launcher_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

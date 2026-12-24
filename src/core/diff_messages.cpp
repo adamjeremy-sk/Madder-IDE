@@ -77,4 +77,12 @@ std::string formats_text(const DiffSide& left, const DiffSide& right, std::strin
            std::string(right_place);
 }
 
+std::string changed_note(std::string_view name) {
+    std::string note(name);
+    if (!note.empty() && note.front() >= 'a' && note.front() <= 'z') {
+        note.front() = static_cast<char>(note.front() - 'a' + 'A');
+    }
+    return note + " has changed since this comparison. Refresh (F5) compares again.";
+}
+
 } // namespace vermilion

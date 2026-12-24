@@ -35,6 +35,16 @@ inline constexpr std::string_view kDiffGoneMessage =
 // The time of day that the pane titles carry: "12:04:31".
 using DiffClock = std::function<std::string()>;
 
+// The status line when a choice comes too late: the text is no longer the one compared, or cannot
+// be changed just then.
+inline constexpr std::string_view kDiffChoiceLateMessage =
+    "The document had changed or was busy, so nothing was chosen. It has been compared again.";
+// After the last open place, after a choice was taken back, and when there is none to take back.
+inline constexpr std::string_view kDiffAllDecidedMessage = "Every place is decided.";
+inline constexpr std::string_view kDiffTakenBackMessage = "The last choice was taken back.";
+inline constexpr std::string_view kDiffNothingToTakeBackMessage =
+    "Nothing to take back: no choice was made here, or the document has changed since.";
+
 // The time of day of `time` (borrowed) in its own time zone: the hour from 00 to 23, the minutes
 // and the seconds, two digits each: "09:04:31", "21:05:09". A null `time` gives an empty text and
 // logs nothing.
@@ -55,6 +65,14 @@ std::string diff_title(std::string_view label, std::string_view time);
 // one in progress: its result is never shown. Main loop only.
 class DiffLauncher {
 public:
+    // A choice made in the window, for the document.
+    struct Made {
+        DiffChange change;
+        DiffChoice choice = DiffChoice::UseLeft;
+        std::optional<MergeEdit> edit; // what it changes, in lines of the right text; or nothing
+        bool places_hold = false;      // the left text is the one that the open places name
+    };
+
     // One request for a comparison: the banner's Show diff, the compares of the Tools menu, the
     // recovery question's Compare, or `vermilion --diff`.
     struct Request {
@@ -85,6 +103,24 @@ public:
         // its first take() gives nothing. It must not call the launcher. (`vermilion --diff`
         // returns when it is called, amendment A2.)
         std::function<void()> read;
+        // May be empty (every part): the right side is then only looked at. The document whose text
+        // take() gave as the right side, for the choices made in the window (core/diff_choice.h).
+        struct Target {
+            // Whether its text can be changed at all; asked at each comparison.
+            std::function<bool()> can_change;
+            // Makes a choice in the text of the latest take(). False when the text is another one
+            // by now or cannot be changed just then; nothing is done then.
+            std::function<bool(const Made&)> choose;
+            // Takes the latest choice back; false when there is none, or the text has changed
+            // since.
+            std::function<bool()> take_back;
+        };
+        Target target = {};
+        // May be empty. Watches both sides from each comparison on: `changed` is called, once is
+        // enough, with a line for the window when a text is not as it was taken. The watch ends
+        // when what is returned is destroyed.
+        std::function<std::shared_ptr<void>(std::function<void(const std::string&)> changed)>
+            watch = {};
         // May be empty. The recovery question's return (amendment A3): called once, when the
         // window closes (Escape, the title bar's close button), whatever it shows by then; kept
         // when later requests replace what the window shows. Every return kept is called, in the
@@ -130,6 +166,14 @@ public:
     void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
     std::uint64_t long_line_limit() const { return long_line_limit_; }
 
+    // Makes `choice` for `change` of the report shown, through the request's target, and compares
+    // again quietly (DiffView::show_again()): the next change to visit becomes the current one.
+    // When the text has changed since it was compared, nothing is chosen: both sides are compared
+    // again and the status line says so. Does nothing while a comparison runs.
+    void choose(const DiffChange& change, DiffChoice choice);
+    // Takes the latest choice back and compares again in the same way.
+    void take_back();
+
     // The window while it is open, else null (borrowed).
     DiffWindow* window() const { return window_.get(); }
     // True from the start of a comparison until its report is in both panes; false once it is
@@ -143,6 +187,9 @@ private:
     // A new comparison of the current request (compare() and Refresh): prepares it, if it asks
     // for that.
     void start();
+    // The same after a choice: nothing is prepared again (the clipboard may hold another text by
+    // now), and the window shows what it shows until the report is there.
+    void start_again(std::size_t right_line, std::string message);
     // Takes both sides and has the worker read them.
     void take_sides();
     // On the main loop after the worker has read both sides: calls the read, then compares them
@@ -170,6 +217,16 @@ private:
     // The comparison that a request's prepare() works for: gone once another one starts, the window
     // closes or the launcher goes, and `ready` then does nothing.
     std::shared_ptr<bool> prepared_;
+    // Set for a comparison after a choice: where to go in the right text, and what to say.
+    struct Again {
+        std::size_t right_line = 0;
+        std::string message;
+        bool had_place = false; // the report before it had an open place
+    };
+    std::optional<Again> again_;
+    std::shared_ptr<const DiffSnapshot> compared_; // the sides of the report shown, or to come
+    std::vector<std::size_t> chosen_lines_;        // where each choice was made, for take_back()
+    std::shared_ptr<void> watch_; // of the current request, while a report is shown
     // Declared last, so it goes first: no worker result arrives while the rest is torn down.
     std::unique_ptr<BackgroundScope> scope_;
 };
