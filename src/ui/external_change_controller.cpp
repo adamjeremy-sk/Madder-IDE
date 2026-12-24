@@ -215,6 +215,12 @@ void ExternalChangeController::show_banner(DocumentId id, BannerKind kind, bool 
     if (!buttons.diff.empty()) {
         offer.on_third = [this, id] { on_banner_diff(id); };
     }
+    // A document reopened in another encoding has a text that nobody else's version compares to.
+    if (!buttons.merge.empty() && record->modified && !record->read_only && !large &&
+        !record->encoding_chosen && host_.merge_base(id) != nullptr) {
+        offer.merge = buttons.merge;
+        offer.on_merge = [this, id] { on_banner_merge(id); };
+    }
     if (kind == BannerKind::NotAsSaved) {
         offer.primary = buttons.save;
         offer.on_primary = [this, id] { on_banner_save(id); };

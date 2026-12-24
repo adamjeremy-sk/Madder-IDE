@@ -39,6 +39,11 @@ public:
     std::optional<PageState> page_state(DocumentId id) const override;
     void set_baseline(DocumentId id, const FileStamp& stamp) override;
     void show_banner(DocumentId id, BannerOffer offer) override;
+    std::shared_ptr<const std::string> merge_base(DocumentId id) const override;
+    std::optional<MergeTexts> begin_merge(DocumentId id) override;
+    void give_up_merge(DocumentId id) override;
+    bool end_merge(DocumentId id, const GatheredEdits& edits, const FileStamp& stamp,
+                   FileText theirs) override;
     void hide_banner(DocumentId id) override;
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message) override;
     void mark_modified(DocumentId id) override;

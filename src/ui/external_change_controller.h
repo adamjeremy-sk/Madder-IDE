@@ -11,13 +11,16 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "core/baseline.h"
 #include "core/document_list.h"
 #include "core/external_change.h"
 #include "core/file_stamp.h"
 #include "core/settings_keys.h"
+#include "core/text_merge.h"
 #include "core/text_scan.h"
+#include "ui/background_task.h"
 #include "ui/banner_offer.h"
 #include "ui/debounce_timer.h"
 #include "ui/file_inspector.h"
@@ -53,6 +56,20 @@ public:
     // Shows the banner on the document's page with the offer's text, labels and answers, replacing
     // a banner that is already shown. The answers may be called later, from the banner's buttons.
     virtual void show_banner(DocumentId id, BannerOffer offer) = 0;
+
+    // Merging the document with its changed file (EditorPage::begin_merge() and what follows it):
+    // the text that both versions started from, null when it cannot be merged; the two texts of the
+    // document while its page is locked; and its end with the edits or without. An end is false
+    // when the text is not the one of the start. The defaults cannot merge.
+    virtual std::shared_ptr<const std::string> merge_base(DocumentId /*id*/) const {
+        return nullptr;
+    }
+    virtual std::optional<MergeTexts> begin_merge(DocumentId /*id*/) { return std::nullopt; }
+    virtual void give_up_merge(DocumentId /*id*/) {}
+    virtual bool end_merge(DocumentId /*id*/, const GatheredEdits& /*edits*/,
+                           const FileStamp& /*stamp*/, FileText /*theirs*/) {
+        return false;
+    }
 
     // Hides the banner; does nothing when none is shown.
     virtual void hide_banner(DocumentId id) = 0;
@@ -115,10 +132,13 @@ public:
 // loop, and drops its answer when the document or its baseline changed meanwhile. The banner's
 // buttons are banner_buttons() of its kind: Reload, Keep mine or Ignore, and on the banners Changed
 // and Returned a third, Show diff, which only asks the host's show_diff() for the document and
-// leaves the banner as it is. The banner NotAsSaved has Save Again (the host's save_again()),
-// Reload, which asks as reload_from_disk() does because the text may be the only good one, and Show
-// diff, which is left out when the file is over kLargeFileBytes: the diff window does not compare
-// it.
+// leaves the banner as it is. Before them the banner Changed has Merge, when the document is edited
+// and the host can merge it (external_change_merge.cpp): the changes of the file go into the text,
+// and where both changed the same lines the text stays and the diff window is shown. A merge is
+// given up when the document was saved or loaded, or its text changed, while it was worked out. The
+// banner NotAsSaved has Save Again (the host's save_again()), Reload, which asks as
+// reload_from_disk() does because the text may be the only good one, and Show diff, which is left
+// out when the file is over kLargeFileBytes: the diff window does not compare it.
 class ExternalChangeController {
 public:
     // list and host are borrowed and must outlive this object. `timer` is the watcher's debounce
@@ -211,6 +231,15 @@ private:
     void on_banner_secondary(DocumentId id, BannerKind kind);
     void on_banner_diff(DocumentId id);
     void on_banner_save(DocumentId id);
+    // The banner's Merge (external_change_merge.cpp).
+    struct Merged;
+    void on_banner_merge(DocumentId id);
+    void on_merge_read(DocumentId id, const std::shared_ptr<const std::string>& base,
+                       const FileProbe::Result& read);
+    void refuse_merge(DocumentId id, const std::string& reason);
+    static Merged work_merge(const MergeTexts& texts, const std::string& bytes,
+                             std::uint64_t long_line_limit, const CancelCheck& cancelled);
+    void on_merged(DocumentId id, const FileStamp& stamp, const Merged& merged);
     void on_looked(DocumentId id, const std::string& path, const FileStamp& used, bool hashed,
                    const FileInspection& seen, LookDone done);
     void on_reload_inspected(DocumentId id, const std::string& path, const FileInspection& seen);
@@ -231,6 +260,7 @@ private:
     std::set<DocumentId> running_; // documents with a check, scan or answer under way
     std::set<DocumentId> by_hand_; // documents whose scan under way is a File > Reload from Disk
     std::map<DocumentId, std::unique_ptr<FileProbe>> probes_;
+    BackgroundScope merges_;                                 // the merges being worked out
     gtkx::AsyncGuard<ExternalChangeController> guard_{this}; // last member: it goes first
 };
 

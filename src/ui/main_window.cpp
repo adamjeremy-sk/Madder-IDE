@@ -84,7 +84,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                            }
                        },
                        [this](DocumentId id) { file_opened(id); },
-                       [this](DocumentId id) { saves_.on_read_back_late(id); }}),
+                       [this](DocumentId id) { saves_.on_read_back_late(id); },
+                       [this](DocumentId id) { external_->check(id); }}),
       hand_over_(program_,
                  EncryptedHandOver::Callbacks{
                      [this](const std::string& message) { status_.show_message(message); },

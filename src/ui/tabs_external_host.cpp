@@ -49,6 +49,36 @@ void TabsExternalHost::show_banner(DocumentId id, BannerOffer offer) {
     page->show_banner(std::move(offer));
 }
 
+std::shared_ptr<const std::string> TabsExternalHost::merge_base(DocumentId id) const {
+    const EditorPage* page = tabs_.editor(id); // borrowed
+    return page != nullptr ? page->merge_base() : nullptr;
+}
+
+std::optional<MergeTexts> TabsExternalHost::begin_merge(DocumentId id) {
+    EditorPage* page = tabs_.editor(id); // borrowed
+    std::optional<MergeTexts> texts = page != nullptr ? page->begin_merge() : std::nullopt;
+    if (texts) {
+        tabs_.note_lock();
+    }
+    return texts;
+}
+
+void TabsExternalHost::give_up_merge(DocumentId id) {
+    EditorPage* page = tabs_.editor(id); // borrowed
+    if (page != nullptr) {
+        page->give_up_merge();
+        tabs_.note_lock();
+    }
+}
+
+bool TabsExternalHost::end_merge(DocumentId id, const GatheredEdits& edits, const FileStamp& stamp,
+                                 FileText theirs) {
+    EditorPage* page = tabs_.editor(id); // borrowed
+    const bool ended = page != nullptr && page->end_merge(edits, stamp, std::move(theirs));
+    tabs_.note_lock();
+    return ended;
+}
+
 void TabsExternalHost::hide_banner(DocumentId id) {
     EditorPage* page = tabs_.editor(id); // borrowed
     if (page != nullptr) {
