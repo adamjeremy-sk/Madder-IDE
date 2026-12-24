@@ -54,23 +54,35 @@ public:
     void handle(GApplicationCommandLine* cmdline);
 
     // Takes up one launch with kDiffOption among its options (core/launch_arguments.h): its file
-    // names are checked with make_diff_files(), each resolved against the launch's own working
-    // folder. Refused: every refusal is printed on the launch's terminal (standard error), nothing
-    // else is done and 1 is returned, the launch's exit status. Accepted: `compare` is called with
-    // the files and a `read` that keeps a reference on `cmdline` until it is called, and 0 is
-    // returned. Nothing is asked and nothing is created.
-    int compare(GApplicationCommandLine* cmdline);
+    // names are looked at and checked with make_diff_files(), each resolved against the launch's
+    // own working folder; when one is silent for kSilentCompareMs, a line on the terminal says so,
+    // and the launch goes on waiting. Refused: every refusal is printed on the launch's terminal
+    // (standard error), nothing else is done and the launch's exit status is 1. Accepted: `compare`
+    // is called with the files and a `read` that keeps a reference on `cmdline` until it is called,
+    // and the status is 0. Nothing is asked and nothing is created.
+    void compare(GApplicationCommandLine* cmdline);
 
-    // How long a launch waits for names that do not answer before the others open.
+    // 1 once a comparison was refused that this very process was launched for, else 0:
+    // g_application_run() has only the status that the signal's handler returned.
+    int exit_status() const { return exit_status_; }
+
+    // How long a launch waits for names that do not answer before the others open, and how long a
+    // comparison waits before it says so.
     static constexpr unsigned kSilentLaunchMs = 500;
+    static constexpr unsigned kSilentCompareMs = 5000;
 
 private:
     class Launch;
+    class Comparison;
+    // Forgets the launches and the comparisons that have ended.
+    void drop_finished();
 
     GApplication* app_; // borrowed
     Done done_;
     Compare compare_;
     std::vector<std::unique_ptr<Launch>> launches_; // the finished ones go at the next launch
+    std::vector<std::unique_ptr<Comparison>> comparisons_; // as launches_
+    int exit_status_ = 0;                                  // exit_status()
 };
 
 } // namespace vermilion::ui

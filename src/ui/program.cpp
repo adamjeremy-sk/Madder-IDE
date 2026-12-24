@@ -210,7 +210,8 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
     const vermilion::LaunchArguments launch = vermilion::split_launch_arguments(argc, argv);
     g_strfreev(argv);
     if (launch.diff) {
-        return state.command_line->compare(cmdline);
+        state.command_line->compare(cmdline);
+        return 0;
     }
     if (launch.files.empty()) {
         g_application_activate(app);
@@ -269,6 +270,9 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
                 return on_command_line(launched, cmdline, state);
             });
     int status = g_application_run(G_APPLICATION(application), argc, argv);
+    if (status == 0) {
+        status = state.command_line->exit_status();
+    }
     // Its launches hold the application; they let go while the application still exists.
     state.command_line.reset();
     // The diff window's own look goes before the launcher it borrows.

@@ -73,7 +73,7 @@ vermilion::OpenRequest request_of(const std::vector<vermilion::ArgumentFile>& ar
 
 vermilion::DiffFiles files_of(const std::vector<vermilion::ArgumentFile>& arguments,
                               const vermilion::KernelView& kernel) {
-    return vermilion::make_diff_files(arguments, kernel);
+    return vermilion::make_diff_files(arguments, look_at_all(arguments, kernel));
 }
 
 // The test's folder, with a fake /sys in its folder "sys", laid out as the kernel's: links from
