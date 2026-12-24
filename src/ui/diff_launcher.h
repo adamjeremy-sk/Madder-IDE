@@ -55,8 +55,8 @@ std::string diff_title(std::string_view label, std::string_view time);
 // one in progress: its result is never shown. Main loop only.
 class DiffLauncher {
 public:
-    // One request for a comparison: the banner's Show diff, Tools > Compare with Disk, the recovery
-    // question's Compare, or `vermilion --diff`.
+    // One request for a comparison: the banner's Show diff, the compares of the Tools menu, the
+    // recovery question's Compare, or `vermilion --diff`.
     struct Request {
         // The main window (borrowed; may be null). The window opens transient for it and is
         // destroyed with it. A later request with another parent that is not null makes the open
@@ -71,6 +71,14 @@ public:
         // closed document). Empty counts as nothing. It may read long_line_limit() but must not
         // call the launcher otherwise.
         std::function<std::optional<DiffRequest>()> take;
+        // May be empty. Called on the main loop at the start of every comparison of this request,
+        // before take(), which then waits until `ready` is called: at once or later, on the main
+        // loop. For a side that has to be asked for (the clipboard). `ready` may be called or
+        // dropped after the comparison it belongs to has been replaced or the launcher has gone:
+        // it then does nothing.
+        std::function<void(std::function<void()> ready)> prepare = {};
+        // May be empty. The status line when take() gives nothing, instead of kDiffGoneMessage.
+        std::function<std::string()> gone = {};
         // May be empty. Called once: when the first comparison of this request has read both
         // sides (the snapshot is taken: the files may go), before they are compared; or, when the
         // request ends before that, at once: a later request replaces it, the window closes, or
@@ -102,13 +110,14 @@ public:
     // window if it is not open (a DiffWindow over request.parent whose refresh starts a new
     // comparison of the current request, with the look of the last apply_look() if there was
     // one), and shows it or brings it forward. Then starts a comparison: the one in progress is
-    // cancelled, take() is called; when it gives nothing, the status line shows kDiffGoneMessage
-    // with empty panes and the read is called; otherwise both titles become diff_title() of their
-    // label and the clock's time, the status line shows kDiffComparingMessage with empty panes,
-    // the panes take the syntax_file of their side (DiffView::set_syntax_files, design item 17),
-    // and the worker reads both sides (read_sides), then, back on the main loop, the read is
-    // called and the worker compares them (compare_sides). The report is then shown in the view
-    // (DiffView::show), which fills the panes in slices.
+    // cancelled, prepare(), when there is one, is waited for with kDiffComparingMessage and empty
+    // panes, and take() is called; when it gives nothing, the status line shows the request's
+    // gone() or kDiffGoneMessage with empty panes and the read is called; otherwise both titles
+    // become diff_title() of their label and the clock's time, the status line shows
+    // kDiffComparingMessage with empty panes, the panes take the syntax_file of their side
+    // (DiffView::set_syntax_files, design item 17), and the worker reads both sides (read_sides),
+    // then, back on the main loop, the read is called and the worker compares them (compare_sides).
+    // The report is then shown in the view (DiffView::show), which fills the panes in slices.
     void compare(Request request);
 
     // The look of the panes: kept for later windows and applied to the open one at once
@@ -131,8 +140,11 @@ private:
     // Creates the window over `parent` (may be null), gives it the kept look and watches its
     // "destroy".
     void open_window(GtkWindow* parent);
-    // A new comparison of the current request (compare() and Refresh).
+    // A new comparison of the current request (compare() and Refresh): prepares it, if it asks
+    // for that.
     void start();
+    // Takes both sides and has the worker read them.
+    void take_sides();
     // On the main loop after the worker has read both sides: calls the read, then compares them
     // on the worker.
     void on_read(DiffSnapshot snapshot);
@@ -155,6 +167,9 @@ private:
     Request current_;             // the request the window shows; its `closed` is in returns_
     std::vector<std::function<void()>> returns_; // the returns kept, in the order they came
     bool busy_ = false;
+    // The comparison that a request's prepare() works for: gone once another one starts, the window
+    // closes or the launcher goes, and `ready` then does nothing.
+    std::shared_ptr<bool> prepared_;
     // Declared last, so it goes first: no worker result arrives while the rest is torn down.
     std::unique_ptr<BackgroundScope> scope_;
 };

@@ -34,6 +34,7 @@ DiffLauncher::DiffLauncher(GtkApplication* app, DiffClock clock)
     : app_(app), clock_(clock ? std::move(clock) : DiffClock(local_time_text)) {}
 
 DiffLauncher::~DiffLauncher() {
+    prepared_.reset();
     scope_.reset();
     if (window_ != nullptr) {
         GtkWindow* window = window_->window();
@@ -83,6 +84,23 @@ void DiffLauncher::open_window(GtkWindow* parent) {
 void DiffLauncher::start() {
     // The old scope goes, so the comparison in progress never delivers.
     scope_ = std::make_unique<BackgroundScope>();
+    prepared_.reset();
+    if (!current_.prepare) {
+        take_sides();
+        return;
+    }
+    prepared_ = std::make_shared<bool>(true);
+    busy_ = true;
+    window_->view().show_message(std::string(kDiffComparingMessage));
+    current_.prepare([this, wanted = std::weak_ptr<bool>(prepared_)] {
+        if (!wanted.expired()) {
+            prepared_.reset(); // a second call does nothing
+            take_sides();
+        }
+    });
+}
+
+void DiffLauncher::take_sides() {
     std::optional<DiffRequest> sides;
     if (current_.take) {
         sides = current_.take();
@@ -90,7 +108,7 @@ void DiffLauncher::start() {
     DiffView& view = window_->view();
     if (!sides) {
         busy_ = false;
-        view.show_message(std::string(kDiffGoneMessage));
+        view.show_message(current_.gone ? current_.gone() : std::string(kDiffGoneMessage));
         release_read();
         return;
     }
@@ -127,6 +145,7 @@ void DiffLauncher::on_destroyed() {
     std::vector<std::function<void()>> returns = std::move(returns_);
     returns_.clear();
     current_ = Request{};
+    prepared_.reset();
     scope_.reset();
     window_.reset();
     parent_ = nullptr;

@@ -56,6 +56,12 @@ window.vm-main notebook > stack {
     box-shadow: inset 1px 0 @vm_border, inset -1px -1px @vm_border;
 }
 
+/* The last tab the person was in, which Rearview Diff compares with (LB-41): a folded corner. */
+window.vm-main notebook > header > tabs > tab.vm-last-tab {
+    background-image: linear-gradient(135deg, @vm_link 6px, transparent 6px);
+    background-repeat: no-repeat;
+}
+
 /* Settings: number boxes as tall as a drop-down */
 window.vm-settings spinbutton {
     background-color: @vm_field_bg; background-image: none; color: @vm_field_text;

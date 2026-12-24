@@ -146,6 +146,11 @@ public:
     // Selects the tab of id, if it exists.
     void select(DocumentId id);
 
+    // Marks the tab of `id` as the last one the person was in, the one that Rearview Diff compares
+    // with (LB-41): a small corner at its top left and a line in its tooltip. The tab that had the
+    // mark loses it; nothing, or an unknown id, marks none.
+    void set_last_tab(std::optional<DocumentId> id);
+
     std::optional<CursorStatus> active_status() const;
 
     // The active document's editor page, or nullptr in the blank window (borrowed).
@@ -224,6 +229,7 @@ private:
     guint idle_id_ = 0;
     bool removing_ = false; // true while this object removes a page itself
     std::optional<ClosePress> close_press_;
+    std::optional<DocumentId> last_tab_; // set_last_tab()
     gtkx::SignalConnection page_changed_;
     gtkx::SignalConnection reordered_;
     gtkx::SignalConnection pressed_;

@@ -102,6 +102,21 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     return id;
 }
 
+// The corner is drawn by the stylesheet on the notebook's own tab widget, the label's parent.
+void DocumentTabs::set_last_tab(std::optional<DocumentId> id) {
+    if (id == last_tab_) {
+        return;
+    }
+    const std::optional<DocumentId> before = last_tab_;
+    last_tab_ = id;
+    for (const std::optional<DocumentId>& changed : {before, id}) {
+        Page* page = changed ? find_page(*changed) : nullptr;
+        if (page != nullptr) {
+            refresh_label(*page);
+        }
+    }
+}
+
 std::optional<CursorStatus> DocumentTabs::active_status() const {
     std::optional<DocumentId> active = list_.active();
     Page* page = active ? find_page(*active) : nullptr;
@@ -196,7 +211,20 @@ void DocumentTabs::refresh_label(Page& page) {
     std::string tooltip = record->path.empty()
                               ? record->title
                               : gtkx::take_string(g_filename_display_name(record->path.c_str()));
+    const bool last = last_tab_ == page.id;
+    if (last) {
+        tooltip += "\nLast tab: Rearview Diff compares with this one";
+    }
     page.editor.set_label(record->title, tooltip, record->needs_save());
+    GtkWidget* tab = gtk_widget_get_parent(page.editor.tab()); // borrowed; null before the append
+    if (tab == nullptr) {
+        return;
+    }
+    if (last) {
+        gtk_widget_add_css_class(tab, "vm-last-tab");
+    } else {
+        gtk_widget_remove_css_class(tab, "vm-last-tab");
+    }
 }
 
 } // namespace vermilion::ui

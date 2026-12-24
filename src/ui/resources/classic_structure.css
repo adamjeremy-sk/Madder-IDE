@@ -279,6 +279,12 @@ window.vm-main menubutton.vm-status-panel > button:checked {
     padding: 2px 5px 0 7px;
 }
 
+/* The last tab the person was in, which Rearview Diff compares with (LB-41): a folded corner. */
+window.vm-main notebook > header > tabs > tab.vm-last-tab {
+    background-image: linear-gradient(135deg, @vm_link 6px, transparent 6px);
+    background-repeat: no-repeat;
+}
+
 /* Help → About: GTK gives the keyboard focus to the program name, a selectable label, when the
    dialog opens, which selects all of it. Selected text there is drawn without a highlight. */
 window.aboutdialog label > selection {
