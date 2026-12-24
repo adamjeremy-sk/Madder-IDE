@@ -27,7 +27,7 @@ std::optional<MergeTexts> EditorPage::begin_merge() {
     }
     set_locked(true);
     edits_at_merge_ = edits_;
-    return MergeTexts{merge_base_, std::make_shared<const std::string>(text())};
+    return MergeTexts{merge_base_, std::make_shared<const std::string>(text()), open_places()};
 }
 
 void EditorPage::give_up_merge() {
@@ -66,17 +66,21 @@ void EditorPage::make_edits(const GatheredEdits& gathered) {
                                  FALSE, 0.0, 0.0);
 }
 
-// The page is unlocked last: until then its edits are held back, and told once. The edits are a
-// step of their own in the undo history: without the empty step first, GTK would join them with the
-// edit before when that has been undone and made again.
-bool EditorPage::end_merge(const GatheredEdits& edits, const FileStamp& stamp, FileText theirs) {
+// The next edits are a step of their own in the undo history: without this empty one, GTK would
+// join them with the edit before when that has been undone and made again.
+void EditorPage::begin_own_step() {
+    gtk_text_buffer_begin_user_action(GTK_TEXT_BUFFER(buffer_));
+    gtk_text_buffer_end_user_action(GTK_TEXT_BUFFER(buffer_));
+}
+
+// The page is unlocked last: until then its edits are held back, and told once.
+bool EditorPage::end_merge(const GatheredEdits& edits, const FileStamp& stamp, FileText theirs,
+                           const std::vector<DiffPlace>& places) {
     if (edits_ != edits_at_merge_ || !baseline_) {
         set_locked(false);
         return false;
     }
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
-    gtk_text_buffer_begin_user_action(buffer);
-    gtk_text_buffer_end_user_action(buffer);
+    begin_own_step();
     if (!edits.edits.empty()) {
         make_edits(edits);
     }
@@ -85,6 +89,11 @@ bool EditorPage::end_merge(const GatheredEdits& edits, const FileStamp& stamp, F
     }
     baseline_->stamp = stamp;
     merge_base_ = std::move(theirs);
+    if (places.empty()) {
+        places_->clear();
+    } else {
+        places_->set(merge_base_.text, text(), places);
+    }
     file_text_.reset(); // the text may be as it was after an Undo, but the file is not
     set_locked(false);
     return true;

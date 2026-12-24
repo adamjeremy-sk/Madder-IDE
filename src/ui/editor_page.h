@@ -30,6 +30,7 @@
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
+#include "ui/merge_places.h"
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
 #include "ui/typewriter_scroll.h"
@@ -234,7 +235,43 @@ public:
     // the file counts as changed again, the next save asks, and the document can be merged again.
     // False, and nothing but the unlocking, when the text is not the one that begin_merge() gave:
     // the edits are for that one.
-    bool end_merge(const GatheredEdits& edits, const FileStamp& stamp, FileText theirs);
+    //
+    // `places` are where both versions changed the same lines (MergePlan::places): they stay open
+    // until somebody chooses (choose()), and until then the next save is to ask (undecided()). They
+    // are about the file as it was read, so a load, a save, Keep mine and an Undo end them.
+    bool end_merge(const GatheredEdits& edits, const FileStamp& stamp, FileText theirs,
+                   const std::vector<DiffPlace>& places = {});
+
+    // The open places as lines of merge_base() and of the text now, and how many of them still
+    // have other lines than the file.
+    std::vector<DiffPlace> open_places() const;
+    std::size_t undecided() const;
+    // Every open place counts as decided as it is.
+    void decide_all();
+
+    // The number of changes of the text so far: the same number, the same text.
+    std::uint64_t edits() const { return edits_; }
+
+    // Whether the text can be edited just now; a read-only page's never can.
+    bool editable() const;
+
+    // A choice of the diff window (core/diff_choice.h) as it is made in the text.
+    struct Choice {
+        std::uint64_t edits = 0;          // edits() of the text that was compared
+        std::optional<TextEdit> edit;     // what it changes, if anything
+        std::optional<std::size_t> place; // the open place that it decides, if any
+        // The line of merge_base() after the change, when that is what the text was compared with.
+        std::optional<std::size_t> their_end;
+    };
+    // Makes it, its edit as a step of its own that one Undo takes back. False, and nothing done,
+    // when the text is another one by now, or cannot be edited (it is read-only, or the page is
+    // busy).
+    bool choose(const Choice& choice);
+    // Whether the text is still as the latest choice left it; and that choice taken back, up to
+    // kMostTakenBack of them one after another: its text and its place are as before. This is an
+    // edit too, not an Undo, so that what the page knows of its file stays.
+    bool can_take_back() const;
+    bool take_back();
 
     void set_wrap(bool wrap);
     bool wraps() const;
@@ -294,7 +331,11 @@ private:
     TextMark text_mark() const;
     bool text_is(const TextMark& mark) const;
     void make_edits(const GatheredEdits& gathered);
+    void begin_own_step();
+    bool places_hold() const;
+    TextEdit change_text(const TextEdit& edit);
     void look_behind_merge();
+    void leave_banner();
     void begin_history();
     void end_history();
     void settle_modified();
@@ -342,6 +383,17 @@ private:
     bool undone_since_written_ = false;
     std::uint64_t edits_ = 0;          // changes of the text, counted
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
+    // The places that a merge left open. They count only while merge_base_ is the text they name.
+    std::unique_ptr<MergePlaces> places_;
+    // A choice that can be taken back while the text is as it left it (`edits`): what was there,
+    // and the places.
+    struct Chosen {
+        std::uint64_t edits = 0;
+        std::optional<TextEdit> back;
+        MergePlaces::State places;
+    };
+    static constexpr std::size_t kMostTakenBack = 100; // each holds all the places there were
+    std::vector<Chosen> chosen_;
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
     TextFormat loading_format_; // and the format of the file then

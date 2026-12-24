@@ -80,6 +80,7 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     buffer_ = buffer.get();
+    places_ = std::make_unique<MergePlaces>(GTK_TEXT_BUFFER(buffer_));
     file_text_ = text_mark(); // a new document's: none
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
@@ -150,7 +151,19 @@ EditorPage::EditorPage(Callbacks callbacks)
     apply_look(EditorLook{});
 }
 
+// A button of the banner that was pressed has the keyboard, which would go to the tab with it.
+void EditorPage::leave_banner() {
+    GtkRoot* root = gtk_widget_get_root(banner_->widget());                  // borrowed
+    GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr; // borrowed
+    if (focus != nullptr && gtk_widget_is_ancestor(focus, banner_->widget()) != FALSE) {
+        gtk_widget_grab_focus(GTK_WIDGET(view_));
+    }
+}
+
 void EditorPage::show_banner(BannerOffer offer) {
+    if (offer.text != banner_->text()) {
+        leave_banner(); // another banner in its place, with other buttons
+    }
     banner_primary_ = std::move(offer.on_primary);
     banner_secondary_ = std::move(offer.on_secondary);
     banner_third_ = std::move(offer.on_third);
@@ -158,13 +171,8 @@ void EditorPage::show_banner(BannerOffer offer) {
     banner_->show(offer.text, offer.primary, offer.secondary, offer.third, offer.merge);
 }
 
-// A button of the banner that was pressed has the keyboard, which would go to the tab with it.
 void EditorPage::hide_banner() {
-    GtkRoot* root = gtk_widget_get_root(banner_->widget());                  // borrowed
-    GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr; // borrowed
-    if (focus != nullptr && gtk_widget_is_ancestor(focus, banner_->widget()) != FALSE) {
-        gtk_widget_grab_focus(GTK_WIDGET(view_));
-    }
+    leave_banner();
     banner_->hide();
     banner_primary_ = nullptr;
     banner_secondary_ = nullptr;
