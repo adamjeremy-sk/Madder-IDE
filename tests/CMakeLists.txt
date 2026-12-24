@@ -484,8 +484,10 @@ target_link_libraries(vermilion_look_limit_tests PRIVATE
 gtest_discover_tests(vermilion_look_limit_tests)
 
 # SaveController's look before a close or a quit, with its time limit, on a real display (the tests
-# skip without one): a look that never answers must not keep a tab open or the program running.
-add_executable(vermilion_save_look_tests save_controller_look_test.cpp)
+# skip without one): a look that never answers must not keep a tab open or the program running. The
+# reading back of a saved file (LB-49): one that holds something else keeps its tab.
+add_executable(vermilion_save_look_tests save_controller_look_test.cpp
+    save_controller_read_back_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
