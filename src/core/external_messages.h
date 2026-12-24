@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 
@@ -40,6 +41,9 @@ struct BannerButtons {
     // "Show diff" for Changed, Returned and NotAsSaved; empty for ChangedLarge, whose file is over
     // the 10 MiB that the diff window compares, so the banner has no third button.
     std::string diff;
+    // "Merge" for Changed, which the banner has before the others when the document can be merged
+    // with its file (core/text_merge.h); empty for every other kind.
+    std::string merge;
     // "Save Again" for NotAsSaved, which then is the first button and Reload the second; empty for
     // every other kind.
     std::string save;
@@ -47,6 +51,25 @@ struct BannerButtons {
 
 // Every label empty for None.
 BannerButtons banner_buttons(BannerKind kind);
+
+// After the banner's Merge: how many changes of the file the text took, and in how many places it
+// stays as it is because both changed the same lines.
+// taken, none kept out:
+//     "Merged \u201cT\u201d: 3 changes taken from disk."
+// both:
+//     "Merged \u201cT\u201d: 3 changes taken from disk; your lines kept in 1 place."
+// none taken:
+//     "Merged \u201cT\u201d: nothing taken from disk; your lines kept in 2 places."
+// neither:
+//     "\u201cT\u201d already holds every change made on disk."
+std::string merged_message(const std::string& title, std::size_t taken, std::size_t kept_out);
+
+// Added to it when the file's line endings changed too, which a merge does not take:
+// " The file has CRLF line endings now; a save writes LF."
+std::string merged_endings_note(LineEnding disk, LineEnding own);
+
+// "Could not merge \u201cT\u201d. REASON" (REASON a sentence)
+std::string merge_failed_message(const std::string& title, const std::string& reason);
 
 // The extra line in the quit question of an edited tab whose file also changed on disk:
 // "This file also changed on disk."

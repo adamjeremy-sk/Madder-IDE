@@ -67,8 +67,14 @@ EditorPage::EditorPage(Callbacks callbacks)
             run();
         }
     };
+    auto run_merge = [this] {
+        std::function<void()> run = banner_merge_;
+        if (run) {
+            run();
+        }
+    };
     banner_ = std::make_unique<ChangeBanner>(
-        ChangeBanner::Callbacks{run_primary, run_secondary, run_third});
+        ChangeBanner::Callbacks{run_primary, run_secondary, run_third, run_merge});
     gtk_widget_set_vexpand(scrolled_.get(), TRUE);
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
@@ -143,7 +149,8 @@ void EditorPage::show_banner(BannerOffer offer) {
     banner_primary_ = std::move(offer.on_primary);
     banner_secondary_ = std::move(offer.on_secondary);
     banner_third_ = std::move(offer.on_third);
-    banner_->show(offer.text, offer.primary, offer.secondary, offer.third);
+    banner_merge_ = std::move(offer.on_merge);
+    banner_->show(offer.text, offer.primary, offer.secondary, offer.third, offer.merge);
 }
 
 // A button of the banner that was pressed has the keyboard, which would go to the tab with it.
@@ -157,6 +164,7 @@ void EditorPage::hide_banner() {
     banner_primary_ = nullptr;
     banner_secondary_ = nullptr;
     banner_third_ = nullptr;
+    banner_merge_ = nullptr;
 }
 
 bool EditorPage::banner_visible() const {

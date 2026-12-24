@@ -10,7 +10,8 @@
 namespace vermilion::ui {
 
 // The text of a banner, its button labels and their answers. The banner shows its first two
-// buttons always and the third only when `third` is not empty ("Show diff"). An answer may be
+// buttons always, the third only when `third` is not empty ("Show diff"), and before them a
+// button for `merge` when that is not empty ("Merge"). An answer may be
 // empty: its button then does nothing.
 struct BannerOffer {
     std::string text;
@@ -20,6 +21,8 @@ struct BannerOffer {
     std::function<void()> on_primary;
     std::function<void()> on_secondary;
     std::function<void()> on_third;
+    std::string merge = {}; // "Merge", or empty for none
+    std::function<void()> on_merge = {};
 };
 
 } // namespace vermilion::ui

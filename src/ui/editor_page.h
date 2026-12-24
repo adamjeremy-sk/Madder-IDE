@@ -277,6 +277,7 @@ private:
     std::function<void()> banner_primary_; // what the banner's buttons do, set by show_banner()
     std::function<void()> banner_secondary_;
     std::function<void()> banner_third_;
+    std::function<void()> banner_merge_;
     std::unique_ptr<DocumentLoader> loader_; // set while the file loads
     LoadTimes load_times_;                   // load_times()
     std::unique_ptr<DocumentSaver> saver_;   // set while the text is saved

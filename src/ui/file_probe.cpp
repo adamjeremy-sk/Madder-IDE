@@ -29,17 +29,17 @@ FileProbe::Result failure(const std::string& error) {
 } // namespace
 
 FileProbe::FileProbe(const std::string& path, Callbacks callbacks, unsigned progress_ms,
-                     std::function<void()> first)
+                     std::function<void()> first, std::uint64_t limit, unsigned settle_ms)
     : callbacks_(std::move(callbacks)), progress_(std::make_shared<Progress>()),
       progress_ms_(progress_ms) {
     ticker_.start(progress_ms_, [this] { tick(); });
     std::shared_ptr<Progress> progress = progress_;
     scope_.run<Result>(
-        [path, progress, first = std::move(first)](const CancelCheck& cancelled) {
+        [path, progress, first = std::move(first), limit, settle_ms](const CancelCheck& cancelled) {
             if (first) {
                 first();
             }
-            return read_file(path, *progress, cancelled);
+            return read_file(path, limit, settle_ms, *progress, cancelled);
         },
         [this](Result result) { finish(std::move(result)); }, BackgroundPriority::Own);
 }
@@ -48,12 +48,18 @@ FileProbe::~FileProbe() = default;
 
 // The bytes are kept in one string of the size the file had at the open, so it is not copied as
 // it grows; a file that shrank while it was read keeps only what was read.
-FileProbe::Result FileProbe::read_file(const std::string& path, Progress& progress,
+FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t limit,
+                                       unsigned settle_ms, Progress& progress,
                                        const CancelCheck& cancelled) {
     RegularFile file;
     Status opened = file.open(path);
     if (!opened.is_ok()) {
         return failure(opened.error().message);
+    }
+    if (file.size() > limit) {
+        Result result = failure("Too large: " + path);
+        result.too_large = true;
+        return result;
     }
     progress.open.store(true);
     progress.total.store(file.size());
@@ -72,6 +78,8 @@ FileProbe::Result FileProbe::read_file(const std::string& path, Progress& progre
             result.scan = scanner.finish();
             result.scan.bytes = std::move(bytes);
             result.scan.mtime_us = file.mtime_us();
+            g_usleep(settle_ms * 1000UL);
+            result.changed = file.changed_since_open();
             return result;
         }
         scanner.feed(block.data(), n.value());

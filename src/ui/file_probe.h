@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string>
 
@@ -28,8 +29,10 @@ class FileProbe {
 public:
     struct Result {
         bool ok = false;
-        ScanResult scan;   // valid when ok
-        std::string error; // the reason, when not ok ("Could not read PATH: REASON")
+        ScanResult scan;        // valid when ok
+        std::string error;      // the reason, when not ok ("Could not read PATH: REASON")
+        bool too_large = false; // not ok: the file has more bytes than the limit
+        bool changed = false;   // ok, but somebody wrote the file while it was read
     };
 
     struct Callbacks {
@@ -38,6 +41,8 @@ public:
         std::function<void(int)> progress;
         std::function<void(const Result&)> finished; // once; never after this object is gone
     };
+
+    static constexpr std::uint64_t kAnySize = std::numeric_limits<std::uint64_t>::max();
 
     // How often the main loop looks at the progress, in milliseconds.
     static constexpr unsigned kProgressMs = 100;
@@ -48,9 +53,13 @@ public:
     // Starts reading the file at path (absolute) on a worker thread. The object may be destroyed
     // at any time, also from `finished`; that cancels the reading (the worker stops before its
     // next block) and no callback runs afterwards. Tests pass a shorter progress_ms, or `first`,
-    // which runs on the worker before the file is opened (as a share that does not answer).
+    // which runs on the worker before the file is opened (as a share that does not answer). A
+    // file of more than `limit` bytes is not read: Result::too_large. `settle_ms` is how long the
+    // worker waits after the last byte before it looks for Result::changed: a program that writes
+    // in place empties the file first, and an empty file that was read whole looks like any other.
     FileProbe(const std::string& path, Callbacks callbacks, unsigned progress_ms = kProgressMs,
-              std::function<void()> first = {});
+              std::function<void()> first = {}, std::uint64_t limit = kAnySize,
+              unsigned settle_ms = 0);
     ~FileProbe();
 
     // How far the worker is: the bytes read so far, and one for the open itself. A number that
@@ -69,8 +78,8 @@ private:
     };
 
     // The worker's whole job: open, read and scan the file. Runs on the worker thread.
-    static Result read_file(const std::string& path, Progress& progress,
-                            const CancelCheck& cancelled);
+    static Result read_file(const std::string& path, std::uint64_t limit, unsigned settle_ms,
+                            Progress& progress, const CancelCheck& cancelled);
     void tick();
     void finish(Result result);
 

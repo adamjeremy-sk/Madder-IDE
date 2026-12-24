@@ -40,16 +40,44 @@ std::string banner_text(BannerKind kind, const std::string& title) {
 BannerButtons banner_buttons(BannerKind kind) {
     switch (kind) {
     case BannerKind::Changed:
+        return BannerButtons{"Reload", "Keep mine", "Show diff", "Merge", ""};
     case BannerKind::Returned:
-        return BannerButtons{"Reload", "Keep mine", "Show diff", ""};
+        return BannerButtons{"Reload", "Keep mine", "Show diff", "", ""};
     case BannerKind::ChangedLarge:
-        return BannerButtons{"Reload", "Ignore", "", ""};
+        return BannerButtons{"Reload", "Ignore", "", "", ""};
     case BannerKind::NotAsSaved:
-        return BannerButtons{"Reload", "", "Show diff", "Save Again"};
+        return BannerButtons{"Reload", "", "Show diff", "", "Save Again"};
     case BannerKind::None:
         break;
     }
     return BannerButtons{};
+}
+
+std::string merged_message(const std::string& title, std::size_t taken, std::size_t kept_out) {
+    if (taken == 0 && kept_out == 0) {
+        return quoted(title) + " already holds every change made on disk.";
+    }
+    std::string line = "Merged " + quoted(title) + ": ";
+    if (taken == 0) {
+        line += "nothing";
+    } else {
+        line += std::to_string(taken) + (taken == 1 ? " change" : " changes");
+    }
+    line += " taken from disk";
+    if (kept_out > 0) {
+        line += "; your lines kept in " + std::to_string(kept_out) +
+                (kept_out == 1 ? " place" : " places");
+    }
+    return line + ".";
+}
+
+std::string merged_endings_note(LineEnding disk, LineEnding own) {
+    return std::string(" The file has ") + line_ending_label(disk) +
+           " line endings now; a save writes " + line_ending_label(own) + ".";
+}
+
+std::string merge_failed_message(const std::string& title, const std::string& reason) {
+    return "Could not merge " + quoted(title) + ". " + reason;
 }
 
 std::string quit_changed_line() {

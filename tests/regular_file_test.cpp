@@ -336,4 +336,16 @@ TEST_F(RegularFileTest, SocketIsRefusedBeforeItsOpen) {
     EXPECT_EQ(file.mtime_us(), 0);
 }
 
+// Somebody writes the file while it is read: what was read may be half old and half new.
+TEST_F(RegularFileTest, TellsThatTheFileWasWrittenSinceTheOpen) {
+    const std::string p = path("written.txt");
+    std::ofstream(p) << "one\ntwo\n";
+    RegularFile file;
+    EXPECT_TRUE(file.changed_since_open()) << "nothing is open";
+    ASSERT_TRUE(file.open(p).is_ok());
+    EXPECT_FALSE(file.changed_since_open());
+    std::ofstream(p, std::ios::app) << "three\n";
+    EXPECT_TRUE(file.changed_since_open());
+}
+
 } // namespace

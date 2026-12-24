@@ -136,4 +136,27 @@ TEST(ExternalMessages, AGoneFileGetsItsOwnQuestion) {
                           "will be lost."));
 }
 
+TEST(MergeMessages, TheyCountWhatWasTakenAndWhatStayed) {
+    using vermilion::merged_message;
+    EXPECT_EQ(merged_message("a.txt", 3, 0),
+              "Merged \u201ca.txt\u201d: 3 changes taken from disk.");
+    EXPECT_EQ(merged_message("a.txt", 1, 1),
+              "Merged \u201ca.txt\u201d: 1 change taken from disk; your lines kept in 1 place.");
+    EXPECT_EQ(merged_message("a.txt", 0, 2),
+              "Merged \u201ca.txt\u201d: nothing taken from disk; your lines kept in 2 places.");
+    EXPECT_EQ(merged_message("a.txt", 0, 0),
+              "\u201ca.txt\u201d already holds every change made on disk.");
+    EXPECT_EQ(vermilion::merge_failed_message("a.txt", "The file cannot be read."),
+              "Could not merge \u201ca.txt\u201d. The file cannot be read.");
+}
+
+// Only a changed file has it: not one that came back, is large, or does not hold the last save.
+TEST(MergeMessages, OnlyTheChangedBannerHasTheButton) {
+    EXPECT_EQ(vermilion::banner_buttons(BannerKind::Changed).merge, "Merge");
+    EXPECT_EQ(vermilion::banner_buttons(BannerKind::Returned).merge, "");
+    EXPECT_EQ(vermilion::banner_buttons(BannerKind::ChangedLarge).merge, "");
+    EXPECT_EQ(vermilion::banner_buttons(BannerKind::NotAsSaved).merge, "");
+    EXPECT_EQ(vermilion::banner_buttons(BannerKind::NotAsSaved).save, "Save Again");
+}
+
 } // namespace

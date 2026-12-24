@@ -116,4 +116,10 @@ Result<std::size_t> RegularFile::read(char* buffer, std::size_t capacity) {
     return Result<std::size_t>::ok(static_cast<std::size_t>(n));
 }
 
+bool RegularFile::changed_since_open() const {
+    struct stat st {};
+    return fd_ < 0 || ::fstat(fd_, &st) != 0 || static_cast<std::uint64_t>(st.st_size) != size_ ||
+           file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000) != mtime_us_;
+}
+
 } // namespace vermilion

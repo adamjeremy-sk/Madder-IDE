@@ -7,6 +7,7 @@
 #include <gtk/gtk.h>
 
 #include <string>
+#include <utility>
 
 #include "ui/change_banner.h"
 
@@ -27,13 +28,19 @@ protected:
     }
 };
 
-// The child of the banner's box at `index` (0 is the label, then the buttons in order), or null.
+// The child of the banner's box at `index` (0 is the label, then the buttons as they stand), or
+// null.
 GtkWidget* child(const ChangeBanner& banner, int index) {
     GtkWidget* at = gtk_widget_get_first_child(banner.widget()); // borrowed
     for (int i = 0; at != nullptr && i < index; ++i) {
         at = gtk_widget_get_next_sibling(at);
     }
     return at;
+}
+
+// The button for a merge (0), which stands first, or one of the other three (1 to 3).
+GtkWidget* button(const ChangeBanner& banner, int index) {
+    return child(banner, index + 1);
 }
 
 std::string button_label(GtkWidget* button) {
@@ -61,18 +68,19 @@ ChangeBanner::Callbacks counting(Clicks& clicks) {
                                    [&clicks] { ++clicks.third; }};
 }
 
-TEST_F(ChangeBannerTest, ALabelAndThreeButtonsTheThirdHidden) {
+TEST_F(ChangeBannerTest, ALabelAndFourButtonsTheOnesForAMergeAndTheThirdHidden) {
     ChangeBanner banner(ChangeBanner::Callbacks{});
     EXPECT_FALSE(banner.visible());
-    ASSERT_NE(child(banner, 3), nullptr);
-    EXPECT_EQ(child(banner, 4), nullptr);
+    ASSERT_NE(button(banner, 3), nullptr);
+    EXPECT_EQ(button(banner, 4), nullptr);
     ASSERT_TRUE(GTK_IS_LABEL(child(banner, 0)));
-    for (int index = 1; index <= 3; ++index) {
-        ASSERT_TRUE(GTK_IS_BUTTON(child(banner, index))) << index;
+    for (int index = 0; index <= 3; ++index) {
+        ASSERT_TRUE(GTK_IS_BUTTON(button(banner, index))) << index;
     }
-    EXPECT_TRUE(shown(child(banner, 1)));
-    EXPECT_TRUE(shown(child(banner, 2)));
-    EXPECT_FALSE(shown(child(banner, 3)));
+    EXPECT_FALSE(shown(button(banner, 0)));
+    EXPECT_TRUE(shown(button(banner, 1)));
+    EXPECT_TRUE(shown(button(banner, 2)));
+    EXPECT_FALSE(shown(button(banner, 3)));
 }
 
 TEST_F(ChangeBannerTest, ThreeLabelsShowThreeButtonsInOrder) {
@@ -81,22 +89,22 @@ TEST_F(ChangeBannerTest, ThreeLabelsShowThreeButtonsInOrder) {
     EXPECT_TRUE(banner.visible());
     EXPECT_EQ(banner.text(), "a.txt changed on disk.");
     EXPECT_STREQ(gtk_label_get_text(GTK_LABEL(child(banner, 0))), "a.txt changed on disk.");
-    EXPECT_EQ(button_label(child(banner, 1)), "Reload");
-    EXPECT_EQ(button_label(child(banner, 2)), "Keep mine");
-    EXPECT_EQ(button_label(child(banner, 3)), "Show diff");
-    EXPECT_TRUE(shown(child(banner, 1)));
-    EXPECT_TRUE(shown(child(banner, 2)));
-    EXPECT_TRUE(shown(child(banner, 3)));
+    EXPECT_EQ(button_label(button(banner, 1)), "Reload");
+    EXPECT_EQ(button_label(button(banner, 2)), "Keep mine");
+    EXPECT_EQ(button_label(button(banner, 3)), "Show diff");
+    EXPECT_TRUE(shown(button(banner, 1)));
+    EXPECT_TRUE(shown(button(banner, 2)));
+    EXPECT_TRUE(shown(button(banner, 3)));
 }
 
 TEST_F(ChangeBannerTest, AnEmptyThirdLabelHidesTheThirdButton) {
     ChangeBanner banner(ChangeBanner::Callbacks{});
     banner.show("big.txt changed on disk.", "Reload", "Ignore", "");
     EXPECT_TRUE(banner.visible());
-    EXPECT_EQ(button_label(child(banner, 2)), "Ignore");
-    EXPECT_TRUE(shown(child(banner, 1)));
-    EXPECT_TRUE(shown(child(banner, 2)));
-    EXPECT_FALSE(shown(child(banner, 3)));
+    EXPECT_EQ(button_label(button(banner, 2)), "Ignore");
+    EXPECT_TRUE(shown(button(banner, 1)));
+    EXPECT_TRUE(shown(button(banner, 2)));
+    EXPECT_FALSE(shown(button(banner, 3)));
 }
 
 TEST_F(ChangeBannerTest, ShowingAgainReplacesTheThirdButton) {
@@ -104,35 +112,51 @@ TEST_F(ChangeBannerTest, ShowingAgainReplacesTheThirdButton) {
     banner.show("one", "Reload", "Keep mine", "Show diff");
     banner.show("two", "Reload", "Ignore", "");
     EXPECT_EQ(banner.text(), "two");
-    EXPECT_EQ(button_label(child(banner, 2)), "Ignore");
-    EXPECT_FALSE(shown(child(banner, 3)));
+    EXPECT_EQ(button_label(button(banner, 2)), "Ignore");
+    EXPECT_FALSE(shown(button(banner, 3)));
     banner.show("three", "Reload", "Keep mine", "Show diff");
-    EXPECT_EQ(button_label(child(banner, 3)), "Show diff");
-    EXPECT_TRUE(shown(child(banner, 3)));
+    EXPECT_EQ(button_label(button(banner, 3)), "Show diff");
+    EXPECT_TRUE(shown(button(banner, 3)));
 }
 
 TEST_F(ChangeBannerTest, EachButtonCallsItsOwnCallback) {
     Clicks clicks;
     ChangeBanner banner(counting(clicks));
     banner.show("text", "Reload", "Keep mine", "Show diff");
-    click(child(banner, 3));
+    click(button(banner, 3));
     EXPECT_EQ(clicks.third, 1);
     EXPECT_EQ(clicks.primary, 0);
     EXPECT_EQ(clicks.secondary, 0);
-    click(child(banner, 1));
+    click(button(banner, 1));
     EXPECT_EQ(clicks.primary, 1);
-    click(child(banner, 2));
+    click(button(banner, 2));
     EXPECT_EQ(clicks.secondary, 1);
     EXPECT_EQ(clicks.third, 1);
     EXPECT_TRUE(banner.visible()) << "the owner hides the banner, not a click";
 }
 
+TEST_F(ChangeBannerTest, TheButtonForAMergeIsShownWithItsLabelOnly) {
+    int merges = 0;
+    Clicks clicks;
+    ChangeBanner::Callbacks callbacks = counting(clicks);
+    callbacks.merge = [&merges] { ++merges; };
+    ChangeBanner banner(std::move(callbacks));
+    banner.show("text", "Reload", "Keep mine", "Show diff", "Merge");
+    EXPECT_TRUE(shown(button(banner, 0)));
+    EXPECT_EQ(button_label(button(banner, 0)), "Merge");
+    click(button(banner, 0));
+    EXPECT_EQ(merges, 1);
+    EXPECT_EQ(clicks.primary + clicks.secondary + clicks.third, 0);
+    banner.show("text", "Reload", "Keep mine", "Show diff");
+    EXPECT_FALSE(shown(button(banner, 0)));
+}
+
 TEST_F(ChangeBannerTest, AButtonWithoutACallbackDoesNothing) {
     ChangeBanner banner(ChangeBanner::Callbacks{});
     banner.show("text", "Reload", "Keep mine", "Show diff");
-    click(child(banner, 1));
-    click(child(banner, 2));
-    click(child(banner, 3));
+    for (int index = 0; index <= 3; ++index) {
+        click(button(banner, index));
+    }
     EXPECT_TRUE(banner.visible());
 }
 
