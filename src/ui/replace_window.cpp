@@ -303,6 +303,9 @@ void ReplaceWindow::on_scope_toggled() {
 }
 
 void ReplaceWindow::replace_once() {
+    if (host_.may_edit && !host_.may_edit()) {
+        return;
+    }
     ReplaceResult result = replace_.replace();
     if (result.replaced || result.next.found) {
         scroll_to_match();

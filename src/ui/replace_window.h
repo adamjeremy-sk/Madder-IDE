@@ -44,6 +44,9 @@ public:
         // the job's done callback, which can be inside a change of tab, so it must not change
         // tabs. May be empty.
         std::function<void()> job_ended;
+        // Whether Replace may edit the document: not while its page loads, saves or is locked. May
+        // be empty: it always may.
+        std::function<bool()> may_edit;
         // A line for the main status bar: the progress while a job runs and how it ended. May be
         // empty.
         std::function<void(const std::string&)> message;

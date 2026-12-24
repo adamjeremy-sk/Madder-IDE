@@ -144,4 +144,22 @@ TEST_F(WindowShortcutsTest, CommandsWithoutAKeyStayWithoutOne) {
     EXPECT_TRUE(accels_of("win.word-wrap").empty());
 }
 
+// GTK's Inspector asks first whether to open, in a window of its own.
+TEST(WindowShortcuts, GtksInspectorDoesNotTakeTheKeyOfRearviewDiff) {
+    if (!gtk_init_check()) {
+        GTEST_SKIP() << "no display";
+    }
+    GtkApplication* app = gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE); // full reference
+    vermilion::ui::set_shortcuts(app);
+    GtkWidget* window = gtk_window_new(); // toplevel; destroyed below
+    GListModel* windows = gtk_window_get_toplevels();
+    const guint before = g_list_model_get_n_items(windows);
+    gboolean taken = FALSE;
+    g_signal_emit_by_name(window, "enable-debugging", TRUE, &taken); // Ctrl+Shift+D
+    EXPECT_TRUE(taken);
+    EXPECT_EQ(g_list_model_get_n_items(windows), before);
+    gtk_window_destroy(GTK_WINDOW(window));
+    g_object_unref(app);
+}
+
 } // namespace

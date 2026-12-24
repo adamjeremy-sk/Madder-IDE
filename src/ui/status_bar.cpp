@@ -38,8 +38,12 @@ void set_text(GtkWidget* label, const std::string& text) {
     gtk_label_set_text(GTK_LABEL(label), text.c_str());
 }
 
+// GTK builds the button's content anew for every label it is given, and this comes with every move
+// of the cursor.
 void set_button_text(GtkWidget* button, const std::string& text) {
-    gtk_menu_button_set_label(GTK_MENU_BUTTON(button), text.c_str());
+    if (g_strcmp0(gtk_menu_button_get_label(GTK_MENU_BUTTON(button)), text.c_str()) != 0) {
+        gtk_menu_button_set_label(GTK_MENU_BUTTON(button), text.c_str());
+    }
 }
 
 } // namespace

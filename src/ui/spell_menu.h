@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -70,7 +71,10 @@ private:
     SpellAdapter& adapter_;
     SpellChecker& checker_;
     std::function<void(const std::string&)> message_;
-    gtkx::ObjectPtr<GMenu> menu_;                 // the view holds a reference too
+    gtkx::ObjectPtr<GMenu> menu_;      // the view holds a reference too
+    gtkx::ObjectPtr<GMenu> languages_; // the submenu "Language", filled again when they change
+    std::vector<std::string> listed_;  // the dictionaries it lists
+    bool language_shown_ = false;      // it is the last section of menu_
     gtkx::ObjectPtr<GSimpleActionGroup> actions_; // the view holds a reference too
     GtkTextMark* word_start_ = nullptr;           // owned by the buffer: the word prepared for
     GtkTextMark* word_end_ = nullptr;

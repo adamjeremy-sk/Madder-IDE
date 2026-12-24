@@ -42,9 +42,29 @@ const Shortcut kShortcuts[] = {
     {"win.help-index", {"F1", nullptr, nullptr}},
 };
 
+// Ctrl+Shift+D is the one of GTK's two keys that toggles.
+gboolean on_enable_debugging(GtkWindow* window, gboolean toggle, gpointer) {
+    if (toggle != FALSE) {
+        g_signal_stop_emission_by_name(window, "enable-debugging");
+    }
+    return toggle; // TRUE: the key is taken
+}
+
+// Every window of the program comes to this list when it is made, GTK's own dialogs too.
+void on_windows_changed(GListModel* windows, guint position, guint /*removed*/, guint added,
+                        gpointer) {
+    for (guint i = position; i < position + added; ++i) {
+        gpointer window = g_list_model_get_item(windows, i); // full reference
+        g_signal_connect(window, "enable-debugging", G_CALLBACK(on_enable_debugging), nullptr);
+        g_object_unref(window);
+    }
+}
+
 } // namespace
 
 void set_shortcuts(GtkApplication* app) {
+    g_signal_connect(gtk_window_get_toplevels(), "items-changed", G_CALLBACK(on_windows_changed),
+                     nullptr);
     for (const Shortcut& shortcut : kShortcuts) {
         gtk_application_set_accels_for_action(app, shortcut.action, shortcut.accels);
     }

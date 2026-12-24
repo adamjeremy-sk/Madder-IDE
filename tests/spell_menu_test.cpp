@@ -329,4 +329,59 @@ TEST_F(SpellMenuTest, TheNextMisspeltWordIsSelectedWithTheCursorAtItsFarEnd) {
     EXPECT_EQ(selected(), "wrold@4"); // nothing changed
 }
 
+// The first GtkStack below `widget`, or nullptr: a menu's window has its pages there.
+GtkStack* stack_in(GtkWidget* widget) {
+    if (GTK_IS_STACK(widget)) {
+        return GTK_STACK(widget);
+    }
+    for (GtkWidget* child = gtk_widget_get_first_child(widget); child != nullptr;
+         child = gtk_widget_get_next_sibling(child)) {
+        if (GtkStack* found = stack_in(child)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+guint pages_of(GtkStack* stack) {
+    GtkSelectionModel* pages = gtk_stack_get_pages(stack); // full reference
+    const guint count = g_list_model_get_n_items(G_LIST_MODEL(pages));
+    g_object_unref(pages);
+    return count;
+}
+
+// GTK builds the menu's window once and follows the model. A submenu taken out and put in again
+// left its old page there with every right-click.
+TEST_F(SpellMenuTest, ManyRightClicksLeaveOneLanguagePage) {
+    open("a wrod and good words");
+    at(3);
+    GtkWidget* window = gtk_popover_menu_new_from_model(menu_->model()); // floating
+    gtk_widget_set_parent(window, view_);
+    GtkStack* stack = stack_in(window);
+    ASSERT_NE(stack, nullptr);
+    EXPECT_EQ(pages_of(stack), 2u); // the menu and Language
+    const Lines on_word = at(3);
+    const Lines beside = at(10);
+    for (int i = 0; i < 6; ++i) {
+        EXPECT_EQ(at(3), on_word);
+        EXPECT_EQ(at(10), beside);
+    }
+    EXPECT_EQ(beside, language_lines());
+    EXPECT_EQ(pages_of(stack), 2u);
+    gtk_widget_unparent(window);
+}
+
+// While the document is saved or replaced in its view cannot be edited; the menu that was
+// open already does not get around that.
+TEST_F(SpellMenuTest, NoCorrectionIntoATextThatCannotBeEdited) {
+    open("a wrod");
+    at(3);
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
+    run("correct", "word");
+    EXPECT_EQ(all_text(), "a wrod");
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), TRUE);
+    run("correct", "word");
+    EXPECT_EQ(all_text(), "a word");
+}
+
 } // namespace
