@@ -108,7 +108,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          bool remember) { open_checked_file(path, title, scan, remember); },
                   [this] { on_open_queue_idle(); },
                   [this](const std::string& path, const std::string& title,
-                         const EncryptedPlace& place) { hand_over_.take(path, title, place); }}),
+                         const EncryptedPlace& place) { hand_over_.take(path, title, place); },
+                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }}),
       saves_(window_, list_, tabs_,
              SaveController::Callbacks{
                  [this] { refresh(); },
@@ -220,11 +221,11 @@ bool MainWindow::on_close_request() {
         return false;
     }
     if (list_.empty()) {
-        remember_tabs({}, std::nullopt);
+        remember_tabs(tabs_at_quit());
         return false;
     }
-    saves_.ask_before_quit([this, order = tab_order(), active = list_.active()] {
-        remember_tabs(order, active);
+    saves_.ask_before_quit([this, quit = tabs_at_quit()] {
+        remember_tabs(quit);
         quit_confirmed_ = true;
         gtk_window_close(window_);
     });

@@ -14,8 +14,10 @@
 
 #include "core/document_list.h"
 #include "core/log.h"
+#include "core/open_arguments.h"
 #include "core/recent_files.h"
 #include "core/recovery_store.h"
+#include "core/reopen_plan.h"
 #include "core/settings_file.h"
 #include "core/spell_word_list.h"
 #include "core/tab_history.h"
@@ -90,7 +92,8 @@ public:
     // File > Open Recent (main_window_recent.cpp). An entry: the file of `uri` gets its tab
     // selected when one shows it; otherwise a file that is gone (missing, a folder, not a regular
     // file) is named on the status bar and leaves the list, and a regular file opens as File > Open
-    // opens it. A URI that names no local file does nothing.
+    // opens it. The disk is asked on a worker thread (LB-31). A URI that names no local file does
+    // nothing.
     void open_recent(const std::string& uri);
     // Clear Recent: empties the list.
     void clear_recent();
@@ -179,12 +182,21 @@ private:
     // Opens the files of the tabs kept in state.ini and names the skipped ones on the status bar
     // (main_window_start.cpp).
     void reopen_last_tabs();
+    // The opener is idle: tells which of those files did not open and selects the active one.
+    void end_reopen();
     // The ids of the documents in the order of their tabs: the document list follows a dragged tab
     // (main_window_start.cpp).
     std::vector<DocumentId> tab_order() const;
-    // Keeps the tabs in state.ini at a quit (main_window_start.cpp): `order` and `active` as they
-    // were when the quit started, the files as the document list has them now.
-    void remember_tabs(const std::vector<DocumentId>& order, std::optional<DocumentId> active);
+    // The tabs as they are when a quit starts, before its questions select and save them.
+    struct QuitTabs {
+        std::vector<DocumentId> order;
+        std::optional<DocumentId> active;
+        std::optional<std::string> not_come; // active_not_come() in core/reopen_plan.h
+    };
+    QuitTabs tabs_at_quit() const;
+    // Keeps the tabs in state.ini at a quit (main_window_start.cpp): those of `quit` and the ones
+    // that opened since, the files as the document list has them now.
+    void remember_tabs(const QuitTabs& quit);
     // The window's parts of the recovery prompt's Host (main_window_recovery.cpp).
     void close_blank_document();
     // The FileOpener's callbacks for the command line: a file is about to open; the queue is empty.
@@ -194,6 +206,8 @@ private:
     // Shows what the command line refused (and the tabs not reopened) once the queue is empty and
     // no page is loading (main_window_command_line.cpp).
     void show_pending_messages();
+    // One more line for show_pending_messages().
+    void add_pending_message(const std::string& text);
     RecoveryPrompt::Added add_recovered_document(RecoveryPrompt::Document document);
     // The recovery prompt's Compare: shows a copy against its file in the diff window, which
     // calls the comparison's `closed` when it closes (main_window_recovery.cpp).
@@ -214,12 +228,16 @@ private:
     // for a failed write the first time a write fails in this window's life, else an empty text
     // (every failure is logged).
     std::string keep_recent();
+    // An entry whose file is gone (`kind`: missing, a folder, not a regular file): it leaves the
+    // list, and the status bar names it.
+    void forget_recent(const std::string& path, PathKind kind);
     // Puts `path` at the top of the list (a file that opened, or a save's new name); a list that
     // does not change is neither shown again nor written. A failed write's first status line is
     // shown.
     void add_recent(const std::string& path);
     // The FileOpener's checked file: its tab opens (the blank page of a command-line start goes
-    // first, before_file_opens()); with `remember` its new document waits in recent_waiting_ for
+    // first, before_file_opens()), in front, or in its place behind when it comes late
+    // (FileOpener::late); with `remember` its new document waits in recent_waiting_ for
     // its first load to end. The file's check line goes to open_report_ first.
     void open_checked_file(const std::string& path, const std::string& title,
                            const ScanResult& scan, bool remember);
@@ -297,7 +315,8 @@ private:
     OpenReport open_report_{window_, &logging::debug, &g_get_monotonic_time};
     // The blank document the window made at start; none once it was closed by the recovery.
     std::optional<DocumentId> blank_id_;
-    // Set by open_command_line(), cleared by the first file that opens or when the queue is empty.
+    // Set by open_command_line() and the reopened tabs, cleared by the first file that opens or
+    // when no file is waited for.
     bool close_blank_on_open_ = false;
     // What the command line refused, shown when the queue is empty and no page is loading.
     std::string pending_messages_;
@@ -310,8 +329,8 @@ private:
     bool started_ = false;
     // Set by start() when the tabs of the last quit are to open once the recovery walk has ended.
     bool reopen_on_start_ = false;
-    // The file of the active tab of the last quit, selected when the reopened files are open.
-    std::optional<std::string> reopen_active_;
+    // The tabs of the last quit while they open, until the last late one has come (end_reopen).
+    std::optional<ReopenPlan> reopen_;
     // The document that a running Replace All job has locked; none without a job.
     std::optional<DocumentId> job_document_;
     // After recovery_ and tabs_, which its Host uses, so it is destroyed before them: a question

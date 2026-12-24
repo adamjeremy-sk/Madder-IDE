@@ -3,12 +3,17 @@
 // The main window's File > Open Recent: the list read from state.ini, its entries and Clear Recent.
 
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "core/batch_place.h"
 #include "core/last_tabs.h"
 #include "core/log.h"
 #include "core/open_arguments.h"
+#include "core/open_queue.h"
 #include "core/recent_files.h"
 #include "core/recovery_store.h"
 #include "ui/main_window.h"
@@ -85,13 +90,15 @@ void MainWindow::open_recent(const std::string& uri) {
         tabs_.select(open->id);
         return;
     }
-    const PathKind kind = classify_path(*path);
-    if (kind == PathKind::File) {
-        opener_.open_path(*path);
-        return;
-    }
-    std::string message = recent_gone_message(*path, kind);
-    if (recent_.remove(*path)) {
+    OpenBatch batch;
+    batch.paths = {*path};
+    batch.refused = [this](const std::string& gone, PathKind kind) { forget_recent(gone, kind); };
+    opener_.open_batch(std::move(batch));
+}
+
+void MainWindow::forget_recent(const std::string& path, PathKind kind) {
+    std::string message = recent_gone_message(path, kind);
+    if (recent_.remove(path)) {
         const std::string failed = keep_recent();
         if (!failed.empty()) {
             message += "; " + failed;
@@ -114,7 +121,15 @@ void MainWindow::open_checked_file(const std::string& path, const std::string& t
                                    const ScanResult& scan, bool remember) {
     open_report_.checked(title, opener_.check_us());
     before_file_opens();
-    const std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
+    std::optional<std::size_t> behind;
+    if (const OpenBatch* batch = opener_.late()) {
+        std::vector<std::string> tabs;
+        for (const DocumentRecord& record : list_.records()) {
+            tabs.push_back(record.path);
+        }
+        behind = batch_place(tabs, batch->paths, path);
+    }
+    const std::optional<DocumentId> id = tabs_.add_file(path, title, scan, behind);
     if (id && remember) {
         recent_waiting_.push_back(*id);
     }
