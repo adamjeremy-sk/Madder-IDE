@@ -159,7 +159,7 @@ TEST_F(UndoTest, ARecoveredTextStaysModified) {
 }
 
 // The view's own Undo, which the keys and the menu use: GTK turned it off when the text was changed
-// while the view was locked, as a Replace All does, and left it off.
+// while the view was locked, as a Replace All and a merge do, and left it off.
 TEST_F(UndoTest, TheKeysUndoWhatWasDoneUnderTheLock) {
     vermilion::ui::EditorPage* page = tabs_->editor(id_);
     page->set_locked(true);

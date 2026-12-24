@@ -10,7 +10,7 @@
 
 namespace vermilion::ui {
 
-// One Undo or Redo can be thousands of edits (a Replace All): they are told once.
+// One Undo or Redo can be thousands of edits (a Replace All, a merge): they are told once.
 void EditorPage::begin_history() {
     modified_before_history_ = gtk_text_buffer_get_modified(GTK_TEXT_BUFFER(buffer_)) != FALSE;
     in_history_.hold();

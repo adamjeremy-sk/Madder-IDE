@@ -99,6 +99,8 @@ void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& err
     }
     baseline_.reset();
     file_text_.reset();
+    set_merge_base(FileText{});
+    undone_since_written_ = false;
     forget_read_back();
     read_file_back();
 }
@@ -143,6 +145,7 @@ void EditorPage::look_after_failure(const std::string& error) {
 void EditorPage::end_failed(bool as_it_was, const std::string& error) {
     if (!as_it_was) {
         file_text_.reset();
+        set_merge_base(FileText{});
         in_no_file_ = true;
         checking_ = true; // still saving when the flag comes, so nobody hears of it twice
         gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
@@ -166,10 +169,14 @@ void EditorPage::read_file_back() {
     if (raw == nullptr) {
         in_no_file_ = false;
         file_text_ = text_mark();
+        before_merge_.reset();
         end_save(DocumentSaver::Outcome::Saved, std::string());
         return;
     }
     const std::string path = gtkx::take_string(raw);
+    if (before_merge_ && before_merge_->baseline.path != path) {
+        before_merge_.reset(); // the file that was merged is as it was
+    }
     reading_back_ = true;
     other_format_ = false;
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), TRUE);
@@ -192,6 +199,8 @@ void EditorPage::read_file_back() {
             }
             if (check.readable && check.same) {
                 file_text_ = other_format_ ? std::nullopt : std::optional<TextMark>(*mark);
+                set_merge_base(FileText{saved, saved_format_});
+                before_merge_.reset();
             }
             if (reading_back_) {
                 on_read_back(path, check);
@@ -229,6 +238,9 @@ void EditorPage::end_read_back() {
         settle_modified();
     }
     reading_back_ = false;
+    if (in_no_file_ && undone_since_written_) {
+        look_behind_merge();
+    }
     end_save(read_back_ == ReadBack::Same      ? DocumentSaver::Outcome::Saved
              : read_back_ == ReadBack::Differs ? DocumentSaver::Outcome::NotKept
                                                : DocumentSaver::Outcome::NotReadBack,
@@ -246,6 +258,8 @@ void EditorPage::on_late_read_back(const std::string& path, const SavedCheck& ch
     if (read_back_ == ReadBack::Same) {
         in_no_file_ = false;
         settle_modified();
+    } else if (undone_since_written_) {
+        look_behind_merge();
     }
     if (callbacks_.read_back_late) {
         callbacks_.read_back_late();

@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "core/baseline.h"
 #include "core/editor_look.h"
@@ -18,6 +19,7 @@
 #include "core/open_timing.h"
 #include "core/saved_check.h"
 #include "core/text_format.h"
+#include "core/text_merge.h"
 #include "core/text_scan.h"
 #include "ui/background_task.h"
 #include "ui/banner_offer.h"
@@ -60,6 +62,9 @@ public:
         // The file of a save was read back only after kReadBackLimitMs: read_back() has the answer,
         // and when it is right and the text has not changed since, the document is saved now.
         std::function<void()> read_back_late = {};
+        // An Undo came after a merge: the page knows its file as it did before the merge, so the
+        // file is to be looked at.
+        std::function<void()> undone_after_merge = {};
     };
 
     // An empty, editable page with the classic scheme, line numbers and no word wrap. The text is
@@ -207,6 +212,30 @@ public:
     // Makes this stamp the baseline; its path stays. Does nothing for a page without a baseline.
     void set_baseline_stamp(const FileStamp& stamp);
 
+    // The merge with the page's file after another program changed it (core/text_merge.h). It needs
+    // the text both versions started from: the page keeps the text of its last good load or save,
+    // up to kDiffMaxBytes, so there is none for a recovered document, after Keep mine (the changes
+    // refused then would come back) or after a save that went wrong. Null then: the page cannot
+    // merge. A load, a save and Keep mine replace it, so a file that was read for a merge belongs
+    // to the document only while this is the same text.
+    std::shared_ptr<const std::string> merge_base() const {
+        return baseline_ ? merge_base_.text : nullptr;
+    }
+
+    // Locks the page (set_locked) and gives both texts; nothing for a page that is busy or cannot
+    // merge. end_merge() or give_up_merge() must follow.
+    std::optional<MergeTexts> begin_merge();
+    void give_up_merge();
+
+    // Makes the edits (gather_edits()) as one action, which one Undo takes back, and unlocks the
+    // page. The file as it was read, its stamp and its text, is what the page knows of it from now
+    // on, so the next save does not ask about those changes. GTK does not tell what an Undo takes
+    // back, so any Undo from then on, until a save has gone well, brings the old knowledge back:
+    // the file counts as changed again, the next save asks, and the document can be merged again.
+    // False, and nothing but the unlocking, when the text is not the one that begin_merge() gave:
+    // the edits are for that one.
+    bool end_merge(const GatheredEdits& edits, const FileStamp& stamp, FileText theirs);
+
     void set_wrap(bool wrap);
     bool wraps() const;
 
@@ -231,7 +260,12 @@ public:
     std::uint64_t char_count() const;
 
 private:
-    // A text by its length in characters and its hash (core/file_hash.h).
+    // What the page knows of its file; and a text by its length in characters and its hash
+    // (core/file_hash.h).
+    struct Known {
+        Baseline baseline;
+        FileText base;
+    };
     struct TextMark {
         int characters = 0;
         std::uint64_t hash = 0;
@@ -256,8 +290,11 @@ private:
     void end_failed(bool as_it_was, const std::string& error);
     void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
+    void set_merge_base(FileText file);
     TextMark text_mark() const;
     bool text_is(const TextMark& mark) const;
+    void make_edits(const GatheredEdits& gathered);
+    void look_behind_merge();
     void begin_history();
     void end_history();
     void settle_modified();
@@ -297,6 +334,14 @@ private:
     // expect_file_time(); dropped by load() and when a save has written the file. After a save
     // that went wrong: the stamp of what the file holds instead.
     std::optional<Baseline> baseline_;
+    // The text that `baseline_` is about, for a merge; null when there is none.
+    FileText merge_base_;
+    // What the page knew before the first merge since the last load or good save; and whether an
+    // Undo has come since the last save wrote the file.
+    std::optional<Known> before_merge_;
+    bool undone_since_written_ = false;
+    std::uint64_t edits_ = 0;          // changes of the text, counted
+    std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
     TextFormat loading_format_; // and the format of the file then
@@ -323,13 +368,13 @@ private:
     // set_locked(): the notifications held back while a job edits the buffer, and whether the
     // view was editable before the lock.
     HeldEvents held_;
-    // The same while one Undo or Redo runs, which can be thousands of edits (a Replace All);
-    // it does not lock the page. And whether the text was modified before it.
+    // The same while one Undo or Redo runs, which can be thousands of edits (a Replace All, a
+    // merge); it does not lock the page. And whether the text was modified before it.
     HeldEvents in_history_;
     bool modified_before_history_ = false;
     // The text that the page's file holds, or that a new document starts with: an Undo or a Redo
     // that comes to it makes the document unmodified. None while the file holds something else: a
-    // recovered text, a save that went wrong, Keep mine, another format to save in.
+    // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.
     std::optional<TextMark> file_text_;
     bool editable_before_lock_ = true;
     double pending_scroll_ = 0.0; // the position restore_view_position() is putting back

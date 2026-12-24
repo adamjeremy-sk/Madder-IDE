@@ -56,6 +56,9 @@ public:
         // The file of a save that had ended without an answer has been read back
         // (EditorPage::read_back()). May be empty. Runs from the main loop.
         std::function<void(DocumentId)> read_back_late = {};
+        // An Undo came after a merge (EditorPage::end_merge): the document's file is to be looked
+        // at. May be empty.
+        std::function<void(DocumentId)> undone_after_merge = {};
     };
 
     // list must outlive this object.
@@ -132,6 +135,9 @@ public:
     // The document was just marked deleted_on_disk in the list: shows the mark on its tab, tells
     // the observer (a recovery copy of the text) and the window. Nothing for an unknown id.
     void note_deleted_on_disk(DocumentId id);
+
+    // A page was locked or unlocked from outside: tells the window, whose commands follow.
+    void note_lock();
 
     // The document's deleted_on_disk mark was just cleared in the list while it kept its text (its
     // file came back): refreshes its tab and tells the window (its commands follow). The observer

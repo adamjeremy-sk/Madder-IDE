@@ -11,6 +11,7 @@
 #include <optional>
 #include <utility>
 
+#include "core/diff_source.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
 #include "ui/source_language.h"
@@ -101,6 +102,7 @@ EditorPage::EditorPage(Callbacks callbacks)
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
         edited_while_writing_ = edited_while_writing_ || saver_ != nullptr || checking_;
+        ++edits_;
         if (!loading() && !clearing_ && !held_.hold_edited() && !in_history_.hold_edited()) {
             callbacks_.edited();
         }
@@ -119,8 +121,11 @@ EditorPage::EditorPage(Callbacks callbacks)
         });
     undoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "undo",
                                                    [this](GtkTextBuffer*) { begin_history(); });
-    undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo",
-                                                        [this](GtkTextBuffer*) { end_history(); });
+    undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo", [this](GtkTextBuffer*) {
+        undone_since_written_ = true;
+        look_behind_merge();
+        end_history();
+    });
     redoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "redo",
                                                    [this](GtkTextBuffer*) { begin_history(); });
     redone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "redo",
@@ -206,6 +211,8 @@ void EditorPage::begin_load(const std::string& path) {
     forget_read_back();
     in_no_file_ = false;
     file_text_.reset();
+    set_merge_base(FileText{});
+    before_merge_.reset();
     loading_baseline_.reset();
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
     gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
@@ -296,6 +303,8 @@ void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us
     stamp.mtime_us = mtime_us;
     stamp.time_only = true;
     baseline_ = Baseline{path, stamp};
+    set_merge_base(FileText{}); // the text the document was made from is not known
+    before_merge_.reset();
 }
 
 // The lock reuses the view's own editable flag, as save() does. The job edits the buffer through
@@ -331,6 +340,7 @@ void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
         if (stamp.hash != baseline_->stamp.hash) {
             read_back_ = ReadBack::None; // it was about other bytes
             file_text_.reset();          // and so was the text
+            merge_base_ = FileText{};
         }
         baseline_->stamp = stamp;
     }
@@ -445,6 +455,10 @@ void EditorPage::on_loaded(DocumentLoader::Outcome outcome, const std::string& e
         file_text_ = as_bytes ? TextMark{gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_)),
                                          baseline_->stamp.hash.value_or(0)}
                               : text_mark();
+        // A text of more characters has more bytes still, and set_merge_base() would drop it.
+        if (outcome == DocumentLoader::Outcome::Loaded && char_count() <= kDiffMaxBytes) {
+            set_merge_base(FileText{std::make_shared<const std::string>(text()), loading_format_});
+        }
     }
     loading_baseline_.reset();
     std::function<void(DocumentLoader::Outcome, const std::string&)> loaded = callbacks_.loaded;

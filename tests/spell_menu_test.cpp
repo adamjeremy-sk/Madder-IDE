@@ -371,7 +371,7 @@ TEST_F(SpellMenuTest, ManyRightClicksLeaveOneLanguagePage) {
     gtk_widget_unparent(window);
 }
 
-// While the document is saved or replaced in its view cannot be edited; the menu that was
+// While the document is saved, replaced in or merged its view cannot be edited; the menu that was
 // open already does not get around that.
 TEST_F(SpellMenuTest, NoCorrectionIntoATextThatCannotBeEdited) {
     open("a wrod");

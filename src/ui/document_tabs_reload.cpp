@@ -51,6 +51,10 @@ void DocumentTabs::note_deleted_on_disk(DocumentId id) {
     callbacks_.changed();
 }
 
+void DocumentTabs::note_lock() {
+    callbacks_.changed();
+}
+
 void DocumentTabs::note_back_on_disk(DocumentId id) {
     if (editor(id) == nullptr) {
         return;
