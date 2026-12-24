@@ -402,6 +402,10 @@ void ReplaceWindow::update_scope() {
     syncing_ = true;
     const bool usable = !replace_.job_active() && replace_.selection_available();
     gtk_widget_set_sensitive(selection_only_, usable ? TRUE : FALSE);
+    const bool can_replace = !replace_.read_only();
+    gtk_widget_set_sensitive(replace_button_, can_replace && !replace_.job_active() ? TRUE : FALSE);
+    gtk_widget_set_sensitive(replace_all_button_, // Cancel while a job runs
+                             can_replace || replace_.job_active() ? TRUE : FALSE);
     if (replace_.scope() == ReplaceScope::SelectionOnly) {
         gtk_check_button_set_active(GTK_CHECK_BUTTON(selection_only_), TRUE);
     } else {
@@ -431,6 +435,9 @@ void ReplaceWindow::open(const std::optional<std::string>& selection) {
     search_.set_on_status_changed([this] { update_status(); });
     listening_ = true;
     search_.refresh_status();
+    if (replace_.read_only()) {
+        search_.show_message(replace_read_only_message()); // why its buttons are grey
+    }
     update_status();
     update_scope();
     gtk_window_present(window_);

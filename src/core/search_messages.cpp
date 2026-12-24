@@ -109,4 +109,8 @@ std::string replacement_problem_message(const std::string& message) {
     return "Not a valid replacement: " + reason;
 }
 
+std::string replace_read_only_message() {
+    return "This document is read-only, so nothing can be replaced in it.";
+}
+
 } // namespace vermilion

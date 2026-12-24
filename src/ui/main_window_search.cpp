@@ -136,6 +136,10 @@ void MainWindow::open_replace(const std::optional<std::string>& selection) {
         find_->hide();
     }
     if (!replace_window_) {
+        replace_.set_read_only([this] {
+            const EditorPage* editor = tabs_.active_editor(); // borrowed
+            return editor != nullptr && !editor->busy() && !editor->editable();
+        });
         ReplaceWindow::Host host;
         host.active_view = [this] { return active_text_view(); };
         host.closed = [this] { focus_active_view(); };

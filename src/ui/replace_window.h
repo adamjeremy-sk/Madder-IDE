@@ -127,7 +127,7 @@ private:
     // and the scope without telling the controllers.
     void sync_widgets(const std::string& text);
     // Shows the scope the controller reports, and greys out "Selection only" when there is no
-    // selection to work on.
+    // selection to work on, and Replace and Replace All while the document is read-only.
     void update_scope();
     // Shows the replace controller's status line, in bold when it is a problem.
     void update_status();

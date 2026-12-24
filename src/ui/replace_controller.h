@@ -95,6 +95,12 @@ public:
     void set_replacement(const std::string& text);
     const std::string& replacement() const { return replacement_; }
 
+    // `read_only` tells whether the document in the search cannot be edited: Replace and Replace
+    // All are then refused, with replace_read_only_message() as the status (LB-66). GTK's buffer
+    // knows nothing of it: only its view is locked. Until it is set every document can be edited.
+    void set_read_only(std::function<bool()> read_only) { read_only_ = std::move(read_only); }
+    bool read_only() const { return read_only_ && read_only_(); }
+
     // Called when the Replace window opens. Forgets the remembered range and takes the document's
     // selection, when there is one, as the new range. The scope becomes SelectionOnly when the
     // selection spans more than one line, otherwise WholeDocument (a selection on one line is
@@ -214,6 +220,8 @@ private:
     SearchController& search_;
     std::unique_ptr<DebounceTimer> timer_;
     std::string replacement_;
+    std::function<bool()> read_only_;
+    bool refuse_read_only();
     ReplaceScope scope_ = ReplaceScope::WholeDocument;
     ReplacePacing pacing_;
     std::optional<Job> job_;

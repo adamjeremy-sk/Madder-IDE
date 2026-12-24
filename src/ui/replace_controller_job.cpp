@@ -66,6 +66,9 @@ ReplaceStart ReplaceController::start_replace_all() {
         return ReplaceStart::Busy;
     }
     search_.apply();
+    if (refuse_read_only()) {
+        return ReplaceStart::Refused;
+    }
     SearchSession* session = search_.session();
     if (session == nullptr) {
         return ReplaceStart::NothingToReplace;

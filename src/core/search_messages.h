@@ -26,6 +26,9 @@ std::string wrapped_message(bool forward);
 // (through with_commas(): "Replaced 1,234 matches").
 std::string replaced_message(std::uint64_t count);
 
+// "This document is read-only, so nothing can be replaced in it."
+std::string replace_read_only_message();
+
 // While a Replace All job runs: "Replacing: 1,204,000 of about 3,400,000" when total is above 0 and
 // not below replaced, otherwise "Replacing: 1,204,000" (a total of 0 means unknown). Both numbers
 // go through with_commas().
