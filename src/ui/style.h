@@ -33,10 +33,6 @@ public:
     // flag to match it (see set_theme). Returns null, with the error
     // logged and nothing installed, when a stylesheet resource is missing or there is no display.
     static std::unique_ptr<Style> install(Theme theme);
-    // For the callers that know only light and dark: the classic look.
-    static std::unique_ptr<Style> install(bool dark) {
-        return install(dark ? Theme::ClassicDark : Theme::ClassicLight);
-    }
 
     // Takes the provider off the display; the windows go back to the desktop's own look.
     ~Style();
@@ -51,8 +47,6 @@ public:
     // between two light themes announces nothing. Returns false (logged) when a stylesheet
     // resource is missing; the look and the flag stay as they were.
     bool set_theme(Theme theme);
-    // For the same callers.
-    bool set_dark(bool dark) { return set_theme(dark ? Theme::ClassicDark : Theme::ClassicLight); }
 
     // The theme now in use, and whether its palette is dark.
     Theme theme() const { return theme_; }

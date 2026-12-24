@@ -26,8 +26,8 @@ public:
     public:
         virtual ~Host() = default;
 
-        // The palette of the stylesheet, and GTK's own widgets with it: dark or light.
-        virtual void apply_palette(bool dark) = 0;
+        // The stylesheet and its palette, and GTK's own widgets with it: dark or light.
+        virtual void apply_theme(Theme theme) = 0;
 
         // The editor pages, the ones that are open and the ones made later.
         virtual void apply_look(const EditorLook& look) = 0;
@@ -60,7 +60,7 @@ public:
     // first. Before the first start() it only keeps the values.
     void apply(const EditorSettings& values);
 
-    // What the desktop says (core/colour_mode.h); it decides what the colour mode System means.
+    // What the desktop says (core/colour_mode.h); it decides what the choice System means.
     // Keeps the hints and, like apply(), brings the look up to date after the wait. Before the
     // first start() it only keeps them. Without hints, System means light.
     void set_hints(const SystemHints& hints);
@@ -76,8 +76,8 @@ private:
     // Starts the wait, if start() has been called.
     void schedule();
 
-    // Works out the palette, the look and the two limits for the values and the hints, and gives
-    // the Host the parts that differ from what it was given before, in this order: palette, look,
+    // Works out the theme, the look and the two limits for the values and the hints, and gives
+    // the Host the parts that differ from what it was given before, in this order: theme, look,
     // long-line limit, large-file limit.
     void flush();
 
@@ -87,7 +87,7 @@ private:
     SystemHints hints_;
     bool started_ = false;
     bool pending_ = false;
-    std::optional<bool> applied_dark_;
+    std::optional<Theme> applied_theme_;
     std::optional<EditorLook> applied_look_;
     std::optional<std::uint64_t> applied_limit_;
     std::optional<std::uint64_t> applied_large_;

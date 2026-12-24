@@ -20,7 +20,7 @@ namespace vermilion::ui {
 // Gives the program its look while there is no main window (M2.6, amendment A15), as the main
 // window does while it exists: the settings it is given, and the desktop's light or dark answer
 // followed through a SystemTheme, decided by an AppearanceController with a GlibTimer (100 ms
-// after the last change). It is that controller's Host: the palette goes to the style, the font
+// after the last change). It is that controller's Host: the theme goes to the style, the font
 // of the look to the font style, the look and the long-line limit to the launcher. A main window
 // gives the same parts their look itself, so this object is destroyed before a main window is
 // made. Main loop only.
@@ -41,8 +41,8 @@ public:
     DiffAppearance(const DiffAppearance&) = delete;
     DiffAppearance& operator=(const DiffAppearance&) = delete;
 
-    // Style::set_dark(dark) when there is a style.
-    void apply_palette(bool dark) override;
+    // Style::set_theme(theme) when there is a style.
+    void apply_theme(Theme theme) override;
 
     // FontStyle::set_font(look.font) when there is a font style, then DiffLauncher::apply_look.
     void apply_look(const EditorLook& look) override;

@@ -45,14 +45,14 @@ void AppearanceController::schedule() {
 }
 
 void AppearanceController::flush() {
-    const bool dark = resolve_dark(settings_.colour_mode, hints_);
-    const EditorLook look = make_look(settings_, dark);
+    const Theme theme = resolve_theme(settings_.colour_mode, hints_);
+    const EditorLook look = make_look(settings_, is_dark(theme));
     const std::uint64_t limit = settings_.long_line_limit;
     const std::uint64_t large = settings_.large_file_limit;
 
-    if (!applied_dark_ || *applied_dark_ != dark) {
-        applied_dark_ = dark;
-        host_.apply_palette(dark);
+    if (!applied_theme_ || *applied_theme_ != theme) {
+        applied_theme_ = theme;
+        host_.apply_theme(theme);
     }
 
     if (!applied_look_ || *applied_look_ != look) {

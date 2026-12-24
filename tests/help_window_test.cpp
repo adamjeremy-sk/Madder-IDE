@@ -529,14 +529,33 @@ TEST_F(HelpWindowTest, TheProgramsPaletteSwitchChangesTheColoursOfThePage) {
     gboolean flag = FALSE;
     g_object_get(settings, "gtk-application-prefer-dark-theme", &flag, nullptr);
     {
-        std::unique_ptr<vermilion::ui::Style> style = vermilion::ui::Style::install(false);
+        std::unique_ptr<vermilion::ui::Style> style =
+            vermilion::ui::Style::install(vermilion::Theme::ClassicLight);
         ASSERT_NE(style, nullptr);
         help_->page_view().refresh_colours();
         EXPECT_EQ(link_colour(*help_), colour_text("#0a246a"));
-        ASSERT_TRUE(style->set_dark(true));
+        ASSERT_TRUE(style->set_theme(vermilion::Theme::ClassicDark));
         EXPECT_EQ(link_colour(*help_), colour_text("#7fb2ff"));
-        ASSERT_TRUE(style->set_dark(false));
+        ASSERT_TRUE(style->set_theme(vermilion::Theme::ClassicLight));
         EXPECT_EQ(link_colour(*help_), colour_text("#0a246a"));
+    }
+    g_object_set(settings, "gtk-application-prefer-dark-theme", flag, nullptr);
+}
+
+// Between two light themes no flag changes, so the page is told (AppearanceHost's `themed`).
+TEST_F(HelpWindowTest, TheOtherLookOfTheSamePaletteReachesThePageOnceItIsTold) {
+    GtkSettings* settings = gtk_settings_get_default();
+    gboolean flag = FALSE;
+    g_object_get(settings, "gtk-application-prefer-dark-theme", &flag, nullptr);
+    {
+        std::unique_ptr<vermilion::ui::Style> style =
+            vermilion::ui::Style::install(vermilion::Theme::ClassicLight);
+        ASSERT_NE(style, nullptr);
+        help_->page_view().refresh_colours();
+        EXPECT_EQ(link_colour(*help_), colour_text("#0a246a"));
+        ASSERT_TRUE(style->set_theme(vermilion::Theme::StandardLight));
+        help_->page_view().refresh_colours();
+        EXPECT_EQ(link_colour(*help_), colour_text("#1b6acb"));
     }
     g_object_set(settings, "gtk-application-prefer-dark-theme", flag, nullptr);
 }

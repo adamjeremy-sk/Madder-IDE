@@ -79,11 +79,11 @@ vermilion::EditorSettings saved_settings() {
     return vermilion::load_settings(file);
 }
 
-// Whether the program starts dark: the colour mode of settings.ini. Follow system counts as light
+// The theme the program starts in: the choice of settings.ini. System counts as Classic Light
 // here; the main window or the diff window's own look gives the desktop's answer (SystemTheme)
 // before the first window is shown.
-bool start_dark() {
-    return vermilion::resolve_dark(saved_settings().colour_mode, vermilion::SystemHints{});
+vermilion::Theme start_theme() {
+    return vermilion::resolve_theme(saved_settings().colour_mode, vermilion::SystemHints{});
 }
 
 // The stylesheet, the editor font and the icon, once, before the program's first window (the
@@ -94,7 +94,7 @@ void prepare_look(GtkApplication* app, AppState& state) {
     }
     state.prepared = true;
     // Null when a stylesheet is missing (logged): the program then runs with the desktop's look.
-    state.style = vermilion::ui::Style::install(start_dark());
+    state.style = vermilion::ui::Style::install(start_theme());
     // Null without a display (logged): the text then keeps the system monospace font.
     state.font_style = vermilion::ui::FontStyle::install();
     // The icon is named after the application ID; GTK picks the size (badge in the title bar).

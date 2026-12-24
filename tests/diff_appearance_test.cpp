@@ -157,7 +157,7 @@ protected:
 };
 
 TEST_F(DiffAppearanceTest, TheSettingsAreGivenAtOnce) {
-    std::unique_ptr<Style> style = Style::install(false);
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     std::unique_ptr<FontStyle> font = FontStyle::install();
     ASSERT_NE(style, nullptr);
     ASSERT_NE(font, nullptr);
@@ -195,7 +195,7 @@ TEST_F(DiffAppearanceTest, AnOpenWindowTakesTheLookAtOnce) {
 }
 
 TEST_F(DiffAppearanceTest, FollowSystemFollowsTheDesktop) {
-    std::unique_ptr<Style> style = Style::install(false);
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     ASSERT_NE(style, nullptr);
     EditorSettings values;
     values.colour_mode = ColourMode::System;
@@ -227,7 +227,7 @@ TEST_F(DiffAppearanceTest, TheThemeNameAtTheStartCounts) {
 
 TEST_F(DiffAppearanceTest, TheDarkFlagOfTheStartCounts) {
     g_object_set(settings_, "gtk-application-prefer-dark-theme", TRUE, nullptr);
-    std::unique_ptr<Style> style = Style::install(false);
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     ASSERT_NE(style, nullptr);
     ASSERT_TRUE(style->prefer_dark_at_start());
     EditorSettings values;
@@ -241,7 +241,7 @@ TEST_F(DiffAppearanceTest, TheDarkFlagOfTheStartCounts) {
 }
 
 TEST_F(DiffAppearanceTest, NothingIsFollowedAfterItIsGone) {
-    std::unique_ptr<Style> style = Style::install(false);
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     ASSERT_NE(style, nullptr);
     EditorSettings values;
     values.colour_mode = ColourMode::System;
@@ -285,14 +285,14 @@ TEST_F(DiffAppearanceTest, TheLimitReachesATakeThatReadsIt) {
 }
 
 TEST_F(DiffAppearanceTest, EachPartGoesWhereItBelongs) {
-    std::unique_ptr<Style> style = Style::install(false);
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     std::unique_ptr<FontStyle> font = FontStyle::install();
     ASSERT_NE(style, nullptr);
     ASSERT_NE(font, nullptr);
     appearance_ = std::make_unique<DiffAppearance>(style.get(), font.get(), *launcher_,
                                                    EditorSettings{}, false);
     open_window();
-    appearance_->apply_palette(true);
+    appearance_->apply_theme(vermilion::Theme::ClassicDark);
     EXPECT_TRUE(style->dark());
     EXPECT_EQ(pane_colours(left()), scheme_colours(false)) << "the palette is not the look";
     EditorLook look;
