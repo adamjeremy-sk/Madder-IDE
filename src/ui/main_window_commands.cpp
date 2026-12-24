@@ -11,6 +11,7 @@
 #include <string>
 
 #include "core/log.h"
+#include "core/print_pages.h"
 #include "core/version.h"
 #include "ui/editor_page.h"
 #include "ui/window_title.h"
@@ -74,6 +75,20 @@ void MainWindow::edit(const char* widget_action) {
         logging::debug("edit: action=" + action +
                        " ms=" + std::to_string((g_get_monotonic_time() - begin) / 1000) +
                        " characters=" + std::to_string(editor->char_count()));
+    }
+}
+
+void MainWindow::move_line(bool down) {
+    EditorPage* editor = tabs_.active_editor(); // borrowed
+    if (editor != nullptr) {
+        editor->move_lines(down);
+    }
+}
+
+void MainWindow::insert_page_break() {
+    EditorPage* editor = tabs_.active_editor(); // borrowed
+    if (editor != nullptr) {
+        editor->insert(std::string(1, kPageBreak));
     }
 }
 

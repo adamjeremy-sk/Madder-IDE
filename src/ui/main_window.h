@@ -113,6 +113,11 @@ public:
     void close_active();
     void quit();
     void edit(const char* widget_action); // runs e.g. "clipboard.copy" on the active editor
+    // Edit > Move Line Up (Alt+Up) and Down: the cursor's line, or the lines of the selection,
+    // change places with the line above or below. Insert Page Break (Ctrl+Enter): a form feed at
+    // the cursor, where printing begins a page (core/print_pages.h).
+    void move_line(bool down);
+    void insert_page_break();
     void next_tab();
     void previous_tab();
     void set_word_wrap(bool wrap);

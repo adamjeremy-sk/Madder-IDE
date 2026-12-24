@@ -74,6 +74,15 @@ void on_paste(GSimpleAction*, GVariant*, gpointer data) {
 void on_select_all(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->edit("selection.select-all");
 }
+void on_move_line_up(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->move_line(false);
+}
+void on_move_line_down(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->move_line(true);
+}
+void on_insert_page_break(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->insert_page_break();
+}
 void on_find(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->find();
 }
@@ -152,6 +161,9 @@ const GActionEntry kActions[] = {
     {"copy", on_copy, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"paste", on_paste, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"select-all", on_select_all, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"move-line-up", on_move_line_up, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"move-line-down", on_move_line_down, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"insert-page-break", on_insert_page_break, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find", on_find, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find-next", on_find_next, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find-previous", on_find_previous, nullptr, nullptr, nullptr, {0, 0, 0}},

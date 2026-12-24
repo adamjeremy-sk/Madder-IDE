@@ -42,7 +42,9 @@ constexpr const char* kEditingActions[] = {"undo", "redo",      "cut",          
 // Commands that write the document or change its format: also greyed out while it loads or
 // saves, and for a read-only document. Reopen as and Reload from Disk are set in update_state():
 // they need a file and an idle document.
-constexpr const char* kWriteActions[] = {"save", "save-as", "save-encoding", "line-ending"};
+constexpr const char* kWriteActions[] = {
+    "save",         "save-as",        "save-encoding",    "line-ending",
+    "move-line-up", "move-line-down", "insert-page-break"};
 
 } // namespace
 

@@ -45,6 +45,13 @@
       <section>
         <item><attribute name="label">Select _All</attribute><attribute name="action">win.select-all</attribute></item>
       </section>
+      <section>
+        <item><attribute name="label">_Move Line Up</attribute><attribute name="action">win.move-line-up</attribute></item>
+        <item><attribute name="label">Move Line _Down</attribute><attribute name="action">win.move-line-down</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label">Insert Page _Break</attribute><attribute name="action">win.insert-page-break</attribute></item>
+      </section>
     </submenu>
     <submenu>
       <attribute name="label">_Search</attribute>

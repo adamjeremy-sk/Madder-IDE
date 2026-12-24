@@ -290,6 +290,15 @@ public:
     // text, the cursor and the undo history stay. The code is in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
 
+    // Puts `text` in at the cursor, or where the selection begins, which stays in the text, and the
+    // cursor after it.
+    void insert(const std::string& text);
+    // The cursor's line, or the lines that the selection touches, change places with the line below
+    // or above. The cursor and the selection go with them; at the edge of the text nothing happens.
+    // Each of the two is one step of Undo, and does nothing in a text that cannot be edited. The
+    // code is in editor_page_edit.cpp.
+    void move_lines(bool down);
+
     // Line, column, mode, tab width and language; the format fields are left to the caller.
     CursorStatus status() const;
 
