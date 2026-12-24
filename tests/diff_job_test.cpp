@@ -310,6 +310,26 @@ TEST_F(DiffJobCompare, EachMarkerRowNamesItsOwnFoldInBothPanes) {
     EXPECT_EQ(report.message, "Change 1 of 2: line 15 on disk, line 15 in the editor");
 }
 
+// The places are those of a merge with one text of the file: about another they say nothing.
+TEST_F(DiffJobCompare, PlacesCountOnlyForTheTextTheyWereFoundWith) {
+    const std::string file = "1\ntheirs\n3\nfour\n";
+    DiffRequest job = request(disk(put("a.txt", file)), editor("1\nmine\n3\n4\n"));
+    job.places_of = std::make_shared<const std::string>(file);
+    job.places = {{1, 2, 1, 2}};
+    const DiffReport report = compare(job);
+    ASSERT_EQ(report.layout.changes.size(), 2u);
+    EXPECT_EQ(report.layout.changes[0].place, 0u);
+    EXPECT_EQ(report.layout.changes[1].place, vermilion::kNoPlace);
+    EXPECT_EQ(report.message, "Undecided 1 of 1: line 2 on disk, line 2 in the editor");
+    // Next and Previous Change go to the places as long as there are any.
+    EXPECT_EQ(vermilion::changes_to_visit(report.layout), (std::vector<std::size_t>{0}));
+    put("a.txt", file + "5\n");
+    const DiffReport later = compare(job);
+    ASSERT_EQ(later.layout.changes.size(), 2u);
+    EXPECT_EQ(later.layout.changes[0].place, vermilion::kNoPlace);
+    EXPECT_EQ(vermilion::changes_to_visit(later.layout), (std::vector<std::size_t>{0, 1}));
+}
+
 TEST_F(DiffJobCompare, TheFirstProblemDecidesAndTheReportHoldsOnlyItsMessage) {
     const std::string big(kDiffMaxBytes + 1, 'a');
     const DiffReport missing = compare(request(disk(path_of("absent.txt")), editor(big)));

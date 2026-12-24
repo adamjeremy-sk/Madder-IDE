@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include <utility>
 
+#include "core/text_lines.h"
+
 namespace vermilion {
 
 namespace {
@@ -285,6 +287,74 @@ DiffResult diff_texts(std::string_view a, std::string_view b, const DiffLimits& 
                       const std::function<bool()>& cancelled) {
     Engine engine(a, b, limits, cancelled);
     return engine.run();
+}
+
+namespace {
+
+// Appends a block, moved by the lines before it; one that goes on from the last is part of it.
+void append_block(std::vector<DiffBlock>& blocks, DiffBlock block, std::size_t a, std::size_t b) {
+    block.a_begin += a;
+    block.a_end += a;
+    block.b_begin += b;
+    block.b_end += b;
+    if (!blocks.empty() && blocks.back().kind == block.kind && blocks.back().place == kNoPlace &&
+        block.place == kNoPlace) {
+        blocks.back().a_end = block.a_end;
+        blocks.back().b_end = block.b_end;
+        blocks.back().limited = blocks.back().limited || block.limited;
+        return;
+    }
+    blocks.push_back(block);
+}
+
+} // namespace
+
+DiffResult diff_around(std::string_view a, std::string_view b, const std::vector<DiffPlace>& places,
+                       const DiffLimits& limits, const std::function<bool()>& cancelled) {
+    if (places.empty() || a == b) {
+        return diff_texts(a, b, limits, cancelled);
+    }
+    const std::vector<std::size_t> a_starts = line_starts(a);
+    const std::vector<std::size_t> b_starts = line_starts(b);
+    DiffResult found;
+    found.a_lines = a_starts.size() - 1;
+    found.b_lines = b_starts.size() - 1;
+    std::size_t a_at = 0;
+    std::size_t b_at = 0;
+    for (std::size_t i = 0; i <= places.size(); ++i) {
+        const DiffPlace place = i < places.size() ? places[i]
+                                                  : DiffPlace{found.a_lines, found.a_lines,
+                                                              found.b_lines, found.b_lines};
+        const DiffLimits left{limits.gap_cap,
+                              limits.step_limit - std::min(limits.step_limit, found.steps)};
+        const DiffResult between =
+            diff_texts(lines_of(a, a_starts, a_at, place.a_begin),
+                       lines_of(b, b_starts, b_at, place.b_begin), left, cancelled);
+        if (between.status == DiffStatus::Cancelled) {
+            found.status = DiffStatus::Cancelled;
+            found.blocks.clear();
+            return found;
+        }
+        found.steps += between.steps;
+        for (const DiffBlock& block : between.blocks) {
+            append_block(found.blocks, block, a_at, b_at);
+        }
+        if (place.a_begin != place.a_end || place.b_begin != place.b_end) {
+            DiffBlock block;
+            const bool same = lines_of(a, a_starts, place.a_begin, place.a_end) ==
+                              lines_of(b, b_starts, place.b_begin, place.b_end);
+            block.kind = same ? BlockKind::Same : BlockKind::Changed;
+            block.place = same ? kNoPlace : i;
+            block.a_begin = place.a_begin;
+            block.a_end = place.a_end;
+            block.b_begin = place.b_begin;
+            block.b_end = place.b_end;
+            append_block(found.blocks, block, 0, 0);
+        }
+        a_at = place.a_end;
+        b_at = place.b_end;
+    }
+    return found;
 }
 
 } // namespace vermilion

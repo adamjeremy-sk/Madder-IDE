@@ -51,6 +51,7 @@ public:
         change.b_begin = block.b_begin;
         change.b_end = block.b_end;
         change.limited = block.limited;
+        change.place = block.place;
         for (std::size_t i = 0; i < paired; ++i) {
             add_row(RowKind::Changed, block.a_begin + i, block.b_begin + i);
         }
@@ -121,9 +122,20 @@ std::string change_text(const DiffLayout& layout, std::size_t index, std::string
         return "";
     }
     const DiffChange& change = layout.changes[index];
-    std::string text = "Change " + with_commas(index + 1) + " of " +
-                       with_commas(layout.changes.size()) + ": " +
-                       side_words(change.a_begin, change.a_end, left_place) + ", " +
+    std::string number =
+        "Change " + with_commas(index + 1) + " of " + with_commas(layout.changes.size());
+    if (change.place != kNoPlace) {
+        std::size_t before = 0;
+        std::size_t all = 0;
+        for (std::size_t i = 0; i < layout.changes.size(); ++i) {
+            if (layout.changes[i].place != kNoPlace) {
+                ++all;
+                before += i < index ? 1 : 0;
+            }
+        }
+        number = "Undecided " + with_commas(before + 1) + " of " + with_commas(all);
+    }
+    std::string text = number + ": " + side_words(change.a_begin, change.a_end, left_place) + ", " +
                        side_words(change.b_begin, change.b_end, right_place);
     if (change.limited) {
         text += ". ";

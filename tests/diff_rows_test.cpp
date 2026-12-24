@@ -377,6 +377,23 @@ TEST(DiffRows, TheChangeTextWritesCommasAndCountsAllChanges) {
               "Change 1,000 of 1,200: line 3,233 on disk, line 3,232 in the editor");
 }
 
+// Counted among themselves: what is left to decide is what matters while there is any.
+TEST(DiffRows, TheChangeTextOfAnOpenPlaceSaysUndecided) {
+    Blocks list = blocks("S4 C1/1 S2 C0/3 S1 C2/0 S1 C1/2");
+    list[1].place = 0;
+    list[5].place = 1;
+    const DiffLayout layout = vermilion::diff_layout(list);
+    EXPECT_EQ(layout.changes[0].place, 0u);
+    EXPECT_EQ(layout.changes[1].place, vermilion::kNoPlace);
+    EXPECT_EQ(layout.changes[2].place, 1u);
+    EXPECT_EQ(vermilion::change_text(layout, 0, "on disk", "in the editor"),
+              "Undecided 1 of 2: line 5 on disk, line 5 in the editor");
+    EXPECT_EQ(vermilion::change_text(layout, 1, "on disk", "in the editor"),
+              "Change 2 of 4: no lines on disk, lines 8 to 10 in the editor");
+    EXPECT_EQ(vermilion::change_text(layout, 2, "on disk", "in the editor"),
+              "Undecided 2 of 2: lines 9 to 10 on disk, no lines in the editor");
+}
+
 TEST(DiffRows, ALimitedChangeEndsWithTheNoteAndAWrongIndexGivesNothing) {
     const DiffLayout layout = lay_out("S2 L3/2 S1 C1/1");
     EXPECT_EQ(vermilion::change_text(layout, 0, "on disk", "in the editor"),

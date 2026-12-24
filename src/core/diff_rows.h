@@ -43,7 +43,8 @@ struct DiffRow {
     std::size_t right = kDiffNoLine; // a line of the right text (b), or kDiffNoLine
 };
 
-// The rows of one Changed block. Rows and lines count from 0 and `end` is not included.
+// The rows of one Changed block; those of two blocks can touch where one is a place. Rows and lines
+// count from 0 and `end` is not included.
 struct DiffChange {
     std::size_t row_begin = 0;
     std::size_t row_end = 0;
@@ -51,7 +52,8 @@ struct DiffChange {
     std::size_t a_end = 0;
     std::size_t b_begin = 0; // the lines of the right text
     std::size_t b_end = 0;
-    bool limited = false; // the block was shown whole (DiffBlock::limited)
+    bool limited = false;         // the block was shown whole (DiffBlock::limited)
+    std::size_t place = kNoPlace; // the place that a merge left open (DiffBlock::place)
 };
 
 // The rows `begin` to `end` (not included) are hidden behind the Marker row `marker`, which is
@@ -82,7 +84,8 @@ std::string fold_marker_text(std::size_t lines);
 // The status line text of change `index` (from 0): "Change 3 of 12: lines 118 to 124 on disk,
 // lines 118 to 127 in the editor". Each side reads "lines X to Y", "line X" or "no lines", then
 // its place ("on disk", "in the editor"); line numbers count from 1, with commas between
-// thousands. A limited change ends with ". " and kDiffLimitedNote. Empty when `index` is not
+// thousands. An open place is counted among the open places: "Undecided 1 of 2: ...". A limited
+// change ends with ". " and kDiffLimitedNote. Empty when `index` is not
 // below the number of changes.
 std::string change_text(const DiffLayout& layout, std::size_t index, std::string_view left_place,
                         std::string_view right_place);

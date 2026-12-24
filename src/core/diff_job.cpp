@@ -11,10 +11,12 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <numeric>
 #include <utility>
 #include <vector>
 
 #include "core/diff_messages.h"
+#include "core/text_lines.h"
 
 namespace vermilion {
 
@@ -164,27 +166,10 @@ std::string side_problem(const SnapshotSide& side, std::uint64_t long_line_limit
     return side_problem_message(side.side, side.name, long_line_limit);
 }
 
-// 0, then the position after every LF, then the size of the text when it does not end in an LF:
-// `side.lines + 1` entries.
-std::vector<std::size_t> line_starts(const DiffSide& side) {
-    std::vector<std::size_t> starts;
-    starts.reserve(side.lines + 1);
-    starts.push_back(0);
-    for (std::size_t i = 0; i < side.text.size(); ++i) {
-        if (side.text[i] == '\n') {
-            starts.push_back(i + 1);
-        }
-    }
-    if (!side.text.empty() && side.text.back() != '\n') {
-        starts.push_back(side.text.size());
-    }
-    return starts;
-}
-
 // The pane of one side: its rows joined by LF, fillers empty, a Marker row its fold's text, any
 // other row this side's line without its final LF, appended in place.
 std::string pane_text(const DiffLayout& layout, const DiffSide& side, bool left_side) {
-    const std::vector<std::size_t> starts = line_starts(side);
+    const std::vector<std::size_t> starts = line_starts(side.text);
     std::string out;
     out.reserve(side.text.size() + layout.rows.size() * 2);
     std::size_t fold = 0;
@@ -240,9 +225,15 @@ DiffSnapshot read_sides(const DiffRequest& request, const std::function<bool()>&
     if (!take_side(request.right, request.long_line_limit, cancelled, snapshot.right)) {
         return stopped();
     }
+    snapshot.places_of = request.places_of;
+    snapshot.places = request.places;
     snapshot.long_line_limit = request.long_line_limit;
     snapshot.limits = request.limits;
     return snapshot;
+}
+
+bool places_hold(const DiffSnapshot& snapshot) {
+    return snapshot.places_of != nullptr && *snapshot.places_of == snapshot.left.side.text;
 }
 
 DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool()>& cancelled) {
@@ -260,7 +251,9 @@ DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool(
         return report;
     }
     const DiffResult result =
-        diff_texts(snapshot.left.side.text, snapshot.right.side.text, snapshot.limits, cancelled);
+        diff_around(snapshot.left.side.text, snapshot.right.side.text,
+                    places_hold(snapshot) ? snapshot.places : std::vector<DiffPlace>{},
+                    snapshot.limits, cancelled);
     if (result.status == DiffStatus::Cancelled) {
         return DiffReport{};
     }
@@ -282,9 +275,23 @@ DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool(
             report.newline_note =
                 no_newline_note(left_open ? snapshot.left.name : snapshot.right.name);
         }
-        report.message = change_status(report, 0);
+        report.message = change_status(report, changes_to_visit(report.layout).front());
     }
     return report;
+}
+
+std::vector<std::size_t> changes_to_visit(const DiffLayout& layout) {
+    std::vector<std::size_t> open;
+    for (std::size_t i = 0; i < layout.changes.size(); ++i) {
+        if (layout.changes[i].place != kNoPlace) {
+            open.push_back(i);
+        }
+    }
+    if (open.empty()) {
+        open.resize(layout.changes.size());
+        std::iota(open.begin(), open.end(), std::size_t{0});
+    }
+    return open;
 }
 
 std::string change_status(const DiffReport& report, std::size_t index) {
