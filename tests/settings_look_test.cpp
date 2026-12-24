@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the Settings window with the program's stylesheet on a real display (the tests skip
-// without one): every drop-down, number box and button on its tabs is as tall as the Colour mode
+// without one): every drop-down, number box and button on its tabs is as tall as the Theme
 // drop-down, and every control in the second column starts at the same x on every tab (M2.8).
 
 #include <glib.h>
@@ -88,7 +88,7 @@ protected:
         g_display = gtk_init_check();
         test_resource::register_once();
         if (g_display) {
-            g_style = Style::install(false);
+            g_style = Style::install(vermilion::Theme::ClassicLight);
         }
     }
 
@@ -142,7 +142,7 @@ protected:
         });
     }
 
-    // The height of the Colour mode drop-down, with the Appearance tab shown.
+    // The height of the Theme drop-down, with the Appearance tab shown.
     float drop_down_height() const {
         if (!show(appearance_, {appearance_->colour_dropdown()})) {
             return -1.0F;
@@ -176,7 +176,7 @@ TEST_F(SettingsLookTest, TheNumberBoxesAndTheirButtonsAreAsTallAsADropDown) {
     }
 }
 
-TEST_F(SettingsLookTest, EveryControlOnEveryTabIsAsTallAsTheColourModeDropDown) {
+TEST_F(SettingsLookTest, EveryControlOnEveryTabIsAsTallAsTheThemeDropDown) {
     const float tall = drop_down_height();
     ASSERT_GT(tall, 0.0F);
     for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, files_}) {
@@ -189,6 +189,28 @@ TEST_F(SettingsLookTest, EveryControlOnEveryTabIsAsTallAsTheColourModeDropDown) 
             EXPECT_FLOAT_EQ(height_of(control), tall);
         }
     }
+}
+
+// The standard look keeps the sizes of the classic one (LB-44): its own controls are of one height
+// too.
+TEST_F(SettingsLookTest, TheStandardLookHasControlsOfOneHeightToo) {
+    ASSERT_TRUE(g_style->set_theme(vermilion::Theme::StandardLight));
+    const float tall = drop_down_height();
+    EXPECT_GT(tall, 0.0F);
+    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, files_}) {
+        EXPECT_TRUE(show(page, {page->widget()}));
+        std::vector<GtkWidget*> controls;
+        collect_controls(page->widget(), controls);
+        EXPECT_FALSE(controls.empty());
+        for (GtkWidget* control : controls) {
+            if (GTK_IS_SPIN_BUTTON(gtk_widget_get_parent(control))) {
+                continue; // the buttons of a number box are drawn inside its one-pixel border here
+            }
+            SCOPED_TRACE(std::string(G_OBJECT_TYPE_NAME(control)));
+            EXPECT_FLOAT_EQ(height_of(control), tall);
+        }
+    }
+    EXPECT_TRUE(g_style->set_theme(vermilion::Theme::ClassicLight));
 }
 
 TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {

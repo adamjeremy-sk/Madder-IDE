@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Loads a palette and the structure stylesheet from the resources into one CSS provider.
+// Loads the two stylesheets of a theme from the resources into one CSS provider.
 
 #include "ui/style.h"
 
@@ -19,9 +19,14 @@ namespace vermilion::ui {
 
 namespace {
 
-constexpr const char* kLightPalette = "/io/github/adamjeremy_sk/Vermilion/classic_light.css";
-constexpr const char* kDarkPalette = "/io/github/adamjeremy_sk/Vermilion/classic_dark.css";
-constexpr const char* kStructure = "/io/github/adamjeremy_sk/Vermilion/classic_structure.css";
+constexpr const char* kClassicLight = "/io/github/adamjeremy_sk/Vermilion/classic_light.css";
+constexpr const char* kClassicDark = "/io/github/adamjeremy_sk/Vermilion/classic_dark.css";
+constexpr const char* kClassicStructure =
+    "/io/github/adamjeremy_sk/Vermilion/classic_structure.css";
+constexpr const char* kStandardLight = "/io/github/adamjeremy_sk/Vermilion/standard_light.css";
+constexpr const char* kStandardDark = "/io/github/adamjeremy_sk/Vermilion/standard_dark.css";
+constexpr const char* kStandardStructure =
+    "/io/github/adamjeremy_sk/Vermilion/standard_structure.css";
 constexpr const char* kPreferDark = "gtk-application-prefer-dark-theme";
 
 using BytesPtr = std::unique_ptr<GBytes, decltype(&g_bytes_unref)>;
@@ -41,11 +46,31 @@ bool append_resource(const char* path, std::string& out) {
     return true;
 }
 
-// The palette first, then the structure: the same order as before.
-bool build_css(bool dark, std::string& css) {
+// The two sheets of a theme.
+struct Sheets {
+    const char* palette;
+    const char* structure;
+};
+
+Sheets sheets_of(Theme theme) {
+    switch (theme) {
+    case Theme::ClassicLight:
+        break;
+    case Theme::ClassicDark:
+        return {kClassicDark, kClassicStructure};
+    case Theme::StandardLight:
+        return {kStandardLight, kStandardStructure};
+    case Theme::StandardDark:
+        return {kStandardDark, kStandardStructure};
+    }
+    return {kClassicLight, kClassicStructure};
+}
+
+// The palette first, then the structure, which uses its names.
+bool build_css(Theme theme, std::string& css) {
     css.clear();
-    return append_resource(dark ? kDarkPalette : kLightPalette, css) &&
-           append_resource(kStructure, css);
+    const Sheets sheets = sheets_of(theme);
+    return append_resource(sheets.palette, css) && append_resource(sheets.structure, css);
 }
 
 // The value of gtk-application-prefer-dark-theme as GTK has it now.
@@ -67,14 +92,14 @@ void match_flag(bool dark) {
 
 } // namespace
 
-std::unique_ptr<Style> Style::install(bool dark) {
+std::unique_ptr<Style> Style::install(Theme theme) {
     GdkDisplay* display = gdk_display_get_default(); // borrowed
     if (display == nullptr) {
         logging::error("no display for the stylesheet");
         return nullptr;
     }
     std::string css;
-    if (!build_css(dark, css)) {
+    if (!build_css(theme, css)) {
         return nullptr;
     }
     // Full reference from _new (not floating); the display keeps its own once it is added.
@@ -91,13 +116,14 @@ std::unique_ptr<Style> Style::install(bool dark) {
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     GtkSettings* settings = gtk_settings_get_default(); // borrowed
     const bool at_start = settings != nullptr && prefer_dark_flag(settings);
-    match_flag(dark);
-    return std::make_unique<Style>(Token{}, std::move(provider), std::move(errors), dark, at_start);
+    match_flag(is_dark(theme));
+    return std::make_unique<Style>(Token{}, std::move(provider), std::move(errors), theme,
+                                   at_start);
 }
 
 Style::Style(Token, gtkx::ObjectPtr<GtkCssProvider> provider, gtkx::SignalConnection parsing_errors,
-             bool dark, bool prefer_dark_at_start)
-    : provider_(std::move(provider)), parsing_errors_(std::move(parsing_errors)), dark_(dark),
+             Theme theme, bool prefer_dark_at_start)
+    : provider_(std::move(provider)), parsing_errors_(std::move(parsing_errors)), theme_(theme),
       prefer_dark_at_start_(prefer_dark_at_start) {}
 
 Style::~Style() {
@@ -107,17 +133,17 @@ Style::~Style() {
     }
 }
 
-bool Style::set_dark(bool dark) {
-    if (dark == dark_) {
+bool Style::set_theme(Theme theme) {
+    if (theme == theme_) {
         return true;
     }
     std::string css;
-    if (!build_css(dark, css)) {
+    if (!build_css(theme, css)) {
         return false;
     }
     gtk_css_provider_load_from_string(provider_.get(), css.c_str());
-    match_flag(dark);
-    dark_ = dark;
+    match_flag(is_dark(theme));
+    theme_ = theme;
     return true;
 }
 
