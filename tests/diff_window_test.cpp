@@ -502,7 +502,10 @@ TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) 
     };
     show(kDiffOpenLines, kDiffOpenColumns);
     diff_->present();
-    const int wide = view.text_width(kDiffOpenColumns);
+    // Eighty columns beside numbers of four digits and two columns of buttons: there is room to
+    // spare while there are less.
+    const int wide = view.text_width(kDiffOpenColumns) + view.right().gutter().width_for(9999, 2) -
+                     view.right().gutter().width_for(kDiffOpenLines, 0);
     const int high = view.text_height(kDiffOpenLines);
     vermilion::ui::DiffPane& left = view.left();
     vermilion::ui::DiffPane& right = view.right();
@@ -516,8 +519,8 @@ TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) 
         EXPECT_FALSE(scrolls(across_of(*pane)));
         EXPECT_FALSE(scrolls(down_of(*pane)));
     }
-    // One line more scrolls down; two columns more scroll sideways.
-    show(kDiffOpenLines + 1, kDiffOpenColumns + 2);
+    // One line more scrolls down; more columns than the room to spare scroll sideways.
+    show(kDiffOpenLines + 1, kDiffOpenColumns + 40);
     EXPECT_TRUE(spin_until([&] { return scrolls(across_of(left)) && scrolls(down_of(left)); }));
     // The window can be made smaller than it opens, two text areas wide: narrower than both (the
     // four buttons of the bar may need more than one) and lower than one.

@@ -7,8 +7,11 @@
 #include <initializer_list>
 #include <memory>
 #include <utility>
+#include <vector>
 
+#include "core/window_size.h"
 #include "ui/glib_timer.h"
+#include "ui/start_size.h"
 #include "ui/window_title.h"
 
 namespace vermilion::ui {
@@ -63,6 +66,35 @@ GtkWidget* bar_button(const char* label, const char* action, const char* tooltip
     gtk_actionable_set_action_name(GTK_ACTIONABLE(button), action);
     gtk_widget_set_tooltip_text(button, tooltip);
     return button;
+}
+
+// What the frame of the window manager and a panel take of a screen, about, in pixels: GTK tells
+// neither.
+constexpr int kFrameWidth = 16;
+constexpr int kFrameHeight = 80;
+
+std::vector<WindowSize> without_frames(std::vector<WindowSize> screens) {
+    for (WindowSize& screen : screens) {
+        screen.width -= kFrameWidth;
+        screen.height -= kFrameHeight;
+    }
+    return screens;
+}
+
+// The room on the screen that shows the window's parent, or on every screen when that is not known.
+std::vector<WindowSize> screens_of(GtkWindow* window) {
+    GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window)); // borrowed
+    GtkWindow* parent = gtk_window_get_transient_for(window);         // borrowed
+    GdkSurface* surface =                                             // borrowed
+        parent != nullptr ? gtk_native_get_surface(GTK_NATIVE(parent)) : nullptr;
+    GdkMonitor* monitor = // borrowed
+        surface != nullptr ? gdk_display_get_monitor_at_surface(display, surface) : nullptr;
+    if (monitor == nullptr) {
+        return without_frames(screen_sizes(display));
+    }
+    GdkRectangle area;
+    gdk_monitor_get_geometry(monitor, &area);
+    return without_frames({WindowSize{area.width, area.height}});
 }
 
 // The natural size of `widget` along `orientation`, in pixels.
@@ -147,7 +179,9 @@ void DiffWindow::assemble() {
 }
 
 void DiffWindow::set_opening_size() {
-    const int width = view_.text_width(kDiffOpenColumns);
+    // Two columns of buttons and numbers of four digits: about what most comparisons have.
+    const int width =
+        view_.text_width(kDiffOpenColumns) + view_.right().gutter().width_for(9999, 2);
     const int height = view_.text_height(kDiffOpenLines);
     // Each pane asks for exactly the opening size while the window's child is measured, so its
     // natural size holds the bar, both titles, both panes side by side and the status line; then
@@ -162,7 +196,9 @@ void DiffWindow::set_opening_size() {
         gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(pane->widget()), -1);
         gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(pane->widget()), -1);
     }
-    gtk_window_set_default_size(window_, natural_width, natural_height);
+    const WindowSize size =
+        fit_window_size(WindowSize{natural_width, natural_height}, screens_of(window_));
+    gtk_window_set_default_size(window_, size.width, size.height);
 }
 
 void DiffWindow::update_changes() {

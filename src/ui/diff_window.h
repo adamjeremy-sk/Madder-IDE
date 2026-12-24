@@ -49,8 +49,9 @@ public:
     // a pane (Ctrl+F)"; amendment A17) calls find().open(). "win.close" (Escape) calls close().
     // Their keys are set on `app` here; the main window's Find, Find Next and Find Previous have
     // the same keys as Find, Next Change and Previous Change, and each window runs its own action.
-    // The window opens with the text area of each pane exactly text_width(kDiffOpenColumns) wide
-    // and text_height(kDiffOpenLines) high, and can be made smaller afterwards.
+    // The window opens with room for kDiffOpenColumns columns and the gutter in each pane and
+    // text_height(kDiffOpenLines) high, but no larger than its screen, and can be made smaller
+    // afterwards.
     DiffWindow(GtkApplication* app, GtkWindow* parent, Host host);
 
     DiffWindow(const DiffWindow&) = delete;

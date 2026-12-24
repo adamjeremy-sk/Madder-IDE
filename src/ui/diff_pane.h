@@ -8,14 +8,19 @@
 #include <gtksourceview/gtksource.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/diff_fill.h"
+#include "core/diff_job.h"
 #include "core/diff_rows.h"
 #include "core/editor_look.h"
 #include "ui/diff_folds.h"
+#include "ui/diff_gutter.h"
 #include "ui/diff_text_view.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -28,7 +33,9 @@ inline constexpr char kDiffPaneMotionController[] = "diff-pane-motion";
 
 // One side of the diff window (amendment A11): a scrolled window holding a diff text view that
 // shows one pane text of a DiffReport (core/diff_job.h) with the colours of its rows. The view is
-// read-only with no visible cursor, never wraps, has no line numbers and no current-line band,
+// read-only with no visible cursor, never wraps, has a gutter of its own with the numbers of its
+// side's lines and, when they are shown, the buttons of the choices (ui/diff_gutter.h), but not
+// GtkSourceView's line numbers, which would count the rows, and no current-line band,
 // and carries the class kEditorFontClass (ui/font_css.h), so it has the editor's font. Every
 // buffer of the pane is a GtkSourceBuffer without bracket matching and without undo. The text is
 // filled on the main loop in slices (next_slice_end() of kDiffFillSlice bytes, one slice per idle
@@ -95,7 +102,18 @@ public:
     // is closed, and then `done` (may be empty) is
     // called, last: it may call show() or clear() again, but must not destroy the pane. `done` is
     // never called from inside show(), not even for an empty text.
-    void show(std::string text, const DiffLayout& layout, std::function<void()> done);
+    //
+    // `behind` true: the pane goes on showing what it shows until the owner calls attach(), after
+    // `done`, so that both panes change at once and nothing flickers when a comparison is made
+    // again after a choice.
+    void show(std::string text, const DiffLayout& layout, std::function<void()> done,
+              bool behind = false);
+    void attach();
+
+    // The words to mark in the text of the next show(), whose rows they name, in row order.
+    void set_marks(std::vector<RowMark> marks) { marks_ = std::move(marks); }
+
+    DiffGutter& gutter() { return *gutter_; }
 
     // Stops a fill in progress (its `done` is never called), then shows the empty buffer, no
     // colours, no band and no folds.
@@ -114,6 +132,9 @@ public:
     // misses it. A call while a scroll waits replaces its row; show(), clear() and the pane's
     // destruction cancel it.
     void scroll_to_row(std::size_t row);
+
+    // Puts the cursor at the start of `row`, and with it nothing is selected.
+    void put_cursor(std::size_t row);
 
     // True while a scroll of scroll_to_row() waits to run.
     bool scrolling() const { return scroll_source_ != 0; }
@@ -158,8 +179,9 @@ private:
     // Inserts the next slice of the text, or, once it is all in, tags the next batch of folds;
     // true while more remain, false once finish_fill() has run.
     bool fill_slice();
-    // Attaches the filled buffer, paints its runs and calls `done` last.
+    // Attaches the filled buffer, unless it is `behind`, and calls `done` last.
     void finish_fill();
+    void tag_marks(std::size_t end);
     // Removes the idle source and drops what the fill held (buffer, text, runs, done).
     void stop_fill();
     // The idle callback of scroll_to_row(); `data` is the pane.
@@ -199,10 +221,18 @@ private:
     FoldTags next_tags_;                           // the fold tags of next_
     std::vector<DiffFold> folds_;                  // the folds of the text being filled
     std::size_t folds_tagged_ = 0;                 // how many of folds_ are tagged in next_
-    FoldTags shown_tags_;                          // the fold tags of shown_
-    std::vector<DiffFold> shown_folds_;            // the folds of the text shown
-    std::vector<std::size_t> opened_;              // the folds of shown_ opened alone
-    bool all_shown_ = false;                       // every fold of shown_ is shown
+    std::vector<RowMark> marks_;                   // the marks of the text being filled
+    std::size_t marks_tagged_ = 0;                 // how many of them are tagged in next_
+    GtkTextTag* next_word_ = nullptr;              // borrowed: the tag of the marks in next_
+    GtkTextTag* shown_word_ = nullptr;             // and in shown_
+    GdkRGBA word_{};                               // its colour, of the look
+    std::vector<std::uint32_t> numbers_;           // the line numbers of the text being filled
+    bool behind_ = false;                          // the fill waits for attach() once it is in
+    std::unique_ptr<DiffGutter> gutter_;
+    FoldTags shown_tags_;               // the fold tags of shown_
+    std::vector<DiffFold> shown_folds_; // the folds of the text shown
+    std::vector<std::size_t> opened_;   // the folds of shown_ opened alone
+    bool all_shown_ = false;            // every fold of shown_ is shown
     std::function<void(std::size_t)> fold_listener_;
     bool pointer_on_marker_ = false;
     // Declared last, so they are disconnected first; the controllers belong to the view.
