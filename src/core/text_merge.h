@@ -27,6 +27,7 @@ struct FileText {
 struct MergeTexts {
     FileText base;                           // the file as it was last loaded or saved
     std::shared_ptr<const std::string> mine; // the text now
+    std::vector<DiffPlace> open = {};        // the places that a merge before this one left open
 };
 
 // Lines of `mine` to replace by `text`. Lines count from 0 and `end` is not included; begin == end
@@ -41,10 +42,11 @@ struct MergePlan {
     DiffStatus status = DiffStatus::Done; // Cancelled: everything else is empty
     // In order and never touching one another. Applied to `mine` they give the merged text.
     std::vector<MergeEdit> edits;
-    // The changes of `theirs` that are not in `mine` yet: how many the edits take, and how many
-    // stay out because `mine` was changed in the same place.
-    std::size_t taken = 0;
-    std::size_t kept_out = 0;
+    std::size_t taken = 0; // the changes of `theirs` that the edits take
+    // Where both versions changed the same lines, or lines that touch: `mine` stays as it is there,
+    // and somebody has to choose. In order, `a` the lines of `theirs`, `b` those of the merged
+    // text.
+    std::vector<DiffPlace> places;
 };
 
 // `mine` and `theirs` both come from `base`. A change of `theirs` is taken where `mine` still is as
@@ -52,17 +54,28 @@ struct MergePlan {
 // 2026-12-23), and nothing counts when both made the same change. So no line that `mine` added or
 // changed is ever touched, and the lines an edit replaces are lines of `base`.
 //
+// `open` are the places that a merge before this one left, `a` the lines of `base` (then `theirs`)
+// and `b` those of `mine`: the ones where nobody has chosen yet stay places of this merge, also
+// where `theirs` has not changed since.
+//
 // The texts are UTF-8 with every line ending made LF (DiffSide::text); a line is the text up to and
 // including its LF, so a last line without one differs from the same line with one. `limits` holds
 // for each of the two comparisons, `cancelled` as for diff_texts().
 MergePlan plan_merge(std::string_view base, std::string_view mine, std::string_view theirs,
-                     const DiffLimits& limits, const std::function<bool()>& cancelled);
+                     const DiffLimits& limits, const std::function<bool()>& cancelled,
+                     const std::vector<DiffPlace>& open = {});
 
 // An edit in characters of the text it is made in, as a text widget wants it.
 struct TextEdit {
     std::size_t begin = 0; // code points before the edit
     std::size_t end = 0;   // where the replaced text ends
     std::string text;
+};
+
+// Lines `begin` to `end` (not included) of a text, counted from 0.
+struct LineSpan {
+    std::size_t begin = 0;
+    std::size_t end = 0;
 };
 
 // Where an edit was made, and how many characters it put there.
@@ -93,5 +106,17 @@ std::size_t moved_offset(const std::vector<TextMove>& moves, std::size_t offset)
 // LF, CR LF or a lone CR.
 std::vector<TextEdit> edits_in_characters(std::string_view original,
                                           const std::vector<MergeEdit>& edits);
+
+// Characters `begin` to `end` of a text.
+struct CharacterSpan {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+};
+
+// The whole lines that `spans` of `original` touch, spans and lines in order: a span begins at the
+// start of its first line and ends at the start of the line after its last. Lines as in
+// edits_in_characters(). An empty span at the start of a line has no lines.
+std::vector<LineSpan> lines_of_spans(std::string_view original,
+                                     const std::vector<CharacterSpan>& spans);
 
 } // namespace vermilion

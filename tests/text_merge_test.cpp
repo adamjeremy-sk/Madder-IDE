@@ -68,7 +68,7 @@ TEST(TextMerge, ChangesInDifferentPlacesAreBothThere) {
     const MergePlan found =
         plan("1\n2\n3\n4\n5\n6\n7\n", "1\nmine\n3\n4\n5\n6\n7\n", "1\n2\n3\n4\ntheirs\n6\n");
     EXPECT_EQ(found.taken, 2u);
-    EXPECT_EQ(found.kept_out, 0u);
+    EXPECT_EQ(found.places.size(), 0u);
     EXPECT_EQ(applied("1\nmine\n3\n4\n5\n6\n7\n", found), "1\nmine\n3\n4\ntheirs\n6\n");
 }
 
@@ -76,7 +76,7 @@ TEST(TextMerge, WhereBothChangedTheSameLineMineStays) {
     const std::string mine = "1\nmine\n3\n4\n5\n";
     const MergePlan found = plan("1\n2\n3\n4\n5\n", mine, "1\ntheirs\n3\n4\nfive\n");
     EXPECT_EQ(found.taken, 1u);
-    EXPECT_EQ(found.kept_out, 1u);
+    EXPECT_EQ(found.places.size(), 1u);
     EXPECT_EQ(applied(mine, found), "1\nmine\n3\n4\nfive\n");
 }
 
@@ -84,7 +84,7 @@ TEST(TextMerge, WhereBothChangedTheSameLineMineStays) {
 TEST(TextMerge, ChangesThatTouchAreOnePlace) {
     const std::string mine = "1\nmine\n3\n4\n";
     const MergePlan touching = plan("1\n2\n3\n4\n", mine, "1\n2\ntheirs\n4\n");
-    EXPECT_EQ(touching.kept_out, 1u);
+    EXPECT_EQ(touching.places.size(), 1u);
     EXPECT_TRUE(touching.edits.empty());
     EXPECT_EQ(merged("1\n2\n3\n4\n", mine, "1\n2\n3\ntheirs\n"), "1\nmine\n3\ntheirs\n");
 }
@@ -92,7 +92,7 @@ TEST(TextMerge, ChangesThatTouchAreOnePlace) {
 TEST(TextMerge, LinesAddedAtTheSamePlaceAreOnePlace) {
     const std::string mine = "1\nmine\n2\n";
     const MergePlan found = plan("1\n2\n", mine, "1\ntheirs\n2\n");
-    EXPECT_EQ(found.kept_out, 1u);
+    EXPECT_EQ(found.places.size(), 1u);
     EXPECT_EQ(applied(mine, found), mine);
 }
 
@@ -100,7 +100,7 @@ TEST(TextMerge, TheSameChangeOnBothSidesIsNothing) {
     const std::string mine = "1\nsame\n3\n4\nmine\n";
     const MergePlan found = plan("1\n2\n3\n4\n5\n", mine, "1\nsame\n3\n4\n5\n");
     EXPECT_EQ(found.taken, 0u);
-    EXPECT_EQ(found.kept_out, 0u);
+    EXPECT_EQ(found.places.size(), 0u);
     EXPECT_TRUE(found.edits.empty());
 }
 
@@ -109,7 +109,7 @@ TEST(TextMerge, OnePlaceMayHoldSeveralChanges) {
     const std::string mine = "a\nb\nc\nd\ne\n9\n";
     const MergePlan found = plan("1\n2\n3\n4\n5\n9\n", mine, "one\n2\n3\n4\nfive\n9\n");
     EXPECT_EQ(found.taken, 0u);
-    EXPECT_EQ(found.kept_out, 2u);
+    EXPECT_EQ(found.places.size(), 1u);
     EXPECT_EQ(applied(mine, found), mine);
 }
 
@@ -239,11 +239,11 @@ TEST(TextMerge, NothingOfMineIsEverLost) {
         const MergePlan found = plan_merge(base, mine, theirs, limits, {});
         const std::string result = applied(mine, found);
         ASSERT_TRUE(has_what_is_new(result, mine, base)) << three;
-        if (found.kept_out == 0) {
+        if (found.places.empty()) {
             ++clean;
             ASSERT_TRUE(has_what_is_new(result, theirs, base)) << three;
             const MergePlan turned = plan_merge(base, theirs, mine, limits, {});
-            ASSERT_EQ(turned.kept_out, 0u) << three;
+            ASSERT_EQ(turned.places.size(), 0u) << three;
             ASSERT_EQ(applied(theirs, turned), result) << three;
         } else {
             ++clashes;
@@ -252,7 +252,7 @@ TEST(TextMerge, NothingOfMineIsEverLost) {
         ASSERT_TRUE(plan(base, mine, base).edits.empty()) << three;
         ASSERT_TRUE(plan(base, mine, mine).edits.empty()) << three;
         const MergePlan again = plan(theirs, result, theirs);
-        ASSERT_TRUE(again.edits.empty() && again.kept_out == 0) << three;
+        ASSERT_TRUE(again.edits.empty() && again.places.empty()) << three;
     }
     EXPECT_GT(clean, 5000);
     EXPECT_GT(clashes, 5000);

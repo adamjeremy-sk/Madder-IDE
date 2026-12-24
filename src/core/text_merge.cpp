@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "core/text_lines.h"
+
 namespace vermilion {
 
 namespace {
@@ -22,25 +24,6 @@ std::size_t characters_in(std::string_view text) {
         count += is_continuation(c) ? 0 : 1;
     }
     return count;
-}
-
-// The place in `text` where each of its lines begins, and its end after the last one.
-std::vector<std::size_t> line_starts(std::string_view text) {
-    std::vector<std::size_t> starts{0};
-    for (std::size_t at = text.find('\n'); at != std::string_view::npos;
-         at = text.find('\n', at + 1)) {
-        starts.push_back(at + 1);
-    }
-    if (starts.back() != text.size()) {
-        starts.push_back(text.size());
-    }
-    return starts;
-}
-
-// Lines `begin` to `end` of the text.
-std::string_view lines_of(std::string_view text, const std::vector<std::size_t>& starts,
-                          std::size_t begin, std::size_t end) {
-    return text.substr(starts[begin], starts[end] - starts[begin]);
 }
 
 // The changed blocks of one version, walked in order, and the place in that version of a line of
@@ -78,9 +61,10 @@ private:
 } // namespace
 
 MergePlan plan_merge(std::string_view base, std::string_view mine, std::string_view theirs,
-                     const DiffLimits& limits, const std::function<bool()>& cancelled) {
+                     const DiffLimits& limits, const std::function<bool()>& cancelled,
+                     const std::vector<DiffPlace>& open) {
     MergePlan plan;
-    const DiffResult to_mine = diff_texts(base, mine, limits, cancelled);
+    const DiffResult to_mine = diff_around(base, mine, open, limits, cancelled);
     if (to_mine.status == DiffStatus::Cancelled) {
         plan.status = DiffStatus::Cancelled;
         return plan;
@@ -94,10 +78,27 @@ MergePlan plan_merge(std::string_view base, std::string_view mine, std::string_v
     const std::vector<std::size_t> their_starts = line_starts(theirs);
     Side own(to_mine);
     Side other(to_theirs);
+    // The merged text has so many lines more, or less, than `mine` had up to here.
+    std::size_t come = 0;
+    std::size_t gone = 0;
+    const auto add_place = [&](std::size_t their_begin, std::size_t their_end,
+                               std::size_t mine_begin, std::size_t mine_end) {
+        plan.places.push_back(
+            DiffPlace{their_begin, their_end, mine_begin + come - gone, mine_end + come - gone});
+    };
+    // Nothing of `theirs` meets the next change of `mine`.
+    const auto pass_alone = [&] {
+        const DiffBlock block = *own.next();
+        if (block.place != kNoPlace) {
+            add_place(other.own_line(block.a_begin), other.own_line(block.a_end), block.b_begin,
+                      block.b_end);
+        }
+        own.pass();
+    };
     while (const DiffBlock* change = other.next()) {
         // The changes of `mine` that end before this one can no longer meet it.
         while (own.next() != nullptr && own.next()->a_end < change->a_begin) {
-            own.pass();
+            pass_alone();
         }
         // One stretch of the base: this change and every change of either version that overlaps or
         // touches what the stretch holds so far.
@@ -125,14 +126,19 @@ MergePlan plan_merge(std::string_view base, std::string_view mine, std::string_v
             }
         }
         const std::size_t mine_end = own.own_line(end);
-        const std::string_view new_lines =
-            lines_of(theirs, their_starts, their_begin, other.own_line(end));
+        const std::size_t their_end = other.own_line(end);
+        const std::string_view new_lines = lines_of(theirs, their_starts, their_begin, their_end);
         if (!met) {
             plan.edits.push_back(MergeEdit{mine_begin, mine_end, std::string(new_lines)});
             plan.taken += changes;
+            come += their_end - their_begin;
+            gone += mine_end - mine_begin;
         } else if (lines_of(mine, mine_starts, mine_begin, mine_end) != new_lines) {
-            plan.kept_out += changes;
+            add_place(their_begin, their_end, mine_begin, mine_end);
         }
+    }
+    while (own.next() != nullptr) {
+        pass_alone();
     }
     return plan;
 }
@@ -163,6 +169,37 @@ std::vector<TextEdit> edits_in_characters(std::string_view original,
         made.end = go_to(edit.end);
         made.text = edit.text;
         found.push_back(std::move(made));
+    }
+    return found;
+}
+
+std::vector<LineSpan> lines_of_spans(std::string_view original,
+                                     const std::vector<CharacterSpan>& spans) {
+    std::vector<LineSpan> found;
+    found.reserve(spans.size());
+    std::size_t line = 0;       // the line that `at` is in, or begins
+    std::size_t characters = 0; // before `at`
+    std::size_t at = 0;
+    bool inside = false; // `at` is after the start of its line
+    const auto go_to = [&](std::size_t wanted) {
+        while (characters < wanted && at < original.size()) {
+            const char c = original[at++];
+            while (at < original.size() && is_continuation(original[at])) {
+                ++at;
+            }
+            ++characters;
+            inside = true;
+            if (c == '\n' || (c == '\r' && (at == original.size() || original[at] != '\n'))) {
+                ++line;
+                inside = false;
+            }
+        }
+    };
+    for (const CharacterSpan& span : spans) {
+        go_to(span.begin);
+        const std::size_t begin = line;
+        go_to(span.end);
+        found.push_back(LineSpan{begin, line + (inside ? 1 : 0)});
     }
     return found;
 }

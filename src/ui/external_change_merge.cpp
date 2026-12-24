@@ -149,7 +149,7 @@ ExternalChangeController::work_merge(const MergeTexts& texts, const std::string&
     merged.edits =
         gather_edits(*texts.mine, edits_in_characters(*texts.mine, plan.edits), kMostEdits);
     merged.taken = plan.taken;
-    merged.kept_out = plan.kept_out;
+    merged.kept_out = plan.places.size();
     merged.new_endings = theirs.text.find('\n') != std::string::npos &&
                          theirs.format.line_ending != texts.base.format.line_ending;
     merged.theirs.format = theirs.format;
