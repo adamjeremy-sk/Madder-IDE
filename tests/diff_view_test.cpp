@@ -203,7 +203,7 @@ TEST_F(DiffViewTest, ADifferentReportFillsBothPanesAndTheStatusLine) {
     view.show(report, [&done] { done = true; });
     // The status line at once, the texts later.
     EXPECT_EQ(view.message(), report.message);
-    EXPECT_EQ(view.message(), "Change 1 of 2: lines 9 to 10 in the editor, line 9 in the editor");
+    EXPECT_EQ(view.message(), "Change 1 of 2: lines 14 to 15 in the editor, line 14 in the editor");
     EXPECT_EQ(view.formats(), report.formats);
     EXPECT_EQ(view.formats(), "UTF-8, LF on both sides");
     EXPECT_TRUE(view.formats_shown());

@@ -18,7 +18,7 @@ namespace vermilion {
 inline constexpr std::size_t kDiffContextRows = 3;
 
 // An unchanged stretch folds only when at least this many rows would be hidden.
-inline constexpr std::size_t kDiffFoldMinimum = 4;
+inline constexpr std::size_t kDiffFoldMinimum = 10;
 
 // The line of a side that shows a filler or a marker: no line of its text.
 inline constexpr std::size_t kDiffNoLine = std::numeric_limits<std::size_t>::max();

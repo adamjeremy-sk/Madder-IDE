@@ -280,9 +280,9 @@ TEST_F(DiffJobCompare, AFillerIsAnEmptyLine) {
 TEST_F(DiffJobCompare, EachMarkerRowNamesItsOwnFoldInBothPanes) {
     std::string left;
     std::string right;
-    std::string left_pane = "7 unchanged lines";
-    std::string right_pane = "7 unchanged lines";
-    for (int i = 0; i < 10; ++i) {
+    std::string left_pane = "11 unchanged lines";
+    std::string right_pane = "11 unchanged lines";
+    for (int i = 0; i < 14; ++i) {
         left += "s" + std::to_string(i) + "\n";
         left_pane += "\ns" + std::to_string(i);
     }
@@ -307,7 +307,7 @@ TEST_F(DiffJobCompare, EachMarkerRowNamesItsOwnFoldInBothPanes) {
     ASSERT_EQ(report.layout.folds.size(), 2u);
     EXPECT_EQ(report.left_text, left_pane);
     EXPECT_EQ(report.right_text, right_pane);
-    EXPECT_EQ(report.message, "Change 1 of 2: line 11 on disk, line 11 in the editor");
+    EXPECT_EQ(report.message, "Change 1 of 2: line 15 on disk, line 15 in the editor");
 }
 
 TEST_F(DiffJobCompare, TheFirstProblemDecidesAndTheReportHoldsOnlyItsMessage) {

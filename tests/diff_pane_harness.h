@@ -20,11 +20,11 @@
 
 namespace diff_pane_harness {
 
-// Rows of the report of kLeft against kRight: 0 a marker, 1 to 8 the same, 9 changed, 10 removed
-// (a filler on the right), 11 the same, 12 added (a filler on the left, and the last row: empty
-// there).
-inline constexpr char kLeft[] = "1\n2\n3\n4\n5\n6\n7\n8\nold\ndrop\nkeep\n";
-inline constexpr char kRight[] = "1\n2\n3\n4\n5\n6\n7\n8\nnew\nkeep\nextra\n";
+// Rows of the report of kLeft against kRight: 0 a marker, 1 to 13 the same (the first 10 of them
+// folded), 14 changed, 15 removed (a filler on the right), 16 the same, 17 added (a filler on the
+// left, and the last row: empty there).
+inline constexpr char kLeft[] = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\nold\ndrop\nkeep\n";
+inline constexpr char kRight[] = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\nnew\nkeep\nextra\n";
 
 // The report of `left` against `right`, both given as editor texts.
 inline vermilion::DiffReport report_of(const std::string& left, const std::string& right) {

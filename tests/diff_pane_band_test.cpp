@@ -94,8 +94,8 @@ bool no_band(const DiffPaint* paint) {
 }
 
 // A pane on `side` with the look `dark`, shown in a window and filled with its side of the report
-// of kLeft against kRight (rows: 0 a marker, 1 to 8 the same, 9 changed, 10 removed with a filler
-// on the right, 11 the same, 12 added with a filler on the left).
+// of kLeft against kRight (rows: 0 a marker, 1 to 13 the same, 14 changed, 15 removed with a
+// filler on the right, 16 the same, 17 added with a filler on the left).
 class Filled {
 public:
     Filled(PaneSide side, bool dark) : pane_(side), shown_(pane_.widget()) {
@@ -147,42 +147,42 @@ TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheLightBandColours) {
     const DiffPaint* paint = diff_text_view_paint(left.pane().view());
     ASSERT_NE(paint, nullptr);
     EXPECT_TRUE(no_band(paint));
-    EXPECT_EQ(left.row(9), "#FFEC9E");
-    left.pane().set_band(9, 11);
-    EXPECT_EQ(paint->band_begin, 9U);
-    EXPECT_EQ(paint->band_end, 11U);
-    EXPECT_EQ(left.row(9), "#FFD84D");
-    EXPECT_EQ(left.row(10), "#FF9494");
-    EXPECT_EQ(left.row(11), left.row(4));
-    EXPECT_EQ(left.row(12), "#E2E2E2");
+    EXPECT_EQ(left.row(14), "#FFEC9E");
+    left.pane().set_band(14, 16);
+    EXPECT_EQ(paint->band_begin, 14U);
+    EXPECT_EQ(paint->band_end, 16U);
+    EXPECT_EQ(left.row(14), "#FFD84D");
+    EXPECT_EQ(left.row(15), "#FF9494");
+    EXPECT_EQ(left.row(16), left.row(12));
+    EXPECT_EQ(left.row(17), "#E2E2E2");
     // The band moves to the next change.
-    left.pane().set_band(12, 13);
-    EXPECT_EQ(left.row(9), "#FFEC9E");
-    EXPECT_EQ(left.row(10), "#FFC8C8");
-    EXPECT_EQ(left.row(12), "#CACACA");
+    left.pane().set_band(17, 18);
+    EXPECT_EQ(left.row(14), "#FFEC9E");
+    EXPECT_EQ(left.row(15), "#FFC8C8");
+    EXPECT_EQ(left.row(17), "#CACACA");
     // And goes away.
     left.pane().set_band(0, 0);
     EXPECT_TRUE(no_band(paint));
-    EXPECT_EQ(left.row(12), "#E2E2E2");
+    EXPECT_EQ(left.row(17), "#E2E2E2");
 }
 
 TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheDarkBandColours) {
     Filled right(PaneSide::Right, true);
-    right.pane().set_band(9, 11);
-    EXPECT_EQ(right.row(9), "#85731F");
-    EXPECT_EQ(right.row(10), "#3C3C3C");
-    EXPECT_EQ(right.row(12), "#245A2E");
-    right.pane().set_band(12, 13);
-    EXPECT_EQ(right.row(9), "#5A4F1A");
-    EXPECT_EQ(right.row(10), "#2C2C2C");
-    EXPECT_EQ(right.row(12), "#318040");
+    right.pane().set_band(14, 16);
+    EXPECT_EQ(right.row(14), "#85731F");
+    EXPECT_EQ(right.row(15), "#3C3C3C");
+    EXPECT_EQ(right.row(17), "#245A2E");
+    right.pane().set_band(17, 18);
+    EXPECT_EQ(right.row(14), "#5A4F1A");
+    EXPECT_EQ(right.row(15), "#2C2C2C");
+    EXPECT_EQ(right.row(17), "#318040");
 }
 
 TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
     Filled left(PaneSide::Left, false);
     const DiffPaint* paint = diff_text_view_paint(left.pane().view());
     ASSERT_NE(paint, nullptr);
-    left.pane().set_band(9, 11);
+    left.pane().set_band(14, 16);
     const DiffReport report = report_of(kLeft, kRight);
     bool done = false;
     left.pane().show(report.left_text, report.layout, [&done] { done = true; });
@@ -190,8 +190,8 @@ TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
     run_until(done);
     ASSERT_TRUE(done);
     EXPECT_TRUE(no_band(paint));
-    EXPECT_EQ(left.row(9), "#FFEC9E");
-    left.pane().set_band(9, 11);
+    EXPECT_EQ(left.row(14), "#FFEC9E");
+    left.pane().set_band(14, 16);
     ASSERT_FALSE(no_band(paint));
     left.pane().clear();
     EXPECT_TRUE(no_band(paint));
@@ -232,7 +232,7 @@ void count_frame(GdkFrameClock*, gpointer data) {
 
 TEST_F(DiffPaneBandTest, SettingTheBandAsksForARedraw) {
     Filled left(PaneSide::Left, false);
-    ASSERT_EQ(left.row(9), "#FFEC9E");
+    ASSERT_EQ(left.row(14), "#FFEC9E");
     GdkFrameClock* clock = gtk_widget_get_frame_clock(left.pane().view());
     ASSERT_NE(clock, nullptr);
     int frames = 0;
@@ -246,7 +246,7 @@ TEST_F(DiffPaneBandTest, SettingTheBandAsksForARedraw) {
         }
     }
     ASSERT_EQ(frames, 0);
-    left.pane().set_band(9, 11);
+    left.pane().set_band(14, 16);
     EXPECT_TRUE(diff_pixels::spin_until([&frames] { return frames > 0; }));
     g_signal_handler_disconnect(clock, handler);
 }
