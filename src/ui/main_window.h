@@ -264,6 +264,8 @@ private:
     // Show diff): does nothing for an unknown document, one without a page, or an untitled one
     // (main_window_diff.cpp).
     void compare_document(DocumentId id);
+    // A choice of the diff window went into the document.
+    void places_changed(DocumentId id);
     // The quick compares (main_window_quick_compare.cpp): follows the clipboard; and brings the
     // order of the tabs, the last tab's mark and the two commands up to date.
     void start_quick_compare();

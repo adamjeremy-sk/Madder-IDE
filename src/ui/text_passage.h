@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <cstddef>
 #include <string>
 
 #include "ui/gtkx/object_ptr.h"
@@ -26,6 +27,9 @@ public:
 
     // True when it marks a selection, false when it is the whole text.
     bool selection() const { return start_ != nullptr; }
+
+    // Where it begins, in characters of the whole text.
+    std::size_t start() const;
 
     // The passage as it is now, in UTF-8.
     std::string text() const;

@@ -14,6 +14,7 @@
 
 #include "core/diff_disk.h"
 #include "core/quick_compare.h"
+#include "ui/compare_target.h"
 #include "ui/editor_page.h"
 #include "ui/gtkx/signal.h"
 #include "ui/gtkx/string.h"
@@ -87,7 +88,10 @@ void MainWindow::rearview_diff() {
     request.parent = window_;
     request.left_label = last_tab_label(list_.find(*last)->title);
     request.right_label = editor_label(list_.find(*active)->title);
-    request.take = [this, id = *active, other = *last]() -> std::optional<DiffRequest> {
+    auto target = std::make_shared<CompareTarget>(tabs_, *active, nullptr,
+                                                  [this](DocumentId at) { places_changed(at); });
+    target->join(request, std::string(), *last);
+    request.take = [this, id = *active, other = *last, target]() -> std::optional<DiffRequest> {
         const DocumentRecord* right = list_.find(id);
         const DocumentRecord* left = list_.find(other);
         EditorPage* page = tabs_.editor(id);
@@ -95,7 +99,10 @@ void MainWindow::rearview_diff() {
         if (left == nullptr || right == nullptr || page == nullptr || last_page == nullptr) {
             return std::nullopt;
         }
-        return last_tab_request(*left, last_page->text(), *right, page->text(), long_line_limit_);
+        DiffRequest sides =
+            last_tab_request(*left, last_page->text(), *right, page->text(), long_line_limit_);
+        target->taken(sides, false);
+        return sides;
     };
     diff_.compare(std::move(request));
 }
@@ -120,13 +127,18 @@ void MainWindow::compare_with_clipboard() {
         auto read = std::make_unique<ClipboardRead>(ClipboardRead{held, std::move(ready)});
         gdk_clipboard_read_text_async(clipboard, nullptr, &on_clipboard_text, read.release());
     };
-    request.take = [this, id = *active, passage, held]() -> std::optional<DiffRequest> {
+    auto target = std::make_shared<CompareTarget>(tabs_, *active, passage,
+                                                  [this](DocumentId at) { places_changed(at); });
+    target->join(request, std::string(), std::nullopt);
+    request.take = [this, id = *active, passage, held, target]() -> std::optional<DiffRequest> {
         const DocumentRecord* record = list_.find(id);
         if (record == nullptr || !held->text) {
             return std::nullopt;
         }
-        return clipboard_request(*held->text, *record, passage->text(), passage->selection(),
-                                 long_line_limit_);
+        DiffRequest sides = clipboard_request(*held->text, *record, passage->text(),
+                                              passage->selection(), long_line_limit_);
+        target->taken(sides, false);
+        return sides;
     };
     request.gone = [held] {
         return std::string(held->text ? kDiffGoneMessage : kNoClipboardTextMessage);

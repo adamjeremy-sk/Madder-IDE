@@ -32,6 +32,15 @@ TextPassage::~TextPassage() {
     }
 }
 
+std::size_t TextPassage::start() const {
+    if (!selection()) {
+        return 0;
+    }
+    GtkTextIter start;
+    gtk_text_buffer_get_iter_at_mark(buffer_.get(), &start, start_);
+    return static_cast<std::size_t>(gtk_text_iter_get_offset(&start));
+}
+
 std::string TextPassage::text() const {
     GtkTextIter start;
     GtkTextIter end;
