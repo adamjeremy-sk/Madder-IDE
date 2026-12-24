@@ -118,6 +118,11 @@ public:
     // the cursor, where printing begins a page (core/print_pages.h).
     void move_line(bool down);
     void insert_page_break();
+    // View > Zoom In, Zoom Out and Normal Size, for every text of the program, until it ends: the
+    // font of Settings stays as it is. The code is in main_window_zoom.cpp.
+    void zoom_in();
+    void zoom_out();
+    void zoom_normal();
     void next_tab();
     void previous_tab();
     void set_word_wrap(bool wrap);
@@ -274,6 +279,9 @@ private:
     // The quick compares (main_window_quick_compare.cpp): follows the clipboard; and brings the
     // order of the tabs, the last tab's mark and the two commands up to date.
     void start_quick_compare();
+    // The zoom (main_window_zoom.cpp): Ctrl and the wheel over the texts; and a new zoom.
+    void start_zoom();
+    void set_zoom(int percent);
     void update_quick_compare();
     // Spell checking (main_window_spelling.cpp): the checker takes the options of Settings and the
     // tabs take the checker, before the first page; Apply gives it the new options; the state of
@@ -388,6 +396,8 @@ private:
     // The keyboard goes back to the text after a menu (LB-18). After tabs_, which it asks.
     std::unique_ptr<MenuFocus> menu_focus_;
     std::unique_ptr<FileDrop> file_drop_; // files dropped anywhere on the window (LB-63)
+    FontStyle* font_style_ = nullptr;     // borrowed, may be null: it holds the zoom
+    gtkx::SignalConnection zoom_wheel_;
 };
 
 } // namespace vermilion::ui

@@ -159,6 +159,8 @@ public:
     // The look of the panes: kept for later windows and applied to the open one at once
     // (DiffView::apply_look).
     void apply_look(const EditorLook& look);
+    // The font has another size (the zoom): the open window measures its line numbers again.
+    void font_changed();
 
     // The long-line limit of Settings, given with the look (by the main window, or by the diff
     // window's own appearance while there is no main window), for the requests that read it in

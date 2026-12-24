@@ -197,6 +197,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                 show_error(message, detail);
             }});
     start_quick_compare();
+    start_zoom();
     start_recent();
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.

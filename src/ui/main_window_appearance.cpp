@@ -11,6 +11,7 @@
 namespace vermilion::ui {
 
 void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
+    font_style_ = font_style;
     appearance_host_ = std::make_unique<AppearanceHost>(
         style, font_style, tabs_,
         [this](std::uint64_t limit) {

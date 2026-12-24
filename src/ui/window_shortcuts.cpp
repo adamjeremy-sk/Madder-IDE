@@ -10,7 +10,7 @@ namespace {
 
 struct Shortcut {
     const char* action;
-    const char* accels[3];
+    const char* accels[4];
 };
 
 const Shortcut kShortcuts[] = {
@@ -37,6 +37,9 @@ const Shortcut kShortcuts[] = {
     {"win.find-previous", {"<Shift>F3", nullptr, nullptr}},
     {"win.replace", {"<Control>h", nullptr, nullptr}},
     {"win.go-to-line", {"<Control>g", nullptr, nullptr}},
+    {"win.zoom-in", {"<Control>plus", "<Control>equal", "<Control>KP_Add", nullptr}},
+    {"win.zoom-out", {"<Control>minus", "<Control>KP_Subtract", nullptr}},
+    {"win.zoom-normal", {"<Control>0", "<Control>KP_0", nullptr}},
     {"win.next-tab", {"<Control>Page_Down", nullptr, nullptr}},
     {"win.previous-tab", {"<Control>Page_Up", nullptr, nullptr}},
     {"win.next-misspelt", {"F7", nullptr, nullptr}},

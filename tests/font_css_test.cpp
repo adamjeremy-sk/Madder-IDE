@@ -74,6 +74,33 @@ TEST(FontCss, OnlyTheFieldsThatAreSetAreWritten) {
                                                "}\n"));
 }
 
+TEST(FontCss, TheZoomIsInTheSize) {
+    EXPECT_EQ(font_css("Monospace 12", 150), std::string(".vm-editor {\n"
+                                                         "    font-family: \"Monospace\";\n"
+                                                         "    font-size: 18pt;\n"
+                                                         "}\n"));
+    EXPECT_EQ(font_css("Monospace 11", 110), std::string(".vm-editor {\n"
+                                                         "    font-family: \"Monospace\";\n"
+                                                         "    font-size: 12.1pt;\n"
+                                                         "}\n"));
+    EXPECT_EQ(font_css("Monospace 12px", 50), std::string(".vm-editor {\n"
+                                                          "    font-family: \"Monospace\";\n"
+                                                          "    font-size: 6px;\n"
+                                                          "}\n"));
+}
+
+// The system's own font has a size that is not known here.
+TEST(FontCss, TheZoomWithoutASizeIsAPartOfTheSizeThereIs) {
+    EXPECT_EQ(font_css("", 150), std::string(".vm-editor {\n"
+                                             "    font-size: 150%;\n"
+                                             "}\n"));
+    EXPECT_EQ(font_css("Monospace", 80), std::string(".vm-editor {\n"
+                                                     "    font-family: \"Monospace\";\n"
+                                                     "    font-size: 80%;\n"
+                                                     "}\n"));
+    EXPECT_EQ(font_css("", 100), std::string(""));
+}
+
 TEST(FontCss, EveryNameOfAFamilyListIsQuoted) {
     EXPECT_EQ(font_css("DejaVu Sans Mono, Monospace 11"),
               std::string(".vm-editor {\n"

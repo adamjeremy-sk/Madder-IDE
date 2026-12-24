@@ -71,6 +71,11 @@
         <item><attribute name="label">_Word Wrap</attribute><attribute name="action">win.word-wrap</attribute></item>
       </section>
       <section>
+        <item><attribute name="label">Zoom _In</attribute><attribute name="action">win.zoom-in</attribute></item>
+        <item><attribute name="label">Zoom _Out</attribute><attribute name="action">win.zoom-out</attribute></item>
+        <item><attribute name="label">Normal _Size</attribute><attribute name="action">win.zoom-normal</attribute></item>
+      </section>
+      <section>
         <item><attribute name="label">_Next Tab</attribute><attribute name="action">win.next-tab</attribute></item>
         <item><attribute name="label">_Previous Tab</attribute><attribute name="action">win.previous-tab</attribute></item>
       </section>

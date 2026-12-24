@@ -83,6 +83,15 @@ void on_move_line_down(GSimpleAction*, GVariant*, gpointer data) {
 void on_insert_page_break(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->insert_page_break();
 }
+void on_zoom_in(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->zoom_in();
+}
+void on_zoom_out(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->zoom_out();
+}
+void on_zoom_normal(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->zoom_normal();
+}
 void on_find(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->find();
 }
@@ -164,6 +173,9 @@ const GActionEntry kActions[] = {
     {"move-line-up", on_move_line_up, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"move-line-down", on_move_line_down, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"insert-page-break", on_insert_page_break, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"zoom-in", on_zoom_in, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"zoom-out", on_zoom_out, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"zoom-normal", on_zoom_normal, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find", on_find, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find-next", on_find_next, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find-previous", on_find_previous, nullptr, nullptr, nullptr, {0, 0, 0}},

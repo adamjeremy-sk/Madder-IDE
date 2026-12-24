@@ -76,6 +76,12 @@ void DiffLauncher::apply_look(const EditorLook& look) {
     }
 }
 
+void DiffLauncher::font_changed() {
+    if (window_ != nullptr && look_) {
+        window_->view().apply_look(*look_);
+    }
+}
+
 void DiffLauncher::open_window(GtkWindow* parent) {
     DiffWindow::Host host;
     host.refresh = [this] { start(); };

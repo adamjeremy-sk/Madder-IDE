@@ -93,7 +93,7 @@ const char* style_word(PangoStyle style) {
 
 } // namespace
 
-std::string font_css(const std::string& description) {
+std::string font_css(const std::string& description, int zoom) {
     DescriptionPtr font(pango_font_description_from_string(description.c_str()),
                         &pango_font_description_free);
     const PangoFontMask set = pango_font_description_get_set_fields(font.get());
@@ -107,12 +107,12 @@ std::string font_css(const std::string& description) {
             }
         }
     }
-    if (set & PANGO_FONT_MASK_SIZE) {
-        const gint size = pango_font_description_get_size(font.get());
-        if (size > 0) {
-            body += "    font-size: " + number(static_cast<double>(size) / PANGO_SCALE) +
-                    (pango_font_description_get_size_is_absolute(font.get()) ? "px" : "pt") + ";\n";
-        }
+    const gint size = set & PANGO_FONT_MASK_SIZE ? pango_font_description_get_size(font.get()) : 0;
+    if (size > 0) {
+        body += "    font-size: " + number(static_cast<double>(size) / PANGO_SCALE * zoom / 100.0) +
+                (pango_font_description_get_size_is_absolute(font.get()) ? "px" : "pt") + ";\n";
+    } else if (zoom != 100) {
+        body += "    font-size: " + std::to_string(zoom) + "%;\n";
     }
     if (set & PANGO_FONT_MASK_WEIGHT) {
         const int weight = static_cast<int>(pango_font_description_get_weight(font.get()));

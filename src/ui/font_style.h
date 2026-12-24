@@ -51,6 +51,11 @@ public:
     // The text of the last set_font(); empty before the first call.
     const std::string& font() const { return font_; }
 
+    // How much larger than its font the text is, in percent (100 at first); the font stays. The
+    // same zoom as now changes nothing.
+    void set_zoom(int percent);
+    int zoom() const { return zoom_; }
+
     // Not for callers: it needs a Token, which only install() can make.
     FontStyle(Token, gtkx::ObjectPtr<GtkCssProvider> provider,
               gtkx::SignalConnection parsing_errors);
@@ -59,6 +64,7 @@ private:
     gtkx::ObjectPtr<GtkCssProvider> provider_; // full reference; the display holds its own
     gtkx::SignalConnection parsing_errors_;    // logs CSS errors; ends with the provider
     std::string font_;
+    int zoom_ = 100;
 };
 
 } // namespace vermilion::ui
