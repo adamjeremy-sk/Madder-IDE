@@ -54,18 +54,29 @@ void DocumentTabs::add_untitled() {
     callbacks_.changed();
 }
 
+// The list makes a new document active and puts it last: for one that opens behind, both are undone
+// before its page is made.
 std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const std::string& title,
-                                                 const ScanResult& scan) {
+                                                 const ScanResult& scan,
+                                                 std::optional<std::size_t> behind) {
     const DocumentRecord* open = list_.find_by_path(path);
     if (open != nullptr) {
         select(open->id);
         return std::nullopt;
     }
+    const std::optional<DocumentId> active = list_.active();
     DocumentId id = list_.add_file(path, title, scan.format, scan.mixed_line_endings);
     if (scan.binary) {
         list_.set_read_only(id, true);
     }
-    Page& page = create_page(id);
+    if (!active) {
+        behind.reset();
+    }
+    if (behind) {
+        list_.move(id, *behind);
+        list_.set_active(*active);
+    }
+    Page& page = create_page(id, behind);
     page.first_load = true;
     page.editor.load(path, scan.format.encoding, scan);
     callbacks_.changed();
@@ -171,9 +182,8 @@ DocumentTabs::Page* DocumentTabs::find_page_by_widget(GtkWidget* widget) const {
     return nullptr;
 }
 
-// Builds the editor for a record DocumentList has just added (and made active), appends its tab
-// and selects it.
-DocumentTabs::Page& DocumentTabs::create_page(DocumentId id) {
+// Builds the editor for a record DocumentList has just added, and its tab.
+DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::size_t> behind) {
     auto page = std::make_unique<Page>(
         id,
         EditorPage::Callbacks{
@@ -196,6 +206,14 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id) {
     // In the list before it is appended: appending the first page announces it as current.
     pages_.push_back(std::move(page));
     GtkWidget* widget = added.editor.widget();
+    if (behind) {
+        // The current page gets another number, which the notebook announces like a new page.
+        changing_ = true;
+        gtk_notebook_insert_page(notebook(), widget, added.editor.tab(), static_cast<int>(*behind));
+        changing_ = false;
+        gtk_notebook_set_tab_reorderable(notebook(), widget, TRUE);
+        return added;
+    }
     int index = gtk_notebook_append_page(notebook(), widget, added.editor.tab());
     gtk_notebook_set_tab_reorderable(notebook(), widget, TRUE);
     gtk_notebook_set_current_page(notebook(), index);

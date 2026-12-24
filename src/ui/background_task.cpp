@@ -51,12 +51,15 @@ void run_job(GTask* task, gpointer /*source_object*/, gpointer task_data,
     g_task_return_boolean(task, TRUE);
 }
 
-// Runs on the thread of a Low job, which ends with the job. `data` is the task, whose reference
-// this thread owns.
-gpointer run_low_job(gpointer data) {
+// Runs on the thread of a Low or an Own job, which ends with the job. `data` is the task, whose
+// reference this thread owns.
+gpointer run_own_thread(gpointer data) {
     GTask* task = G_TASK(data);
-    enter_idle_class();
-    work_of(*static_cast<Job*>(g_task_get_task_data(task)));
+    Job& job = *static_cast<Job*>(g_task_get_task_data(task));
+    if (job.priority == BackgroundPriority::Low) {
+        enter_idle_class();
+    }
+    work_of(job);
     g_task_return_boolean(task, TRUE); // the callback runs on the main loop that made the task
     g_object_unref(task);
     return nullptr;
@@ -83,8 +86,9 @@ void BackgroundScope::start(BackgroundPriority priority, std::function<void()> w
     auto job = std::make_unique<Job>(Job{stop_, priority, std::move(work), std::move(deliver)});
     GTask* task = g_task_new(nullptr, nullptr, finished, nullptr);
     g_task_set_task_data(task, job.release(), free_job); // the task frees the job
-    if (priority == BackgroundPriority::Low) {
-        GThread* thread = g_thread_new("vermilion-low", run_low_job, task); // owns the reference
+    if (priority != BackgroundPriority::Normal) {
+        const char* name = priority == BackgroundPriority::Low ? "vermilion-low" : "vermilion-own";
+        GThread* thread = g_thread_new(name, run_own_thread, task); // owns the reference
         g_thread_unref(thread); // never joined: the thread ends with its job
         return;
     }

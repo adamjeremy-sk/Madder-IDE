@@ -95,4 +95,14 @@ TEST(OpenMessages, LoadedReadOnlyWinsOverOtherNotes) {
                           "shown as text."));
 }
 
+TEST(OpenMessages, ASilentDiskOrShareIsNamedByItsFiles) {
+    EXPECT_EQ(vermilion::waiting_message({}), "");
+    EXPECT_EQ(vermilion::waiting_message({"/share/a/notes.txt"}),
+              "Waiting for \u201cnotes.txt\u201d: its disk or network share does not answer yet.");
+    EXPECT_EQ(
+        vermilion::waiting_message({"/share/a.txt", "/share/b.txt", "/share/c.txt"}),
+        "Waiting for \u201ca.txt\u201d and 2 more: their disk or network share does not answer "
+        "yet.");
+}
+
 } // namespace

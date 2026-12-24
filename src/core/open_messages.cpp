@@ -4,6 +4,8 @@
 
 #include "core/open_messages.h"
 
+#include <glib.h>
+
 #include "core/external_messages.h"
 #include "core/text_format.h"
 
@@ -42,6 +44,19 @@ OpenQuestion large_file_question(const std::string& title, std::uint64_t size) {
 
 std::string checking_message(const std::string& title, int percent) {
     return "Checking " + quoted(title) + "\u2026 " + std::to_string(percent) + "%";
+}
+
+std::string waiting_message(const std::vector<std::string>& paths) {
+    if (paths.empty()) {
+        return {};
+    }
+    g_autofree char* title = g_filename_display_basename(paths.front().c_str());
+    std::string message = "Waiting for " + quoted(title);
+    if (paths.size() > 1) {
+        message += " and " + std::to_string(paths.size() - 1) + " more";
+    }
+    message += paths.size() > 1 ? ": their" : ": its";
+    return message + " disk or network share does not answer yet.";
 }
 
 std::string loading_message(const std::string& title, int percent) {

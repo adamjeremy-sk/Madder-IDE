@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -75,9 +76,11 @@ public:
     // opening the file again; their stamp is the document's baseline once the load ends (F1). The
     // tab cannot be edited until the load ends. A binary file opens read-only. Returns the new
     // document's id. If the path is already open, its tab is selected instead and nothing is
-    // returned.
+    // returned. With `behind`, the tab goes to that place among the tabs (past the end means last)
+    // and the active tab and the keyboard stay where they are, unless no document is open.
     std::optional<DocumentId> add_file(const std::string& path, const std::string& title,
-                                       const ScanResult& scan);
+                                       const ScanResult& scan,
+                                       std::optional<std::size_t> behind = std::nullopt);
 
     // A document rebuilt from a recovery copy (M2.2c STEP 5).
     struct Recovered {
@@ -188,7 +191,9 @@ private:
     GtkNotebook* notebook() const;
     Page* find_page(DocumentId id) const;
     Page* find_page_by_widget(GtkWidget* widget) const;
-    Page& create_page(DocumentId id);
+    // Makes the page of a document that the list holds; its tab goes to `behind` and is not
+    // selected, or goes last and is.
+    Page& create_page(DocumentId id, std::optional<std::size_t> behind = std::nullopt);
     void on_modified(DocumentId id, bool modified);
     void on_edited(DocumentId id);
     void on_load_progress(DocumentId id, int percent);
@@ -227,7 +232,7 @@ private:
     std::vector<std::unique_ptr<Page>> pages_;
     std::vector<DocumentId> pending_closes_;
     guint idle_id_ = 0;
-    bool removing_ = false; // true while this object removes a page itself
+    bool changing_ = false; // true while this object removes or inserts a page itself
     std::optional<ClosePress> close_press_;
     std::optional<DocumentId> last_tab_; // set_last_tab()
     gtkx::SignalConnection page_changed_;
