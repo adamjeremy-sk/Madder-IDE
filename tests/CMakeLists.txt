@@ -487,7 +487,7 @@ gtest_discover_tests(vermilion_look_limit_tests)
 # skip without one): a look that never answers must not keep a tab open or the program running. The
 # reading back of a saved file (LB-49): one that holds something else keeps its tab.
 add_executable(vermilion_save_look_tests save_controller_look_test.cpp
-    save_controller_read_back_test.cpp)
+    save_controller_read_back_test.cpp save_controller_failure_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
