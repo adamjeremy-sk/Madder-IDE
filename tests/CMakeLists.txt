@@ -499,6 +499,7 @@ gtest_discover_tests(vermilion_typewriter_tests)
 add_executable(vermilion_save_look_tests save_controller_look_test.cpp
     save_controller_read_back_test.cpp save_controller_failure_test.cpp
     external_change_merge_test.cpp
+    merge_choice_test.cpp merge_choice_random_test.cpp
     external_change_merge_undo_test.cpp editor_page_undo_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
