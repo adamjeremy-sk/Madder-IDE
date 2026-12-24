@@ -29,6 +29,8 @@ std::string banner_text(BannerKind kind, const std::string& title) {
         return quoted(title) + " changed on disk. It is large, so it was not reloaded.";
     case BannerKind::Returned:
         return quoted(title) + " is back on disk after it was deleted or moved.";
+    case BannerKind::NotAsSaved:
+        return quoted(title) + " was saved, but the file holds something else.";
     case BannerKind::None:
         break;
     }
@@ -39,9 +41,11 @@ BannerButtons banner_buttons(BannerKind kind) {
     switch (kind) {
     case BannerKind::Changed:
     case BannerKind::Returned:
-        return BannerButtons{"Reload", "Keep mine", "Show diff"};
+        return BannerButtons{"Reload", "Keep mine", "Show diff", ""};
     case BannerKind::ChangedLarge:
-        return BannerButtons{"Reload", "Ignore", ""};
+        return BannerButtons{"Reload", "Ignore", "", ""};
+    case BannerKind::NotAsSaved:
+        return BannerButtons{"Reload", "", "Show diff", "Save Again"};
     case BannerKind::None:
         break;
     }
@@ -113,6 +117,10 @@ std::string reload_failed_message(const std::string& title) {
 
 std::string settings_save_failed_message(const std::string& error) {
     return "Could not save the settings: " + error;
+}
+
+std::string not_read_back_message(const std::string& title) {
+    return quoted(title) + " was saved, but the file could not be read back.";
 }
 
 std::string reloaded_by_hand_message(const std::string& title) {

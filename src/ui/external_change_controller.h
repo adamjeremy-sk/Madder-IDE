@@ -40,6 +40,8 @@ public:
         bool quiet = false;
         // The file's path and stamp as they were when the text and the file were last equal.
         std::optional<Baseline> baseline;
+        // The file does not hold what the page last saved to it (EditorPage::read_back()).
+        bool not_as_saved = false;
     };
 
     // Nothing for an id that has no page.
@@ -95,6 +97,9 @@ public:
     // the status bar (the change then holds until the program ends). The default does nothing.
     virtual void set_confirm_large_reload(bool /*confirm*/) {}
 
+    // The banner's Save Again: saves the document over its file. The default does nothing.
+    virtual void save_again(DocumentId /*id*/) {}
+
     // A line for the status bar.
     virtual void message(const std::string& text) = 0;
 
@@ -110,7 +115,10 @@ public:
 // loop, and drops its answer when the document or its baseline changed meanwhile. The banner's
 // buttons are banner_buttons() of its kind: Reload, Keep mine or Ignore, and on the banners Changed
 // and Returned a third, Show diff, which only asks the host's show_diff() for the document and
-// leaves the banner as it is.
+// leaves the banner as it is. The banner NotAsSaved has Save Again (the host's save_again()),
+// Reload, which asks as reload_from_disk() does because the text may be the only good one, and Show
+// diff, which is left out when the file is over kLargeFileBytes: the diff window does not compare
+// it.
 class ExternalChangeController {
 public:
     // list and host are borrowed and must outlive this object. `timer` is the watcher's debounce
@@ -195,13 +203,14 @@ private:
                    const FileInspection& seen);
     void conclude(DocumentId id, const FileStamp& stamp, const FileInspection& seen);
     void finish(DocumentId id);
-    void show_banner(DocumentId id, BannerKind kind);
+    void show_banner(DocumentId id, BannerKind kind, bool large = false);
     void start_scan(DocumentId id, bool silent);
     void on_scanned(DocumentId id, bool silent, const FileProbe::Result& result);
     void do_reload(DocumentId id, const ScanResult& scan, bool by_hand);
     void on_banner_reload(DocumentId id);
     void on_banner_secondary(DocumentId id, BannerKind kind);
     void on_banner_diff(DocumentId id);
+    void on_banner_save(DocumentId id);
     void on_looked(DocumentId id, const std::string& path, const FileStamp& used, bool hashed,
                    const FileInspection& seen, LookDone done);
     void on_reload_inspected(DocumentId id, const std::string& path, const FileInspection& seen);

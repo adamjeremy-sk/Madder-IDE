@@ -229,6 +229,27 @@ TEST(ExternalDecideChanged, AnEditedDocumentAlwaysGetsTheChangedBanner) {
            BannerKind::Changed);
 }
 
+// LB-49: the text in the tab may be the only good one, so it is never reloaded over: while the file
+// is what the save left there its own banner, once somebody else wrote it the usual one.
+TEST(ExternalDecideChanged, ASaveThatWentWrongNeverReloadsByItself) {
+    for (const bool is_edited : {false, true}) {
+        DocumentFacts facts;
+        facts.not_as_saved = true;
+        facts.edited = is_edited;
+        expect(decide(stamp(), disk(kTime, kSize), kNoHash, facts), ChangeAction::ShowBanner,
+               BannerKind::NotAsSaved);
+        expect(decide(stamp(), disk(kTime + 1, kSize), kNoHash, facts), ChangeAction::ShowBanner,
+               BannerKind::NotAsSaved);
+        expect(decide(stamp(), disk(kTime + 1, kSize), stamp().hash, facts),
+               ChangeAction::ShowBanner, BannerKind::NotAsSaved);
+        expect(decide(stamp(), disk(kTime + 1, kLargeFileBytes + 1), kOther, facts),
+               ChangeAction::ShowBanner, BannerKind::Changed);
+        facts.deleted_on_disk = true;
+        expect(decide(stamp(), disk(kTime + 1, kSize), kNoHash, facts), ChangeAction::ShowBanner,
+               BannerKind::Returned);
+    }
+}
+
 TEST(ExternalDecideChanged, AReloadThatWouldAskGetsTheChangedBanner) {
     expect(decide(stamp(), disk(kTime + 1, kSize + 3), kOther, asks()), ChangeAction::ShowBanner,
            BannerKind::Changed);

@@ -56,6 +56,11 @@ TEST(ExternalMessages, ReturnedBannerText) {
               std::string("\u201ca.cpp\u201d is back on disk after it was deleted or moved."));
 }
 
+TEST(ExternalMessages, NotAsSavedBannerText) {
+    EXPECT_EQ(banner_text(BannerKind::NotAsSaved, "a.cpp"),
+              std::string("\u201ca.cpp\u201d was saved, but the file holds something else."));
+}
+
 TEST(ExternalMessages, NoBannerHasNoText) {
     EXPECT_TRUE(banner_text(BannerKind::None, "a.cpp").empty());
 }
@@ -79,6 +84,20 @@ TEST(ExternalMessages, ChangedLargeButtons) {
     EXPECT_EQ(buttons.reload, "Reload");
     EXPECT_EQ(buttons.secondary, "Ignore");
     EXPECT_TRUE(buttons.diff.empty());
+}
+
+TEST(ExternalMessages, NotAsSavedButtons) {
+    const BannerButtons buttons = banner_buttons(BannerKind::NotAsSaved);
+    EXPECT_EQ(buttons.save, "Save Again");
+    EXPECT_EQ(buttons.reload, "Reload");
+    EXPECT_TRUE(buttons.secondary.empty());
+    EXPECT_EQ(buttons.diff, "Show diff");
+    EXPECT_TRUE(banner_buttons(BannerKind::Changed).save.empty());
+}
+
+TEST(ExternalMessages, NotReadBackStatusLine) {
+    EXPECT_EQ(vermilion::not_read_back_message("a.cpp"),
+              std::string("\u201ca.cpp\u201d was saved, but the file could not be read back."));
 }
 
 TEST(ExternalMessages, NoBannerHasNoButtons) {

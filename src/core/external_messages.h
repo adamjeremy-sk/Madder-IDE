@@ -28,16 +28,21 @@ std::string deleted_message(const std::string& title);
 // Changed:      "\u201cT\u201d changed on disk."
 // ChangedLarge: "\u201cT\u201d changed on disk. It is large, so it was not reloaded."
 // Returned:     "\u201cT\u201d is back on disk after it was deleted or moved."
+// NotAsSaved:   "\u201cT\u201d was saved, but the file holds something else."
 // None:         empty.
 std::string banner_text(BannerKind kind, const std::string& title);
 
 // The button labels of the banner.
 struct BannerButtons {
     std::string reload;    // always "Reload"
-    std::string secondary; // "Keep mine" for Changed and Returned, "Ignore" for ChangedLarge
-    // "Show diff" for Changed and Returned; empty for ChangedLarge, whose file is over the 10 MiB
-    // that the diff window compares, so the banner has no third button.
+    std::string secondary; // "Keep mine" for Changed and Returned, "Ignore" for ChangedLarge, empty
+                           // for NotAsSaved
+    // "Show diff" for Changed, Returned and NotAsSaved; empty for ChangedLarge, whose file is over
+    // the 10 MiB that the diff window compares, so the banner has no third button.
     std::string diff;
+    // "Save Again" for NotAsSaved, which then is the first button and Reload the second; empty for
+    // every other kind.
+    std::string save;
 };
 
 // Every label empty for None.
@@ -89,6 +94,11 @@ std::string reload_failed_message(const std::string& title);
 
 // The status line when the settings file cannot be written: "Could not save the settings: <error>".
 std::string settings_save_failed_message(const std::string& error);
+
+// The status line when a save wrote its file, which then could not be read back to check it, or
+// not in time:
+// "\u201cT\u201d was saved, but the file could not be read back."
+std::string not_read_back_message(const std::string& title);
 
 // The status line when File > Reload from Disk has reloaded a document: "Reloaded \u201cT\u201d
 // from disk" (the file may not have changed, so it does not say "changed on disk").
