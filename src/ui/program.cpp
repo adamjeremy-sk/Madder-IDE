@@ -79,9 +79,9 @@ vermilion::EditorSettings saved_settings() {
     return vermilion::load_settings(file);
 }
 
-// The theme the program starts in: the choice of settings.ini. System counts as Classic Light
-// here; the main window or the diff window's own look gives the desktop's answer (SystemTheme)
-// before the first window is shown.
+// The theme the program starts in: the choice of settings.ini. The two system choices count as
+// light here; the main window or the diff window's own look gives the desktop's answer
+// (SystemTheme) before the first window is shown.
 vermilion::Theme start_theme() {
     return vermilion::resolve_theme(saved_settings().colour_mode, vermilion::SystemHints{});
 }

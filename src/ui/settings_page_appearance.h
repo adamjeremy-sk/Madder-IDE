@@ -36,10 +36,10 @@ public:
     void store(EditorSettings& settings) const override;
     void show_window_size(const std::optional<WindowSize>& size) override;
 
-    // Where each choice stands in the drop-down: System 0, Light (StandardLight) 1, Classic Light
-    // (Light) 2, Dark (StandardDark) 3, Classic Dark (Dark) 4.
+    // Where each choice stands in the drop-down: System 0, Classic System 1, Light (StandardLight)
+    // 2, Classic Light (Light) 3, Dark (StandardDark) 4, Classic Dark (Dark) 5.
     static unsigned colour_mode_index(ColourMode mode);
-    // The inverse; an index outside 0 to 4 gives System.
+    // The inverse; an index outside 0 to 5 gives System.
     static ColourMode colour_mode_at(unsigned index);
 
     // True for a PangoFontFamily that is monospace, and for a PangoFontFace whose family is; false

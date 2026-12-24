@@ -36,6 +36,8 @@ TEST(ColourModeText, TheIdsAreTheStoredWords) {
     EXPECT_EQ(std::string(colour_mode_id(ColourMode::StandardLight)),
               std::string("standard_light"));
     EXPECT_EQ(std::string(colour_mode_id(ColourMode::StandardDark)), std::string("standard_dark"));
+    EXPECT_EQ(std::string(colour_mode_id(ColourMode::ClassicSystem)),
+              std::string("classic_system"));
 }
 
 TEST(ColourModeText, TheKnownWordsParse) {
@@ -44,11 +46,13 @@ TEST(ColourModeText, TheKnownWordsParse) {
     EXPECT_EQ(parse_colour_mode("system"), ColourMode::System);
     EXPECT_EQ(parse_colour_mode("standard_light"), ColourMode::StandardLight);
     EXPECT_EQ(parse_colour_mode(" Standard_Dark"), ColourMode::StandardDark);
+    EXPECT_EQ(parse_colour_mode("classic_system"), ColourMode::ClassicSystem);
 }
 
 TEST(ColourModeText, EveryIdParsesBack) {
-    for (ColourMode mode : {ColourMode::Light, ColourMode::Dark, ColourMode::System,
-                            ColourMode::StandardLight, ColourMode::StandardDark}) {
+    for (ColourMode mode :
+         {ColourMode::Light, ColourMode::Dark, ColourMode::System, ColourMode::StandardLight,
+          ColourMode::StandardDark, ColourMode::ClassicSystem}) {
         EXPECT_EQ(parse_colour_mode(colour_mode_id(mode)), mode);
     }
 }
@@ -115,12 +119,21 @@ TEST(ResolveDark, NoHintsAtAllIsLight) {
 }
 
 // 0.1.8's words keep what they showed: the classic look, which System picks too.
-TEST(ResolveTheme, SystemLightAndDarkAreTheClassicLook) {
+// The choices of 0.1.8 and before: they were made when the classic look was the only one.
+TEST(ResolveTheme, LightAndDarkAreTheClassicLook) {
     EXPECT_EQ(resolve_theme(ColourMode::Light, hints(true, "Greybird-dark", true)),
               Theme::ClassicLight);
     EXPECT_EQ(resolve_theme(ColourMode::Dark, hints(false, "Greybird", false)), Theme::ClassicDark);
-    EXPECT_EQ(resolve_theme(ColourMode::System, hints(true, "", false)), Theme::ClassicDark);
-    EXPECT_EQ(resolve_theme(ColourMode::System, hints(false, "", false)), Theme::ClassicLight);
+}
+
+TEST(ResolveTheme, TheSystemChoicesFollowTheDesktopEachInItsLook) {
+    EXPECT_EQ(resolve_theme(ColourMode::System, hints(true, "", false)), Theme::StandardDark);
+    EXPECT_EQ(resolve_theme(ColourMode::System, hints(false, "", false)), Theme::StandardLight);
+    EXPECT_EQ(resolve_theme(ColourMode::ClassicSystem, hints(true, "", false)), Theme::ClassicDark);
+    EXPECT_EQ(resolve_theme(ColourMode::ClassicSystem, hints(false, "", false)),
+              Theme::ClassicLight);
+    EXPECT_TRUE(
+        resolve_dark(ColourMode::ClassicSystem, hints(std::nullopt, "Greybird-dark", false)));
 }
 
 TEST(ResolveTheme, TheStandardThemesIgnoreTheHints) {

@@ -63,6 +63,8 @@ const char* colour_mode_id(ColourMode mode) {
         return "standard_light";
     case ColourMode::StandardDark:
         return "standard_dark";
+    case ColourMode::ClassicSystem:
+        return "classic_system";
     }
     return "system";
 }
@@ -81,6 +83,9 @@ ColourMode parse_colour_mode(std::string_view text) {
     if (lower == "standard_dark") {
         return ColourMode::StandardDark;
     }
+    if (lower == "classic_system") {
+        return ColourMode::ClassicSystem;
+    }
     return ColourMode::System;
 }
 
@@ -95,17 +100,18 @@ std::optional<bool> portal_dark_from_color_scheme(std::uint32_t value) {
 }
 
 Theme resolve_theme(ColourMode mode, const SystemHints& hints) {
+    const bool dark = resolve_dark(mode, hints);
     switch (mode) {
-    case ColourMode::StandardLight:
-        return Theme::StandardLight;
-    case ColourMode::StandardDark:
-        return Theme::StandardDark;
     case ColourMode::Light:
     case ColourMode::Dark:
+    case ColourMode::ClassicSystem:
+        return dark ? Theme::ClassicDark : Theme::ClassicLight;
     case ColourMode::System:
+    case ColourMode::StandardLight:
+    case ColourMode::StandardDark:
         break;
     }
-    return resolve_dark(mode, hints) ? Theme::ClassicDark : Theme::ClassicLight;
+    return dark ? Theme::StandardDark : Theme::StandardLight;
 }
 
 bool resolve_dark(ColourMode mode, const SystemHints& hints) {
@@ -117,6 +123,7 @@ bool resolve_dark(ColourMode mode, const SystemHints& hints) {
     case ColourMode::StandardDark:
         return true;
     case ColourMode::System:
+    case ColourMode::ClassicSystem:
         break;
     }
     if (hints.portal_dark.has_value()) {

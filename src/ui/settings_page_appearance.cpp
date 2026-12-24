@@ -44,14 +44,16 @@ unsigned AppearancePage::colour_mode_index(ColourMode mode) {
     switch (mode) {
     case ColourMode::System:
         return 0;
-    case ColourMode::StandardLight:
+    case ColourMode::ClassicSystem:
         return 1;
-    case ColourMode::Light:
+    case ColourMode::StandardLight:
         return 2;
-    case ColourMode::StandardDark:
+    case ColourMode::Light:
         return 3;
-    case ColourMode::Dark:
+    case ColourMode::StandardDark:
         return 4;
+    case ColourMode::Dark:
+        return 5;
     }
     return 0;
 }
@@ -59,12 +61,14 @@ unsigned AppearancePage::colour_mode_index(ColourMode mode) {
 ColourMode AppearancePage::colour_mode_at(unsigned index) {
     switch (index) {
     case 1:
-        return ColourMode::StandardLight;
+        return ColourMode::ClassicSystem;
     case 2:
-        return ColourMode::Light;
+        return ColourMode::StandardLight;
     case 3:
-        return ColourMode::StandardDark;
+        return ColourMode::Light;
     case 4:
+        return ColourMode::StandardDark;
+    case 5:
         return ColourMode::Dark;
     default:
         return ColourMode::System;
@@ -93,8 +97,8 @@ const char* AppearancePage::default_font_text() {
 AppearancePage::AppearancePage() {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
 
-    const char* const modes[] = {"System", "Light",        "Classic Light",
-                                 "Dark",   "Classic Dark", nullptr};
+    const char* const modes[] = {"System", "Classic System", "Light", "Classic Light",
+                                 "Dark",   "Classic Dark",   nullptr};
     colour_ = gtk_drop_down_new_from_strings(modes); // floating; the grid takes it over
     add_row(GTK_GRID(grid_), settings_label("_Theme:", colour_), colour_);
     highlight_ = gtk_check_button_new_with_mnemonic("_Highlight current line"); // floating

@@ -108,7 +108,7 @@ protected:
 TEST_F(AppearanceControllerTest, StartGivesTheHostAllThreePartsAtOnce) {
     controller_.start(default_settings());
     ASSERT_EQ(host_.calls.size(), std::size_t{3});
-    EXPECT_EQ(host_.calls[0], "theme:classic-light");
+    EXPECT_EQ(host_.calls[0], "theme:standard-light");
     EXPECT_EQ(host_.calls[1], "look:light,line,4,");
     EXPECT_EQ(host_.calls[2], "limit:350000");
     EXPECT_FALSE(controller_.pending());
@@ -192,16 +192,16 @@ TEST_F(AppearanceControllerTest, TheOtherLookOfTheSamePaletteChangesTheThemeAlon
     controller_.start(default_settings());
     host_.calls.clear();
     EditorSettings next = default_settings();
-    next.colour_mode = ColourMode::StandardLight;
+    next.colour_mode = ColourMode::ClassicSystem;
     controller_.apply(next);
     timer_.expire();
     ASSERT_EQ(host_.calls.size(), std::size_t{1});
-    EXPECT_EQ(host_.calls[0], "theme:standard-light");
+    EXPECT_EQ(host_.calls[0], "theme:classic-light");
 }
 
 TEST_F(AppearanceControllerTest, FollowSystemWithoutHintsIsLight) {
     controller_.start(default_settings());
-    EXPECT_EQ(host_.calls[0], "theme:classic-light");
+    EXPECT_EQ(host_.calls[0], "theme:standard-light");
 }
 
 TEST_F(AppearanceControllerTest, FollowSystemUsesTheHints) {
@@ -215,7 +215,7 @@ TEST_F(AppearanceControllerTest, FollowSystemUsesTheHints) {
     EXPECT_EQ(timer_.delay_ms, 100u);
     timer_.expire();
     ASSERT_EQ(host_.calls.size(), std::size_t{2});
-    EXPECT_EQ(host_.calls[0], "theme:classic-dark");
+    EXPECT_EQ(host_.calls[0], "theme:standard-dark");
     EXPECT_EQ(host_.calls[1], "look:dark,line,4,");
 }
 
@@ -227,7 +227,7 @@ TEST_F(AppearanceControllerTest, HintsBeforeStartAreKeptAndUsed) {
     EXPECT_EQ(timer_.starts, 0);
     EXPECT_TRUE(host_.calls.empty());
     controller_.start(default_settings());
-    EXPECT_EQ(host_.calls[0], "theme:classic-dark");
+    EXPECT_EQ(host_.calls[0], "theme:standard-dark");
 }
 
 TEST_F(AppearanceControllerTest, LightAndDarkIgnoreTheHints) {
