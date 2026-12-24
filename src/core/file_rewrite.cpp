@@ -15,39 +15,40 @@ namespace {
 
 namespace fs = std::filesystem;
 
-// The file that `path` leads to, following at most kMaxLinksFollowed symbolic links.
-Result<fs::path> link_target(const std::string& path) {
+} // namespace
+
+Result<std::string> link_target(const std::string& path) {
     std::error_code ec;
     fs::path target(path);
     int followed = 0;
     while (true) {
         const fs::file_status status = fs::symlink_status(target, ec);
         if (!fs::is_symlink(status)) {
-            return Result<fs::path>::ok(target);
+            return Result<std::string>::ok(target.string());
         }
         if (followed == kMaxLinksFollowed) {
-            return Result<fs::path>::err(Error{"Too many levels of symbolic links: " + path});
+            return Result<std::string>::err(Error{"Too many levels of symbolic links: " + path});
         }
         const fs::path link = fs::read_symlink(target, ec);
         if (ec) {
-            return Result<fs::path>::err(
+            return Result<std::string>::err(
                 Error{"Could not read the link " + target.string() + ": " + ec.message()});
         }
         ec.clear();
-        if (link.is_absolute()) {
-            target = link;
-        } else {
-            target = target.parent_path() / link;
+        const fs::path next = link.is_absolute() ? link : target.parent_path() / link;
+        const fs::path folder = fs::canonical(next.parent_path(), ec);
+        if (ec) {
+            return Result<std::string>::err(
+                Error{"Could not find the folder of " + next.string() + ": " + ec.message()});
         }
+        target = folder / next.filename();
         ++followed;
     }
 }
 
-} // namespace
-
 Status rewrite_file(const std::string& path, const std::string& contents) {
     std::error_code ec;
-    Result<fs::path> found = link_target(path);
+    Result<std::string> found = link_target(path);
     if (!found) {
         return Status::err(found.error());
     }

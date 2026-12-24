@@ -71,11 +71,15 @@ std::uint64_t longest_line(std::string_view text) {
     return best;
 }
 
-// Decode `bytes` in `encoding` to UTF-8, giving false when it fails. UTF-8 is copied as it is (the
-// scanner has already checked it). A null result means it failed; on success the result is exactly
-// `written` bytes.
+// Decode `bytes` in `encoding` to UTF-8, giving false when it fails. UTF-8 is copied once it is
+// checked: a file with a byte-order mark counts as UTF-8 for the scanner even when it is not valid,
+// and a text buffer takes no text that is not. A null result means it failed; on success the
+// result is exactly `written` bytes.
 bool decode(std::string_view bytes, TextEncoding encoding, std::string& out) {
     if (encoding == TextEncoding::Utf8) {
+        if (g_utf8_validate_len(bytes.data(), bytes.size(), nullptr) == FALSE) {
+            return false;
+        }
         out.assign(bytes.data(), bytes.size());
         return true;
     }

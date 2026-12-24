@@ -19,6 +19,9 @@ struct SavedCheck {
     // The bytes, decoded with the format's encoding, are exactly the saved text with the format's
     // line endings: the file holds what the save wrote, and nothing was written over it since.
     bool same = false;
+    // They are not, but they are where those begin, as after a save that stopped half way; an empty
+    // file counts too. Another program's text is none of that.
+    bool cut_off = false;
     // The stamp of the bytes read back: the modified time fstat gave at the open, the number of
     // bytes and their hash.
     FileStamp stamp;

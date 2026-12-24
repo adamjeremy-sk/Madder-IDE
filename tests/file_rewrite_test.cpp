@@ -206,6 +206,44 @@ TEST_F(RewriteFile, ALinkWhoseFileIsMissingMakesThatFile) {
     EXPECT_EQ(mode_of(at("made.list")), 0644);
 }
 
+TEST_F(RewriteFile, TheEndOfALinkIsFoundAndNothingIsWritten) {
+    put(at("end.list"), "old\n", 0644);
+    link("end.list", at("middle"));
+    link(at("middle"), at("start"));
+    link("missing", at("loose"));
+    link("round", at("round"));
+    EXPECT_EQ(vermilion::link_target(at("end.list")).value(), at("end.list"));
+    EXPECT_EQ(vermilion::link_target(at("start")).value(), at("end.list"));
+    EXPECT_EQ(vermilion::link_target(at("loose")).value(), at("missing"));
+    EXPECT_EQ(vermilion::link_target(at("nothing")).value(), at("nothing"));
+    EXPECT_FALSE(vermilion::link_target(at("round")));
+    EXPECT_FALSE(fs::exists(at("missing")));
+}
+
+// A release folder reached by a link, whose file leads to one that every release shares: ".." is
+// read from where the link leads, not from the text of the path.
+TEST_F(RewriteFile, DotsAfterALinkedFolderAreReadFromWhereItLeads) {
+    fs::create_directories(at("app/releases/42"));
+    fs::create_directories(at("app/shared"));
+    fs::create_directories(at("shared"));
+    std::ofstream(at("app/shared/config.yml")) << "right";
+    std::ofstream(at("shared/config.yml")) << "somebody else's";
+    link("releases/42", at("app/current"));
+    link("../../shared/config.yml", at("app/releases/42/config.yml"));
+    const std::string end = vermilion::link_target(at("app/current/config.yml")).value();
+    EXPECT_EQ(end, fs::canonical(at("app/shared/config.yml")).string());
+    ASSERT_TRUE(rewrite_file(at("app/current/config.yml"), "new").is_ok());
+    EXPECT_EQ(text(at("app/shared/config.yml")), "new");
+    EXPECT_EQ(text(at("shared/config.yml")), "somebody else's");
+    EXPECT_TRUE(is_link(at("app/current/config.yml")));
+}
+
+TEST_F(RewriteFile, ALinkIntoAFolderThatIsNotThereIsAnError) {
+    link("gone/file.list", at("loose"));
+    EXPECT_FALSE(vermilion::link_target(at("loose")));
+    EXPECT_FALSE(rewrite_file(at("loose"), "new").is_ok());
+}
+
 TEST_F(RewriteFile, FortyLinksAreFollowedAndNoMore) {
     put(at("end.list"), "old\n", 0644);
     link("end.list", at("l1"));
