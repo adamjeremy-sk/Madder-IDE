@@ -867,6 +867,16 @@ target_link_libraries(vermilion_diff_folds_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_diff_folds_tests)
 
+# The looks at a launch's arguments on worker threads (no display needed).
+add_executable(vermilion_argument_looks_tests argument_looks_test.cpp)
+target_link_libraries(vermilion_argument_looks_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_argument_looks_tests)
+
 # The passage of a text that Compare with Clipboard keeps (no display needed).
 add_executable(vermilion_text_passage_tests text_passage_test.cpp)
 target_link_libraries(vermilion_text_passage_tests PRIVATE
