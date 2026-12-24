@@ -29,19 +29,20 @@ GtkSourceNewlineType newline_type(LineEnding ending) {
 
 // Full references from _new (not floating); a second reference on file, the page keeps its own.
 DocumentSaver::DocumentSaver(GtkSourceBuffer* buffer, GtkSourceFile* file, GFile* target,
-                             const TextFormat& format, bool overwrite_changes, Callbacks callbacks)
+                             GFile* written, const TextFormat& format, bool overwrite_changes,
+                             Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())),
       file_(gtkx::ObjectPtr<GtkSourceFile>::ref(file)),
       target_(gtkx::ObjectPtr<GFile>::ref(target)), started_(g_get_monotonic_time()) {
     GFile* location = gtk_source_file_get_location(file); // borrowed, may be null
-    bool plain = location != nullptr && g_file_equal(location, target) != FALSE;
+    bool plain = location != nullptr && g_file_equal(location, written) != FALSE;
     if (plain) {
         saver_ =
             gtkx::ObjectPtr<GtkSourceFileSaver>::adopt(gtk_source_file_saver_new(buffer, file));
     } else {
         saver_ = gtkx::ObjectPtr<GtkSourceFileSaver>::adopt(
-            gtk_source_file_saver_new_with_target(buffer, file, target));
+            gtk_source_file_saver_new_with_target(buffer, file, written));
     }
     const GtkSourceEncoding* encoding =
         gtk_source_encoding_get_from_charset(charset_name(format.encoding)); // borrowed, static

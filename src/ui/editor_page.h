@@ -118,10 +118,12 @@ public:
     // file first compares the file's time and size with the page's baseline (core/baseline.h); if
     // they differ the save ends with ChangedOnDisk and writes nothing (the caller asks Save
     // Anyway). GtkSourceView's own check is never used: the saver always gets its ignore flag.
-    // A save that Failed may have left the page's file cut short (a file behind a link is written
-    // in place), so the file is looked at before the save ends: unless it is as it was, the
-    // document is edited, whatever Undo does, as after NotKept. A text with a paragraph separator
-    // (U+2029) is not written at all: GtkSourceView writes other bytes in its place (LB-23).
+    // A symbolic link stays one: the file it leads to is written. A save that Failed may have left
+    // the page's file cut short (one with hard links is written in place), so the file is looked at
+    // before the save ends: unless it is as it was, the document is edited, whatever Undo does, as
+    // after NotKept. The next save writes over a file that was cut short, and asks before it writes
+    // over what another program put there meanwhile. A text with a paragraph separator (U+2029) is
+    // not written at all: GtkSourceView writes other bytes in its place (LB-23).
     void save(const std::string& path, const TextFormat& format, bool overwrite_changes);
 
     // True from the call of save() until its end, also while the file's time is being read and
@@ -229,11 +231,22 @@ public:
     std::uint64_t char_count() const;
 
 private:
+    // A text by its length in characters and its hash (core/file_hash.h).
+    struct TextMark {
+        int characters = 0;
+        std::uint64_t hash = 0;
+        bool operator==(const TextMark& other) const {
+            return characters == other.characters && hash == other.hash;
+        }
+    };
+
     void begin_load(const std::string& path);
     DocumentLoader::Callbacks loader_callbacks();
     void on_loaded(DocumentLoader::Outcome outcome, const std::string& error);
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
-    void begin_save(const std::string& path, const TextFormat& format);
+    void check_file(const std::string& path, const std::string& written, const TextFormat& format,
+                    bool overwrite_changes);
+    void begin_save(const std::string& path, const std::string& written, const TextFormat& format);
     void read_file_back();
     void on_read_back(const std::string& path, const SavedCheck& check);
     void on_late_read_back(const std::string& path, const SavedCheck& check);
@@ -243,6 +256,12 @@ private:
     void end_failed(bool as_it_was, const std::string& error);
     void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
+    TextMark text_mark() const;
+    bool text_is(const TextMark& mark) const;
+    void begin_history();
+    void end_history();
+    void settle_modified();
+    void allow_history();
     void apply_scroll(double value);
     static gboolean on_restore_scroll(gpointer ticket);
 
@@ -265,6 +284,10 @@ private:
     gtkx::SignalConnection cursor_moved_;
     gtkx::SignalConnection overwrite_toggled_;
     gtkx::SignalConnection text_changed_;
+    gtkx::SignalConnection undoing_;
+    gtkx::SignalConnection undone_;
+    gtkx::SignalConnection redoing_;
+    gtkx::SignalConnection redone_;
     gtkx::SignalConnection lock_keys_; // stops the Undo and Redo keys while the page is locked
     // load() is emptying the buffer, or restore_text() is filling it: that is not an edit.
     bool clearing_ = false;
@@ -275,6 +298,7 @@ private:
     std::optional<Baseline> baseline_;
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
+    TextFormat loading_format_; // and the format of the file then
     // save() is reading the file's time, before it starts the saver or after a save that failed.
     bool checking_ = false;
     // The read back of a save: under way, its number (an answer with an older one is dropped), what
@@ -287,19 +311,28 @@ private:
     GlibTimer read_back_timer_;
     // The text is in no file, as far as is known: a save went wrong and none has gone well since.
     bool in_no_file_ = false;
-    // The buffer's modified flag at the start of the save, whose changes end_save() passes on;
-    // whether the text changed while the file was written, and since then.
+    // The buffer's modified flag at the start of the save, whose changes end_save() passes on; and
+    // whether the text changed while the file was written.
     bool modified_before_save_ = false;
     bool edited_while_writing_ = false;
-    bool edited_since_written_ = false;
+    // Another format was chosen since the save that wrote the file last (mark_modified()).
+    bool other_format_ = false;
     // The format of the latest save, which the file is compared in.
     TextFormat saved_format_;
     // set_locked(): the notifications held back while a job edits the buffer, and whether the
     // view was editable before the lock.
     HeldEvents held_;
+    // The same while one Undo or Redo runs, which can be thousands of edits (a Replace All);
+    // it does not lock the page. And whether the text was modified before it.
+    HeldEvents in_history_;
+    bool modified_before_history_ = false;
+    // The text that the page's file holds, or that a new document starts with: an Undo or a Redo
+    // that comes to it makes the document unmodified. None while the file holds something else: a
+    // recovered text, a save that went wrong, Keep mine, another format to save in.
+    std::optional<TextMark> file_text_;
     bool editable_before_lock_ = true;
     double pending_scroll_ = 0.0; // the position restore_view_position() is putting back
-    // The reads of the file back; their answers never outlive the page.
+    // The looks at a link and the reads of the file back; their answers never outlive the page.
     BackgroundScope checks_;
     gtkx::AsyncGuard<EditorPage> guard_{this}; // last member: it goes first
 };

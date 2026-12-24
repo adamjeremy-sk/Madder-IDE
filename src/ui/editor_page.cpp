@@ -73,10 +73,14 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     buffer_ = buffer.get();
+    file_text_ = text_mark(); // a new document's: none
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     modified_changed_ = gtkx::connect<void(GtkTextBuffer*)>(
         buffer_, "modified-changed", [this](GtkTextBuffer* text) {
+            if (in_history_.holding()) {
+                return; // end_history() settles the flag and tells of it
+            }
             const bool modified = gtk_text_buffer_get_modified(text) != FALSE;
             if (reading_back_ && modified && !modified_before_save_) {
                 // Typed while the file is read back: the tab and a quit know at once.
@@ -87,23 +91,17 @@ EditorPage::EditorPage(Callbacks callbacks)
             if (loading() || saving()) {
                 return; // end_save() passes the flag on
             }
-            if (!modified && in_no_file_) {
-                // Undo or Redo came to the text of the last save, which is in no file.
-                gtk_text_buffer_set_modified(text, TRUE);
-                return;
-            }
             callbacks_.modified(modified);
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
         edited_while_writing_ = edited_while_writing_ || saver_ != nullptr || checking_;
-        edited_since_written_ = true;
-        if (!loading() && !clearing_ && !held_.hold_edited()) {
+        if (!loading() && !clearing_ && !held_.hold_edited() && !in_history_.hold_edited()) {
             callbacks_.edited();
         }
     });
     cursor_moved_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         buffer_, "notify::cursor-position", [this](GObject*, GParamSpec*) {
-            if (!loading() && !held_.hold_cursor()) {
+            if (!loading() && !held_.hold_cursor() && !in_history_.hold_cursor()) {
                 callbacks_.cursor();
             }
         });
@@ -113,6 +111,14 @@ EditorPage::EditorPage(Callbacks callbacks)
                 callbacks_.cursor();
             }
         });
+    undoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "undo",
+                                                   [this](GtkTextBuffer*) { begin_history(); });
+    undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo",
+                                                        [this](GtkTextBuffer*) { end_history(); });
+    redoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "redo",
+                                                   [this](GtkTextBuffer*) { begin_history(); });
+    redone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "redo",
+                                                        [this](GtkTextBuffer*) { end_history(); });
     // While the page writes its file, or a Replace All job runs (the page is locked), the view's
     // own Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z must do nothing: the window's Undo and Redo actions are
     // greyed out then, so the keys fall through to the view's built-in bindings, which undid the
@@ -140,7 +146,13 @@ void EditorPage::show_banner(BannerOffer offer) {
     banner_->show(offer.text, offer.primary, offer.secondary, offer.third);
 }
 
+// A button of the banner that was pressed has the keyboard, which would go to the tab with it.
 void EditorPage::hide_banner() {
+    GtkRoot* root = gtk_widget_get_root(banner_->widget());                  // borrowed
+    GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr; // borrowed
+    if (focus != nullptr && gtk_widget_is_ancestor(focus, banner_->widget()) != FALSE) {
+        gtk_widget_grab_focus(GTK_WIDGET(view_));
+    }
     banner_->hide();
     banner_primary_ = nullptr;
     banner_secondary_ = nullptr;
@@ -168,6 +180,8 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
 void EditorPage::load(const std::string& path, TextEncoding encoding, const ScanResult& scan) {
     begin_load(path);
     loading_baseline_ = Baseline{path, file_stamp(scan)};
+    loading_format_ = scan.format;
+    loading_format_.encoding = encoding;
     loader_ = std::make_unique<DocumentLoader>(buffer_, file_.get(), scan.bytes, encoding,
                                                loader_callbacks());
 }
@@ -183,6 +197,7 @@ void EditorPage::begin_load(const std::string& path) {
     baseline_.reset();
     forget_read_back();
     in_no_file_ = false;
+    file_text_.reset();
     loading_baseline_.reset();
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
     gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
@@ -244,7 +259,8 @@ void EditorPage::set_bom(bool bom) {
 }
 
 void EditorPage::mark_modified() {
-    edited_since_written_ = true; // the file has the format of the latest save
+    file_text_.reset(); // the text may be the file's, but the next save has something to write
+    other_format_ = true;
     gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
     if (!loading()) {
         callbacks_.edited();
@@ -263,6 +279,7 @@ void EditorPage::restore_text(const std::string& text) {
     GtkTextIter start;
     gtk_text_buffer_get_start_iter(buffer, &start);
     gtk_text_buffer_place_cursor(buffer, &start);
+    file_text_.reset();
     gtk_text_buffer_set_modified(buffer, TRUE);
 }
 
@@ -292,6 +309,7 @@ void EditorPage::set_locked(bool locked) {
     }
     const HeldEvents::Pending pending = held_.release();
     gtk_text_view_set_editable(text_view, editable_before_lock_ ? TRUE : FALSE);
+    allow_history();
     if (pending.edited && !loading()) {
         callbacks_.edited();
     }
@@ -304,6 +322,7 @@ void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
     if (baseline_) {
         if (stamp.hash != baseline_->stamp.hash) {
             read_back_ = ReadBack::None; // it was about other bytes
+            file_text_.reset();          // and so was the text
         }
         baseline_->stamp = stamp;
     }
@@ -412,6 +431,12 @@ void EditorPage::on_loaded(DocumentLoader::Outcome outcome, const std::string& e
     loader_.reset();
     if (outcome != DocumentLoader::Outcome::Failed && loading_baseline_) {
         baseline_ = std::move(loading_baseline_);
+        // The bytes of a UTF-8 file are the bytes of its text, and their hash is known already.
+        const bool as_bytes = outcome == DocumentLoader::Outcome::Loaded &&
+                              loading_format_.encoding == TextEncoding::Utf8;
+        file_text_ = as_bytes ? TextMark{gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_)),
+                                         baseline_->stamp.hash.value_or(0)}
+                              : text_mark();
     }
     loading_baseline_.reset();
     std::function<void(DocumentLoader::Outcome, const std::string&)> loaded = callbacks_.loaded;

@@ -36,11 +36,15 @@ public:
 
     // Starts saving buffer to target with format (encoding, line ending; a byte-order mark is the
     // U+FEFF at the start of the text). When target is file's location this is a plain save;
-    // otherwise it is a Save As, and after a successful save file's location is target. With
+    // otherwise it is a Save As, and after a successful save file's location is target. `written`
+    // is the file that gets the text: target itself, or what it leads to when it is a symbolic
+    // link (link_target in core/file_rewrite.h), because GLib writes a link's file in place, and a
+    // save that fails half way would leave it cut short (LB-53). With
     // overwrite_changes, a file that changed on disk is overwritten instead of reported.
-    // buffer and file are borrowed and must outlive this object; target is borrowed for the call.
+    // buffer and file are borrowed and must outlive this object; the two files are borrowed for
+    // the call.
     // Destroying the object cancels the save (GLib then leaves the file on disk as it was).
-    DocumentSaver(GtkSourceBuffer* buffer, GtkSourceFile* file, GFile* target,
+    DocumentSaver(GtkSourceBuffer* buffer, GtkSourceFile* file, GFile* target, GFile* written,
                   const TextFormat& format, bool overwrite_changes, Callbacks callbacks);
     ~DocumentSaver();
 
@@ -54,7 +58,7 @@ private:
     Callbacks callbacks_;
     gtkx::ObjectPtr<GCancellable> cancellable_;
     gtkx::ObjectPtr<GtkSourceFile> file_; // the page's source file (a second reference)
-    gtkx::ObjectPtr<GFile> target_;       // where the text goes
+    gtkx::ObjectPtr<GFile> target_;       // the document's file from now on
     gtkx::ObjectPtr<GtkSourceFileSaver> saver_;
     gint64 started_ = 0; // g_get_monotonic_time() at the start, for the debug log
     int percent_ = -1;
