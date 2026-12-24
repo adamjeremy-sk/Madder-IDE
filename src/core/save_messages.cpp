@@ -36,6 +36,11 @@ OpenQuestion already_open_error(const std::string& title) {
     return error;
 }
 
+std::string paragraph_separator_reason() {
+    return "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as "
+           "it was. To find the character, search for \\x{2029} with Regular expression ticked.";
+}
+
 OpenQuestion save_error(const std::string& title, const std::string& reason) {
     OpenQuestion error;
     error.message = "Could not save " + quoted(title);

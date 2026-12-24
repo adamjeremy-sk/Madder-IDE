@@ -308,7 +308,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
     document_tabs_order_test.cpp document_tabs_opened_test.cpp document_tabs_reopen_test.cpp
-    document_tabs_save_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp)
+    document_tabs_save_test.cpp document_tabs_read_back_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp)
 target_link_libraries(vermilion_page_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

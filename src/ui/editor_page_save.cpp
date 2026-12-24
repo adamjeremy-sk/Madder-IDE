@@ -5,6 +5,7 @@
 #include <memory>
 #include <utility>
 
+#include "core/save_messages.h"
 #include "ui/editor_page.h"
 #include "ui/file_inspector.h"
 #include "ui/gtkx/string.h"
@@ -42,6 +43,10 @@ void EditorPage::save(const std::string& path, const TextFormat& format, bool ov
 
 // An untitled page gets its source file here; the saver gives it the location after the save.
 void EditorPage::begin_save(const std::string& path, const TextFormat& format) {
+    if (text().find(kParagraphSeparator) != std::string::npos) {
+        end_save(DocumentSaver::Outcome::Failed, paragraph_separator_reason());
+        return;
+    }
     saved_format_ = format;
     if (!file_) {
         file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
@@ -59,6 +64,10 @@ void EditorPage::begin_save(const std::string& path, const TextFormat& format) {
 // Runs from the saver's own callback, which allows destroying the saver here.
 void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& error) {
     saver_.reset();
+    if (outcome == DocumentSaver::Outcome::Failed) {
+        look_after_failure(error);
+        return;
+    }
     if (outcome != DocumentSaver::Outcome::Saved) {
         end_save(outcome, error);
         return;
@@ -66,6 +75,45 @@ void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& err
     baseline_.reset();
     forget_read_back();
     read_file_back();
+}
+
+// A page without a baseline knows nothing of its file: one that has a file is taken for harmed. A
+// save under another name that failed has left the page's own file as it was, and the look says so.
+void EditorPage::look_after_failure(const std::string& error) {
+    forget_read_back();
+    if (!baseline_) {
+        end_failed(gtk_source_file_get_location(file_.get()) == nullptr, error);
+        return;
+    }
+    checking_ = true;
+    read_back_timer_.start(read_back_limit_ms_, [this, error] {
+        ++read_number_;
+        end_failed(false, error);
+    });
+    inspect_file(baseline_->path, false,
+                 [this, ticket = guard_.ticket(), number = read_number_,
+                  error](const FileInspection& inspection) {
+                     if (gtkx::AsyncGuard<EditorPage>::take(ticket) == nullptr ||
+                         number != read_number_) {
+                         return;
+                     }
+                     read_back_timer_.stop();
+                     end_failed(inspection.readable && inspection.disk.exists &&
+                                    !changed_since_baseline(*baseline_, inspection.disk),
+                                error);
+                 });
+}
+
+// What the save left in the file is no version of its own: the next save writes over it unasked.
+void EditorPage::end_failed(bool as_it_was, const std::string& error) {
+    if (!as_it_was) {
+        baseline_.reset();
+        in_no_file_ = true;
+        checking_ = true; // still saving when the flag comes, so nobody hears of it twice
+        gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
+    }
+    checking_ = false;
+    end_save(DocumentSaver::Outcome::Failed, error);
 }
 
 // The answers still to come are of a file or a text that is no longer the page's.

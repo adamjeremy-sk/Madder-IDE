@@ -34,7 +34,7 @@
 namespace vermilion::ui {
 
 // How long a save waits for its file to be read back: after that it ends as one that does not
-// count.
+// count, and a look at the file after a save that failed takes no longer either.
 inline constexpr unsigned kReadBackLimitMs = 5000;
 
 class EditorPage {
@@ -117,6 +117,10 @@ public:
     // file first compares the file's time and size with the page's baseline (core/baseline.h); if
     // they differ the save ends with ChangedOnDisk and writes nothing (the caller asks Save
     // Anyway). GtkSourceView's own check is never used: the saver always gets its ignore flag.
+    // A save that Failed may have left the page's file cut short (a file behind a link is written
+    // in place), so the file is looked at before the save ends: unless it is as it was, the
+    // document is edited, whatever Undo does, as after NotKept. A text with a paragraph separator
+    // (U+2029) is not written at all: GtkSourceView writes other bytes in its place (LB-23).
     void save(const std::string& path, const TextFormat& format, bool overwrite_changes);
 
     // True from the call of save() until its end, also while the file's time is being read and
@@ -233,6 +237,8 @@ private:
     void on_late_read_back(const std::string& path, const SavedCheck& check);
     void take_read_back(const std::string& path, const SavedCheck& check);
     void end_read_back();
+    void look_after_failure(const std::string& error);
+    void end_failed(bool as_it_was, const std::string& error);
     void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void apply_scroll(double value);
@@ -266,7 +272,7 @@ private:
     std::optional<Baseline> baseline_;
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
-    // save() is reading the file's time, before it starts the saver.
+    // save() is reading the file's time, before it starts the saver or after a save that failed.
     bool checking_ = false;
     // The read back of a save: under way, its number (an answer with an older one is dropped), what
     // it found and its time limit.

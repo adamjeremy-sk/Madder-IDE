@@ -31,6 +31,11 @@ OpenQuestion already_open_error(const std::string& title);
 // "Could not save \u201cT\u201d" with the reason as the detail.
 OpenQuestion save_error(const std::string& title, const std::string& reason);
 
+// The character that ends a paragraph for GTK but in no file: GtkSourceView writes other bytes in
+// its place (LB-23), so a text that holds one is not saved. The reason, for save_error().
+inline constexpr const char* kParagraphSeparator = "\xE2\x80\xA9";
+std::string paragraph_separator_reason();
+
 // "Saving \u201cT\u201d\u2026 P%"
 std::string saving_message(const std::string& title, int percent);
 
