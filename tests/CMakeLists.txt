@@ -498,7 +498,8 @@ gtest_discover_tests(vermilion_typewriter_tests)
 # reading back of a saved file (LB-49): one that holds something else keeps its tab.
 add_executable(vermilion_save_look_tests save_controller_look_test.cpp
     save_controller_read_back_test.cpp save_controller_failure_test.cpp
-    external_change_merge_test.cpp editor_page_undo_test.cpp)
+    external_change_merge_test.cpp
+    external_change_merge_undo_test.cpp editor_page_undo_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
