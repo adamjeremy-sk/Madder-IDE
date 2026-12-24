@@ -28,6 +28,7 @@
 #include "ui/document_tabs.h"
 #include "ui/encrypted_hand_over.h"
 #include "ui/external_change_controller.h"
+#include "ui/file_drop.h"
 #include "ui/file_opener.h"
 #include "ui/find_window.h"
 #include "ui/format_commands.h"
@@ -379,6 +380,7 @@ private:
     gtkx::SignalConnection clipboard_changed_;
     // The keyboard goes back to the text after a menu (LB-18). After tabs_, which it asks.
     std::unique_ptr<MenuFocus> menu_focus_;
+    std::unique_ptr<FileDrop> file_drop_; // files dropped anywhere on the window (LB-63)
 };
 
 } // namespace vermilion::ui

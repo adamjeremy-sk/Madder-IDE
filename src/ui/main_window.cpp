@@ -185,6 +185,13 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         EditorPage* page = tabs_.active_editor(); // borrowed
         return page != nullptr ? page->view() : nullptr;
     });
+    file_drop_ = std::make_unique<FileDrop>(
+        GTK_WIDGET(window_),
+        FileDrop::Callbacks{
+            [this](const std::vector<std::string>& paths) { opener_.open_paths(paths); },
+            [this](const std::string& message, const std::string& detail) {
+                show_error(message, detail);
+            }});
     start_quick_compare();
     start_recent();
     refresh();
@@ -199,6 +206,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
     menu_focus_.reset();
+    file_drop_.reset();
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
     // The Settings window first: its functions reach the look and the file.

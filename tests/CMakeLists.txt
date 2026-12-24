@@ -909,6 +909,15 @@ target_link_libraries(vermilion_menu_focus_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_menu_focus_tests)
 
+# Files dropped on the window, on a real display (the tests skip without one).
+add_executable(vermilion_file_drop_tests file_drop_test.cpp)
+target_link_libraries(vermilion_file_drop_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_file_drop_tests)
+
 add_subdirectory(ctxmon)
 add_subdirectory(project)
 add_subdirectory(guard)
