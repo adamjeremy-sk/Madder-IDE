@@ -83,7 +83,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                                external_->settled(id);
                            }
                        },
-                       [this](DocumentId id) { file_opened(id); }}),
+                       [this](DocumentId id) { file_opened(id); },
+                       [this](DocumentId id) { saves_.on_read_back_late(id); }}),
       hand_over_(program_,
                  EncryptedHandOver::Callbacks{
                      [this](const std::string& message) { status_.show_message(message); },
@@ -124,7 +125,12 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          done(FileLook::Unknown);
                      }
                  },
-                 [this](const std::string& path) { add_recent(path); }}),
+                 [this](const std::string& path) { add_recent(path); },
+                 [this](DocumentId id) {
+                     if (external_) {
+                         external_->check(id);
+                     }
+                 }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },
@@ -165,7 +171,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_host_ = std::make_unique<TabsExternalHost>(
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
-        [this](DocumentId id) { compare_document(id); });
+        [this](DocumentId id) { compare_document(id); },
+        [this](DocumentId id) { saves_.save(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);

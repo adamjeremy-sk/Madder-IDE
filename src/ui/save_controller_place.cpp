@@ -36,7 +36,13 @@ void SaveController::save_looked(DocumentId id, const std::string& path, const P
         }
         return;
     }
+    // A name that a save gives another document counts before that save has ended.
     const DocumentRecord* other = list_.find_by_path(path);
+    for (const auto& [saving, pending] : pending_) {
+        if (saving != id && pending.path == path && list_.find(saving) != nullptr) {
+            other = list_.find(saving);
+        }
+    }
     if (other != nullptr && other->id != id) {
         const OpenQuestion problem = already_open_error(other->title);
         callbacks_.error(problem.message, problem.detail);
