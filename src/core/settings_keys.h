@@ -41,6 +41,13 @@ inline constexpr bool kAutoIndentDefault = true;
 inline constexpr const char* kHighlightMatchingBrackets = "highlight_matching_brackets";
 inline constexpr bool kHighlightMatchingBracketsDefault = false;
 
+// Typewriter mode: the cursor's line stays in the middle of the view while the text moves
+// (ui/typewriter_scroll.h); and whether a click with the mouse centres its line as well. Booleans.
+inline constexpr const char* kTypewriterMode = "typewriter_mode";
+inline constexpr bool kTypewriterModeDefault = false;
+inline constexpr const char* kTypewriterClick = "typewriter_click";
+inline constexpr bool kTypewriterClickDefault = false;
+
 // Spell checking (LB-34): misspelt words in the comments and strings of code, and in all of a
 // text, get a dotted red line; the default for every document, which Tools > Check Spelling turns
 // on or off for the document at hand. Boolean.

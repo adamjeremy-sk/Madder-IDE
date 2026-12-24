@@ -48,6 +48,21 @@ TEST(EditingSettingsDefaults, AutoIndentIsOnAndBracketShadingIsOff) {
     EXPECT_FALSE(settings.highlight_matching_brackets);
 }
 
+TEST(EditingSettingsDefaults, TypewriterModeIsOffAndSoIsItsClick) {
+    namespace names = vermilion::settings;
+    const EditorSettings settings = default_settings();
+    EXPECT_FALSE(settings.typewriter_mode);
+    EXPECT_FALSE(settings.typewriter_click);
+    EXPECT_EQ(std::string(names::kTypewriterMode), std::string("typewriter_mode"));
+    EXPECT_EQ(std::string(names::kTypewriterClick), std::string("typewriter_click"));
+    EditorSettings other = settings;
+    other.typewriter_mode = true;
+    EXPECT_TRUE(other != settings);
+    other = settings;
+    other.typewriter_click = true;
+    EXPECT_TRUE(other != settings);
+}
+
 TEST(EditingSettingsDefaults, TheApprovedNames) {
     namespace names = vermilion::settings;
     EXPECT_EQ(std::string(names::kEditorGroup), std::string("editor"));
@@ -99,6 +114,21 @@ TEST(EditingLook, EqualityLooksAtBothFields) {
     EXPECT_FALSE(other == base);
 }
 
+TEST(EditingLook, TypewriterModeAndItsClickReachTheLook) {
+    EditorSettings values = default_settings();
+    const EditorLook off = make_look(values, false);
+    EXPECT_FALSE(off.typewriter_mode);
+    EXPECT_FALSE(off.typewriter_click);
+    values.typewriter_mode = true;
+    const EditorLook on = make_look(values, false);
+    EXPECT_TRUE(on.typewriter_mode);
+    EXPECT_FALSE(on.typewriter_click);
+    EXPECT_TRUE(on != off);
+    values.typewriter_click = true;
+    EXPECT_TRUE(make_look(values, false).typewriter_click);
+    EXPECT_TRUE(make_look(values, false) != on);
+}
+
 TEST(EditingLook, TheLookTakesEachFieldFromTheSettings) {
     EditorSettings values = default_settings();
     values.auto_indent = false;
@@ -142,6 +172,21 @@ TEST_F(EditingSettingsFile, AutoIndentOffWritesOnlyItself) {
     EXPECT_FALSE(contains(written, "highlight_matching_brackets"));
     EXPECT_FALSE(contains(written, "tab_width"));
     EXPECT_FALSE(contains(written, "[appearance]"));
+}
+
+TEST_F(EditingSettingsFile, TypewriterModeAndItsClickAreKeptApart) {
+    EditorSettings settings = default_settings();
+    settings.typewriter_mode = true;
+    store(settings);
+    EXPECT_TRUE(contains(text(), "typewriter_mode=true"));
+    EXPECT_FALSE(contains(text(), "typewriter_click"));
+    EXPECT_TRUE(read_back() == settings);
+    settings.typewriter_mode = false;
+    settings.typewriter_click = true;
+    store(settings);
+    EXPECT_TRUE(contains(text(), "typewriter_mode=false"));
+    EXPECT_TRUE(contains(text(), "typewriter_click=true"));
+    EXPECT_TRUE(read_back() == settings);
 }
 
 TEST_F(EditingSettingsFile, BracketShadingOnWritesOnlyItself) {

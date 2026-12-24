@@ -26,6 +26,9 @@ struct EditorSettings {
     bool auto_indent = settings::kAutoIndentDefault;
     // With the cursor beside a bracket, it and its partner are shaded.
     bool highlight_matching_brackets = settings::kHighlightMatchingBracketsDefault;
+    // The cursor's line stays in the middle of the view; a click centres its line as well.
+    bool typewriter_mode = settings::kTypewriterModeDefault;
+    bool typewriter_click = settings::kTypewriterClickDefault;
     // Spell checking for new documents, its language (empty: the system's) and the two word lists
     // it reads (LB-34).
     bool check_spelling = settings::kCheckSpellingDefault;
@@ -50,6 +53,7 @@ inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
     return a.colour_mode == b.colour_mode && a.highlight_current_line == b.highlight_current_line &&
            a.font == b.font && a.tab_width == b.tab_width && a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
+           a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click &&
            a.check_spelling == b.check_spelling && a.spelling_language == b.spelling_language &&
            a.spelling_vermilion_words == b.spelling_vermilion_words &&
            a.spelling_personal_words == b.spelling_personal_words &&

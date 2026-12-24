@@ -66,6 +66,10 @@ EditorSettings load_settings(const SettingsFile& file) {
     result.highlight_matching_brackets =
         file.get_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       settings::kHighlightMatchingBracketsDefault);
+    result.typewriter_mode = file.get_bool(settings::kEditorGroup, settings::kTypewriterMode,
+                                           settings::kTypewriterModeDefault);
+    result.typewriter_click = file.get_bool(settings::kEditorGroup, settings::kTypewriterClick,
+                                            settings::kTypewriterClickDefault);
     result.check_spelling = file.get_bool(settings::kEditorGroup, settings::kCheckSpelling,
                                           settings::kCheckSpellingDefault);
     result.spelling_language = file.get_string(settings::kEditorGroup, settings::kSpellingLanguage,
@@ -118,6 +122,12 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     if (next.highlight_matching_brackets != now.highlight_matching_brackets) {
         file.set_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       next.highlight_matching_brackets);
+    }
+    if (next.typewriter_mode != now.typewriter_mode) {
+        file.set_bool(settings::kEditorGroup, settings::kTypewriterMode, next.typewriter_mode);
+    }
+    if (next.typewriter_click != now.typewriter_click) {
+        file.set_bool(settings::kEditorGroup, settings::kTypewriterClick, next.typewriter_click);
     }
     if (next.check_spelling != now.check_spelling) {
         file.set_bool(settings::kEditorGroup, settings::kCheckSpelling, next.check_spelling);
