@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // EditorPage::apply_look: the scheme, the current line, the tab, the font class, auto-indent, the
-// bracket shading and the colour of the misspelt words' dots of the view.
+// bracket shading, typewriter mode and the colour of the misspelt words' dots of the view.
 
 #include "ui/editor_page.h"
 
@@ -22,6 +22,7 @@ void EditorPage::apply_look(const EditorLook& look) {
     gtk_source_view_set_auto_indent(view_, look.auto_indent ? TRUE : FALSE);
     gtk_source_buffer_set_highlight_matching_brackets(
         buffer_, look.highlight_matching_brackets ? TRUE : FALSE);
+    typewriter_->set(look.typewriter_mode, look.typewriter_click);
     gtk_widget_add_css_class(GTK_WIDGET(view_), kEditorFontClass);
     GdkRGBA misspelt{};
     gdk_rgba_parse(&misspelt, look.dark ? kMisspeltDark : kMisspeltLight);

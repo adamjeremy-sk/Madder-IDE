@@ -48,6 +48,7 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_widget_add_css_class(scrolled_.get(), "vm-editor-well");
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view);
     view_ = GTK_SOURCE_VIEW(view);
+    typewriter_ = std::make_unique<TypewriterScroll>(GTK_TEXT_VIEW(view));
     auto run_primary = [this] {
         std::function<void()> run = banner_primary_;
         if (run) {
@@ -319,6 +320,7 @@ EditorPage::ViewPosition EditorPage::view_position() const {
     GtkAdjustment* adjustment =
         gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scrolled_.get())); // borrowed
     position.scroll = gtk_adjustment_get_value(adjustment);
+    position.centred = typewriter_->holds();
     return position;
 }
 
@@ -339,6 +341,10 @@ void EditorPage::restore_view_position(const ViewPosition& position) {
     const int longest = gtk_text_iter_get_line_offset(&end);
     gtk_text_iter_set_line_offset(&iter, std::clamp(position.line_offset, 0, longest));
     gtk_text_buffer_place_cursor(text, &iter);
+    if (position.centred && typewriter_->holds()) {
+        return; // the line stands in the middle again, even when the lines above have changed
+    }
+    typewriter_->let_go(); // the person had scrolled away from the cursor
     pending_scroll_ = position.scroll;
     apply_scroll(position.scroll);
     g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, &EditorPage::on_restore_scroll, guard_.ticket(),

@@ -30,6 +30,7 @@
 #include "ui/gtkx/signal.h"
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
+#include "ui/typewriter_scroll.h"
 
 namespace vermilion::ui {
 
@@ -180,9 +181,10 @@ public:
     // Where the user is looking: the cursor's place and how far the view is scrolled. A reload
     // from disk keeps it.
     struct ViewPosition {
-        int line = 0;        // 0-based line of the cursor
-        int line_offset = 0; // 0-based character offset of the cursor in its line
-        double scroll = 0.0; // the vertical scroll position, in pixels
+        int line = 0;         // 0-based line of the cursor
+        int line_offset = 0;  // 0-based character offset of the cursor in its line
+        double scroll = 0.0;  // the vertical scroll position, in pixels
+        bool centred = false; // typewriter mode holds the cursor's line in the middle
     };
 
     ViewPosition view_position() const;
@@ -209,12 +211,12 @@ public:
     // Brings the page to this look (core/editor_look.h): the editor scheme (light or dark), the
     // highlight of the cursor's line, the tab width, the view's auto-indent (Enter starts the new
     // line with the indentation of the line above), the buffer's shading of the bracket beside the
-    // cursor and its partner, and the class vm-editor on the text view, so that the font rule of
-    // ui/font_style.h reaches it, and the colour of the misspelt words' dots
-    // (ui/editor_text_view.h) of the scheme. The Tab key inserts spaces (as many as the tab width,
-    // which also is how wide a tab character is drawn). A page made new has the default look until
-    // its tabs give it the wanted one. Nothing else of the page changes: the text, the cursor and
-    // the undo history stay. The code is in editor_page_look.cpp.
+    // cursor and its partner, typewriter mode (ui/typewriter_scroll.h), and the class vm-editor on
+    // the text view, so that the font rule of ui/font_style.h reaches it, and the colour of the
+    // misspelt words' dots (ui/editor_text_view.h) of the scheme. The Tab key inserts spaces (as
+    // many as the tab width, which also is how wide a tab character is drawn). A page made new has
+    // the default look until its tabs give it the wanted one. Nothing else of the page changes: the
+    // text, the cursor and the undo history stay. The code is in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
 
     // Line, column, mode, tab width and language; the format fields are left to the caller.
@@ -250,6 +252,7 @@ private:
     GtkSourceView* view_ = nullptr;       // borrowed; owned by scrolled_
     GtkSourceBuffer* buffer_ = nullptr;   // borrowed; the view holds its reference
     gtkx::ObjectPtr<GtkSourceFile> file_; // files only; also used for saving
+    std::unique_ptr<TypewriterScroll> typewriter_;
     std::unique_ptr<TabLabel> label_;
     std::unique_ptr<ChangeBanner> banner_;
     std::function<void()> banner_primary_; // what the banner's buttons do, set by show_banner()

@@ -16,14 +16,15 @@
 
 namespace vermilion::ui {
 
-// The fields tab_width, auto_indent and highlight_matching_brackets of EditorSettings, in two
-// columns (M2.8): the row "Tab width:" with a drop-down of "4 spaces" and "8 spaces" (the Tab key
-// inserts that many spaces, M2.5 design), then the check boxes "Auto-indent" and "Matching
-// brackets", each alone on its row. Then spell checking (LB-34): the check box "Check spelling"
-// (check_spelling), the row "Language:" with a drop-down of "System" and each installed dictionary
-// (spelling_language; a language of the settings that is not installed is added at the end, so it
-// is kept), or the words "No dictionary is installed" when there is none, and the check boxes
-// "Vermilion's word list" and "Personal word list" (spelling_vermilion_words,
+// The fields of EditorSettings that change how a document is edited, in two columns (M2.8): the row
+// "Tab width:" with a drop-down of "4 spaces" and "8 spaces" (the Tab key inserts that many spaces,
+// M2.5 design), then the check boxes "Auto-indent" and "Matching brackets", each alone on its row.
+// Then the check boxes "Typewriter mode" (typewriter_mode) and "Centre on a click"
+// (typewriter_click), which is greyed out while the first is off. Then spell checking (LB-34): the
+// check box "Check spelling" (check_spelling), the row "Language:" with a drop-down of "System" and
+// each installed dictionary (spelling_language; a language of the settings that is not installed is
+// added at the end, so it is kept), or the words "No dictionary is installed" when there is none,
+// and the check boxes "Vermilion's word list" and "Personal word list" (spelling_vermilion_words,
 // spelling_personal_words). No notes and short labels: the manual says what they do.
 class EditorSettingsPage : public SettingsPage {
 public:
@@ -48,6 +49,8 @@ public:
     GtkWidget* tab_width_dropdown() const { return dropdown_; }
     GtkWidget* auto_indent_check() const { return auto_indent_; }
     GtkWidget* brackets_check() const { return brackets_; }
+    GtkWidget* typewriter_check() const { return typewriter_; }
+    GtkWidget* typewriter_click_check() const { return typewriter_click_; }
     GtkWidget* spelling_check() const { return spelling_; }
     GtkWidget* language_dropdown() const { return language_; }
     GtkWidget* no_dictionary_label() const { return no_dictionary_; }
@@ -58,6 +61,7 @@ protected:
     void show_settings(const EditorSettings& settings) override;
 
 private:
+    void add_typewriter_rows();
     void add_spelling_rows();
 
     std::vector<std::string> languages_; // the drop-down's entries after "System"
@@ -66,6 +70,8 @@ private:
     GtkWidget* dropdown_ = nullptr;
     GtkWidget* auto_indent_ = nullptr;
     GtkWidget* brackets_ = nullptr;
+    GtkWidget* typewriter_ = nullptr;
+    GtkWidget* typewriter_click_ = nullptr;
     GtkWidget* spelling_ = nullptr;
     GtkWidget* language_ = nullptr;
     GtkStringList* language_names_ = nullptr; // borrowed; the drop-down owns its model

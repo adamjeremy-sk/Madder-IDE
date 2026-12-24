@@ -31,15 +31,26 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     brackets_ = gtk_check_button_new_with_mnemonic(
         "_Matching brackets"); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
+    add_typewriter_rows();
     add_spelling_rows();
 
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         dropdown_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
-    for (GtkWidget* check :
-         {auto_indent_, brackets_, spelling_, vermilion_words_, personal_words_}) {
+    for (GtkWidget* check : {auto_indent_, brackets_, typewriter_, typewriter_click_, spelling_,
+                             vermilion_words_, personal_words_}) {
         signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
             check, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
     }
+}
+
+// Both boxes are floating; the grid takes them over.
+void EditorSettingsPage::add_typewriter_rows() {
+    typewriter_ = gtk_check_button_new_with_mnemonic("T_ypewriter mode");
+    settings_grid_wide_row(GTK_GRID(grid_), typewriter_);
+    typewriter_click_ = gtk_check_button_new_with_mnemonic("Centre on a clic_k");
+    settings_grid_wide_row(GTK_GRID(grid_), typewriter_click_);
+    g_object_bind_property(typewriter_, "active", typewriter_click_, "sensitive",
+                           G_BINDING_SYNC_CREATE);
 }
 
 // Every widget made here is floating; the grid takes it over.
@@ -70,6 +81,8 @@ void EditorSettingsPage::show_settings(const EditorSettings& settings) {
     gtk_drop_down_set_selected(GTK_DROP_DOWN(dropdown_), tab_width_index(settings.tab_width));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(auto_indent_), settings.auto_indent);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(brackets_), settings.highlight_matching_brackets);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_), settings.typewriter_mode);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_click_), settings.typewriter_click);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(spelling_), settings.check_spelling);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(vermilion_words_),
                                 settings.spelling_vermilion_words);
@@ -95,6 +108,9 @@ void EditorSettingsPage::store(EditorSettings& settings) const {
     settings.auto_indent = gtk_check_button_get_active(GTK_CHECK_BUTTON(auto_indent_)) != FALSE;
     settings.highlight_matching_brackets =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(brackets_)) != FALSE;
+    settings.typewriter_mode = gtk_check_button_get_active(GTK_CHECK_BUTTON(typewriter_)) != FALSE;
+    settings.typewriter_click =
+        gtk_check_button_get_active(GTK_CHECK_BUTTON(typewriter_click_)) != FALSE;
     settings.check_spelling = gtk_check_button_get_active(GTK_CHECK_BUTTON(spelling_)) != FALSE;
     settings.spelling_vermilion_words =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(vermilion_words_)) != FALSE;
