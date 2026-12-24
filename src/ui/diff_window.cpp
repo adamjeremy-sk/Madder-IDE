@@ -41,6 +41,22 @@ void on_find(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->find().open();
 }
 
+void on_use_left(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->view().choose(DiffChoice::UseLeft);
+}
+
+void on_use_both(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->view().choose(DiffChoice::UseBoth);
+}
+
+void on_keep_mine(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->view().choose(DiffChoice::KeepMine);
+}
+
+void on_take_back(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->take_back();
+}
+
 void on_close(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->close();
 }
@@ -57,6 +73,7 @@ const DiffKey kKeys[] = {
     {"win.refresh", {"F5", nullptr}},
     {"win.toggle-folds", {"F4", nullptr}},
     {"win.find", {"<Control>f", nullptr}},
+    {"win.take-back", {"<Control>z", nullptr}},
     {"win.close", {"Escape", nullptr}},
 };
 
@@ -65,6 +82,15 @@ GtkWidget* bar_button(const char* label, const char* action, const char* tooltip
     GtkWidget* button = gtk_button_new_with_label(label);
     gtk_actionable_set_action_name(GTK_ACTIONABLE(button), action);
     gtk_widget_set_tooltip_text(button, tooltip);
+    return button;
+}
+
+// A bar button of a choice, whose underlined letter with Alt presses it.
+GtkWidget* choice_button(const char* label, const char* action, const char* tooltip) {
+    GtkWidget* button = gtk_button_new_with_mnemonic(label);
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(button), action);
+    gtk_widget_set_tooltip_text(button, tooltip);
+    gtk_widget_set_visible(button, FALSE);
     return button;
 }
 
@@ -121,12 +147,15 @@ DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
     assemble();
     set_opening_size();
     view_.set_changes_listener([this] { update_changes(); });
+    view_.set_current_listener([this] { update_choices(); });
     view_.set_folds_listener([this] {
         find_.folds_changed();
         update_folds();
     });
     update_changes();
     update_folds();
+    // Not a button of the bar: those come and go with the changes, and the focus would wander.
+    gtk_window_set_focus(window_, view_.right().view());
 }
 
 void DiffWindow::present() {
@@ -136,6 +165,12 @@ void DiffWindow::present() {
 void DiffWindow::refresh() {
     if (host_.refresh) {
         host_.refresh();
+    }
+}
+
+void DiffWindow::take_back() {
+    if (host_.take_back) {
+        host_.take_back();
     }
 }
 
@@ -154,6 +189,10 @@ void DiffWindow::add_actions(GtkApplication* app) {
         {"refresh", on_refresh, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"toggle-folds", on_toggle_folds, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"find", on_find, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"use-left", on_use_left, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"use-both", on_use_both, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"keep-mine", on_keep_mine, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"take-back", on_take_back, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"close", on_close, nullptr, nullptr, nullptr, {0, 0, 0}},
     };
     g_action_map_add_action_entries(G_ACTION_MAP(window_), entries, G_N_ELEMENTS(entries), this);
@@ -168,6 +207,25 @@ void DiffWindow::assemble() {
     gtk_box_append(GTK_BOX(bar), bar_button("Previous Change", "win.previous-change",
                                             "Previous change (Shift+F3)"));
     gtk_box_append(GTK_BOX(bar), bar_button("Next Change", "win.next-change", "Next change (F3)"));
+    choice_buttons_ = {
+        choice_button("Use _Left", "win.use-left",
+                      "Put the left side's lines in place of the document's (Alt+L)"),
+        choice_button("Use _Both", "win.use-both",
+                      "Put the left side's lines below the document's (Alt+B)"),
+        choice_button("_Keep Mine", "win.keep-mine",
+                      "Leave the document's lines as they are: decided (Alt+K)")};
+    for (std::size_t i = 0; i < choice_buttons_.size(); ++i) {
+        gtk_box_append(GTK_BOX(bar), choice_buttons_[i]);
+        // By its letter GTK would show the button pressed for a quarter of a second before it does
+        // anything, and drop the letter meanwhile: too slow to go through many places.
+        letters_[i] = gtkx::connect<gboolean(GtkWidget*, gboolean)>(
+            choice_buttons_[i], "mnemonic-activate", [](GtkWidget* button, gboolean) -> gboolean {
+                const char* action = // borrowed
+                    gtk_actionable_get_action_name(GTK_ACTIONABLE(button));
+                gtk_widget_activate_action(button, action, nullptr);
+                return TRUE;
+            });
+    }
     gtk_box_append(GTK_BOX(bar), bar_button("Refresh", "win.refresh", "Compare again (F5)"));
     fold_button_ = bar_button("Show All", "win.toggle-folds", "Show the unchanged lines (F4)");
     gtk_box_append(GTK_BOX(bar), fold_button_);
@@ -206,6 +264,20 @@ void DiffWindow::update_changes() {
     for (const char* name : {"previous-change", "next-change"}) {
         GAction* action = g_action_map_lookup_action(G_ACTION_MAP(window_), name);
         g_simple_action_set_enabled(G_SIMPLE_ACTION(action), enabled);
+    }
+    update_choices();
+}
+
+void DiffWindow::update_choices() {
+    constexpr const char* kActions[] = {"use-left", "use-both", "keep-mine"};
+    for (std::size_t i = 0; i < choice_buttons_.size(); ++i) {
+        const auto choice = static_cast<DiffChoice>(i);
+        GAction* action = g_action_map_lookup_action(G_ACTION_MAP(window_), kActions[i]);
+        g_simple_action_set_enabled(G_SIMPLE_ACTION(action),
+                                    view_.can_choose(choice) ? TRUE : FALSE);
+        const bool shown =
+            view_.choices_offered() && (choice != DiffChoice::KeepMine || view_.has_open_place());
+        gtk_widget_set_visible(choice_buttons_[i], shown ? TRUE : FALSE);
     }
 }
 

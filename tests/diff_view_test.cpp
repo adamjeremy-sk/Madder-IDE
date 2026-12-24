@@ -147,9 +147,10 @@ TEST_F(DiffViewTest, ANewViewHoldsTwoEmptyColumnsUnderTheirTitlesThenTheStatusLi
     EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.left())), 0);
     EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.right())), 0);
     const std::vector<GtkWidget*> parts = children_of(view.widget());
-    ASSERT_EQ(parts.size(), 2U);
-    GtkWidget* row = parts[0];
-    GtkWidget* status = parts[1];
+    ASSERT_EQ(parts.size(), 3U);
+    EXPECT_FALSE(gtk_widget_get_visible(parts[0])); // the note, above the titles
+    GtkWidget* row = parts[1];
+    GtkWidget* status = parts[2];
     ASSERT_TRUE(GTK_IS_BOX(row));
     EXPECT_TRUE(gtk_box_get_homogeneous(GTK_BOX(row)));
     const std::vector<GtkWidget*> columns = children_of(row);
