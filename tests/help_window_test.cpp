@@ -69,7 +69,7 @@ void wait_ready(ManualLibrary& library) {
 // A palette with every colour name the Help page tags read (the link first); `shift` changes them
 // all.
 std::string palette_css(int shift) {
-    const char* names[] = {"vm_link", "vm_light", "vm_chassis", "vm_field_text"};
+    const char* names[] = {"vm_link", "vm_light", "vm_table_head", "vm_field_text"};
     std::string css;
     int n = 0;
     for (const char* name : names) {

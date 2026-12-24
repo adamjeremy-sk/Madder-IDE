@@ -89,7 +89,7 @@ window.vm-main popover.menu modelbutton accelerator {
     margin-left: 12px;
 }
 
-/* Notebook, Windows 2000 tab control: the header's bottom line is the page frame's top edge.
+/* Notebook, classic tab control: the header's bottom line is the page frame's top edge.
    Unselected tabs sit lower and darker on that line; the selected tab is taller and covers it,
    so it is fused into its page. */
 window.vm-main notebook {

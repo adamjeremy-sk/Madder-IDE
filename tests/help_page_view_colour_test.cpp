@@ -22,7 +22,7 @@ using vermilion::ManualText;
 // and 3 the background and the text of a table header, 4 a match, 5 and 6 the background and the
 // text of the current match); `shift` changes them all.
 std::string palette_css(int shift) {
-    const char* names[] = {"vm_link",     "vm_light",     "vm_chassis",    "vm_field_text",
+    const char* names[] = {"vm_link",     "vm_light",     "vm_table_head", "vm_field_text",
                            "vm_match_bg", "vm_select_bg", "vm_select_text"};
     std::string css;
     int n = 0;

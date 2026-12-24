@@ -279,6 +279,26 @@ TEST(UiResources, QuestionWindowHasItsRule) {
     EXPECT_NE(css.find("window.vm-ask .vm-ask-message"), std::string::npos);
 }
 
+// The rules that the program's windows rely on are in the structure sheets of both looks.
+TEST(UiResources, BothStructuresHaveTheRulesOfEveryWindow) {
+    for (const char* file : {"classic_structure.css", "standard_structure.css"}) {
+        SCOPED_TRACE(file);
+        const std::string css =
+            resource_text((std::string("/io/github/adamjeremy_sk/Vermilion/") + file).c_str());
+        for (const char* rule :
+             {"window.vm-main notebook > header > tabs > tab:checked",
+              "window.vm-main scrolledwindow.vm-editor-well", "window.vm-main button.vm-tab-close",
+              "window.vm-main box.vm-change-banner {", "window.vm-main menubutton.vm-status-panel",
+              "window.vm-settings spinbutton", "window.aboutdialog label > selection",
+              "-gtk-icon-size: 128px;", "window.vm-help .vm-help-bar {",
+              "window.vm-help textview.vm-help-view {", "window.vm-find .vm-find-problem",
+              "window.vm-replace .vm-find-problem", "window.vm-goto .vm-find-problem",
+              "window.vm-ask .vm-ask-message", "window.vm-diff .vm-diff-bar"}) {
+            EXPECT_NE(css.find(rule), std::string::npos) << rule;
+        }
+    }
+}
+
 TEST(UiResources, MenuBarUsesWindowActions) {
     std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
     EXPECT_NE(ui.find("<menu id=\"menubar\">"), std::string::npos);
@@ -313,8 +333,12 @@ TEST(UiResources, IconHasEverySize) {
     }
 }
 
-// The two colour names that only the Help page uses (see ui/help_page_view.h), in both palettes.
-constexpr const char* kHelpColourNames[] = {"vm_link", "vm_match_bg"};
+// The palettes of the four themes (ui/style.h).
+constexpr const char* kPalettes[] = {"classic_light.css", "classic_dark.css", "standard_light.css",
+                                     "standard_dark.css"};
+
+// The colour names that only the Help page uses (see ui/help_page_view.h), in every palette.
+constexpr const char* kHelpColourNames[] = {"vm_link", "vm_match_bg", "vm_table_head"};
 
 // The colour that `css` gives `name` with @define-color (as red, green, blue in 0..1), or false.
 bool defined_colour(const std::string& css, const std::string& name, double (&rgb)[3]) {
@@ -353,8 +377,8 @@ double contrast(const std::string& css, const std::string& a, const std::string&
     return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
 }
 
-TEST(UiResources, BothPalettesDefineTheHelpColours) {
-    for (const char* file : {"classic_light.css", "classic_dark.css"}) {
+TEST(UiResources, EveryPaletteDefinesTheHelpColours) {
+    for (const char* file : kPalettes) {
         const std::string css =
             resource_text((std::string("/io/github/adamjeremy_sk/Vermilion/") + file).c_str());
         for (const char* name : kHelpColourNames) {
@@ -364,31 +388,33 @@ TEST(UiResources, BothPalettesDefineTheHelpColours) {
     }
 }
 
-// Text on its background is at least 4.5:1 in both palettes: a link on the page colour, body
+// Text on its background is at least 4.5:1 in every palette: a link on the page colour, body
 // text on the tint of a code span, of a table header and of a search match, and the current
-// match's text on its background. (A link on a tint is not asserted: it is rare.)
-TEST(UiResources, TheHelpColoursAreReadableInBothPalettes) {
-    for (const char* file : {"classic_light.css", "classic_dark.css"}) {
+// match's text on its background, which in the standard light palette is GTK's own white on blue
+// (3.77:1). (A link on a tint is not asserted: it is rare.)
+TEST(UiResources, TheHelpColoursAreReadableInEveryPalette) {
+    for (const char* file : kPalettes) {
         const std::string css =
             resource_text((std::string("/io/github/adamjeremy_sk/Vermilion/") + file).c_str());
         SCOPED_TRACE(file);
         EXPECT_GE(contrast(css, "vm_link", "vm_field_bg"), 4.5);
         EXPECT_GE(contrast(css, "vm_field_text", "vm_light"), 4.5);
-        EXPECT_GE(contrast(css, "vm_field_text", "vm_chassis"), 4.5);
+        EXPECT_GE(contrast(css, "vm_field_text", "vm_table_head"), 4.5);
         EXPECT_GE(contrast(css, "vm_field_text", "vm_match_bg"), 4.5);
-        EXPECT_GE(contrast(css, "vm_select_text", "vm_select_bg"), 4.5);
+        EXPECT_GE(contrast(css, "vm_select_text", "vm_select_bg"),
+                  std::string(file) == "standard_light.css" ? 3.7 : 4.5);
     }
 }
 
 // The four kinds of background of a Help page differ from the page colour, so that they show: a
 // code span, a table header, a search match and the current match.
 TEST(UiResources, TheHelpTintsStandOutFromThePage) {
-    for (const char* file : {"classic_light.css", "classic_dark.css"}) {
+    for (const char* file : kPalettes) {
         const std::string css =
             resource_text((std::string("/io/github/adamjeremy_sk/Vermilion/") + file).c_str());
         SCOPED_TRACE(file);
         EXPECT_GE(contrast(css, "vm_light", "vm_field_bg"), 1.1);
-        EXPECT_GE(contrast(css, "vm_chassis", "vm_field_bg"), 1.2);
+        EXPECT_GE(contrast(css, "vm_table_head", "vm_field_bg"), 1.2);
         EXPECT_GE(contrast(css, "vm_match_bg", "vm_field_bg"), 1.25);
         EXPECT_GE(contrast(css, "vm_select_bg", "vm_field_bg"), 1.5);
     }

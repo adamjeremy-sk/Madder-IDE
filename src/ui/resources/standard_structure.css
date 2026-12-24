@@ -1,0 +1,196 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
+/* Standard structure: rounded corners, flat fills and one-pixel borders, at the sizes of
+   classic_structure.css; no motion. Scoped to window.vm-main, as the classic sheet is. */
+window.vm-main { background-color: @vm_chassis; color: @vm_text; }
+window.vm-main * { transition: none; }
+
+/* Buttons */
+window.vm-main button {
+    background-color: @vm_button; background-image: none; color: @vm_text;
+    border: 1px solid @vm_border; border-radius: 4px; box-shadow: none;
+    text-shadow: none; -gtk-icon-shadow: none; min-height: 0; min-width: 0; padding: 2px 9px;
+}
+window.vm-main button:hover { background-color: @vm_button_hover; }
+window.vm-main button:active, window.vm-main button:checked { background-color: @vm_button_active; }
+window.vm-main button:disabled { color: @vm_disabled_text; background-color: @vm_chassis; }
+
+/* Menu bar */
+window.vm-main menubar {
+    background-color: @vm_chassis; padding: 1px 2px; box-shadow: inset 0 -1px @vm_border;
+}
+window.vm-main menubar > item {
+    padding: 2px 7px; border-radius: 4px; color: @vm_text; box-shadow: none;
+}
+window.vm-main menubar > item:hover, window.vm-main menubar > item:selected {
+    background-color: @vm_select_bg; color: @vm_select_text;
+}
+window.vm-main popover.menu modelbutton, window.vm-main popover.menu modelbutton accelerator { color: @vm_text; }
+window.vm-main popover.menu modelbutton:hover { background-color: @vm_select_bg; }
+window.vm-main popover.menu modelbutton:hover, window.vm-main popover.menu modelbutton:hover accelerator { color: @vm_select_text; }
+window.vm-main popover.menu modelbutton:disabled, window.vm-main popover.menu modelbutton:disabled accelerator { color: @vm_disabled_text; }
+window.vm-main popover.menu modelbutton accelerator { margin-left: 12px; }
+
+/* Notebook: a darker strip; the front tab is rounded at the top and fused into its page. */
+window.vm-main notebook { background-color: @vm_chassis; border: none; }
+window.vm-main notebook > header {
+    background-color: @vm_strip; background-image: none; border: none;
+    padding: 2px 2px 0 2px; box-shadow: inset 0 -1px @vm_border;
+}
+window.vm-main notebook > header > tabs { margin: 0; padding: 0; }
+window.vm-main notebook > header > tabs > tab {
+    background-color: transparent; background-image: none; color: @vm_text;
+    border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; box-shadow: none;
+    min-height: 0; min-width: 0; padding: 0 2px 1px 5px; margin: 2px 0 0 0;
+}
+window.vm-main notebook > header > tabs > tab:hover:not(:checked) {
+    background-color: alpha(@vm_chassis, 0.55); box-shadow: inset 0 -1px @vm_border;
+}
+window.vm-main notebook > header > tabs > tab:checked {
+    background-color: @vm_chassis; border-color: @vm_border; margin-top: 0; padding-top: 2px;
+}
+window.vm-settings notebook > header > tabs > tab { padding: 0 9px 1px 9px; }
+window.vm-settings notebook > header > tabs > tab:checked { padding: 2px 9px 1px 9px; }
+window.vm-main notebook > stack {
+    background-color: @vm_chassis; padding: 2px;
+    box-shadow: inset 1px 0 @vm_border, inset -1px -1px @vm_border;
+}
+
+/* Settings: number boxes as tall as a drop-down */
+window.vm-settings spinbutton {
+    background-color: @vm_field_bg; background-image: none; color: @vm_field_text;
+    border: 1px solid @vm_border; border-radius: 4px; min-height: 0; padding: 0; box-shadow: none;
+}
+window.vm-settings spinbutton > text { min-height: 0; padding: 2px 3px; }
+window.vm-settings spinbutton > button {
+    min-height: 0; padding: 0 6px; border: none; border-left: 1px solid @vm_border; border-radius: 0;
+}
+window.vm-settings spinbutton > button:last-child { border-radius: 0 3px 3px 0; }
+
+/* Tab close button: flat until pointed at */
+window.vm-main button.vm-tab-close {
+    min-width: 14px; min-height: 14px; margin: 0 0 0 4px; padding: 0; font-weight: bold;
+    background-color: transparent; border-color: transparent;
+}
+window.vm-main button.vm-tab-close:hover { background-color: @vm_button_hover; border-color: @vm_border; }
+window.vm-main button.vm-tab-close:active { background-color: @vm_button_active; }
+
+/* Editor well, banner, entries, selection */
+window.vm-main scrolledwindow { border: none; }
+window.vm-main scrolledwindow.vm-editor-well { padding: 1px; border: 1px solid @vm_border; border-radius: 4px; background-color: @vm_field_bg; }
+window.vm-main box.vm-change-banner {
+    background-color: @vm_info_bg; color: @vm_text; padding: 3px 6px; box-shadow: inset 0 -1px @vm_border;
+}
+window.vm-main box.vm-change-banner label { color: @vm_text; }
+window.vm-main entry {
+    background-color: @vm_field_bg; background-image: none; color: @vm_field_text;
+    border: 1px solid @vm_border; border-radius: 4px; box-shadow: none; min-height: 0; padding: 2px 3px;
+}
+window.vm-main entry:focus-within { border-color: @vm_select_bg; }
+window.vm-main text > selection { background-color: @vm_select_bg; color: @vm_select_text; }
+window.vm-main paned > separator {
+    min-width: 4px; min-height: 4px; background-color: @vm_chassis; background-image: none; border: none; box-shadow: none;
+}
+
+/* Status bar: flat, its panels divided by thin lines */
+window.vm-main .vm-statusbar { padding: 2px; box-shadow: none; }
+window.vm-main .vm-status-message, window.vm-main .vm-status-panel { padding: 1px 6px; min-height: 0; box-shadow: none; }
+window.vm-main .vm-status-panel { box-shadow: inset 1px 0 @vm_border; }
+window.vm-main menubutton.vm-status-panel { padding: 0; }
+window.vm-main menubutton.vm-status-panel > button {
+    padding: 1px 6px; min-height: 0; border: none; border-radius: 4px; background: none; box-shadow: none;
+}
+window.vm-main menubutton.vm-status-panel > button:hover { background-color: @vm_button_hover; }
+window.vm-main menubutton.vm-status-panel > button:active, window.vm-main menubutton.vm-status-panel > button:checked { background-color: @vm_button_active; }
+/* Help → About: GTK gives the keyboard focus to the program name, a selectable label, when the
+   dialog opens, which selects all of it. Selected text there is drawn without a highlight. */
+window.aboutdialog label > selection {
+    background-color: transparent;
+    color: inherit;
+}
+
+/* Help > About: the logo has the same size under every GTK theme. Greybird (GTK 4) shrinks
+   .large-icons to 32 pixels; Greybird-dark has no GTK 4 folder, so GTK shows the logo at its own
+   size there, and the two looks differed. */
+window.aboutdialog image.large-icons {
+    -gtk-icon-size: 128px;
+}
+
+/* Help > Index (M2.2b): the window also has the class vm-main, so its buttons and chassis come from
+   the rules above. The bar of buttons at the top has a little padding; the page is styled by the
+   rules of the page view below. */
+window.vm-help .vm-help-bar {
+    padding: 4px;
+}
+
+/* Help > Index, the Contents tree (M2.5b step 6e): drawn in the field colours like the page; the row
+   of the page on the screen is selected, in the selection colours. The text "Loading..." stands in
+   for the tree until the manual is ready. */
+window.vm-help listview.vm-help-contents,
+window.vm-help label.vm-help-loading {
+    background-color: @vm_field_bg;
+    color: @vm_field_text;
+}
+
+window.vm-help label.vm-help-loading {
+    padding: 8px;
+}
+
+window.vm-help listview.vm-help-contents > row:selected,
+window.vm-help listview.vm-help-contents > row:selected label {
+    background-color: @vm_select_bg;
+    color: @vm_select_text;
+}
+
+/* Help > Index, the Search tab (M2.5b step 6f): the list of results in the field colours, with the
+   snippet under a page's title a little dimmer. */
+window.vm-help listview.vm-help-results {
+    background-color: @vm_field_bg;
+    color: @vm_field_text;
+}
+
+window.vm-help label.vm-help-snippet {
+    opacity: 0.7;
+}
+
+/* Help page (M2.5b step 5): the text view of the page uses the system monospace font at 12 pt, the
+   same for every page, and the width of the page is measured from it. The page is drawn in the
+   field colours; the colours of links, code spans, table headers and search matches are text tags
+   that HelpPageView::refresh_colours() fills from the names of the palette. */
+window.vm-help textview.vm-help-view {
+    font-family: monospace;
+    font-size: 12pt;
+}
+
+window.vm-help textview.vm-help-view,
+window.vm-help textview.vm-help-view text {
+    background-color: @vm_field_bg;
+    color: @vm_field_text;
+}
+
+window.vm-help textview.vm-help-view text selection {
+    background-color: @vm_select_bg;
+    color: @vm_select_text;
+}
+
+/* Find, Replace and Go to Line windows (M2.3): they also have the class vm-main, so their
+   buttons, entries and chassis come from the rules above; the status line is bold when it shows
+   a problem (a pattern or a replacement that does not compile, text that is not a line). */
+window.vm-find .vm-find-problem,
+window.vm-replace .vm-find-problem,
+window.vm-goto .vm-find-problem {
+    font-weight: bold;
+}
+
+/* The question with a check box (M2.4, File > Reload from Disk): the window also has the class
+   vm-main; the message line is bold like the message of a GtkAlertDialog. */
+window.vm-ask .vm-ask-message {
+    font-weight: bold;
+}
+
+/* The diff window (M2.6): it also has the class vm-main, so its buttons, wells, status line and
+   chassis come from the rules above; the bar of buttons at the top has a little padding, as in
+   Help. */
+window.vm-diff .vm-diff-bar {
+    padding: 4px;
+}

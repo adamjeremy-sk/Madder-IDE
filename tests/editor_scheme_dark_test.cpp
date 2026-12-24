@@ -210,9 +210,13 @@ TEST_F(EditorSchemeDarkTest, TheClassicDarkParentExistsAndSuppliesTheOtherStyles
 TEST_F(EditorSchemeDarkTest, TheDarkPaletteDefinesTheSameNamesAsTheLightOne) {
     const std::vector<std::string> light = defined_names(resource_text("classic_light.css"));
     const std::vector<std::string> dark = defined_names(resource_text("classic_dark.css"));
-    // The thirteen names of the classic look and the two of the Help page (vm_link, vm_match_bg).
-    EXPECT_EQ(light.size(), 15u);
+    // The thirteen names of the classic look and the three of the Help page (vm_table_head,
+    // vm_link, vm_match_bg).
+    EXPECT_EQ(light.size(), 16u);
     EXPECT_EQ(dark, light);
+    const std::vector<std::string> standard = defined_names(resource_text("standard_light.css"));
+    EXPECT_FALSE(standard.empty());
+    EXPECT_EQ(defined_names(resource_text("standard_dark.css")), standard);
 }
 
 TEST_F(EditorSchemeDarkTest, EveryColourNameTheStructureUsesIsDefinedByTheDarkPalette) {

@@ -54,12 +54,12 @@ inline constexpr int kHelpOpenColumns = 100;
 // bottom margins, so that a heading scrolled to the top is not clipped).
 inline constexpr int kHelpPageMargin = 8;
 
-// The colour names of the Help page: the program's own palette names (classic_light.css and
-// classic_dark.css), and vm_link and vm_match_bg, which only the Help page uses. Headings and body
-// text keep the normal text colour. refresh_colours() reads them.
+// The colour names of the Help page: the program's own palette names, and vm_table_head, vm_link
+// and vm_match_bg, which only the Help page uses; the palette of every theme defines them all.
+// Headings and body text keep the normal text colour. refresh_colours() reads them.
 inline constexpr char kColourLink[] = "vm_link";                // text of a link
 inline constexpr char kColourCodeBg[] = "vm_light";             // background of a code span
-inline constexpr char kColourTableHeadBg[] = "vm_chassis";      // background of a table header
+inline constexpr char kColourTableHeadBg[] = "vm_table_head";   // background of a table header
 inline constexpr char kColourTableHeadText[] = "vm_field_text"; // text of a table header
 inline constexpr char kColourMatchBg[] = "vm_match_bg";         // background of a search match
 inline constexpr char kColourCurrentBg[] = "vm_select_bg";      // the current search match

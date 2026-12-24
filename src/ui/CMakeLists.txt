@@ -56,6 +56,9 @@ add_custom_command(
             ${VERMILION_RESOURCE_DIR}/classic_light.css
             ${VERMILION_RESOURCE_DIR}/classic_dark.css
             ${VERMILION_RESOURCE_DIR}/classic_structure.css
+            ${VERMILION_RESOURCE_DIR}/standard_light.css
+            ${VERMILION_RESOURCE_DIR}/standard_dark.css
+            ${VERMILION_RESOURCE_DIR}/standard_structure.css
             ${VERMILION_RESOURCE_DIR}/menus.ui
             ${VERMILION_RESOURCE_DIR}/styles/vermilion-classic.xml
             ${VERMILION_RESOURCE_DIR}/styles/vermilion-classic-dark.xml
