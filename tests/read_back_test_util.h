@@ -129,7 +129,10 @@ protected:
         tabs_ = std::make_unique<DocumentTabs>(
             list_,
             DocumentTabs::Callbacks{
-                [] {},
+                [this] {
+                    const auto* page = tabs_ ? tabs_->editor(id_) : nullptr;
+                    busy_when_told_.push_back(page != nullptr && page->busy());
+                },
                 [](DocumentId) {},
                 [](const std::string&) {},
                 [](const std::string&, const std::string&) {},
@@ -143,7 +146,12 @@ protected:
                     }
                 },
                 {},
-                [this](DocumentId id) { saves_->on_read_back_late(id); }});
+                [this](DocumentId id) { saves_->on_read_back_late(id); },
+                [this](DocumentId id) {
+                    if (external_) {
+                        external_->check(id);
+                    }
+                }});
         SaveController::Callbacks callbacks;
         callbacks.changed = [] {};
         callbacks.message = [this](const std::string& text) { messages_.push_back(text); };
@@ -299,6 +307,7 @@ protected:
     std::vector<std::string> errors_; // each: the message, a line end and the detail
     std::vector<DocumentSaver::Outcome> outcomes_;
     std::vector<DocumentId> told_;
+    std::vector<bool> busy_when_told_; // whether the page was busy, each time the window was told
     DocumentId id_ = 0;
 };
 
