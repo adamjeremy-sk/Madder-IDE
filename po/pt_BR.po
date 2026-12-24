@@ -1,0 +1,2308 @@
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#  Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+#  Brazilian Portuguese. A draft made with the help of AI; nobody who speaks the language has read it yet.
+#  Corrections are welcome: https://github.com/adamjeremy-sk/Vermilion-Editor/issues
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: vermilion\n"
+"Report-Msgid-Bugs-To: https://github.com/adamjeremy-sk/Vermilion-Editor/issues\n"
+"PO-Revision-Date: 2026-12-24 14:00-0600\n"
+"Last-Translator: Adam Hainstock <adamhainstock@tutamail.com>\n"
+"Language-Team: Brazilian Portuguese\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/apps/vermilion/main.cpp
+msgid ""
+"Usage:\n"
+"  vermilion [--] [FILE...]\n"
+"  vermilion --diff [--] FILE1 FILE2\n"
+"  vermilion --make-default\n"
+"  vermilion --revert-default\n"
+"  vermilion --version\n"
+"\n"
+"Opens the files in tabs. A name that does not exist is created after a question.\n"
+"With --diff, shows FILE1 against FILE2 in the Compare window instead.\n"
+"With --make-default, makes Vermilion your default program for text and source files.\n"
+"With --revert-default, puts your earlier default programs back.\n"
+"Each of these two must be the only argument.\n"
+"With --version, prints the version.\n"
+"After --, every argument is a file name.\n"
+msgstr ""
+"Uso:\n"
+"  vermilion [--] [ARQUIVO...]\n"
+"  vermilion --diff [--] ARQUIVO1 ARQUIVO2\n"
+"  vermilion --make-default\n"
+"  vermilion --revert-default\n"
+"  vermilion --version\n"
+"\n"
+"Abre os arquivos em abas. Um nome que não existe é criado depois de uma pergunta.\n"
+"Com --diff, mostra ARQUIVO1 ao lado de ARQUIVO2 na janela de comparação.\n"
+"Com --make-default, o Vermilion passa a ser seu programa padrão para textos e código-fonte.\n"
+"Com --revert-default, seus programas padrão anteriores voltam.\n"
+"Cada uma dessas duas opções deve ser o único argumento.\n"
+"Com --version, mostra a versão.\n"
+"Depois de --, cada argumento é um nome de arquivo.\n"
+
+#. Translators: the mark between the thousands of a number: 1,234,567.
+#: src/core/count_text.cpp
+msgctxt "thousands separator"
+msgid ","
+msgstr "."
+
+#: src/core/default_apps.cpp
+msgid "it is not a valid mimeapps.list"
+msgstr "não é um mimeapps.list válido"
+
+#: src/core/default_apps.cpp
+#, python-brace-format
+msgid "Could not record your earlier choices: {reason}"
+msgstr "Não foi possível registrar suas escolhas anteriores: {reason}"
+
+#: src/core/default_apps.cpp
+#, python-brace-format
+msgid "Could not empty the record of your earlier choices: {reason}"
+msgstr "Não foi possível esvaziar o registro de suas escolhas anteriores: {reason}"
+
+#: src/core/default_messages.cpp
+msgid "A file manager that is already open may need a restart to see the change."
+msgstr "Um gerenciador de arquivos já aberto talvez precise ser reiniciado para ver a mudança."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "Vermilion is the default for {count} of {total} types."
+msgstr "O Vermilion é o programa padrão para {count} de {total} tipos."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "{count} stays with another program (a desktop-specific setting wins)."
+msgid_plural "{count} stay with other programs (a desktop-specific setting wins)."
+msgstr[0] "{count} continua com outro programa (uma configuração específica da área de trabalho prevalece)."
+msgstr[1] "{count} continuam com outros programas (uma configuração específica da área de trabalho prevalece)."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "Your earlier program is back for {count} type."
+msgid_plural "Your earlier programs are back for {count} types."
+msgstr[0] "Seu programa anterior voltou para {count} tipo."
+msgstr[1] "Seus programas anteriores voltaram para {count} tipos."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "{count} type uses the system's default again."
+msgid_plural "{count} types use the system's default again."
+msgstr[0] "{count} tipo voltou a usar o padrão do sistema."
+msgstr[1] "{count} tipos voltaram a usar o padrão do sistema."
+
+#: src/core/default_messages.cpp
+msgid "Vermilion was not your default for any of its types: nothing changed."
+msgstr "O Vermilion não era seu programa padrão para nenhum de seus tipos: nada mudou."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "Vermilion is not installed: there is no {file} in the applications folders."
+msgstr "O Vermilion não está instalado: não há {file} nas pastas de aplicativos."
+
+#: src/core/diff_arguments.cpp
+#, python-brace-format
+msgid "{option} needs exactly two files: {usage}"
+msgstr "{option} precisa de exatamente dois arquivos: {usage}"
+
+#: src/core/diff_arguments.cpp
+msgid "FILE1 FILE2"
+msgstr "ARQUIVO1 ARQUIVO2"
+
+#: src/core/diff_arguments.cpp
+#, python-brace-format
+msgid "in {file}"
+msgstr "em {file}"
+
+#: src/core/diff_disk.cpp
+#, python-brace-format
+msgid "On disk: {title}"
+msgstr "No disco: {title}"
+
+#: src/core/diff_disk.cpp
+#, python-brace-format
+msgid "In the editor: {title}"
+msgstr "No editor: {title}"
+
+#: src/core/diff_job.h
+msgid "the file on disk"
+msgstr "o arquivo no disco"
+
+#: src/core/diff_job.h
+msgid "on disk"
+msgstr "no disco"
+
+#: src/core/diff_job.h
+msgid "the text in the editor"
+msgstr "o texto no editor"
+
+#: src/core/diff_job.h
+msgid "in the editor"
+msgstr "no editor"
+
+#: src/core/diff_job.h src/core/regular_file.h
+msgid "Not a regular file"
+msgstr "Não é um arquivo comum"
+
+#: src/core/diff_messages.cpp
+msgid "mixed line endings"
+msgstr "finais de linha misturados"
+
+#. Translators: in these messages {name} is "the file on disk", "the clipboard" or the like.
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Too large to compare: {name} is over 10 MB."
+msgstr "Grande demais para comparar: {name} passa de 10 MB."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} looks like a binary file."
+msgstr "Não é possível comparar: {name} parece um arquivo binário."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "A line is too long to compare: {name} has a line of {length} characters, and the limit in Settings is {limit}."
+msgstr "Uma linha é longa demais para comparar: {name} tem uma linha de {length} caracteres, e o limite nas configurações é {limit}."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} is not valid {encoding}."
+msgstr "Não é possível comparar: {name} não é {encoding} válido."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Too many lines to compare: {name} has {count} lines, and the limit is {limit}."
+msgstr "Linhas demais para comparar: {name} tem {count} linhas, e o limite é {limit}."
+
+#: src/core/diff_messages.cpp
+msgid "The two texts are identical."
+msgstr "Os dois textos são idênticos."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} is missing."
+msgstr "Não é possível comparar: falta {name}."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} could not be read: {reason}"
+msgstr "Não é possível comparar: não foi possível ler {name}: {reason}"
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "No newline at the end of {name}"
+msgstr "Sem quebra de linha no fim: {name}"
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "{format} on both sides"
+msgstr "{format} nos dois lados"
+
+#. Translators: "UTF-8, LF on disk; UTF-8, CRLF in the editor".
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "{left} {left_place}; {right} {right_place}"
+msgstr "{left} {left_place}; {right} {right_place}"
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "{name} has changed since this comparison. Refresh (F5) compares again."
+msgstr "{name} mudou desde esta comparação. Atualizar (F5) compara de novo."
+
+#: src/core/diff_recovered.cpp
+#, python-brace-format
+msgid "Recovered copy: {title}"
+msgstr "Cópia de recuperação: {title}"
+
+#: src/core/diff_recovered.h
+msgid "the recovered copy"
+msgstr "a cópia de recuperação"
+
+#: src/core/diff_recovered.h
+msgid "in the recovered copy"
+msgstr "na cópia de recuperação"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "lines {first} to {last} {place}"
+msgstr "linhas {first} a {last} {place}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "no lines {place}"
+msgstr "nenhuma linha {place}"
+
+#. Translators: "line 7 on disk"; {place} is one of the texts "on disk", "in the editor"...
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "line {first} {place}"
+msgstr "linha {first} {place}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "{count} unchanged line"
+msgid_plural "{count} unchanged lines"
+msgstr[0] "{count} linha sem mudança"
+msgstr[1] "{count} linhas sem mudança"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "Change {number} of {total}"
+msgstr "Mudança {number} de {total}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "Undecided {number} of {total}"
+msgstr "A decidir {number} de {total}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "{change}: {left}, {right}"
+msgstr "{change}: {left}, {right}"
+
+#: src/core/diff_rows.h
+msgid "More than 10,000 lines differ here: shown as one replaced block"
+msgstr "Mais de 10.000 linhas diferem aqui: mostradas como um único bloco substituído"
+
+#: src/core/document_list.cpp
+#, python-brace-format
+msgid "Untitled {number}"
+msgstr "Sem título {number}"
+
+#: src/core/editor_program.cpp
+#, python-brace-format
+msgid "{program} has no {option}: run {command} instead."
+msgstr "{program} não tem {option}: execute {command}."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in an encrypted project: Vermilion IDE opens it."
+msgstr "“{title}” está em um projeto criptografado: o Vermilion IDE o abre."
+
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”"
+msgstr "Não foi possível abrir “{title}”"
+
+#. Translators: {reason} is "Vermilion IDE is not installed", for example.
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "It is in an encrypted project, which only Vermilion IDE opens, and {reason}."
+msgstr "Ele está em um projeto criptografado, que só o Vermilion IDE abre. {reason}."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "Vermilion IDE could not be started: {reason}"
+msgstr "Não foi possível iniciar o Vermilion IDE: {reason}"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "Vermilion IDE did not take it: {reason}"
+msgstr "O Vermilion IDE não o aceitou: {reason}"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in an encrypted disk image that was not opened by Vermilion."
+msgstr "“{title}” está em uma imagem de disco criptografada que não foi aberta pelo Vermilion."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in the encrypted project {project}. Open the project to edit it."
+msgstr "“{title}” está no projeto criptografado {project}. Abra o projeto para editá-lo."
+
+#: src/core/encrypted_messages.cpp src/core/save_messages.cpp
+#, python-brace-format
+msgid "Could not save “{title}”"
+msgstr "Não foi possível salvar “{title}”"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Vermilion IDE, with the project open."
+msgstr "O nome escolhido está no projeto criptografado {project}. Arquivos de um projeto criptografado são salvos pelo Vermilion IDE, com o projeto aberto."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "{file} is in the encrypted project {project}"
+msgstr "{file} está no projeto criptografado {project}"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
+msgstr "“{title}” está no projeto criptografado {project}: sua cópia de recuperação fica guardada para o Vermilion IDE."
+
+#: src/core/encrypted_messages.h
+msgid "Vermilion IDE is not installed"
+msgstr "O Vermilion IDE não está instalado"
+
+#: src/core/encrypted_messages.h
+msgid "it did not answer in time"
+msgstr "ele não respondeu a tempo"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” (changed on disk)"
+msgstr "“{title}” recarregado (mudou no disco)"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” (changed on disk); the encoding is now {encoding}"
+msgstr "“{title}” recarregado (mudou no disco); a codificação agora é {encoding}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was deleted or moved on disk"
+msgstr "“{title}” foi excluído ou movido no disco"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” changed on disk."
+msgstr "“{title}” mudou no disco."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” changed on disk. It is large, so it was not reloaded."
+msgstr "“{title}” mudou no disco. Ele é grande, por isso não foi recarregado."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is back on disk after it was deleted or moved."
+msgstr "“{title}” voltou ao disco depois de ter sido excluído ou movido."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was saved, but the file holds something else."
+msgstr "“{title}” foi salvo, mas o arquivo contém outra coisa."
+
+#: src/core/external_messages.cpp
+msgid "Reload"
+msgstr "Recarregar"
+
+#: src/core/external_messages.cpp
+msgid "Keep mine"
+msgstr "Manter o meu"
+
+#: src/core/external_messages.cpp
+msgid "Show diff"
+msgstr "Ver diferenças"
+
+#: src/core/external_messages.cpp
+msgid "Merge"
+msgstr "Mesclar"
+
+#: src/core/external_messages.cpp
+msgid "Ignore"
+msgstr "Ignorar"
+
+#: src/core/external_messages.cpp
+msgid "Save Again"
+msgstr "Salvar de novo"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” already holds every change made on disk."
+msgstr "“{title}” já contém todas as mudanças feitas no disco."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Merged “{title}”: nothing taken from disk"
+msgstr "“{title}” mesclado: nada veio do disco"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Merged “{title}”: {count} change taken from disk"
+msgid_plural "Merged “{title}”: {count} changes taken from disk"
+msgstr[0] "“{title}” mesclado: {count} mudança veio do disco"
+msgstr[1] "“{title}” mesclado: {count} mudanças vieram do disco"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "your lines kept in {count} place"
+msgid_plural "your lines kept in {count} places"
+msgstr[0] "suas linhas mantidas em {count} lugar"
+msgstr[1] "suas linhas mantidas em {count} lugares"
+
+#. Translators: "Merged “main.c”: 3 changes taken from disk; your lines kept in 2 places."
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "{merged}; {kept}."
+msgstr "{merged}; {kept}."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was merged. One place is still undecided."
+msgid_plural "“{title}” was merged. {count} places are still undecided."
+msgstr[0] "“{title}” foi mesclado. Falta decidir {count} lugar."
+msgstr[1] "“{title}” foi mesclado. Falta decidir {count} lugares."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was merged. In {count} place you and the file changed the same lines."
+msgid_plural "“{title}” was merged. In {count} places you and the file changed the same lines."
+msgstr[0] "“{title}” foi mesclado. Em {count} lugar você e o arquivo mudaram as mesmas linhas."
+msgstr[1] "“{title}” foi mesclado. Em {count} lugares você e o arquivo mudaram as mesmas linhas."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Save “{title}” with {count} place undecided?"
+msgid_plural "Save “{title}” with {count} places undecided?"
+msgstr[0] "Salvar “{title}” com {count} lugar a decidir?"
+msgstr[1] "Salvar “{title}” com {count} lugares a decidir?"
+
+#: src/core/external_messages.cpp
+msgid "Your lines will replace the file's in this place. The file's version will be gone."
+msgid_plural "Your lines will replace the file's in these places. The file's version will be gone."
+msgstr[0] "Suas linhas vão substituir as do arquivo neste lugar. A versão do arquivo será perdida."
+msgstr[1] "Suas linhas vão substituir as do arquivo nestes lugares. A versão do arquivo será perdida."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "{count} place of a merge is undecided: a save writes your lines there."
+msgid_plural "{count} places of a merge are undecided: a save writes your lines there."
+msgstr[0] "Falta decidir {count} lugar de uma mesclagem: ao salvar, suas linhas são gravadas ali."
+msgstr[1] "Falta decidir {count} lugares de uma mesclagem: ao salvar, suas linhas são gravadas ali."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "The file has {disk} line endings now; a save writes {own}."
+msgstr "O arquivo agora tem finais de linha {disk}; ao salvar, grava-se {own}."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Could not merge “{title}”. {reason}"
+msgstr "Não foi possível mesclar “{title}”. {reason}"
+
+#: src/core/external_messages.cpp
+msgid "This file also changed on disk."
+msgstr "Este arquivo também mudou no disco."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Save “{title}” before closing?"
+msgstr "Salvar “{title}” antes de fechar?"
+
+#: src/core/external_messages.cpp
+msgid "The file was deleted or moved on disk. If you don't save, its text will be lost."
+msgstr "O arquivo foi excluído ou movido no disco. Se você não salvar, o texto será perdido."
+
+#: src/core/external_messages.cpp
+msgid "Discard your changes and reload from disk?"
+msgstr "Descartar suas mudanças e recarregar do disco?"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost."
+msgstr "As mudanças não salvas de “{title}” serão perdidas."
+
+#: src/core/external_messages.cpp
+msgid "Discard and Reload"
+msgstr "Descartar e recarregar"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reload “{title}” from disk?"
+msgstr "Recarregar “{title}” do disco?"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "It is large ({size}), so this may take a moment."
+msgstr "Ele é grande ({size}), então isso pode demorar um pouco."
+
+#: src/core/external_messages.cpp
+msgid "Do not ask again"
+msgstr "Não perguntar de novo"
+
+#. Translators: the mark between 2 and 5 in "2.5 MB".
+#: src/core/external_messages.cpp
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "{number} MB"
+msgstr "{number} MB"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is busy. Try Reload from Disk again in a moment."
+msgstr "“{title}” está ocupado. Tente Recarregar do disco de novo em um momento."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is not on disk, so it was not reloaded."
+msgstr "“{title}” não está no disco, por isso não foi recarregado."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Could not reload “{title}”."
+msgstr "Não foi possível recarregar “{title}”."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Could not save the settings: {reason}"
+msgstr "Não foi possível salvar as configurações: {reason}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was saved, but the file could not be read back."
+msgstr "“{title}” foi salvo, mas não foi possível ler o arquivo de volta."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” from disk"
+msgstr "“{title}” recarregado do disco"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” from disk; the encoding is now {encoding}"
+msgstr "“{title}” recarregado do disco; a codificação agora é {encoding}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Too many levels of symbolic links: {path}"
+msgstr "Níveis demais de links simbólicos: {path}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Could not read the link {path}: {reason}"
+msgstr "Não foi possível ler o link {path}: {reason}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Could not find the folder of {path}: {reason}"
+msgstr "Não foi possível encontrar a pasta de {path}: {reason}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} não é um arquivo comum"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Could not keep the mode of {path}: {reason}"
+msgstr "Não foi possível manter as permissões de {path}: {reason}"
+
+#. Translators: the line numbers that can be typed: "1 to 250".
+#: src/core/goto_line.cpp
+#, python-brace-format
+msgid "1 to {last}"
+msgstr "1 a {last}"
+
+#: src/core/goto_line.cpp
+#, python-brace-format
+msgid "Line {line} does not exist; went to the last line, {last}."
+msgstr "A linha {line} não existe; foi para a última linha, {last}."
+
+#. Translators: what is typed for Yes and for No, in small letters: the letter that the question
+#. "Create it? (Y/n)" shows, and the word. The English ones are always understood too.
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "y"
+msgstr "s"
+
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "yes"
+msgstr "sim"
+
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "n"
+msgstr "n"
+
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "no"
+msgstr "não"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "'{file}' does not exist. Create it? (Y/n)"
+msgstr "“{file}” não existe. Criar? (S/n)"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "{file} is a directory, not a file"
+msgstr "{file} é uma pasta, não um arquivo"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "{file} is not a regular file"
+msgstr "{file} não é um arquivo comum"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "{file} does not exist"
+msgstr "{file} não existe"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "Cannot open {file}: only files on this computer can be opened."
+msgstr "Não é possível abrir {file}: só arquivos deste computador podem ser abertos."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” looks like a binary file."
+msgstr "“{title}” parece um arquivo binário."
+
+#: src/core/open_messages.cpp
+msgid "It contains NUL characters. If you open it anyway, it opens read-only."
+msgstr "Ele contém caracteres NUL. Se você abrir mesmo assim, ele abre somente para leitura."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line of {count} character."
+msgid_plural "“{title}” has a line of {count} characters."
+msgstr[0] "“{title}” tem uma linha de {count} caractere."
+msgstr[1] "“{title}” tem uma linha de {count} caracteres."
+
+#: src/core/open_messages.cpp
+msgid "Lines this long can make the editor slow or stop responding."
+msgstr "Linhas tão longas podem deixar o editor lento ou fazê-lo parar de responder."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” is {size}."
+msgstr "“{title}” tem {size}."
+
+#: src/core/open_messages.cpp
+msgid "Files this large can use several times their size in memory and make the editor slow."
+msgstr "Arquivos tão grandes podem usar várias vezes seu tamanho em memória e deixar o editor lento."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Checking “{title}”… {percent}%"
+msgstr "Verificando “{title}”… {percent}%"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Waiting for “{title}”: its disk or network share does not answer yet."
+msgstr "Aguardando “{title}”: o disco ou compartilhamento de rede ainda não responde."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Waiting for “{title}” and {count} more: their disk or network share does not answer yet."
+msgid_plural "Waiting for “{title}” and {count} more: their disk or network share does not answer yet."
+msgstr[0] "Aguardando “{title}” e mais {count}: o disco ou compartilhamento de rede deles ainda não responde."
+msgstr[1] "Aguardando “{title}” e mais {count}: o disco ou compartilhamento de rede deles ainda não responde."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Loading “{title}”… {percent}%"
+msgstr "Carregando “{title}”… {percent}%"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opened “{title}” read-only: it contains bytes that cannot be shown as text."
+msgstr "“{title}” aberto somente para leitura: contém bytes que não podem ser mostrados como texto."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opened “{title}”."
+msgstr "“{title}” aberto."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opened “{title}” as {encoding}."
+msgstr "“{title}” aberto como {encoding}."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "It has mixed line endings; saving makes them all {ending}."
+msgstr "Ele tem finais de linha misturados; ao salvar, todos passam a {ending}."
+
+#: src/core/path_error.cpp
+#, python-brace-format
+msgid "Could not read {path}: {reason}"
+msgstr "Não foi possível ler {path}: {reason}"
+
+#: src/core/path_error.cpp
+#, python-brace-format
+msgid "Could not write {path}: {reason}"
+msgstr "Não foi possível gravar {path}: {reason}"
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Printed “{title}”: {count} page."
+msgid_plural "Printed “{title}”: {count} pages."
+msgstr[0] "“{title}” impresso: {count} página."
+msgstr[1] "“{title}” impresso: {count} páginas."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Printed “{title}” to {path}: {count} page."
+msgid_plural "Printed “{title}” to {path}: {count} pages."
+msgstr[0] "“{title}” impresso em {path}: {count} página."
+msgstr[1] "“{title}” impresso em {path}: {count} páginas."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Could not print “{title}”"
+msgstr "Não foi possível imprimir “{title}”"
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "“{title}” is still being printed."
+msgstr "“{title}” ainda está sendo impresso."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Printing “{title}”, then closing. Close again to stop now."
+msgstr "Imprimindo “{title}” e depois fechando. Feche de novo para parar já."
+
+#: src/core/quick_compare.cpp
+#, python-brace-format
+msgid "Last tab: {title}"
+msgstr "Última aba: {title}"
+
+#: src/core/quick_compare.cpp
+#, python-brace-format
+msgid "Selection: {title}"
+msgstr "Seleção: {title}"
+
+#: src/core/quick_compare.h
+msgid "the text in the last tab"
+msgstr "o texto na última aba"
+
+#: src/core/quick_compare.h
+msgid "in the last tab"
+msgstr "na última aba"
+
+#: src/core/quick_compare.h
+msgid "the text on the clipboard"
+msgstr "o texto na área de transferência"
+
+#: src/core/quick_compare.h
+msgid "on the clipboard"
+msgstr "na área de transferência"
+
+#: src/core/quick_compare.h
+msgid "the selected text"
+msgstr "o texto selecionado"
+
+#: src/core/quick_compare.h
+msgid "in the selection"
+msgstr "na seleção"
+
+#: src/core/quick_compare.h
+msgid "On the clipboard"
+msgstr "Na área de transferência"
+
+#: src/core/quick_compare.h
+msgid "Cannot compare: there is no text on the clipboard."
+msgstr "Não é possível comparar: não há texto na área de transferência."
+
+#: src/core/recent_files.cpp
+#, python-brace-format
+msgid "Could not keep the recent files: {reason}"
+msgstr "Não foi possível guardar os arquivos recentes: {reason}"
+
+#: src/core/recovery_answers.cpp
+msgid "Recover"
+msgstr "Recuperar"
+
+#: src/core/recovery_answers.cpp
+msgid "Compare"
+msgstr "Comparar"
+
+#: src/core/recovery_answers.cpp
+msgid "Discard"
+msgstr "Descartar"
+
+#: src/core/recovery_answers.cpp
+msgid "Recover All"
+msgstr "Recuperar tudo"
+
+#: src/core/recovery_answers.cpp
+msgid "Decide Later"
+msgstr "Decidir depois"
+
+#: src/core/recovery_answers.cpp
+msgid "the text contains a NUL character"
+msgstr "o texto contém um caractere NUL"
+
+#: src/core/recovery_answers.cpp
+msgid "the text is not valid UTF-8"
+msgstr "o texto não é UTF-8 válido"
+
+#: src/core/recovery_answers.cpp
+msgid "Delete this copy?"
+msgstr "Excluir esta cópia?"
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "The damaged recovery copy {file} will be deleted. This cannot be undone."
+msgstr "A cópia de recuperação danificada {file} será excluída. Isso não pode ser desfeito."
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "The recovery copy of “{title}” will be deleted. This cannot be undone."
+msgstr "A cópia de recuperação de “{title}” será excluída. Isso não pode ser desfeito."
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "Recovered the text of “{title}” as an untitled document, because that file is already open."
+msgstr "O texto de “{title}” foi recuperado como documento sem título, porque esse arquivo já está aberto."
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "{count} recovery copy was kept. It is offered again at the next start."
+msgid_plural "{count} recovery copies were kept. They are offered again at the next start."
+msgstr[0] "{count} cópia de recuperação foi mantida. Ela será oferecida de novo no próximo início."
+msgstr[1] "{count} cópias de recuperação foram mantidas. Elas serão oferecidas de novo no próximo início."
+
+#: src/core/recovery_file.cpp
+msgid "a line is too long"
+msgstr "uma linha é longa demais"
+
+#: src/core/recovery_file.cpp
+msgid "a line holds a line break or NUL"
+msgstr "uma linha contém uma quebra de linha ou NUL"
+
+#: src/core/recovery_file.cpp
+msgid "a line has no ': '"
+msgstr "uma linha não tem \": \""
+
+#: src/core/recovery_file.cpp
+msgid "a key holds a bad character"
+msgstr "uma chave contém um caractere inválido"
+
+#: src/core/recovery_file.cpp
+msgid "a key is repeated"
+msgstr "uma chave está repetida"
+
+#: src/core/recovery_file.cpp
+msgid "uri does not start with file:///"
+msgstr "uri não começa com file:///"
+
+#: src/core/recovery_file.cpp
+msgid "title is empty"
+msgstr "title está vazio"
+
+#: src/core/recovery_file.cpp
+msgid "mixed is not yes"
+msgstr "mixed não é yes"
+
+#: src/core/recovery_file.cpp
+msgid "copied is not a number"
+msgstr "copied não é um número"
+
+#: src/core/recovery_file.cpp
+msgid "file-mtime is not a number"
+msgstr "file-mtime não é um número"
+
+#: src/core/recovery_file.cpp
+msgid "length is not a number"
+msgstr "length não é um número"
+
+#: src/core/recovery_file.cpp
+msgid "encoding is unknown"
+msgstr "encoding é desconhecido"
+
+#: src/core/recovery_file.cpp
+msgid "line-ending is unknown"
+msgstr "line-ending é desconhecido"
+
+#: src/core/recovery_file.cpp
+msgid "copied is missing"
+msgstr "falta copied"
+
+#: src/core/recovery_file.cpp
+msgid "encoding is missing"
+msgstr "falta encoding"
+
+#: src/core/recovery_file.cpp
+msgid "line-ending is missing"
+msgstr "falta line-ending"
+
+#: src/core/recovery_file.cpp
+msgid "length is missing"
+msgstr "falta length"
+
+#: src/core/recovery_file.cpp
+msgid "neither uri nor title is present"
+msgstr "não há uri nem title"
+
+#: src/core/recovery_file.cpp
+msgid "both uri and title are present"
+msgstr "há uri e title ao mesmo tempo"
+
+#: src/core/recovery_file.cpp
+msgid "the file size is not header plus length"
+msgstr "o tamanho do arquivo não é o cabeçalho mais length"
+
+#: src/core/recovery_file.cpp
+#, python-brace-format
+msgid "damaged recovery file: {reason}"
+msgstr "arquivo de recuperação danificado: {reason}"
+
+#: src/core/recovery_file.cpp
+msgid "another version"
+msgstr "outra versão"
+
+#: src/core/recovery_file.cpp
+msgid "not a recovery file"
+msgstr "não é um arquivo de recuperação"
+
+#: src/core/recovery_file.cpp
+msgid "the header does not end"
+msgstr "o cabeçalho não termina"
+
+#: src/core/recovery_folder.cpp
+msgid "write: no bytes"
+msgstr "gravar: nenhum byte"
+
+#: src/core/recovery_folder.cpp
+msgid "open folder"
+msgstr "abrir a pasta"
+
+#: src/core/recovery_folder.cpp
+msgid "make folder"
+msgstr "criar a pasta"
+
+#: src/core/recovery_folder.cpp
+msgid "read folder"
+msgstr "ler a pasta"
+
+#: src/core/recovery_folder.cpp
+msgid "not a regular file"
+msgstr "não é um arquivo comum"
+
+#: src/core/recovery_folder.cpp
+msgid "too large"
+msgstr "grande demais"
+
+#: src/core/recovery_folder.cpp
+msgid "changed while it was read"
+msgstr "mudou enquanto era lido"
+
+#: src/core/recovery_folder.cpp
+msgid "make file"
+msgstr "criar o arquivo"
+
+#: src/core/recovery_folder.h
+msgid "open folder: a link, or not a folder"
+msgstr "abrir a pasta: um link, ou não é uma pasta"
+
+#: src/core/recovery_question.cpp src/core/recovery_tracker.cpp
+msgid "Untitled"
+msgstr "Sem título"
+
+#: src/core/recovery_question.cpp
+msgid "an unknown time"
+msgstr "em um momento desconhecido"
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "{question} ({number} of {total})"
+msgstr "{question} ({number} de {total})"
+
+#: src/core/recovery_question.cpp
+msgid "A recovery copy is damaged."
+msgstr "Uma cópia de recuperação está danificada."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The copy {file} cannot be used: {reason}"
+msgstr "A cópia {file} não pode ser usada: {reason}"
+
+#: src/core/recovery_question.cpp
+msgid "Decide Later keeps it; Discard deletes it."
+msgstr "Decidir depois a mantém; Descartar a exclui."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Recover unsaved changes to “{title}”?"
+msgstr "Recuperar as mudanças não salvas de “{title}”?"
+
+#. Translators: {time} is 2026-12-24 13:05:00, or "an unknown time".
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The copy was made {time}."
+msgstr "Data da cópia: {time}."
+
+#: src/core/recovery_question.cpp
+msgid "The document was never saved to a file."
+msgstr "O documento nunca foi salvo em um arquivo."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "File: {path}"
+msgstr "Arquivo: {path}"
+
+#: src/core/recovery_question.cpp
+msgid "The file has not changed since the copy's text was based on it."
+msgstr "O arquivo não mudou desde a versão em que o texto da cópia se baseia."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
+msgstr "O arquivo foi modificado depois da versão em que o texto da cópia se baseia (última modificação: {time}). Ao salvar, haverá uma pergunta antes de sobrescrevê-lo."
+
+#: src/core/recovery_question.cpp
+msgid "The file no longer exists or cannot be read. Saving will write it again."
+msgstr "O arquivo não existe mais ou não pode ser lido. Ao salvar, ele será gravado de novo."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The copy does not record which version of the file its text was based on. The file was last changed {time}."
+msgstr "A cópia não registra em que versão do arquivo seu texto se baseia. Última modificação do arquivo: {time}."
+
+#: src/core/recovery_store.cpp
+msgid "open: no folder"
+msgstr "abrir: não há pasta"
+
+#: src/core/recovery_store.cpp
+msgid "no folder or invalid id"
+msgstr "não há pasta ou o identificador é inválido"
+
+#: src/core/recovery_store.cpp
+msgid "header cannot be written"
+msgstr "o cabeçalho não pode ser gravado"
+
+#: src/core/recovery_store.cpp
+msgid "no folder"
+msgstr "não há pasta"
+
+#: src/core/reopen_plan.cpp
+#, python-brace-format
+msgid "{count} file over the limit of {limit}"
+msgid_plural "{count} files over the limit of {limit}"
+msgstr[0] "{count} arquivo acima do limite de {limit}"
+msgstr[1] "{count} arquivos acima do limite de {limit}"
+
+#. Translators: {reasons} is one or more, with "; " between them.
+#: src/core/reopen_plan.cpp
+#, python-brace-format
+msgid "Not reopened: {reasons}"
+msgstr "Não reabertos: {reasons}"
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Save changes to “{title}” before closing?"
+msgstr "Salvar as mudanças de “{title}” antes de fechar?"
+
+#: src/core/save_messages.cpp
+msgid "If you don't save, your changes will be lost."
+msgstr "Se você não salvar, suas mudanças serão perdidas."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "“{title}” has changed on disk since it was opened."
+msgstr "“{title}” mudou no disco desde que foi aberto."
+
+#: src/core/save_messages.cpp
+msgid "Saving replaces the version on disk with this one."
+msgstr "Salvar substitui a versão no disco por esta."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Reopen “{title}” as {encoding}?"
+msgstr "Reabrir “{title}” como {encoding}?"
+
+#: src/core/save_messages.cpp
+msgid "Discard Changes and Reopen loses your unsaved changes."
+msgstr "Descartar as mudanças e reabrir perde suas mudanças não salvas."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "“{title}” is open in another tab."
+msgstr "“{title}” está aberto em outra aba."
+
+#: src/core/save_messages.cpp
+msgid "Close that tab first, or choose another name."
+msgstr "Feche essa aba primeiro ou escolha outro nome."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
+msgstr "O texto contém um separador de parágrafo (U+2029), que não pode ser salvo. O arquivo continua como estava. Para encontrar o caractere, procure por {pattern} com Expressão regular marcada."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Saving “{title}”… {percent}%"
+msgstr "Salvando “{title}”… {percent}%"
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Saved “{title}”."
+msgstr "“{title}” salvo."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Wait until “{title}” has finished loading or saving."
+msgstr "Espere até “{title}” terminar de carregar ou salvar."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "The next save writes {encoding} with {ending} line endings."
+msgstr "O próximo salvamento grava {encoding} com finais de linha {ending}."
+
+#: src/core/search_messages.cpp
+msgid "Searching…"
+msgstr "Procurando…"
+
+#: src/core/search_messages.cpp
+msgid "Not found"
+msgstr "Não encontrado"
+
+#. Translators: "3 of 12 matches", where the cursor is among all of them.
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "{position} of {count} match"
+msgid_plural "{position} of {count} matches"
+msgstr[0] "{position} de {count} ocorrência"
+msgstr[1] "{position} de {count} ocorrências"
+
+#: src/core/search_messages.cpp src/ui/help_search.cpp
+#, python-brace-format
+msgid "{count} match"
+msgid_plural "{count} matches"
+msgstr[0] "{count} ocorrência"
+msgstr[1] "{count} ocorrências"
+
+#: src/core/search_messages.cpp
+msgid "Wrapped to the top"
+msgstr "Chegou ao fim; continua do início"
+
+#: src/core/search_messages.cpp
+msgid "Wrapped to the bottom"
+msgstr "Chegou ao início; continua do fim"
+
+#: src/core/search_messages.cpp
+msgid "Nothing to replace in the selection"
+msgstr "Nada a substituir na seleção"
+
+#: src/core/search_messages.cpp
+msgid "Nothing to replace"
+msgstr "Nada a substituir"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replaced {count} match in the selection"
+msgid_plural "Replaced {count} matches in the selection"
+msgstr[0] "{count} ocorrência substituída na seleção"
+msgstr[1] "{count} ocorrências substituídas na seleção"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replaced {count} match"
+msgid_plural "Replaced {count} matches"
+msgstr[0] "{count} ocorrência substituída"
+msgstr[1] "{count} ocorrências substituídas"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replacing: {count} of about {total}"
+msgstr "Substituindo: {count} de cerca de {total}"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replacing: {count}"
+msgstr "Substituindo: {count}"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced in the selection"
+msgstr "Parado, nada foi substituído na seleção"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced"
+msgstr "Parado, nada foi substituído"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match in the selection"
+msgid_plural "Stopped after replacing {count} matches in the selection"
+msgstr[0] "Parado após {count} substituição na seleção"
+msgstr[1] "Parado após {count} substituições na seleção"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match"
+msgid_plural "Stopped after replacing {count} matches"
+msgstr[0] "Parado após {count} substituição"
+msgstr[1] "Parado após {count} substituições"
+
+#: src/core/search_messages.cpp
+msgid "Search stopped: the pattern is too costly here"
+msgstr "Busca interrompida: o padrão é custoso demais aqui"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced in the selection: the pattern is too costly here"
+msgstr "Parado, nada foi substituído na seleção: o padrão é custoso demais aqui"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced: the pattern is too costly here"
+msgstr "Parado, nada foi substituído: o padrão é custoso demais aqui"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match in the selection: the pattern is too costly here"
+msgid_plural "Stopped after replacing {count} matches in the selection: the pattern is too costly here"
+msgstr[0] "Parado após {count} substituição na seleção: o padrão é custoso demais aqui"
+msgstr[1] "Parado após {count} substituições na seleção: o padrão é custoso demais aqui"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match: the pattern is too costly here"
+msgid_plural "Stopped after replacing {count} matches: the pattern is too costly here"
+msgstr[0] "Parado após {count} substituição: o padrão é custoso demais aqui"
+msgstr[1] "Parado após {count} substituições: o padrão é custoso demais aqui"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Not a valid pattern: {reason}"
+msgstr "Padrão inválido: {reason}"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Not a valid replacement: {reason}"
+msgstr "Texto de substituição inválido: {reason}"
+
+#: src/core/search_messages.cpp
+msgid "This document is read-only, so nothing can be replaced in it."
+msgstr "Este documento é somente para leitura, então nada pode ser substituído nele."
+
+#: src/core/search_options.cpp
+msgid "Not a valid regular expression."
+msgstr "Expressão regular inválida."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "The replacement uses group {group}, but the pattern has no groups."
+msgstr "A substituição usa o grupo {group}, mas o padrão não tem grupos."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "The replacement uses group {group}, but the pattern has only {count} group."
+msgid_plural "The replacement uses group {group}, but the pattern has only {count} groups."
+msgstr[0] "A substituição usa o grupo {group}, mas o padrão só tem {count} grupo."
+msgstr[1] "A substituição usa o grupo {group}, mas o padrão só tem {count} grupos."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "The replacement names the group “{name}”, but the pattern has no group with that name."
+msgstr "A substituição cita o grupo “{name}”, mas o padrão não tem um grupo com esse nome."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
+msgstr "Uma barra invertida seguida de dois ou mais dígitos é ambígua: use {group} para um grupo ou {character} para um caractere."
+
+#: src/core/search_replacement.cpp
+msgid "Not a valid replacement."
+msgstr "Texto de substituição inválido."
+
+#: src/core/settings_file.cpp
+#, python-brace-format
+msgid "Could not read {path}; using the default settings."
+msgstr "Não foi possível ler {path}; as configurações padrão serão usadas."
+
+#: src/core/settings_file.cpp
+#, python-brace-format
+msgid "Could not read {path} before saving the settings"
+msgstr "Não foi possível ler {path} antes de salvar as configurações"
+
+#: src/core/settings_file.cpp src/ui/command_line.cpp
+#, python-brace-format
+msgid "Could not create {path}: {reason}"
+msgstr "Não foi possível criar {path}: {reason}"
+
+#: src/core/settings_file.cpp
+#, python-brace-format
+msgid "Could not move {path} aside: {reason}"
+msgstr "Não foi possível pôr {path} de lado: {reason}"
+
+#: src/core/spell_word_list.cpp
+#, python-brace-format
+msgid "Could not add {word} to {path}: {reason}"
+msgstr "Não foi possível adicionar {word} a {path}: {reason}"
+
+#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+msgid "not a word"
+msgstr "não é uma palavra"
+
+#: src/core/spell_word_list.h
+msgid "the word list is larger than 1 MB"
+msgstr "a lista de palavras passa de 1 MB"
+
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/ui/command_line.cpp src/ui/document_loader.cpp src/ui/document_saver.cpp src/ui/print_job.cpp
+msgid "unknown error"
+msgstr "erro desconhecido"
+
+#: src/ui/diff_launcher.h
+msgid "Comparing..."
+msgstr "Comparando…"
+
+#: src/ui/diff_launcher.h
+msgid "Cannot compare again: the document was closed."
+msgstr "Não é possível comparar de novo: o documento foi fechado."
+
+#: src/ui/diff_launcher.h
+msgid "The document had changed or was busy, so nothing was chosen. It has been compared again."
+msgstr "O documento tinha mudado ou estava ocupado, então nada foi escolhido. Ele foi comparado de novo."
+
+#: src/ui/diff_launcher.h
+msgid "Every place is decided."
+msgstr "Todos os lugares estão decididos."
+
+#: src/ui/diff_launcher.h
+msgid "The last choice was taken back."
+msgstr "A última escolha foi desfeita."
+
+#: src/ui/diff_launcher.h
+msgid "Nothing to take back: no choice was made here, or the document has changed since."
+msgstr "Nada a desfazer: nenhuma escolha foi feita aqui, ou o documento mudou desde então."
+
+#: src/ui/diff_window.cpp
+msgctxt "window title"
+msgid "Compare"
+msgstr "Comparação"
+
+#: src/ui/diff_window.cpp
+msgid "Previous Change"
+msgstr "Mudança anterior"
+
+#: src/ui/diff_window.cpp
+msgid "Previous change (Shift+F3)"
+msgstr "Mudança anterior (Shift+F3)"
+
+#: src/ui/diff_window.cpp
+msgid "Next Change"
+msgstr "Próxima mudança"
+
+#: src/ui/diff_window.cpp
+msgid "Next change (F3)"
+msgstr "Próxima mudança (F3)"
+
+#: src/ui/diff_window.cpp
+msgid "Use _Left"
+msgstr "Usar _esquerda"
+
+#: src/ui/diff_window.cpp
+#, python-brace-format
+msgid "Put the left side's lines in place of the document's ({key})"
+msgstr "Pôr as linhas da esquerda no lugar das do documento ({key})"
+
+#: src/ui/diff_window.cpp
+msgid "Use _Both"
+msgstr "Usar _ambas"
+
+#: src/ui/diff_window.cpp
+#, python-brace-format
+msgid "Put the left side's lines below the document's ({key})"
+msgstr "Pôr as linhas da esquerda abaixo das do documento ({key})"
+
+#: src/ui/diff_window.cpp
+msgid "_Keep Mine"
+msgstr "_Manter as minhas"
+
+#: src/ui/diff_window.cpp
+#, python-brace-format
+msgid "Leave the document's lines as they are: decided ({key})"
+msgstr "Deixar as linhas do documento como estão: decidido ({key})"
+
+#: src/ui/diff_window.cpp
+msgid "Refresh"
+msgstr "Atualizar"
+
+#: src/ui/diff_window.cpp
+msgid "Compare again (F5)"
+msgstr "Comparar de novo (F5)"
+
+#: src/ui/diff_window.cpp
+msgid "Show All"
+msgstr "Mostrar tudo"
+
+#: src/ui/diff_window.cpp
+msgid "Show the unchanged lines (F4)"
+msgstr "Mostrar as linhas sem mudança (F4)"
+
+#: src/ui/diff_window.cpp src/ui/find_window.cpp
+msgid "Find"
+msgstr "Localizar"
+
+#: src/ui/diff_window.cpp
+msgid "Find text in a pane (Ctrl+F)"
+msgstr "Localizar texto em um lado (Ctrl+F)"
+
+#: src/ui/diff_window.cpp
+msgid "Fold Unchanged"
+msgstr "Recolher o que não mudou"
+
+#: src/ui/diff_window.cpp
+msgid "Fold the unchanged lines (F4)"
+msgstr "Recolher as linhas sem mudança (F4)"
+
+#: src/ui/document_tabs.cpp
+msgid "Mixed"
+msgstr "Misturados"
+
+#: src/ui/document_tabs.cpp
+msgid "Last tab: Rearview Diff compares with this one"
+msgstr "Última aba: a comparação retrovisor compara com esta"
+
+#: src/ui/document_tabs_events.cpp src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "Não foi possível abrir “{title}”."
+
+#: src/ui/document_tabs_reopen.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr "Não foi possível reabrir “{title}”."
+
+#: src/ui/document_tabs_reopen.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr "Não foi possível reabrir “{title}”"
+
+#: src/ui/early_answer.cpp
+#, python-brace-format
+msgid "Could not write to standard output: {reason}"
+msgstr "Não foi possível escrever na saída padrão: {reason}"
+
+#: src/ui/external_change_merge.cpp
+msgid "The file is over 10 MB now."
+msgstr "O arquivo agora passa de 10 MB."
+
+#: src/ui/external_change_merge.cpp
+msgid "The file cannot be read."
+msgstr "O arquivo não pode ser lido."
+
+#: src/ui/external_change_merge.cpp
+msgid "The file is being written. Try again in a moment."
+msgstr "O arquivo está sendo gravado. Tente de novo em um momento."
+
+#: src/ui/external_change_merge.cpp
+msgid "The document was saved or loaded meanwhile."
+msgstr "O documento foi salvo ou carregado nesse meio-tempo."
+
+#: src/ui/external_change_merge.cpp
+msgid "Try again in a moment."
+msgstr "Tente de novo em um momento."
+
+#: src/ui/external_change_merge.cpp
+#, python-brace-format
+msgid "The file's encoding changed to {encoding}."
+msgstr "A codificação do arquivo mudou para {encoding}."
+
+#: src/ui/external_change_merge.cpp
+msgid "The text was changed meanwhile. Try again."
+msgstr "O texto mudou nesse meio-tempo. Tente de novo."
+
+#: src/ui/file_drop.cpp
+#, python-brace-format
+msgid "Could not open “{title}” and {count} more"
+msgid_plural "Could not open “{title}” and {count} more"
+msgstr[0] "Não foi possível abrir “{title}” e mais {count}"
+msgstr[1] "Não foi possível abrir “{title}” e mais {count}"
+
+#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+msgid "Only files on this computer can be opened."
+msgstr "Só arquivos deste computador podem ser abertos."
+
+#: src/ui/file_opener.cpp
+msgid "Open"
+msgstr "Abrir"
+
+#: src/ui/file_opener.cpp
+msgid "Open Anyway"
+msgstr "Abrir mesmo assim"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "_Find what:"
+msgstr "_Localizar:"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp src/ui/resources/menus.ui
+msgid "Find _Next"
+msgstr "_Próxima"
+
+#: src/ui/find_window.cpp src/ui/resources/menus.ui
+msgid "Find _Previous"
+msgstr "_Anterior"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Cl_ose"
+msgstr "_Fechar"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Match _case"
+msgstr "_Diferenciar maiúsculas"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Match _whole word only"
+msgstr "Só palavras i_nteiras"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Regular e_xpression"
+msgstr "E_xpressão regular"
+
+#: src/ui/format_commands.cpp
+msgid "Reopen Anyway"
+msgstr "Reabrir mesmo assim"
+
+#: src/ui/format_commands.cpp
+msgid "Save and Reopen"
+msgstr "Salvar e reabrir"
+
+#: src/ui/format_commands.cpp
+msgid "Discard Changes and Reopen"
+msgstr "Descartar as mudanças e reabrir"
+
+#: src/ui/goto_line_window.cpp
+msgid "Go to Line"
+msgstr "Ir para a linha"
+
+#: src/ui/goto_line_window.cpp
+msgid "_Line or line:column:"
+msgstr "_Linha ou linha:coluna:"
+
+#: src/ui/goto_line_window.cpp
+msgid "_Go"
+msgstr "_Ir"
+
+#: src/ui/goto_line_window.cpp src/ui/settings_window.cpp
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+#: src/ui/goto_line_window.cpp
+#, python-brace-format
+msgid "Lines {range}"
+msgstr "Linhas {range}"
+
+#: src/ui/help_contents.cpp src/ui/help_window.cpp
+msgid "Loading..."
+msgstr "Carregando…"
+
+#: src/ui/help_search.cpp
+#, python-brace-format
+msgid "{matches} on {pages}"
+msgstr "{matches} em {pages}"
+
+#: src/ui/help_search.cpp
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} página"
+msgstr[1] "{count} páginas"
+
+#: src/ui/help_search.cpp
+msgid "Search the manual"
+msgstr "Pesquisar no manual"
+
+#: src/ui/help_search.cpp
+msgid "Match case"
+msgstr "Diferenciar maiúsculas"
+
+#: src/ui/help_search.cpp
+msgid "Whole word"
+msgstr "Palavra inteira"
+
+#: src/ui/help_search.cpp
+msgid "Regex"
+msgstr "Regex"
+
+#: src/ui/help_search.cpp
+msgid "Previous"
+msgstr "Anterior"
+
+#: src/ui/help_search.cpp
+msgid "Previous match (Shift+F3)"
+msgstr "Ocorrência anterior (Shift+F3)"
+
+#: src/ui/help_search.cpp
+msgid "Next"
+msgstr "Próxima"
+
+#: src/ui/help_search.cpp
+msgid "Next match (F3)"
+msgstr "Próxima ocorrência (F3)"
+
+#: src/ui/help_window.cpp
+msgid "Hide"
+msgstr "Ocultar"
+
+#: src/ui/help_window.cpp
+msgid "Hide the side pane"
+msgstr "Ocultar o painel lateral"
+
+#: src/ui/help_window.cpp
+msgid "Back"
+msgstr "Voltar"
+
+#: src/ui/help_window.cpp
+msgid "Back (Alt+Left)"
+msgstr "Voltar (Alt+Esquerda)"
+
+#: src/ui/help_window.cpp
+msgid "Forward"
+msgstr "Avançar"
+
+#: src/ui/help_window.cpp
+msgid "Forward (Alt+Right)"
+msgstr "Avançar (Alt+Direita)"
+
+#: src/ui/help_window.cpp
+msgid "Contents"
+msgstr "Conteúdo"
+
+#: src/ui/help_window.cpp
+msgid "Search"
+msgstr "Pesquisa"
+
+#: src/ui/help_window.cpp
+msgid "Help"
+msgstr "Ajuda"
+
+#: src/ui/help_window.cpp
+msgid "Show"
+msgstr "Mostrar"
+
+#: src/ui/help_window.cpp
+msgid "Show the side pane"
+msgstr "Mostrar o painel lateral"
+
+#: src/ui/help_window.cpp
+#, python-brace-format
+msgid "This topic is not available: {name}"
+msgstr "Este tópico não está disponível: {name}"
+
+#: src/ui/help_window_search.cpp
+msgid "The manual is still loading."
+msgstr "O manual ainda está carregando."
+
+#: src/ui/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr "Digite um número de linha, ou linha:coluna, por exemplo 120:8."
+
+#: src/ui/main_window_commands.cpp
+msgid "A native Linux text and code editor."
+msgstr "Um editor de texto e código nativo para Linux."
+
+#: src/ui/main_window_settings.cpp
+msgid "The language changes when Vermilion starts again."
+msgstr "O idioma muda quando o Vermilion for iniciado de novo."
+
+#: src/ui/main_window_settings.cpp
+msgid "Appearance"
+msgstr "Aparência"
+
+#: src/ui/main_window_settings.cpp
+msgid "Editor"
+msgstr "Editor"
+
+#: src/ui/main_window_settings.cpp
+msgid "Files"
+msgstr "Arquivos"
+
+#: src/ui/main_window_zoom.cpp
+#, python-brace-format
+msgid "Zoom: {percent}%"
+msgstr "Zoom: {percent}%"
+
+#: src/ui/print_job.cpp
+msgid "Text"
+msgstr "Texto"
+
+#: src/ui/print_job.h
+msgid "_Colours"
+msgstr "_Cores"
+
+#: src/ui/print_job.h
+msgid "_Line numbers"
+msgstr "_Números de linha"
+
+#: src/ui/print_job.h
+msgid "_Header with the name and the page"
+msgstr "Ca_beçalho com o nome e a página"
+
+#: src/ui/print_layout.cpp
+#, python-brace-format
+msgid "Page {number} of {total}"
+msgstr "Página {number} de {total}"
+
+#. Translators: behind "Page" and the box with its number: "Page [3] of 12".
+#: src/ui/print_preview_pages.cpp
+#, python-brace-format
+msgid "of {count}"
+msgstr "de {count}"
+
+#: src/ui/print_preview_pages.cpp
+#, python-brace-format
+msgid "Laying out: {percent}%"
+msgstr "Preparando as páginas: {percent}%"
+
+#: src/ui/print_preview_window.cpp
+msgid "Print Preview"
+msgstr "Visualizar impressão"
+
+#: src/ui/print_preview_window.cpp
+msgid "_Previous"
+msgstr "_Anterior"
+
+#: src/ui/print_preview_window.cpp
+msgid "Previous page (Page Up)"
+msgstr "Página anterior (Page Up)"
+
+#: src/ui/print_preview_window.cpp
+msgid "_Next"
+msgstr "_Próxima"
+
+#: src/ui/print_preview_window.cpp
+msgid "Next page (Page Down)"
+msgstr "Próxima página (Page Down)"
+
+#: src/ui/print_preview_window.cpp
+msgid "Page"
+msgstr "Página"
+
+#: src/ui/print_preview_window.cpp src/ui/resources/menus.ui
+msgid "Zoom _Out"
+msgstr "_Reduzir"
+
+#: src/ui/print_preview_window.cpp
+msgid "Smaller (Ctrl+Minus)"
+msgstr "Menor (Ctrl+Menos)"
+
+#: src/ui/print_preview_window.cpp src/ui/resources/menus.ui
+msgid "Zoom _In"
+msgstr "Ampl_iar"
+
+#: src/ui/print_preview_window.cpp
+msgid "Larger (Ctrl+Plus)"
+msgstr "Maior (Ctrl+Mais)"
+
+#: src/ui/print_preview_window.cpp
+msgid "_Whole Page"
+msgstr "Página in_teira"
+
+#: src/ui/print_preview_window.cpp
+msgid "Fit the page into the window (Ctrl+0)"
+msgstr "Ajustar a página à janela (Ctrl+0)"
+
+#: src/ui/print_preview_window.cpp
+msgid "P_rint…"
+msgstr "I_mprimir…"
+
+#: src/ui/print_preview_window.cpp
+msgid "Print these pages (Ctrl+P)"
+msgstr "Imprimir estas páginas (Ctrl+P)"
+
+#: src/ui/print_preview_window.cpp
+msgid "Clo_se"
+msgstr "_Fechar"
+
+#: src/ui/print_preview_window.cpp
+msgid "Close the preview (Escape)"
+msgstr "Fechar a visualização (Esc)"
+
+#: src/ui/recent_menu.h
+msgid "No recent files"
+msgstr "Nenhum arquivo recente"
+
+#: src/ui/recovery_controller.cpp
+msgid "Too large for recovery copies"
+msgstr "Grande demais para cópias de recuperação"
+
+#: src/ui/recovery_controller.cpp
+msgid "Could not write a recovery copy."
+msgstr "Não foi possível gravar uma cópia de recuperação."
+
+#: src/ui/recovery_controller.cpp
+msgid "Recovery copies are working again."
+msgstr "As cópias de recuperação voltaram a funcionar."
+
+#: src/ui/recovery_prompt.cpp
+msgid "Delete"
+msgstr "Excluir"
+
+#: src/ui/replace_window.cpp
+msgid "Re_place with:"
+msgstr "Substituir p_or:"
+
+#: src/ui/replace_window.cpp
+msgid "Replace"
+msgstr "Substituir"
+
+#: src/ui/replace_window.cpp
+msgid "Find Pre_vious"
+msgstr "_Anterior"
+
+#: src/ui/replace_window.cpp
+msgid "_Replace"
+msgstr "Su_bstituir"
+
+#: src/ui/replace_window.cpp
+msgid "Replace _All"
+msgstr "Substituir _tudo"
+
+#: src/ui/replace_window.cpp
+msgid "Replace All in:"
+msgstr "Substituir tudo em:"
+
+#: src/ui/replace_window.cpp
+msgid "Whole _document"
+msgstr "Todo o doc_umento"
+
+#: src/ui/replace_window.cpp
+msgid "_Selection only"
+msgstr "_Só a seleção"
+
+#: src/ui/replace_window.cpp
+msgid "C_ancel"
+msgstr "_Cancelar"
+
+#: src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Salvar como"
+
+#: src/ui/save_controller.cpp
+msgid "Save"
+msgstr "Salvar"
+
+#: src/ui/save_controller.cpp
+msgid "Close Without Saving"
+msgstr "Fechar sem salvar"
+
+#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+msgid "Save Anyway"
+msgstr "Salvar mesmo assim"
+
+#: src/ui/save_controller_undecided.cpp
+msgid "Show Diff"
+msgstr "Ver diferenças"
+
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
+msgid "System"
+msgstr "Sistema"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Report a wrong translation"
+msgstr "Avisar de uma tradução incorreta"
+
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.cpp
+msgid "_Language:"
+msgstr "_Idioma:"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Classic System"
+msgstr "Clássico (sistema)"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Light"
+msgstr "Claro"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Classic Light"
+msgstr "Clássico claro"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Dark"
+msgstr "Escuro"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Classic Dark"
+msgstr "Clássico escuro"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "_Theme:"
+msgstr "_Tema:"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "_Highlight current line"
+msgstr "_Destacar a linha atual"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Use _system font"
+msgstr "Usar a _fonte do sistema"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Start ma_ximized"
+msgstr "Iniciar _maximizado"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Editor font"
+msgstr "Fonte do editor"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Use c_urrent size"
+msgstr "_Usar o tamanho atual"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "x"
+msgstr "x"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "pixels"
+msgstr "pixels"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Tab width:"
+msgstr "_Largura da tabulação:"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Spaces"
+msgstr "Espaços"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Tabs"
+msgstr "Tabulações"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Indent _with:"
+msgstr "_Recuar com:"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Auto-_indent"
+msgstr "Recuo automá_tico"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Matching brackets"
+msgstr "Destacar _parênteses correspondentes"
+
+#: src/ui/settings_page_editor.cpp
+msgid "T_ypewriter mode"
+msgstr "_Modo máquina de escrever"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Centre on a clic_k"
+msgstr "Centralizar com um cli_que"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Check _spelling"
+msgstr "Verificar a _ortografia"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Language:"
+msgstr "Idioma:"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Vermilion's word list"
+msgstr "Lista de palavras do _Vermilion"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Personal word list"
+msgstr "Lista de palavras pe_ssoal"
+
+#: src/ui/settings_page_editor.h src/ui/spell_menu.cpp
+msgid "No dictionary is installed"
+msgstr "Nenhum dicionário está instalado"
+
+#: src/ui/settings_page_files.cpp
+msgid "Blank page"
+msgstr "Página em branco"
+
+#: src/ui/settings_page_files.cpp
+msgid "Reopen last tabs"
+msgstr "Reabrir as últimas abas"
+
+#: src/ui/settings_page_files.cpp
+msgid "On _start:"
+msgstr "Ao _iniciar:"
+
+#: src/ui/settings_page_files.cpp
+msgid "characters"
+msgstr "caracteres"
+
+#: src/ui/settings_page_files.cpp
+msgid "Long _line limit:"
+msgstr "Limite de _linhas longas:"
+
+#: src/ui/settings_page_files.cpp
+msgid "MB"
+msgstr "MB"
+
+#: src/ui/settings_page_files.cpp
+msgid "Large _file limit:"
+msgstr "Limite de arquivos _grandes:"
+
+#: src/ui/settings_page_files.cpp
+msgid "Ask before _reloading files over 10 MB"
+msgstr "_Perguntar antes de recarregar arquivos com mais de 10 MB"
+
+#: src/ui/settings_window.cpp
+msgid "Settings"
+msgstr "Configurações"
+
+#: src/ui/settings_window.cpp
+msgid "_OK"
+msgstr "O_K"
+
+#: src/ui/settings_window.cpp
+msgid "_Apply"
+msgstr "_Aplicar"
+
+#: src/ui/spell_commands.h
+msgid "No misspelt words"
+msgstr "Nenhuma palavra com erro"
+
+#: src/ui/spell_menu.cpp
+msgid "No corrections"
+msgstr "Nenhuma correção"
+
+#: src/ui/spell_menu.cpp
+msgid "Ignore All"
+msgstr "Ignorar todas"
+
+#: src/ui/spell_menu.cpp
+msgid "Default"
+msgstr "Padrão"
+
+#: src/ui/spell_menu.cpp
+msgid "Language"
+msgstr "Idioma"
+
+#: src/ui/spell_menu.h
+msgid "Add to Vermilion's Dictionary"
+msgstr "Adicionar ao dicionário do Vermilion"
+
+#: src/ui/spell_menu.h
+msgid "Add to Project Dictionary"
+msgstr "Adicionar ao dicionário do projeto"
+
+#: src/ui/spell_menu.h
+msgid "Add to Personal Dictionary"
+msgstr "Adicionar ao dicionário pessoal"
+
+#: src/ui/status_bar.cpp
+msgid "Ready"
+msgstr "Pronto"
+
+#: src/ui/status_bar.cpp
+#, python-brace-format
+msgid "Tabs: {count}"
+msgstr "Tabulações: {count}"
+
+#: src/ui/status_bar.cpp
+#, python-brace-format
+msgid "Spaces: {count}"
+msgstr "Espaços: {count}"
+
+#. Translators: line and column, as short as can be: there is little room.
+#: src/ui/status_bar.cpp
+#, python-brace-format
+msgid "Ln {line}, Col {column}"
+msgstr "Lin {line}, Col {column}"
+
+#. Translators: three letters for overwriting and for inserting, as on the Insert key's lamp.
+#: src/ui/status_bar.cpp
+msgid "OVR"
+msgstr "SOB"
+
+#: src/ui/status_bar.cpp
+msgid "INS"
+msgstr "INS"
+
+#: src/ui/status_bar.h
+msgid "Plain Text"
+msgstr "Texto sem formatação"
+
+#: src/ui/tab_label.cpp
+msgid "Close Tab"
+msgstr "Fechar aba"
+
+#: src/ui/tabs_external_host.cpp
+msgid "Reload Anyway"
+msgstr "Recarregar mesmo assim"
+
+#. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
+#: src/ui/window_title.cpp
+#, python-brace-format
+msgid "{program} {window}"
+msgstr "{program} – {window}"
+
+#: src/ui/resources/menus.ui
+msgid "_File"
+msgstr "_Arquivo"
+
+#: src/ui/resources/menus.ui
+msgid "_New File"
+msgstr "_Novo arquivo"
+
+#: src/ui/resources/menus.ui
+msgid "_Open…"
+msgstr "_Abrir…"
+
+#: src/ui/resources/menus.ui
+msgid "Open Recent"
+msgstr "Abrir recente"
+
+#: src/ui/resources/menus.ui
+msgid "_Clear Recent"
+msgstr "_Limpar a lista"
+
+#: src/ui/resources/menus.ui
+msgid "_Save"
+msgstr "_Salvar"
+
+#: src/ui/resources/menus.ui
+msgid "Save _As…"
+msgstr "Salvar _como…"
+
+#: src/ui/resources/menus.ui
+msgid "_Reload from Disk"
+msgstr "Recarregar _do disco"
+
+#: src/ui/resources/menus.ui
+msgid "Print Pre_view"
+msgstr "_Visualizar impressão"
+
+#: src/ui/resources/menus.ui
+msgid "_Print…"
+msgstr "_Imprimir…"
+
+#: src/ui/resources/menus.ui
+msgid "_Close Tab"
+msgstr "_Fechar aba"
+
+#: src/ui/resources/menus.ui
+msgid "_Quit"
+msgstr "Sai_r"
+
+#: src/ui/resources/menus.ui
+msgid "_Edit"
+msgstr "_Editar"
+
+#: src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr "_Desfazer"
+
+#: src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr "_Refazer"
+
+#: src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr "Recor_tar"
+
+#: src/ui/resources/menus.ui
+msgid "_Copy"
+msgstr "_Copiar"
+
+#: src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr "Co_lar"
+
+#: src/ui/resources/menus.ui
+msgid "Select _All"
+msgstr "_Selecionar tudo"
+
+#: src/ui/resources/menus.ui
+msgid "_Move Line Up"
+msgstr "_Mover a linha para cima"
+
+#: src/ui/resources/menus.ui
+msgid "Move Line _Down"
+msgstr "Mover a linha para _baixo"
+
+#: src/ui/resources/menus.ui
+msgid "Insert Page _Break"
+msgstr "_Inserir quebra de página"
+
+#: src/ui/resources/menus.ui
+msgid "_Search"
+msgstr "_Pesquisar"
+
+#: src/ui/resources/menus.ui
+msgid "_Find…"
+msgstr "_Localizar…"
+
+#: src/ui/resources/menus.ui
+msgid "_Replace…"
+msgstr "_Substituir…"
+
+#: src/ui/resources/menus.ui
+msgid "_Go to Line…"
+msgstr "_Ir para a linha…"
+
+#: src/ui/resources/menus.ui
+msgid "_View"
+msgstr "E_xibir"
+
+#: src/ui/resources/menus.ui
+msgid "_Word Wrap"
+msgstr "_Quebra automática de linha"
+
+#: src/ui/resources/menus.ui
+msgid "Normal _Size"
+msgstr "Tamanho _normal"
+
+#: src/ui/resources/menus.ui
+msgid "_Next Tab"
+msgstr "_Próxima aba"
+
+#: src/ui/resources/menus.ui
+msgid "_Previous Tab"
+msgstr "Aba _anterior"
+
+#: src/ui/resources/menus.ui
+msgid "_Tools"
+msgstr "_Ferramentas"
+
+#: src/ui/resources/menus.ui
+msgid "Compare with _Disk"
+msgstr "Comparar com o _disco"
+
+#: src/ui/resources/menus.ui
+msgid "Compare with Clip_board"
+msgstr "Comparar com a área de _transferência"
+
+#: src/ui/resources/menus.ui
+msgid "_Rearview Diff"
+msgstr "Comparação _retrovisor"
+
+#: src/ui/resources/menus.ui
+msgid "_Check Spelling"
+msgstr "Verificar a _ortografia"
+
+#: src/ui/resources/menus.ui
+msgid "_Next Misspelt Word"
+msgstr "_Próxima palavra com erro"
+
+#: src/ui/resources/menus.ui
+msgid "_Previous Misspelt Word"
+msgstr "Palavra com erro _anterior"
+
+#: src/ui/resources/menus.ui
+msgid "_Settings…"
+msgstr "_Configurações…"
+
+#: src/ui/resources/menus.ui
+msgid "_Help"
+msgstr "Aj_uda"
+
+#: src/ui/resources/menus.ui
+msgid "_Index"
+msgstr "Í_ndice"
+
+#: src/ui/resources/menus.ui
+msgid "_About"
+msgstr "_Sobre"
+
+#: src/ui/resources/menus.ui
+msgid "Reopen as"
+msgstr "Reabrir como"
+
+#: src/ui/resources/menus.ui
+msgid "Save as"
+msgstr "Salvar como"
+
+#: src/ui/resources/menus.ui
+msgid "UTF-8 with BOM"
+msgstr "UTF-8 com BOM"
+
+#: src/ui/resources/menus.ui
+msgid "Convert to"
+msgstr "Converter para"

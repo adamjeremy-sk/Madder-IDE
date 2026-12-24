@@ -599,6 +599,35 @@ target_link_libraries(vermilion_ui_tests PRIVATE
 target_compile_definitions(vermilion_ui_tests PRIVATE
     VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_ui_tests)
+# The translations (2026-12-24). gettext translates nothing in the locales C and C.UTF-8, the only
+# ones a build is sure to have, so a German one is made here, for the tests alone; without
+# localedef or its sources (the package locales) the tests skip.
+find_program(LOCALEDEF localedef)
+set(test_locales ${CMAKE_CURRENT_BINARY_DIR}/locales)
+if(LOCALEDEF AND EXISTS /usr/share/i18n/locales/de_DE)
+    add_custom_command(
+        OUTPUT ${test_locales}/de_DE.UTF-8/LC_CTYPE
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${test_locales}
+        COMMAND ${LOCALEDEF} --no-archive -i de_DE -f UTF-8 ${test_locales}/de_DE.UTF-8
+        COMMENT "A German locale for the tests"
+        VERBATIM)
+    add_custom_target(vermilion_test_locale ALL
+        DEPENDS ${test_locales}/de_DE.UTF-8/LC_CTYPE)
+endif()
+add_executable(vermilion_translations_tests translations_test.cpp start_language_test.cpp
+    settings_language_test.cpp)
+target_link_libraries(vermilion_translations_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings)
+target_compile_definitions(vermilion_translations_tests PRIVATE
+    VERMILION_TEST_LOCALES="${test_locales}"
+    VERMILION_TEST_TRANSLATIONS="${CMAKE_BINARY_DIR}/po")
+gtest_discover_tests(vermilion_translations_tests)
+
 add_test(NAME SourceCheck.Repo COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
 # The rules of SourceCheck.Repo (headers, purpose comments, sizes) on made-up files (M2.11).
 add_test(NAME SourceCheck.Rules

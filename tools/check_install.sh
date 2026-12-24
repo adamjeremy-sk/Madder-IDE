@@ -30,6 +30,12 @@ share/icons/hicolor/256x256/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/32x32/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/48x48/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/64x64/apps/io.github.adamjeremy_sk.Vermilion.png
+share/locale/de/LC_MESSAGES/vermilion.mo
+share/locale/es/LC_MESSAGES/vermilion.mo
+share/locale/fr/LC_MESSAGES/vermilion.mo
+share/locale/id/LC_MESSAGES/vermilion.mo
+share/locale/pt_BR/LC_MESSAGES/vermilion.mo
+share/locale/ru/LC_MESSAGES/vermilion.mo
 share/man/man1/vermilion.1
 share/metainfo/io.github.adamjeremy_sk.Vermilion.metainfo.xml'
 

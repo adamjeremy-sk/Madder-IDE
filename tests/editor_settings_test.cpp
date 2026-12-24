@@ -9,6 +9,7 @@
 
 #include "core/colour_mode.h"
 #include "core/editor_settings.h"
+#include "core/languages.h"
 #include "core/settings_file.h"
 #include "core/settings_keys.h"
 #include "core/text_scan.h"
@@ -20,6 +21,8 @@ using settings_test::SettingsDir;
 using vermilion::ColourMode;
 using vermilion::default_settings;
 using vermilion::EditorSettings;
+using vermilion::kLanguages;
+using vermilion::Language;
 using vermilion::load_settings;
 using vermilion::normalise_settings;
 using vermilion::SettingsFile;
@@ -40,6 +43,7 @@ TEST(EditorSettingsDefaults, TheDocumentedDefaults) {
     EXPECT_EQ(settings.colour_mode, ColourMode::System);
     EXPECT_TRUE(settings.highlight_current_line);
     EXPECT_EQ(settings.font, std::string(""));
+    EXPECT_EQ(settings.language, std::string("")); // the system's
     EXPECT_EQ(settings.tab_width, 4);
     EXPECT_TRUE(settings.confirm_large_reload);
     EXPECT_EQ(settings.long_line_limit, std::uint64_t{350000});
@@ -56,6 +60,7 @@ TEST(EditorSettingsDefaults, TheApprovedNames) {
     EXPECT_EQ(std::string(names::kColourMode), std::string("colour_mode"));
     EXPECT_EQ(std::string(names::kColourModeDefault), std::string("system"));
     EXPECT_EQ(std::string(names::kHighlightCurrentLine), std::string("highlight_current_line"));
+    EXPECT_EQ(std::string(names::kLanguage), std::string("language"));
     EXPECT_EQ(std::string(names::kEditorGroup), std::string("editor"));
     EXPECT_EQ(std::string(names::kFont), std::string("font"));
     EXPECT_EQ(std::string(names::kTabWidth), std::string("tab_width"));
@@ -78,6 +83,9 @@ TEST(EditorSettingsDefaults, EqualityLooksAtEveryField) {
     EXPECT_TRUE(other != base);
     other = base;
     other.font = "Mono 10";
+    EXPECT_TRUE(other != base);
+    other = base;
+    other.language = "de";
     EXPECT_TRUE(other != base);
     other = base;
     other.tab_width = 8;
@@ -271,6 +279,31 @@ TEST_F(EditorSettingsFileTest, WhatToIndentWithIsAWord) {
     EXPECT_TRUE(read_back() == settings);
     put("[editor]\nindent_with=nothing\n");
     EXPECT_EQ(read_back().indent_with, vermilion::IndentStyle::Spaces);
+}
+
+TEST_F(EditorSettingsFileTest, EveryLanguageIsReadAndWritten) {
+    for (const Language& language : kLanguages) {
+        SettingsFile file(path_);
+        file.load();
+        EditorSettings settings = read_back();
+        settings.language = language.id;
+        store_settings(settings, file);
+        ASSERT_TRUE(file.save().is_ok());
+        EXPECT_TRUE(contains(text(), std::string("language=") + language.id));
+        EXPECT_EQ(read_back().language, language.id);
+    }
+}
+
+// Anything else is the system's language: the value ends up in the environment, so no other text
+// may come through.
+TEST_F(EditorSettingsFileTest, AnUnknownLanguageIsTheSystems) {
+    for (const char* text : {"", "xx", "DE", "pt", "de:fr", "../../x", "de "}) {
+        put(std::string("[appearance]\nlanguage=") + text + "\n");
+        const std::string language = read_back().language;
+        EXPECT_TRUE(language.empty() || language == "de") << text << " gave " << language;
+    }
+    put("[appearance]\nlanguage=../../x\n");
+    EXPECT_EQ(read_back().language, "");
 }
 
 TEST_F(EditorSettingsFileTest, TheColourModeWordsAreWritten) {

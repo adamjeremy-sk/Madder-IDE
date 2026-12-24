@@ -6,7 +6,13 @@
 
 #include <pango/pango.h>
 
+#include <cstddef>
+#include <string>
+#include <vector>
+
+#include "core/languages.h"
 #include "core/settings_keys.h"
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/settings_page_layout.h"
 
@@ -15,6 +21,8 @@ namespace {
 
 constexpr double kSizeStep = 10.0;
 constexpr double kSizePageStep = 100.0;
+constexpr const char* kIssuesAddress =
+    "https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new";
 
 // The text of `raw` (an empty string for null), then `g_free(raw)`. Used for the result of
 // pango_font_description_to_string, which the caller owns.
@@ -94,23 +102,58 @@ const char* AppearancePage::default_font_text() {
     return settings::kFontFirstChoice;
 }
 
+// The names are those that the speakers use, in every language, so that anyone finds their own.
+void AppearancePage::add_language_row() {
+    std::vector<const char*> names{tr("System")};
+    for (const Language& language : kLanguages) {
+        names.push_back(language.name);
+    }
+    names.push_back(nullptr);
+    language_ = gtk_drop_down_new_from_strings(names.data()); // floating; the grid takes it over
+    GtkWidget* row = language_;
+    if (translated()) { // no speaker of the language may have read its texts yet (2026-12-24)
+        row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
+        gtk_box_append(GTK_BOX(row), language_);
+        gtk_box_append(GTK_BOX(row), gtk_link_button_new_with_label(
+                                         kIssuesAddress, tr("Report a wrong translation")));
+    }
+    add_row(GTK_GRID(grid_), settings_label(tr("_Language:"), language_), row);
+}
+
+unsigned AppearancePage::language_index(const std::string& id) {
+    for (std::size_t i = 0; i < kLanguages.size(); ++i) {
+        if (id == kLanguages[i].id) {
+            return static_cast<unsigned>(i + 1);
+        }
+    }
+    return 0;
+}
+
+std::string AppearancePage::language_at(unsigned index) {
+    return index >= 1 && index <= kLanguages.size() ? kLanguages[index - 1].id : "";
+}
+
 AppearancePage::AppearancePage() {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
 
-    const char* const modes[] = {"System", "Classic System", "Light", "Classic Light",
-                                 "Dark",   "Classic Dark",   nullptr};
+    const char* const modes[] = {
+        tr("System"), tr("Classic System"), tr("Light"), tr("Classic Light"),
+        tr("Dark"),   tr("Classic Dark"),   nullptr};
     colour_ = gtk_drop_down_new_from_strings(modes); // floating; the grid takes it over
-    add_row(GTK_GRID(grid_), settings_label("_Theme:", colour_), colour_);
-    highlight_ = gtk_check_button_new_with_mnemonic("_Highlight current line"); // floating
+    add_row(GTK_GRID(grid_), settings_label(tr("_Theme:"), colour_), colour_);
+    add_language_row();
+    highlight_ = gtk_check_button_new_with_mnemonic(tr("_Highlight current line")); // floating
     settings_grid_wide_row(GTK_GRID(grid_), highlight_);
-    system_font_ = gtk_check_button_new_with_mnemonic("Use _system font"); // floating
+    system_font_ = gtk_check_button_new_with_mnemonic(tr("Use _system font")); // floating
     font_button_ = build_font_button(); // floating; the grid takes it over
     add_row(GTK_GRID(grid_), system_font_, font_button_);
-    maximized_ = gtk_check_button_new_with_mnemonic("Start ma_ximized"); // floating
+    maximized_ = gtk_check_button_new_with_mnemonic(tr("Start ma_ximized")); // floating
     add_row(GTK_GRID(grid_), maximized_, build_size_row());
 
-    signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
-        colour_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    for (GtkWidget* dropdown : {colour_, language_}) {
+        signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
+            dropdown, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    }
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
         highlight_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
     signals_.push_back(
@@ -135,7 +178,7 @@ GtkWidget* AppearancePage::build_font_button() {
     // them. The dialog takes its own reference to the filter, and the button its own to the dialog,
     // so ours go when the two ObjectPtrs end.
     auto dialog = gtkx::ObjectPtr<GtkFontDialog>::adopt(gtk_font_dialog_new());
-    gtk_font_dialog_set_title(dialog.get(), "Editor font");
+    gtk_font_dialog_set_title(dialog.get(), tr("Editor font"));
     auto filter = gtkx::ObjectPtr<GtkCustomFilter>::adopt(
         gtk_custom_filter_new(&accept_font_item, nullptr, nullptr));
     gtk_font_dialog_set_filter(dialog.get(), GTK_FILTER(filter.get()));
@@ -148,13 +191,13 @@ GtkWidget* AppearancePage::build_size_row() {
     width_ = size_spin(settings::kWindowWidthMin, settings::kWindowWidthMax);
     height_ = size_spin(settings::kWindowHeightMin, settings::kWindowHeightMax);
     use_size_ =
-        gtk_button_new_with_mnemonic("Use c_urrent size"); // floating; the row takes it over
+        gtk_button_new_with_mnemonic(tr("Use c_urrent size")); // floating; the row takes it over
     gtk_widget_set_sensitive(use_size_, FALSE);
     GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
     gtk_box_append(GTK_BOX(row), width_);
-    gtk_box_append(GTK_BOX(row), gtk_label_new("x"));
+    gtk_box_append(GTK_BOX(row), gtk_label_new(tr("x")));
     gtk_box_append(GTK_BOX(row), height_);
-    gtk_box_append(GTK_BOX(row), gtk_label_new("pixels"));
+    gtk_box_append(GTK_BOX(row), gtk_label_new(tr("pixels")));
     gtk_box_append(GTK_BOX(row), use_size_);
     return row;
 }
@@ -195,6 +238,7 @@ void AppearancePage::use_current_size() {
 
 void AppearancePage::show_settings(const EditorSettings& settings) {
     gtk_drop_down_set_selected(GTK_DROP_DOWN(colour_), colour_mode_index(settings.colour_mode));
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(language_), language_index(settings.language));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(highlight_), settings.highlight_current_line);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(maximized_), settings.start_maximized);
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(width_), settings.window_width);
@@ -209,6 +253,7 @@ void AppearancePage::show_settings(const EditorSettings& settings) {
 
 void AppearancePage::store(EditorSettings& settings) const {
     settings.colour_mode = colour_mode_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(colour_)));
+    settings.language = language_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(language_)));
     settings.highlight_current_line =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(highlight_)) != FALSE;
     settings.start_maximized = gtk_check_button_get_active(GTK_CHECK_BUTTON(maximized_)) != FALSE;

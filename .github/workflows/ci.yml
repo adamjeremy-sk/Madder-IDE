@@ -86,7 +86,7 @@ jobs:
             libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-format ccache \
             xvfb xauth dbus-daemon at-spi2-core libgl1-mesa-dri desktop-file-utils \
             gtk-update-icon-cache appstream cryptsetup-bin libenchant-2-dev hunspell-en-us \
-            libx11-dev libxi-dev libxtst-dev libwayland-dev wayland-protocols
+            libx11-dev libxi-dev libxtst-dev libwayland-dev wayland-protocols gettext locales
 
       - name: Set the compiler cache folder
         run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
@@ -177,7 +177,7 @@ jobs:
             libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
             libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-18 \
             libclang-rt-18-dev libenchant-2-dev libx11-dev libxi-dev libxtst-dev libwayland-dev \
-            wayland-protocols
+            wayland-protocols gettext
 
       - name: Build the fuzz targets
         run: |

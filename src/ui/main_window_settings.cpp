@@ -11,6 +11,7 @@
 #include "core/external_messages.h"
 #include "core/result.h"
 #include "core/settings_io.h"
+#include "core/translate.h"
 #include "core/window_size.h"
 #include "ui/gtkx/signal.h"
 #include "ui/main_window.h"
@@ -42,9 +43,12 @@ void MainWindow::open_settings() {
         };
         // The file first, then the look.
         host.apply = [this](const EditorSettings& chosen) {
+            const bool other_language = load_settings(settings_).language != chosen.language;
             const Status saved = save_settings(chosen, settings_);
             if (!saved.is_ok()) {
                 status_.show_message(settings_save_failed_message(saved.error().message));
+            } else if (other_language) {
+                status_.show_message(tr("The language changes when Vermilion starts again."));
             }
             if (appearance_ != nullptr) {
                 appearance_->apply(chosen);
@@ -55,11 +59,11 @@ void MainWindow::open_settings() {
         // The focus goes back to the text.
         host.closed = [this] { focus_active_view(); };
         settings_window_ = std::make_unique<SettingsWindow>(window_, std::move(host));
-        settings_window_->add_page("Appearance", std::make_unique<AppearancePage>());
-        settings_window_->add_page("Editor",
+        settings_window_->add_page(tr("Appearance"), std::make_unique<AppearancePage>());
+        settings_window_->add_page(tr("Editor"),
                                    std::make_unique<EditorSettingsPage>(spell_.languages()));
         settings_window_->add_page(
-            "Files", std::make_unique<FilesSettingsPage>(has_start_setting(program_)));
+            tr("Files"), std::make_unique<FilesSettingsPage>(has_start_setting(program_)));
         settings_window_destroy_ =
             gtkx::connect<void(GtkWidget*)>(GTK_WIDGET(settings_window_->window()), "destroy",
                                             [this](GtkWidget*) { settings_window_.reset(); });

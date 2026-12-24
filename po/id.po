@@ -1,0 +1,2280 @@
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#  Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+#  Indonesian. A draft made with the help of AI; nobody who speaks the language has read it yet.
+#  Corrections are welcome: https://github.com/adamjeremy-sk/Vermilion-Editor/issues
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: vermilion\n"
+"Report-Msgid-Bugs-To: https://github.com/adamjeremy-sk/Vermilion-Editor/issues\n"
+"PO-Revision-Date: 2026-12-24 14:00-0600\n"
+"Last-Translator: Adam Hainstock <adamhainstock@tutamail.com>\n"
+"Language-Team: Indonesian\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/apps/vermilion/main.cpp
+msgid ""
+"Usage:\n"
+"  vermilion [--] [FILE...]\n"
+"  vermilion --diff [--] FILE1 FILE2\n"
+"  vermilion --make-default\n"
+"  vermilion --revert-default\n"
+"  vermilion --version\n"
+"\n"
+"Opens the files in tabs. A name that does not exist is created after a question.\n"
+"With --diff, shows FILE1 against FILE2 in the Compare window instead.\n"
+"With --make-default, makes Vermilion your default program for text and source files.\n"
+"With --revert-default, puts your earlier default programs back.\n"
+"Each of these two must be the only argument.\n"
+"With --version, prints the version.\n"
+"After --, every argument is a file name.\n"
+msgstr ""
+"Penggunaan:\n"
+"  vermilion [--] [BERKAS...]\n"
+"  vermilion --diff [--] BERKAS1 BERKAS2\n"
+"  vermilion --make-default\n"
+"  vermilion --revert-default\n"
+"  vermilion --version\n"
+"\n"
+"Membuka berkas di dalam tab. Nama yang belum ada dibuat setelah ditanyakan.\n"
+"Dengan --diff, menampilkan BERKAS1 di samping BERKAS2 di jendela pembanding.\n"
+"Dengan --make-default, Vermilion menjadi program bawaan Anda untuk teks dan kode sumber.\n"
+"Dengan --revert-default, program bawaan Anda yang dulu kembali berlaku.\n"
+"Masing-masing dari kedua opsi ini harus menjadi satu-satunya argumen.\n"
+"Dengan --version, menampilkan versi.\n"
+"Setelah --, setiap argumen adalah nama berkas.\n"
+
+#. Translators: the mark between the thousands of a number: 1,234,567.
+#: src/core/count_text.cpp
+msgctxt "thousands separator"
+msgid ","
+msgstr "."
+
+#: src/core/default_apps.cpp
+msgid "it is not a valid mimeapps.list"
+msgstr "bukan mimeapps.list yang sah"
+
+#: src/core/default_apps.cpp
+#, python-brace-format
+msgid "Could not record your earlier choices: {reason}"
+msgstr "Tidak dapat mencatat pilihan Anda yang terdahulu: {reason}"
+
+#: src/core/default_apps.cpp
+#, python-brace-format
+msgid "Could not empty the record of your earlier choices: {reason}"
+msgstr "Tidak dapat mengosongkan catatan pilihan Anda yang terdahulu: {reason}"
+
+#: src/core/default_messages.cpp
+msgid "A file manager that is already open may need a restart to see the change."
+msgstr "Manajer berkas yang sudah terbuka mungkin perlu dimulai ulang agar perubahan terlihat."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "Vermilion is the default for {count} of {total} types."
+msgstr "Vermilion adalah program bawaan untuk {count} dari {total} jenis berkas."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "{count} stays with another program (a desktop-specific setting wins)."
+msgid_plural "{count} stay with other programs (a desktop-specific setting wins)."
+msgstr[0] "{count} tetap memakai program lain (pengaturan khusus desktop lebih diutamakan)."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "Your earlier program is back for {count} type."
+msgid_plural "Your earlier programs are back for {count} types."
+msgstr[0] "Program Anda yang dulu kembali berlaku untuk {count} jenis berkas."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "{count} type uses the system's default again."
+msgid_plural "{count} types use the system's default again."
+msgstr[0] "{count} jenis berkas kembali memakai bawaan sistem."
+
+#: src/core/default_messages.cpp
+msgid "Vermilion was not your default for any of its types: nothing changed."
+msgstr "Vermilion bukan program bawaan Anda untuk satu pun jenis berkasnya: tidak ada yang berubah."
+
+#: src/core/default_messages.cpp
+#, python-brace-format
+msgid "Vermilion is not installed: there is no {file} in the applications folders."
+msgstr "Vermilion tidak terpasang: tidak ada {file} di folder aplikasi."
+
+#: src/core/diff_arguments.cpp
+#, python-brace-format
+msgid "{option} needs exactly two files: {usage}"
+msgstr "{option} memerlukan tepat dua berkas: {usage}"
+
+#: src/core/diff_arguments.cpp
+msgid "FILE1 FILE2"
+msgstr "BERKAS1 BERKAS2"
+
+#: src/core/diff_arguments.cpp
+#, python-brace-format
+msgid "in {file}"
+msgstr "di {file}"
+
+#: src/core/diff_disk.cpp
+#, python-brace-format
+msgid "On disk: {title}"
+msgstr "Di diska: {title}"
+
+#: src/core/diff_disk.cpp
+#, python-brace-format
+msgid "In the editor: {title}"
+msgstr "Di editor: {title}"
+
+#: src/core/diff_job.h
+msgid "the file on disk"
+msgstr "berkas di diska"
+
+#: src/core/diff_job.h
+msgid "on disk"
+msgstr "di diska"
+
+#: src/core/diff_job.h
+msgid "the text in the editor"
+msgstr "teks di editor"
+
+#: src/core/diff_job.h
+msgid "in the editor"
+msgstr "di editor"
+
+#: src/core/diff_job.h src/core/regular_file.h
+msgid "Not a regular file"
+msgstr "Bukan berkas biasa"
+
+#: src/core/diff_messages.cpp
+msgid "mixed line endings"
+msgstr "akhir baris campuran"
+
+#. Translators: in these messages {name} is "the file on disk", "the clipboard" or the like.
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Too large to compare: {name} is over 10 MB."
+msgstr "Terlalu besar untuk dibandingkan: {name} lebih dari 10 MB."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} looks like a binary file."
+msgstr "Tidak dapat membandingkan: {name} tampaknya berkas biner."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "A line is too long to compare: {name} has a line of {length} characters, and the limit in Settings is {limit}."
+msgstr "Ada baris yang terlalu panjang untuk dibandingkan: {name} memiliki baris sepanjang {length} karakter, sedangkan batas di Pengaturan adalah {limit}."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} is not valid {encoding}."
+msgstr "Tidak dapat membandingkan: {name} bukan {encoding} yang sah."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Too many lines to compare: {name} has {count} lines, and the limit is {limit}."
+msgstr "Terlalu banyak baris untuk dibandingkan: {name} memiliki {count} baris, sedangkan batasnya {limit}."
+
+#: src/core/diff_messages.cpp
+msgid "The two texts are identical."
+msgstr "Kedua teks sama persis."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} is missing."
+msgstr "Tidak dapat membandingkan: {name} tidak ada."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "Cannot compare: {name} could not be read: {reason}"
+msgstr "Tidak dapat membandingkan: {name} tidak dapat dibaca: {reason}"
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "No newline at the end of {name}"
+msgstr "Tidak ada baris baru di akhir {name}"
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "{format} on both sides"
+msgstr "{format} di kedua sisi"
+
+#. Translators: "UTF-8, LF on disk; UTF-8, CRLF in the editor".
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "{left} {left_place}; {right} {right_place}"
+msgstr "{left} {left_place}; {right} {right_place}"
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
+msgid "{name} has changed since this comparison. Refresh (F5) compares again."
+msgstr "{name} telah berubah sejak pembandingan ini. Segarkan (F5) membandingkan lagi."
+
+#: src/core/diff_recovered.cpp
+#, python-brace-format
+msgid "Recovered copy: {title}"
+msgstr "Salinan pemulihan: {title}"
+
+#: src/core/diff_recovered.h
+msgid "the recovered copy"
+msgstr "salinan pemulihan"
+
+#: src/core/diff_recovered.h
+msgid "in the recovered copy"
+msgstr "di salinan pemulihan"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "lines {first} to {last} {place}"
+msgstr "baris {first} sampai {last} {place}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "no lines {place}"
+msgstr "tidak ada baris {place}"
+
+#. Translators: "line 7 on disk"; {place} is one of the texts "on disk", "in the editor"...
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "line {first} {place}"
+msgstr "baris {first} {place}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "{count} unchanged line"
+msgid_plural "{count} unchanged lines"
+msgstr[0] "{count} baris tidak berubah"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "Change {number} of {total}"
+msgstr "Perubahan {number} dari {total}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "Undecided {number} of {total}"
+msgstr "Belum diputuskan {number} dari {total}"
+
+#: src/core/diff_rows.cpp
+#, python-brace-format
+msgid "{change}: {left}, {right}"
+msgstr "{change}: {left}, {right}"
+
+#: src/core/diff_rows.h
+msgid "More than 10,000 lines differ here: shown as one replaced block"
+msgstr "Lebih dari 10.000 baris berbeda di sini: ditampilkan sebagai satu blok yang diganti"
+
+#: src/core/document_list.cpp
+#, python-brace-format
+msgid "Untitled {number}"
+msgstr "Tanpa Judul {number}"
+
+#: src/core/editor_program.cpp
+#, python-brace-format
+msgid "{program} has no {option}: run {command} instead."
+msgstr "{program} tidak memiliki {option}: jalankan {command}."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in an encrypted project: Vermilion IDE opens it."
+msgstr "“{title}” ada di proyek terenkripsi: Vermilion IDE yang membukanya."
+
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”"
+msgstr "Tidak dapat membuka “{title}”"
+
+#. Translators: {reason} is "Vermilion IDE is not installed", for example.
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "It is in an encrypted project, which only Vermilion IDE opens, and {reason}."
+msgstr "Berkas ini ada di proyek terenkripsi, yang hanya dibuka oleh Vermilion IDE. {reason}."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "Vermilion IDE could not be started: {reason}"
+msgstr "Vermilion IDE tidak dapat dijalankan: {reason}"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "Vermilion IDE did not take it: {reason}"
+msgstr "Vermilion IDE tidak menerimanya: {reason}"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in an encrypted disk image that was not opened by Vermilion."
+msgstr "“{title}” ada di citra diska terenkripsi yang tidak dibuka oleh Vermilion."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in the encrypted project {project}. Open the project to edit it."
+msgstr "“{title}” ada di proyek terenkripsi {project}. Buka proyek itu untuk menyuntingnya."
+
+#: src/core/encrypted_messages.cpp src/core/save_messages.cpp
+#, python-brace-format
+msgid "Could not save “{title}”"
+msgstr "Tidak dapat menyimpan “{title}”"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Vermilion IDE, with the project open."
+msgstr "Nama yang dipilih ada di proyek terenkripsi {project}. Berkas di proyek terenkripsi disimpan dari Vermilion IDE, dengan proyek terbuka."
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "{file} is in the encrypted project {project}"
+msgstr "{file} ada di proyek terenkripsi {project}"
+
+#: src/core/encrypted_messages.cpp
+#, python-brace-format
+msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
+msgstr "“{title}” ada di proyek terenkripsi {project}: salinan pemulihannya disimpan untuk Vermilion IDE."
+
+#: src/core/encrypted_messages.h
+msgid "Vermilion IDE is not installed"
+msgstr "Vermilion IDE tidak terpasang"
+
+#: src/core/encrypted_messages.h
+msgid "it did not answer in time"
+msgstr "tidak ada jawaban tepat waktu"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” (changed on disk)"
+msgstr "“{title}” dimuat ulang (berubah di diska)"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” (changed on disk); the encoding is now {encoding}"
+msgstr "“{title}” dimuat ulang (berubah di diska); enkodenya sekarang {encoding}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was deleted or moved on disk"
+msgstr "“{title}” dihapus atau dipindahkan di diska"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” changed on disk."
+msgstr "“{title}” berubah di diska."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” changed on disk. It is large, so it was not reloaded."
+msgstr "“{title}” berubah di diska. Berkas ini besar, jadi tidak dimuat ulang."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is back on disk after it was deleted or moved."
+msgstr "“{title}” kembali ada di diska setelah dihapus atau dipindahkan."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was saved, but the file holds something else."
+msgstr "“{title}” sudah disimpan, tetapi isi berkasnya lain."
+
+#: src/core/external_messages.cpp
+msgid "Reload"
+msgstr "Muat Ulang"
+
+#: src/core/external_messages.cpp
+msgid "Keep mine"
+msgstr "Pertahankan milik saya"
+
+#: src/core/external_messages.cpp
+msgid "Show diff"
+msgstr "Lihat perbedaan"
+
+#: src/core/external_messages.cpp
+msgid "Merge"
+msgstr "Gabungkan"
+
+#: src/core/external_messages.cpp
+msgid "Ignore"
+msgstr "Abaikan"
+
+#: src/core/external_messages.cpp
+msgid "Save Again"
+msgstr "Simpan Lagi"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” already holds every change made on disk."
+msgstr "“{title}” sudah memuat semua perubahan di diska."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Merged “{title}”: nothing taken from disk"
+msgstr "“{title}” digabungkan: tidak ada yang diambil dari diska"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Merged “{title}”: {count} change taken from disk"
+msgid_plural "Merged “{title}”: {count} changes taken from disk"
+msgstr[0] "“{title}” digabungkan: {count} perubahan diambil dari diska"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "your lines kept in {count} place"
+msgid_plural "your lines kept in {count} places"
+msgstr[0] "baris Anda dipertahankan di {count} tempat"
+
+#. Translators: "Merged “main.c”: 3 changes taken from disk; your lines kept in 2 places."
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "{merged}; {kept}."
+msgstr "{merged}; {kept}."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was merged. One place is still undecided."
+msgid_plural "“{title}” was merged. {count} places are still undecided."
+msgstr[0] "“{title}” sudah digabungkan. Masih ada {count} tempat yang belum diputuskan."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was merged. In {count} place you and the file changed the same lines."
+msgid_plural "“{title}” was merged. In {count} places you and the file changed the same lines."
+msgstr[0] "“{title}” sudah digabungkan. Di {count} tempat, Anda dan berkas mengubah baris yang sama."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Save “{title}” with {count} place undecided?"
+msgid_plural "Save “{title}” with {count} places undecided?"
+msgstr[0] "Simpan “{title}” dengan {count} tempat belum diputuskan?"
+
+#: src/core/external_messages.cpp
+msgid "Your lines will replace the file's in this place. The file's version will be gone."
+msgid_plural "Your lines will replace the file's in these places. The file's version will be gone."
+msgstr[0] "Baris Anda akan menggantikan baris berkas di tempat tersebut. Versi berkas akan hilang."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "{count} place of a merge is undecided: a save writes your lines there."
+msgid_plural "{count} places of a merge are undecided: a save writes your lines there."
+msgstr[0] "{count} tempat dari penggabungan belum diputuskan: saat disimpan, baris Anda ditulis di sana."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "The file has {disk} line endings now; a save writes {own}."
+msgstr "Berkas sekarang memakai akhir baris {disk}; saat disimpan ditulis {own}."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Could not merge “{title}”. {reason}"
+msgstr "Tidak dapat menggabungkan “{title}”. {reason}"
+
+#: src/core/external_messages.cpp
+msgid "This file also changed on disk."
+msgstr "Berkas ini juga berubah di diska."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Save “{title}” before closing?"
+msgstr "Simpan “{title}” sebelum menutup?"
+
+#: src/core/external_messages.cpp
+msgid "The file was deleted or moved on disk. If you don't save, its text will be lost."
+msgstr "Berkas dihapus atau dipindahkan di diska. Jika tidak disimpan, teksnya akan hilang."
+
+#: src/core/external_messages.cpp
+msgid "Discard your changes and reload from disk?"
+msgstr "Buang perubahan Anda dan muat ulang dari diska?"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost."
+msgstr "Perubahan “{title}” yang belum disimpan akan hilang."
+
+#: src/core/external_messages.cpp
+msgid "Discard and Reload"
+msgstr "Buang dan Muat Ulang"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reload “{title}” from disk?"
+msgstr "Muat ulang “{title}” dari diska?"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "It is large ({size}), so this may take a moment."
+msgstr "Berkas ini besar ({size}), jadi mungkin perlu waktu sebentar."
+
+#: src/core/external_messages.cpp
+msgid "Do not ask again"
+msgstr "Jangan tanya lagi"
+
+#. Translators: the mark between 2 and 5 in "2.5 MB".
+#: src/core/external_messages.cpp
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "{number} MB"
+msgstr "{number} MB"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is busy. Try Reload from Disk again in a moment."
+msgstr "“{title}” sedang sibuk. Coba lagi Muat Ulang dari Diska sebentar lagi."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is not on disk, so it was not reloaded."
+msgstr "“{title}” tidak ada di diska, jadi tidak dimuat ulang."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Could not reload “{title}”."
+msgstr "Tidak dapat memuat ulang “{title}”."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Could not save the settings: {reason}"
+msgstr "Tidak dapat menyimpan pengaturan: {reason}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” was saved, but the file could not be read back."
+msgstr "“{title}” sudah disimpan, tetapi berkasnya tidak dapat dibaca kembali."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” from disk"
+msgstr "“{title}” dimuat ulang dari diska"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Reloaded “{title}” from disk; the encoding is now {encoding}"
+msgstr "“{title}” dimuat ulang dari diska; enkodenya sekarang {encoding}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Too many levels of symbolic links: {path}"
+msgstr "Terlalu banyak tingkat tautan simbolik: {path}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Could not read the link {path}: {reason}"
+msgstr "Tidak dapat membaca tautan {path}: {reason}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Could not find the folder of {path}: {reason}"
+msgstr "Tidak dapat menemukan folder dari {path}: {reason}"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} bukan berkas biasa"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
+msgid "Could not keep the mode of {path}: {reason}"
+msgstr "Tidak dapat mempertahankan hak akses {path}: {reason}"
+
+#. Translators: the line numbers that can be typed: "1 to 250".
+#: src/core/goto_line.cpp
+#, python-brace-format
+msgid "1 to {last}"
+msgstr "1 sampai {last}"
+
+#: src/core/goto_line.cpp
+#, python-brace-format
+msgid "Line {line} does not exist; went to the last line, {last}."
+msgstr "Baris {line} tidak ada; pindah ke baris terakhir, {last}."
+
+#. Translators: what is typed for Yes and for No, in small letters: the letter that the question
+#. "Create it? (Y/n)" shows, and the word. The English ones are always understood too.
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "y"
+msgstr "y"
+
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "yes"
+msgstr "ya"
+
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "n"
+msgstr "t"
+
+#: src/core/open_arguments.cpp
+msgctxt "typed answer"
+msgid "no"
+msgstr "tidak"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "'{file}' does not exist. Create it? (Y/n)"
+msgstr "“{file}” tidak ada. Buat berkas ini? (Y/t)"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "{file} is a directory, not a file"
+msgstr "{file} adalah folder, bukan berkas"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "{file} is not a regular file"
+msgstr "{file} bukan berkas biasa"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "{file} does not exist"
+msgstr "{file} tidak ada"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "Cannot open {file}: only files on this computer can be opened."
+msgstr "Tidak dapat membuka {file}: hanya berkas di komputer ini yang dapat dibuka."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” looks like a binary file."
+msgstr "“{title}” tampaknya berkas biner."
+
+#: src/core/open_messages.cpp
+msgid "It contains NUL characters. If you open it anyway, it opens read-only."
+msgstr "Berkas ini berisi karakter NUL. Jika tetap dibuka, berkas hanya dapat dibaca."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line of {count} character."
+msgid_plural "“{title}” has a line of {count} characters."
+msgstr[0] "“{title}” memiliki baris sepanjang {count} karakter."
+
+#: src/core/open_messages.cpp
+msgid "Lines this long can make the editor slow or stop responding."
+msgstr "Baris sepanjang ini dapat membuat editor lambat atau tidak merespons."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” is {size}."
+msgstr "Ukuran “{title}” adalah {size}."
+
+#: src/core/open_messages.cpp
+msgid "Files this large can use several times their size in memory and make the editor slow."
+msgstr "Berkas sebesar ini dapat memakai memori beberapa kali ukurannya dan membuat editor lambat."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Checking “{title}”… {percent}%"
+msgstr "Memeriksa “{title}”… {percent}%"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Waiting for “{title}”: its disk or network share does not answer yet."
+msgstr "Menunggu “{title}”: diska atau berbagi jaringannya belum menjawab."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Waiting for “{title}” and {count} more: their disk or network share does not answer yet."
+msgid_plural "Waiting for “{title}” and {count} more: their disk or network share does not answer yet."
+msgstr[0] "Menunggu “{title}” dan {count} lainnya: diska atau berbagi jaringannya belum menjawab."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Loading “{title}”… {percent}%"
+msgstr "Memuat “{title}”… {percent}%"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opened “{title}” read-only: it contains bytes that cannot be shown as text."
+msgstr "“{title}” dibuka hanya-baca: berisi byte yang tidak dapat ditampilkan sebagai teks."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opened “{title}”."
+msgstr "“{title}” dibuka."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opened “{title}” as {encoding}."
+msgstr "“{title}” dibuka sebagai {encoding}."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "It has mixed line endings; saving makes them all {ending}."
+msgstr "Akhir barisnya campuran; saat disimpan semuanya menjadi {ending}."
+
+#: src/core/path_error.cpp
+#, python-brace-format
+msgid "Could not read {path}: {reason}"
+msgstr "Tidak dapat membaca {path}: {reason}"
+
+#: src/core/path_error.cpp
+#, python-brace-format
+msgid "Could not write {path}: {reason}"
+msgstr "Tidak dapat menulis {path}: {reason}"
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Printed “{title}”: {count} page."
+msgid_plural "Printed “{title}”: {count} pages."
+msgstr[0] "“{title}” dicetak: {count} halaman."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Printed “{title}” to {path}: {count} page."
+msgid_plural "Printed “{title}” to {path}: {count} pages."
+msgstr[0] "“{title}” dicetak ke {path}: {count} halaman."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Could not print “{title}”"
+msgstr "Tidak dapat mencetak “{title}”"
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "“{title}” is still being printed."
+msgstr "“{title}” masih dicetak."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "Printing “{title}”, then closing. Close again to stop now."
+msgstr "Mencetak “{title}”, lalu menutup. Tutup lagi untuk berhenti sekarang."
+
+#: src/core/quick_compare.cpp
+#, python-brace-format
+msgid "Last tab: {title}"
+msgstr "Tab terakhir: {title}"
+
+#: src/core/quick_compare.cpp
+#, python-brace-format
+msgid "Selection: {title}"
+msgstr "Pilihan: {title}"
+
+#: src/core/quick_compare.h
+msgid "the text in the last tab"
+msgstr "teks di tab terakhir"
+
+#: src/core/quick_compare.h
+msgid "in the last tab"
+msgstr "di tab terakhir"
+
+#: src/core/quick_compare.h
+msgid "the text on the clipboard"
+msgstr "teks di papan klip"
+
+#: src/core/quick_compare.h
+msgid "on the clipboard"
+msgstr "di papan klip"
+
+#: src/core/quick_compare.h
+msgid "the selected text"
+msgstr "teks yang dipilih"
+
+#: src/core/quick_compare.h
+msgid "in the selection"
+msgstr "di pilihan"
+
+#: src/core/quick_compare.h
+msgid "On the clipboard"
+msgstr "Di papan klip"
+
+#: src/core/quick_compare.h
+msgid "Cannot compare: there is no text on the clipboard."
+msgstr "Tidak dapat membandingkan: tidak ada teks di papan klip."
+
+#: src/core/recent_files.cpp
+#, python-brace-format
+msgid "Could not keep the recent files: {reason}"
+msgstr "Tidak dapat menyimpan daftar berkas terbaru: {reason}"
+
+#: src/core/recovery_answers.cpp
+msgid "Recover"
+msgstr "Pulihkan"
+
+#: src/core/recovery_answers.cpp
+msgid "Compare"
+msgstr "Bandingkan"
+
+#: src/core/recovery_answers.cpp
+msgid "Discard"
+msgstr "Buang"
+
+#: src/core/recovery_answers.cpp
+msgid "Recover All"
+msgstr "Pulihkan Semua"
+
+#: src/core/recovery_answers.cpp
+msgid "Decide Later"
+msgstr "Putuskan Nanti"
+
+#: src/core/recovery_answers.cpp
+msgid "the text contains a NUL character"
+msgstr "teks berisi karakter NUL"
+
+#: src/core/recovery_answers.cpp
+msgid "the text is not valid UTF-8"
+msgstr "teks bukan UTF-8 yang sah"
+
+#: src/core/recovery_answers.cpp
+msgid "Delete this copy?"
+msgstr "Hapus salinan ini?"
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "The damaged recovery copy {file} will be deleted. This cannot be undone."
+msgstr "Salinan pemulihan yang rusak {file} akan dihapus. Ini tidak dapat dibatalkan."
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "The recovery copy of “{title}” will be deleted. This cannot be undone."
+msgstr "Salinan pemulihan “{title}” akan dihapus. Ini tidak dapat dibatalkan."
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "Recovered the text of “{title}” as an untitled document, because that file is already open."
+msgstr "Teks “{title}” dipulihkan sebagai dokumen tanpa judul, karena berkas itu sudah terbuka."
+
+#: src/core/recovery_answers.cpp
+#, python-brace-format
+msgid "{count} recovery copy was kept. It is offered again at the next start."
+msgid_plural "{count} recovery copies were kept. They are offered again at the next start."
+msgstr[0] "{count} salinan pemulihan disimpan. Salinan itu akan ditawarkan lagi saat Vermilion dimulai berikutnya."
+
+#: src/core/recovery_file.cpp
+msgid "a line is too long"
+msgstr "ada baris yang terlalu panjang"
+
+#: src/core/recovery_file.cpp
+msgid "a line holds a line break or NUL"
+msgstr "ada baris yang berisi ganti baris atau NUL"
+
+#: src/core/recovery_file.cpp
+msgid "a line has no ': '"
+msgstr "ada baris tanpa \": \""
+
+#: src/core/recovery_file.cpp
+msgid "a key holds a bad character"
+msgstr "ada kunci dengan karakter yang tidak sah"
+
+#: src/core/recovery_file.cpp
+msgid "a key is repeated"
+msgstr "ada kunci yang berulang"
+
+#: src/core/recovery_file.cpp
+msgid "uri does not start with file:///"
+msgstr "uri tidak dimulai dengan file:///"
+
+#: src/core/recovery_file.cpp
+msgid "title is empty"
+msgstr "title kosong"
+
+#: src/core/recovery_file.cpp
+msgid "mixed is not yes"
+msgstr "mixed bukan yes"
+
+#: src/core/recovery_file.cpp
+msgid "copied is not a number"
+msgstr "copied bukan angka"
+
+#: src/core/recovery_file.cpp
+msgid "file-mtime is not a number"
+msgstr "file-mtime bukan angka"
+
+#: src/core/recovery_file.cpp
+msgid "length is not a number"
+msgstr "length bukan angka"
+
+#: src/core/recovery_file.cpp
+msgid "encoding is unknown"
+msgstr "encoding tidak dikenal"
+
+#: src/core/recovery_file.cpp
+msgid "line-ending is unknown"
+msgstr "line-ending tidak dikenal"
+
+#: src/core/recovery_file.cpp
+msgid "copied is missing"
+msgstr "copied tidak ada"
+
+#: src/core/recovery_file.cpp
+msgid "encoding is missing"
+msgstr "encoding tidak ada"
+
+#: src/core/recovery_file.cpp
+msgid "line-ending is missing"
+msgstr "line-ending tidak ada"
+
+#: src/core/recovery_file.cpp
+msgid "length is missing"
+msgstr "length tidak ada"
+
+#: src/core/recovery_file.cpp
+msgid "neither uri nor title is present"
+msgstr "uri dan title sama-sama tidak ada"
+
+#: src/core/recovery_file.cpp
+msgid "both uri and title are present"
+msgstr "uri dan title sama-sama ada"
+
+#: src/core/recovery_file.cpp
+msgid "the file size is not header plus length"
+msgstr "ukuran berkas tidak sama dengan kepala ditambah length"
+
+#: src/core/recovery_file.cpp
+#, python-brace-format
+msgid "damaged recovery file: {reason}"
+msgstr "berkas pemulihan rusak: {reason}"
+
+#: src/core/recovery_file.cpp
+msgid "another version"
+msgstr "versi lain"
+
+#: src/core/recovery_file.cpp
+msgid "not a recovery file"
+msgstr "bukan berkas pemulihan"
+
+#: src/core/recovery_file.cpp
+msgid "the header does not end"
+msgstr "kepala berkas tidak berakhir"
+
+#: src/core/recovery_folder.cpp
+msgid "write: no bytes"
+msgstr "menulis: tidak ada byte"
+
+#: src/core/recovery_folder.cpp
+msgid "open folder"
+msgstr "membuka folder"
+
+#: src/core/recovery_folder.cpp
+msgid "make folder"
+msgstr "membuat folder"
+
+#: src/core/recovery_folder.cpp
+msgid "read folder"
+msgstr "membaca folder"
+
+#: src/core/recovery_folder.cpp
+msgid "not a regular file"
+msgstr "bukan berkas biasa"
+
+#: src/core/recovery_folder.cpp
+msgid "too large"
+msgstr "terlalu besar"
+
+#: src/core/recovery_folder.cpp
+msgid "changed while it was read"
+msgstr "berubah saat dibaca"
+
+#: src/core/recovery_folder.cpp
+msgid "make file"
+msgstr "membuat berkas"
+
+#: src/core/recovery_folder.h
+msgid "open folder: a link, or not a folder"
+msgstr "membuka folder: tautan, atau bukan folder"
+
+#: src/core/recovery_question.cpp src/core/recovery_tracker.cpp
+msgid "Untitled"
+msgstr "Tanpa Judul"
+
+#: src/core/recovery_question.cpp
+msgid "an unknown time"
+msgstr "pada waktu yang tidak diketahui"
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "{question} ({number} of {total})"
+msgstr "{question} ({number} dari {total})"
+
+#: src/core/recovery_question.cpp
+msgid "A recovery copy is damaged."
+msgstr "Ada salinan pemulihan yang rusak."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The copy {file} cannot be used: {reason}"
+msgstr "Salinan {file} tidak dapat dipakai: {reason}"
+
+#: src/core/recovery_question.cpp
+msgid "Decide Later keeps it; Discard deletes it."
+msgstr "Putuskan Nanti mempertahankannya; Buang menghapusnya."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Recover unsaved changes to “{title}”?"
+msgstr "Pulihkan perubahan “{title}” yang belum disimpan?"
+
+#. Translators: {time} is 2026-12-24 13:05:00, or "an unknown time".
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The copy was made {time}."
+msgstr "Salinan dibuat {time}."
+
+#: src/core/recovery_question.cpp
+msgid "The document was never saved to a file."
+msgstr "Dokumen ini belum pernah disimpan ke berkas."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "File: {path}"
+msgstr "Berkas: {path}"
+
+#: src/core/recovery_question.cpp
+msgid "The file has not changed since the copy's text was based on it."
+msgstr "Berkas tidak berubah sejak versi yang menjadi dasar teks salinan ini."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
+msgstr "Berkas terakhir diubah {time}, setelah versi yang menjadi dasar teks salinan ini. Saat menyimpan akan ditanyakan sebelum berkas ditimpa."
+
+#: src/core/recovery_question.cpp
+msgid "The file no longer exists or cannot be read. Saving will write it again."
+msgstr "Berkas sudah tidak ada atau tidak dapat dibaca. Saat disimpan, berkas akan ditulis lagi."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "The copy does not record which version of the file its text was based on. The file was last changed {time}."
+msgstr "Salinan ini tidak mencatat versi berkas yang menjadi dasar teksnya. Berkas terakhir diubah {time}."
+
+#: src/core/recovery_store.cpp
+msgid "open: no folder"
+msgstr "membuka: tidak ada folder"
+
+#: src/core/recovery_store.cpp
+msgid "no folder or invalid id"
+msgstr "tidak ada folder atau pengenalnya tidak sah"
+
+#: src/core/recovery_store.cpp
+msgid "header cannot be written"
+msgstr "kepala berkas tidak dapat ditulis"
+
+#: src/core/recovery_store.cpp
+msgid "no folder"
+msgstr "tidak ada folder"
+
+#: src/core/reopen_plan.cpp
+#, python-brace-format
+msgid "{count} file over the limit of {limit}"
+msgid_plural "{count} files over the limit of {limit}"
+msgstr[0] "{count} berkas melebihi batas {limit}"
+
+#. Translators: {reasons} is one or more, with "; " between them.
+#: src/core/reopen_plan.cpp
+#, python-brace-format
+msgid "Not reopened: {reasons}"
+msgstr "Tidak dibuka kembali: {reasons}"
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Save changes to “{title}” before closing?"
+msgstr "Simpan perubahan “{title}” sebelum menutup?"
+
+#: src/core/save_messages.cpp
+msgid "If you don't save, your changes will be lost."
+msgstr "Jika tidak disimpan, perubahan Anda akan hilang."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "“{title}” has changed on disk since it was opened."
+msgstr "“{title}” telah berubah di diska sejak dibuka."
+
+#: src/core/save_messages.cpp
+msgid "Saving replaces the version on disk with this one."
+msgstr "Menyimpan akan mengganti versi di diska dengan versi ini."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Reopen “{title}” as {encoding}?"
+msgstr "Buka lagi “{title}” sebagai {encoding}?"
+
+#: src/core/save_messages.cpp
+msgid "Discard Changes and Reopen loses your unsaved changes."
+msgstr "Buang Perubahan dan Buka Lagi menghilangkan perubahan Anda yang belum disimpan."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "“{title}” is open in another tab."
+msgstr "“{title}” terbuka di tab lain."
+
+#: src/core/save_messages.cpp
+msgid "Close that tab first, or choose another name."
+msgstr "Tutup tab itu dahulu, atau pilih nama lain."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
+msgstr "Teks berisi pemisah paragraf (U+2029), yang tidak dapat disimpan. Berkas tetap seperti semula. Untuk menemukan karakternya, cari {pattern} dengan Ekspresi reguler dicentang."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Saving “{title}”… {percent}%"
+msgstr "Menyimpan “{title}”… {percent}%"
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Saved “{title}”."
+msgstr "“{title}” disimpan."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "Wait until “{title}” has finished loading or saving."
+msgstr "Tunggu sampai “{title}” selesai dimuat atau disimpan."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "The next save writes {encoding} with {ending} line endings."
+msgstr "Penyimpanan berikutnya menulis {encoding} dengan akhir baris {ending}."
+
+#: src/core/search_messages.cpp
+msgid "Searching…"
+msgstr "Mencari…"
+
+#: src/core/search_messages.cpp
+msgid "Not found"
+msgstr "Tidak ditemukan"
+
+#. Translators: "3 of 12 matches", where the cursor is among all of them.
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "{position} of {count} match"
+msgid_plural "{position} of {count} matches"
+msgstr[0] "{position} dari {count} kecocokan"
+
+#: src/core/search_messages.cpp src/ui/help_search.cpp
+#, python-brace-format
+msgid "{count} match"
+msgid_plural "{count} matches"
+msgstr[0] "{count} kecocokan"
+
+#: src/core/search_messages.cpp
+msgid "Wrapped to the top"
+msgstr "Sampai di akhir, lanjut dari awal"
+
+#: src/core/search_messages.cpp
+msgid "Wrapped to the bottom"
+msgstr "Sampai di awal, lanjut dari akhir"
+
+#: src/core/search_messages.cpp
+msgid "Nothing to replace in the selection"
+msgstr "Tidak ada yang diganti di pilihan"
+
+#: src/core/search_messages.cpp
+msgid "Nothing to replace"
+msgstr "Tidak ada yang diganti"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replaced {count} match in the selection"
+msgid_plural "Replaced {count} matches in the selection"
+msgstr[0] "{count} kecocokan diganti di pilihan"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replaced {count} match"
+msgid_plural "Replaced {count} matches"
+msgstr[0] "{count} kecocokan diganti"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replacing: {count} of about {total}"
+msgstr "Mengganti: {count} dari sekitar {total}"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Replacing: {count}"
+msgstr "Mengganti: {count}"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced in the selection"
+msgstr "Dihentikan, tidak ada yang diganti di pilihan"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced"
+msgstr "Dihentikan, tidak ada yang diganti"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match in the selection"
+msgid_plural "Stopped after replacing {count} matches in the selection"
+msgstr[0] "Dihentikan setelah mengganti {count} kecocokan di pilihan"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match"
+msgid_plural "Stopped after replacing {count} matches"
+msgstr[0] "Dihentikan setelah mengganti {count} kecocokan"
+
+#: src/core/search_messages.cpp
+msgid "Search stopped: the pattern is too costly here"
+msgstr "Pencarian dihentikan: polanya terlalu berat di sini"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced in the selection: the pattern is too costly here"
+msgstr "Dihentikan, tidak ada yang diganti di pilihan: polanya terlalu berat di sini"
+
+#: src/core/search_messages.cpp
+msgid "Stopped, nothing was replaced: the pattern is too costly here"
+msgstr "Dihentikan, tidak ada yang diganti: polanya terlalu berat di sini"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match in the selection: the pattern is too costly here"
+msgid_plural "Stopped after replacing {count} matches in the selection: the pattern is too costly here"
+msgstr[0] "Dihentikan setelah mengganti {count} kecocokan di pilihan: polanya terlalu berat di sini"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Stopped after replacing {count} match: the pattern is too costly here"
+msgid_plural "Stopped after replacing {count} matches: the pattern is too costly here"
+msgstr[0] "Dihentikan setelah mengganti {count} kecocokan: polanya terlalu berat di sini"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Not a valid pattern: {reason}"
+msgstr "Pola tidak sah: {reason}"
+
+#: src/core/search_messages.cpp
+#, python-brace-format
+msgid "Not a valid replacement: {reason}"
+msgstr "Teks pengganti tidak sah: {reason}"
+
+#: src/core/search_messages.cpp
+msgid "This document is read-only, so nothing can be replaced in it."
+msgstr "Dokumen ini hanya-baca, jadi tidak ada yang dapat diganti."
+
+#: src/core/search_options.cpp
+msgid "Not a valid regular expression."
+msgstr "Ekspresi reguler tidak sah."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "The replacement uses group {group}, but the pattern has no groups."
+msgstr "Teks pengganti memakai grup {group}, tetapi polanya tidak memiliki grup."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "The replacement uses group {group}, but the pattern has only {count} group."
+msgid_plural "The replacement uses group {group}, but the pattern has only {count} groups."
+msgstr[0] "Teks pengganti memakai grup {group}, tetapi polanya hanya memiliki {count} grup."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "The replacement names the group “{name}”, but the pattern has no group with that name."
+msgstr "Teks pengganti menyebut grup “{name}”, tetapi polanya tidak memiliki grup dengan nama itu."
+
+#: src/core/search_replacement.cpp
+#, python-brace-format
+msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
+msgstr "Garis miring terbalik yang diikuti dua angka atau lebih bermakna ganda: pakai {group} untuk grup, atau {character} untuk karakter."
+
+#: src/core/search_replacement.cpp
+msgid "Not a valid replacement."
+msgstr "Teks pengganti tidak sah."
+
+#: src/core/settings_file.cpp
+#, python-brace-format
+msgid "Could not read {path}; using the default settings."
+msgstr "Tidak dapat membaca {path}; pengaturan bawaan dipakai."
+
+#: src/core/settings_file.cpp
+#, python-brace-format
+msgid "Could not read {path} before saving the settings"
+msgstr "Tidak dapat membaca {path} sebelum menyimpan pengaturan"
+
+#: src/core/settings_file.cpp src/ui/command_line.cpp
+#, python-brace-format
+msgid "Could not create {path}: {reason}"
+msgstr "Tidak dapat membuat {path}: {reason}"
+
+#: src/core/settings_file.cpp
+#, python-brace-format
+msgid "Could not move {path} aside: {reason}"
+msgstr "Tidak dapat menyisihkan {path}: {reason}"
+
+#: src/core/spell_word_list.cpp
+#, python-brace-format
+msgid "Could not add {word} to {path}: {reason}"
+msgstr "Tidak dapat menambahkan {word} ke {path}: {reason}"
+
+#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+msgid "not a word"
+msgstr "bukan kata"
+
+#: src/core/spell_word_list.h
+msgid "the word list is larger than 1 MB"
+msgstr "daftar kata lebih besar dari 1 MB"
+
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+msgid "Cancel"
+msgstr "Batal"
+
+#: src/ui/command_line.cpp src/ui/document_loader.cpp src/ui/document_saver.cpp src/ui/print_job.cpp
+msgid "unknown error"
+msgstr "galat tidak dikenal"
+
+#: src/ui/diff_launcher.h
+msgid "Comparing..."
+msgstr "Membandingkan…"
+
+#: src/ui/diff_launcher.h
+msgid "Cannot compare again: the document was closed."
+msgstr "Tidak dapat membandingkan lagi: dokumen sudah ditutup."
+
+#: src/ui/diff_launcher.h
+msgid "The document had changed or was busy, so nothing was chosen. It has been compared again."
+msgstr "Dokumen sudah berubah atau sedang sibuk, jadi tidak ada yang dipilih. Dokumen sudah dibandingkan lagi."
+
+#: src/ui/diff_launcher.h
+msgid "Every place is decided."
+msgstr "Semua tempat sudah diputuskan."
+
+#: src/ui/diff_launcher.h
+msgid "The last choice was taken back."
+msgstr "Pilihan terakhir dibatalkan."
+
+#: src/ui/diff_launcher.h
+msgid "Nothing to take back: no choice was made here, or the document has changed since."
+msgstr "Tidak ada yang dibatalkan: belum ada pilihan di sini, atau dokumen sudah berubah sejak itu."
+
+#: src/ui/diff_window.cpp
+msgctxt "window title"
+msgid "Compare"
+msgstr "Perbandingan"
+
+#: src/ui/diff_window.cpp
+msgid "Previous Change"
+msgstr "Perubahan Sebelumnya"
+
+#: src/ui/diff_window.cpp
+msgid "Previous change (Shift+F3)"
+msgstr "Perubahan sebelumnya (Shift+F3)"
+
+#: src/ui/diff_window.cpp
+msgid "Next Change"
+msgstr "Perubahan Berikutnya"
+
+#: src/ui/diff_window.cpp
+msgid "Next change (F3)"
+msgstr "Perubahan berikutnya (F3)"
+
+#: src/ui/diff_window.cpp
+msgid "Use _Left"
+msgstr "Pakai K_iri"
+
+#: src/ui/diff_window.cpp
+#, python-brace-format
+msgid "Put the left side's lines in place of the document's ({key})"
+msgstr "Taruh baris sisi kiri menggantikan baris dokumen ({key})"
+
+#: src/ui/diff_window.cpp
+msgid "Use _Both"
+msgstr "Pakai K_eduanya"
+
+#: src/ui/diff_window.cpp
+#, python-brace-format
+msgid "Put the left side's lines below the document's ({key})"
+msgstr "Taruh baris sisi kiri di bawah baris dokumen ({key})"
+
+#: src/ui/diff_window.cpp
+msgid "_Keep Mine"
+msgstr "Pertahankan _Milik Saya"
+
+#: src/ui/diff_window.cpp
+#, python-brace-format
+msgid "Leave the document's lines as they are: decided ({key})"
+msgstr "Biarkan baris dokumen apa adanya: diputuskan ({key})"
+
+#: src/ui/diff_window.cpp
+msgid "Refresh"
+msgstr "Segarkan"
+
+#: src/ui/diff_window.cpp
+msgid "Compare again (F5)"
+msgstr "Bandingkan lagi (F5)"
+
+#: src/ui/diff_window.cpp
+msgid "Show All"
+msgstr "Tampilkan Semua"
+
+#: src/ui/diff_window.cpp
+msgid "Show the unchanged lines (F4)"
+msgstr "Tampilkan baris yang tidak berubah (F4)"
+
+#: src/ui/diff_window.cpp src/ui/find_window.cpp
+msgid "Find"
+msgstr "Cari"
+
+#: src/ui/diff_window.cpp
+msgid "Find text in a pane (Ctrl+F)"
+msgstr "Cari teks di satu sisi (Ctrl+F)"
+
+#: src/ui/diff_window.cpp
+msgid "Fold Unchanged"
+msgstr "Lipat yang Tidak Berubah"
+
+#: src/ui/diff_window.cpp
+msgid "Fold the unchanged lines (F4)"
+msgstr "Lipat baris yang tidak berubah (F4)"
+
+#: src/ui/document_tabs.cpp
+msgid "Mixed"
+msgstr "Campuran"
+
+#: src/ui/document_tabs.cpp
+msgid "Last tab: Rearview Diff compares with this one"
+msgstr "Tab terakhir: Banding Kaca Spion membandingkan dengan tab ini"
+
+#: src/ui/document_tabs_events.cpp src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "Tidak dapat membuka “{title}”."
+
+#: src/ui/document_tabs_reopen.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr "Tidak dapat membuka lagi “{title}”."
+
+#: src/ui/document_tabs_reopen.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr "Tidak dapat membuka lagi “{title}”"
+
+#: src/ui/early_answer.cpp
+#, python-brace-format
+msgid "Could not write to standard output: {reason}"
+msgstr "Tidak dapat menulis ke keluaran standar: {reason}"
+
+#: src/ui/external_change_merge.cpp
+msgid "The file is over 10 MB now."
+msgstr "Berkas sekarang lebih dari 10 MB."
+
+#: src/ui/external_change_merge.cpp
+msgid "The file cannot be read."
+msgstr "Berkas tidak dapat dibaca."
+
+#: src/ui/external_change_merge.cpp
+msgid "The file is being written. Try again in a moment."
+msgstr "Berkas sedang ditulis. Coba lagi sebentar lagi."
+
+#: src/ui/external_change_merge.cpp
+msgid "The document was saved or loaded meanwhile."
+msgstr "Dokumen disimpan atau dimuat sementara itu."
+
+#: src/ui/external_change_merge.cpp
+msgid "Try again in a moment."
+msgstr "Coba lagi sebentar lagi."
+
+#: src/ui/external_change_merge.cpp
+#, python-brace-format
+msgid "The file's encoding changed to {encoding}."
+msgstr "Enkode berkas berubah menjadi {encoding}."
+
+#: src/ui/external_change_merge.cpp
+msgid "The text was changed meanwhile. Try again."
+msgstr "Teks berubah sementara itu. Coba lagi."
+
+#: src/ui/file_drop.cpp
+#, python-brace-format
+msgid "Could not open “{title}” and {count} more"
+msgid_plural "Could not open “{title}” and {count} more"
+msgstr[0] "Tidak dapat membuka “{title}” dan {count} lainnya"
+
+#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+msgid "Only files on this computer can be opened."
+msgstr "Hanya berkas di komputer ini yang dapat dibuka."
+
+#: src/ui/file_opener.cpp
+msgid "Open"
+msgstr "Buka"
+
+#: src/ui/file_opener.cpp
+msgid "Open Anyway"
+msgstr "Tetap Buka"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "_Find what:"
+msgstr "_Cari:"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp src/ui/resources/menus.ui
+msgid "Find _Next"
+msgstr "Cari _Berikutnya"
+
+#: src/ui/find_window.cpp src/ui/resources/menus.ui
+msgid "Find _Previous"
+msgstr "Cari _Sebelumnya"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Cl_ose"
+msgstr "_Tutup"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Match _case"
+msgstr "Bedakan _huruf besar/kecil"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Match _whole word only"
+msgstr "Hanya _kata utuh"
+
+#: src/ui/find_window.cpp src/ui/replace_window.cpp
+msgid "Regular e_xpression"
+msgstr "_Ekspresi reguler"
+
+#: src/ui/format_commands.cpp
+msgid "Reopen Anyway"
+msgstr "Tetap Buka Lagi"
+
+#: src/ui/format_commands.cpp
+msgid "Save and Reopen"
+msgstr "Simpan dan Buka Lagi"
+
+#: src/ui/format_commands.cpp
+msgid "Discard Changes and Reopen"
+msgstr "Buang Perubahan dan Buka Lagi"
+
+#: src/ui/goto_line_window.cpp
+msgid "Go to Line"
+msgstr "Pergi ke Baris"
+
+#: src/ui/goto_line_window.cpp
+msgid "_Line or line:column:"
+msgstr "_Baris atau baris:kolom:"
+
+#: src/ui/goto_line_window.cpp
+msgid "_Go"
+msgstr "_Pergi"
+
+#: src/ui/goto_line_window.cpp src/ui/settings_window.cpp
+msgid "_Cancel"
+msgstr "B_atal"
+
+#: src/ui/goto_line_window.cpp
+#, python-brace-format
+msgid "Lines {range}"
+msgstr "Baris {range}"
+
+#: src/ui/help_contents.cpp src/ui/help_window.cpp
+msgid "Loading..."
+msgstr "Memuat…"
+
+#: src/ui/help_search.cpp
+#, python-brace-format
+msgid "{matches} on {pages}"
+msgstr "{matches} di {pages}"
+
+#: src/ui/help_search.cpp
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} halaman"
+
+#: src/ui/help_search.cpp
+msgid "Search the manual"
+msgstr "Cari di manual"
+
+#: src/ui/help_search.cpp
+msgid "Match case"
+msgstr "Bedakan huruf besar/kecil"
+
+#: src/ui/help_search.cpp
+msgid "Whole word"
+msgstr "Kata utuh"
+
+#: src/ui/help_search.cpp
+msgid "Regex"
+msgstr "Regex"
+
+#: src/ui/help_search.cpp
+msgid "Previous"
+msgstr "Sebelumnya"
+
+#: src/ui/help_search.cpp
+msgid "Previous match (Shift+F3)"
+msgstr "Kecocokan sebelumnya (Shift+F3)"
+
+#: src/ui/help_search.cpp
+msgid "Next"
+msgstr "Berikutnya"
+
+#: src/ui/help_search.cpp
+msgid "Next match (F3)"
+msgstr "Kecocokan berikutnya (F3)"
+
+#: src/ui/help_window.cpp
+msgid "Hide"
+msgstr "Sembunyikan"
+
+#: src/ui/help_window.cpp
+msgid "Hide the side pane"
+msgstr "Sembunyikan panel samping"
+
+#: src/ui/help_window.cpp
+msgid "Back"
+msgstr "Mundur"
+
+#: src/ui/help_window.cpp
+msgid "Back (Alt+Left)"
+msgstr "Mundur (Alt+Kiri)"
+
+#: src/ui/help_window.cpp
+msgid "Forward"
+msgstr "Maju"
+
+#: src/ui/help_window.cpp
+msgid "Forward (Alt+Right)"
+msgstr "Maju (Alt+Kanan)"
+
+#: src/ui/help_window.cpp
+msgid "Contents"
+msgstr "Daftar Isi"
+
+#: src/ui/help_window.cpp
+msgid "Search"
+msgstr "Pencarian"
+
+#: src/ui/help_window.cpp
+msgid "Help"
+msgstr "Bantuan"
+
+#: src/ui/help_window.cpp
+msgid "Show"
+msgstr "Tampilkan"
+
+#: src/ui/help_window.cpp
+msgid "Show the side pane"
+msgstr "Tampilkan panel samping"
+
+#: src/ui/help_window.cpp
+#, python-brace-format
+msgid "This topic is not available: {name}"
+msgstr "Topik ini tidak tersedia: {name}"
+
+#: src/ui/help_window_search.cpp
+msgid "The manual is still loading."
+msgstr "Manual masih dimuat."
+
+#: src/ui/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr "Ketik nomor baris, atau baris:kolom, misalnya 120:8."
+
+#: src/ui/main_window_commands.cpp
+msgid "A native Linux text and code editor."
+msgstr "Editor teks dan kode asli untuk Linux."
+
+#: src/ui/main_window_settings.cpp
+msgid "The language changes when Vermilion starts again."
+msgstr "Bahasa berubah saat Vermilion dimulai lagi."
+
+#: src/ui/main_window_settings.cpp
+msgid "Appearance"
+msgstr "Tampilan"
+
+#: src/ui/main_window_settings.cpp
+msgid "Editor"
+msgstr "Editor"
+
+#: src/ui/main_window_settings.cpp
+msgid "Files"
+msgstr "Berkas"
+
+#: src/ui/main_window_zoom.cpp
+#, python-brace-format
+msgid "Zoom: {percent}%"
+msgstr "Zum: {percent}%"
+
+#: src/ui/print_job.cpp
+msgid "Text"
+msgstr "Teks"
+
+#: src/ui/print_job.h
+msgid "_Colours"
+msgstr "_Warna"
+
+#: src/ui/print_job.h
+msgid "_Line numbers"
+msgstr "_Nomor baris"
+
+#: src/ui/print_job.h
+msgid "_Header with the name and the page"
+msgstr "_Kepala halaman dengan nama dan halaman"
+
+#: src/ui/print_layout.cpp
+#, python-brace-format
+msgid "Page {number} of {total}"
+msgstr "Halaman {number} dari {total}"
+
+#. Translators: behind "Page" and the box with its number: "Page [3] of 12".
+#: src/ui/print_preview_pages.cpp
+#, python-brace-format
+msgid "of {count}"
+msgstr "dari {count}"
+
+#: src/ui/print_preview_pages.cpp
+#, python-brace-format
+msgid "Laying out: {percent}%"
+msgstr "Menata halaman: {percent}%"
+
+#: src/ui/print_preview_window.cpp
+msgid "Print Preview"
+msgstr "Pratinjau Cetak"
+
+#: src/ui/print_preview_window.cpp
+msgid "_Previous"
+msgstr "_Sebelumnya"
+
+#: src/ui/print_preview_window.cpp
+msgid "Previous page (Page Up)"
+msgstr "Halaman sebelumnya (Page Up)"
+
+#: src/ui/print_preview_window.cpp
+msgid "_Next"
+msgstr "_Berikutnya"
+
+#: src/ui/print_preview_window.cpp
+msgid "Next page (Page Down)"
+msgstr "Halaman berikutnya (Page Down)"
+
+#: src/ui/print_preview_window.cpp
+msgid "Page"
+msgstr "Halaman"
+
+#: src/ui/print_preview_window.cpp src/ui/resources/menus.ui
+msgid "Zoom _Out"
+msgstr "P_erkecil"
+
+#: src/ui/print_preview_window.cpp
+msgid "Smaller (Ctrl+Minus)"
+msgstr "Lebih kecil (Ctrl+Minus)"
+
+#: src/ui/print_preview_window.cpp src/ui/resources/menus.ui
+msgid "Zoom _In"
+msgstr "_Perbesar"
+
+#: src/ui/print_preview_window.cpp
+msgid "Larger (Ctrl+Plus)"
+msgstr "Lebih besar (Ctrl+Plus)"
+
+#: src/ui/print_preview_window.cpp
+msgid "_Whole Page"
+msgstr "_Halaman Penuh"
+
+#: src/ui/print_preview_window.cpp
+msgid "Fit the page into the window (Ctrl+0)"
+msgstr "Paskan halaman ke jendela (Ctrl+0)"
+
+#: src/ui/print_preview_window.cpp
+msgid "P_rint…"
+msgstr "_Cetak…"
+
+#: src/ui/print_preview_window.cpp
+msgid "Print these pages (Ctrl+P)"
+msgstr "Cetak halaman ini (Ctrl+P)"
+
+#: src/ui/print_preview_window.cpp
+msgid "Clo_se"
+msgstr "_Tutup"
+
+#: src/ui/print_preview_window.cpp
+msgid "Close the preview (Escape)"
+msgstr "Tutup pratinjau (Esc)"
+
+#: src/ui/recent_menu.h
+msgid "No recent files"
+msgstr "Tidak ada berkas terbaru"
+
+#: src/ui/recovery_controller.cpp
+msgid "Too large for recovery copies"
+msgstr "Terlalu besar untuk salinan pemulihan"
+
+#: src/ui/recovery_controller.cpp
+msgid "Could not write a recovery copy."
+msgstr "Tidak dapat menulis salinan pemulihan."
+
+#: src/ui/recovery_controller.cpp
+msgid "Recovery copies are working again."
+msgstr "Salinan pemulihan berfungsi lagi."
+
+#: src/ui/recovery_prompt.cpp
+msgid "Delete"
+msgstr "Hapus"
+
+#: src/ui/replace_window.cpp
+msgid "Re_place with:"
+msgstr "Ganti _dengan:"
+
+#: src/ui/replace_window.cpp
+msgid "Replace"
+msgstr "Ganti"
+
+#: src/ui/replace_window.cpp
+msgid "Find Pre_vious"
+msgstr "Cari _Sebelumnya"
+
+#: src/ui/replace_window.cpp
+msgid "_Replace"
+msgstr "_Ganti"
+
+#: src/ui/replace_window.cpp
+msgid "Replace _All"
+msgstr "Ganti Se_mua"
+
+#: src/ui/replace_window.cpp
+msgid "Replace All in:"
+msgstr "Ganti semua di:"
+
+#: src/ui/replace_window.cpp
+msgid "Whole _document"
+msgstr "Seluruh d_okumen"
+
+#: src/ui/replace_window.cpp
+msgid "_Selection only"
+msgstr "Hanya _pilihan"
+
+#: src/ui/replace_window.cpp
+msgid "C_ancel"
+msgstr "B_atal"
+
+#: src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Simpan Sebagai"
+
+#: src/ui/save_controller.cpp
+msgid "Save"
+msgstr "Simpan"
+
+#: src/ui/save_controller.cpp
+msgid "Close Without Saving"
+msgstr "Tutup Tanpa Menyimpan"
+
+#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+msgid "Save Anyway"
+msgstr "Tetap Simpan"
+
+#: src/ui/save_controller_undecided.cpp
+msgid "Show Diff"
+msgstr "Lihat Perbedaan"
+
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
+msgid "System"
+msgstr "Sistem"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Report a wrong translation"
+msgstr "Laporkan terjemahan yang salah"
+
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.cpp
+msgid "_Language:"
+msgstr "_Bahasa:"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Classic System"
+msgstr "Klasik (Sistem)"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Light"
+msgstr "Terang"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Classic Light"
+msgstr "Klasik Terang"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Dark"
+msgstr "Gelap"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Classic Dark"
+msgstr "Klasik Gelap"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "_Theme:"
+msgstr "_Tema:"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "_Highlight current line"
+msgstr "_Sorot baris saat ini"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Use _system font"
+msgstr "Pakai _fonta sistem"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Start ma_ximized"
+msgstr "Mulai _maksimal"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Editor font"
+msgstr "Fonta editor"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Use c_urrent size"
+msgstr "Pakai _ukuran saat ini"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "x"
+msgstr "x"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "pixels"
+msgstr "piksel"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Tab width:"
+msgstr "_Lebar tab:"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Spaces"
+msgstr "Spasi"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Tabs"
+msgstr "Tab"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Indent _with:"
+msgstr "Inden _dengan:"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Auto-_indent"
+msgstr "_Inden otomatis"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Matching brackets"
+msgstr "_Sorot tanda kurung berpasangan"
+
+#: src/ui/settings_page_editor.cpp
+msgid "T_ypewriter mode"
+msgstr "_Mode mesin tik"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Centre on a clic_k"
+msgstr "_Tengahkan saat diklik"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Check _spelling"
+msgstr "Periksa _ejaan"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Language:"
+msgstr "Bahasa:"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Vermilion's word list"
+msgstr "Daftar kata _Vermilion"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Personal word list"
+msgstr "Daftar kata _pribadi"
+
+#: src/ui/settings_page_editor.h src/ui/spell_menu.cpp
+msgid "No dictionary is installed"
+msgstr "Tidak ada kamus yang terpasang"
+
+#: src/ui/settings_page_files.cpp
+msgid "Blank page"
+msgstr "Halaman kosong"
+
+#: src/ui/settings_page_files.cpp
+msgid "Reopen last tabs"
+msgstr "Buka lagi tab terakhir"
+
+#: src/ui/settings_page_files.cpp
+msgid "On _start:"
+msgstr "Saat _mulai:"
+
+#: src/ui/settings_page_files.cpp
+msgid "characters"
+msgstr "karakter"
+
+#: src/ui/settings_page_files.cpp
+msgid "Long _line limit:"
+msgstr "Batas baris _panjang:"
+
+#: src/ui/settings_page_files.cpp
+msgid "MB"
+msgstr "MB"
+
+#: src/ui/settings_page_files.cpp
+msgid "Large _file limit:"
+msgstr "Batas berkas b_esar:"
+
+#: src/ui/settings_page_files.cpp
+msgid "Ask before _reloading files over 10 MB"
+msgstr "_Tanya sebelum memuat ulang berkas di atas 10 MB"
+
+#: src/ui/settings_window.cpp
+msgid "Settings"
+msgstr "Pengaturan"
+
+#: src/ui/settings_window.cpp
+msgid "_OK"
+msgstr "_OK"
+
+#: src/ui/settings_window.cpp
+msgid "_Apply"
+msgstr "Terap_kan"
+
+#: src/ui/spell_commands.h
+msgid "No misspelt words"
+msgstr "Tidak ada kata yang salah eja"
+
+#: src/ui/spell_menu.cpp
+msgid "No corrections"
+msgstr "Tidak ada koreksi"
+
+#: src/ui/spell_menu.cpp
+msgid "Ignore All"
+msgstr "Abaikan Semua"
+
+#: src/ui/spell_menu.cpp
+msgid "Default"
+msgstr "Bawaan"
+
+#: src/ui/spell_menu.cpp
+msgid "Language"
+msgstr "Bahasa"
+
+#: src/ui/spell_menu.h
+msgid "Add to Vermilion's Dictionary"
+msgstr "Tambahkan ke Kamus Vermilion"
+
+#: src/ui/spell_menu.h
+msgid "Add to Project Dictionary"
+msgstr "Tambahkan ke Kamus Proyek"
+
+#: src/ui/spell_menu.h
+msgid "Add to Personal Dictionary"
+msgstr "Tambahkan ke Kamus Pribadi"
+
+#: src/ui/status_bar.cpp
+msgid "Ready"
+msgstr "Siap"
+
+#: src/ui/status_bar.cpp
+#, python-brace-format
+msgid "Tabs: {count}"
+msgstr "Tab: {count}"
+
+#: src/ui/status_bar.cpp
+#, python-brace-format
+msgid "Spaces: {count}"
+msgstr "Spasi: {count}"
+
+#. Translators: line and column, as short as can be: there is little room.
+#: src/ui/status_bar.cpp
+#, python-brace-format
+msgid "Ln {line}, Col {column}"
+msgstr "Brs {line}, Kol {column}"
+
+#. Translators: three letters for overwriting and for inserting, as on the Insert key's lamp.
+#: src/ui/status_bar.cpp
+msgid "OVR"
+msgstr "TMP"
+
+#: src/ui/status_bar.cpp
+msgid "INS"
+msgstr "SIS"
+
+#: src/ui/status_bar.h
+msgid "Plain Text"
+msgstr "Teks Polos"
+
+#: src/ui/tab_label.cpp
+msgid "Close Tab"
+msgstr "Tutup Tab"
+
+#: src/ui/tabs_external_host.cpp
+msgid "Reload Anyway"
+msgstr "Tetap Muat Ulang"
+
+#. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
+#: src/ui/window_title.cpp
+#, python-brace-format
+msgid "{program} {window}"
+msgstr "{program} – {window}"
+
+#: src/ui/resources/menus.ui
+msgid "_File"
+msgstr "_Berkas"
+
+#: src/ui/resources/menus.ui
+msgid "_New File"
+msgstr "Berkas _Baru"
+
+#: src/ui/resources/menus.ui
+msgid "_Open…"
+msgstr "B_uka…"
+
+#: src/ui/resources/menus.ui
+msgid "Open Recent"
+msgstr "Buka yang Terbaru"
+
+#: src/ui/resources/menus.ui
+msgid "_Clear Recent"
+msgstr "_Kosongkan Daftar"
+
+#: src/ui/resources/menus.ui
+msgid "_Save"
+msgstr "_Simpan"
+
+#: src/ui/resources/menus.ui
+msgid "Save _As…"
+msgstr "Simpan Seb_agai…"
+
+#: src/ui/resources/menus.ui
+msgid "_Reload from Disk"
+msgstr "_Muat Ulang dari Diska"
+
+#: src/ui/resources/menus.ui
+msgid "Print Pre_view"
+msgstr "_Pratinjau Cetak"
+
+#: src/ui/resources/menus.ui
+msgid "_Print…"
+msgstr "_Cetak…"
+
+#: src/ui/resources/menus.ui
+msgid "_Close Tab"
+msgstr "_Tutup Tab"
+
+#: src/ui/resources/menus.ui
+msgid "_Quit"
+msgstr "_Keluar"
+
+#: src/ui/resources/menus.ui
+msgid "_Edit"
+msgstr "_Sunting"
+
+#: src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr "_Tak Jadi"
+
+#: src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr "_Jadi Lagi"
+
+#: src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr "P_otong"
+
+#: src/ui/resources/menus.ui
+msgid "_Copy"
+msgstr "_Salin"
+
+#: src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr "T_empel"
+
+#: src/ui/resources/menus.ui
+msgid "Select _All"
+msgstr "_Pilih Semua"
+
+#: src/ui/resources/menus.ui
+msgid "_Move Line Up"
+msgstr "Pindahkan Baris ke _Atas"
+
+#: src/ui/resources/menus.ui
+msgid "Move Line _Down"
+msgstr "Pindahkan Baris ke _Bawah"
+
+#: src/ui/resources/menus.ui
+msgid "Insert Page _Break"
+msgstr "Sisipkan _Ganti Halaman"
+
+#: src/ui/resources/menus.ui
+msgid "_Search"
+msgstr "_Cari"
+
+#: src/ui/resources/menus.ui
+msgid "_Find…"
+msgstr "_Cari…"
+
+#: src/ui/resources/menus.ui
+msgid "_Replace…"
+msgstr "_Ganti…"
+
+#: src/ui/resources/menus.ui
+msgid "_Go to Line…"
+msgstr "_Pergi ke Baris…"
+
+#: src/ui/resources/menus.ui
+msgid "_View"
+msgstr "_Tampilan"
+
+#: src/ui/resources/menus.ui
+msgid "_Word Wrap"
+msgstr "_Lipat Kata"
+
+#: src/ui/resources/menus.ui
+msgid "Normal _Size"
+msgstr "Ukuran _Normal"
+
+#: src/ui/resources/menus.ui
+msgid "_Next Tab"
+msgstr "Tab _Berikutnya"
+
+#: src/ui/resources/menus.ui
+msgid "_Previous Tab"
+msgstr "Tab _Sebelumnya"
+
+#: src/ui/resources/menus.ui
+msgid "_Tools"
+msgstr "_Alat"
+
+#: src/ui/resources/menus.ui
+msgid "Compare with _Disk"
+msgstr "Bandingkan dengan _Diska"
+
+#: src/ui/resources/menus.ui
+msgid "Compare with Clip_board"
+msgstr "Bandingkan dengan Papan _Klip"
+
+#: src/ui/resources/menus.ui
+msgid "_Rearview Diff"
+msgstr "Banding Kaca _Spion"
+
+#: src/ui/resources/menus.ui
+msgid "_Check Spelling"
+msgstr "Periksa _Ejaan"
+
+#: src/ui/resources/menus.ui
+msgid "_Next Misspelt Word"
+msgstr "Salah Eja _Berikutnya"
+
+#: src/ui/resources/menus.ui
+msgid "_Previous Misspelt Word"
+msgstr "S_alah Eja Sebelumnya"
+
+#: src/ui/resources/menus.ui
+msgid "_Settings…"
+msgstr "_Pengaturan…"
+
+#: src/ui/resources/menus.ui
+msgid "_Help"
+msgstr "Ba_ntuan"
+
+#: src/ui/resources/menus.ui
+msgid "_Index"
+msgstr "_Indeks"
+
+#: src/ui/resources/menus.ui
+msgid "_About"
+msgstr "_Tentang"
+
+#: src/ui/resources/menus.ui
+msgid "Reopen as"
+msgstr "Buka lagi sebagai"
+
+#: src/ui/resources/menus.ui
+msgid "Save as"
+msgstr "Simpan sebagai"
+
+#: src/ui/resources/menus.ui
+msgid "UTF-8 with BOM"
+msgstr "UTF-8 dengan BOM"
+
+#: src/ui/resources/menus.ui
+msgid "Convert to"
+msgstr "Ubah ke"

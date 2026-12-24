@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <string>
 
+#include "core/languages.h"
+
 namespace vermilion {
 
 namespace {
@@ -46,6 +48,7 @@ EditorSettings normalise_settings(EditorSettings settings) {
         std::clamp(settings.window_width, settings::kWindowWidthMin, settings::kWindowWidthMax);
     settings.window_height =
         std::clamp(settings.window_height, settings::kWindowHeightMin, settings::kWindowHeightMax);
+    settings.language = known_language(settings.language);
     settings.font = trim_blanks(settings.font);
     settings.spelling_language = trim_blanks(settings.spelling_language);
     return settings;
@@ -55,6 +58,8 @@ EditorSettings load_settings(const SettingsFile& file) {
     EditorSettings result;
     result.colour_mode = parse_colour_mode(file.get_string(
         settings::kAppearanceGroup, settings::kColourMode, settings::kColourModeDefault));
+    result.language = file.get_string(settings::kAppearanceGroup, settings::kLanguage,
+                                      settings::kLanguageDefault);
     result.highlight_current_line =
         file.get_bool(settings::kAppearanceGroup, settings::kHighlightCurrentLine,
                       settings::kHighlightCurrentLineDefault);
@@ -107,6 +112,9 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     if (next.colour_mode != now.colour_mode) {
         file.set_string(settings::kAppearanceGroup, settings::kColourMode,
                         colour_mode_id(next.colour_mode));
+    }
+    if (next.language != now.language) {
+        file.set_string(settings::kAppearanceGroup, settings::kLanguage, next.language);
     }
     if (next.highlight_current_line != now.highlight_current_line) {
         file.set_bool(settings::kAppearanceGroup, settings::kHighlightCurrentLine,

@@ -73,6 +73,7 @@ if(VERMILION_FUZZ)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
+add_subdirectory(po)
 add_subdirectory(src/core)
 add_subdirectory(src/agent)
 add_subdirectory(src/ctxmon/core)

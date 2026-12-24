@@ -15,12 +15,15 @@
 
 #include "core/colour_mode.h"
 #include "core/editor_settings.h"
+#include "core/languages.h"
 #include "ui/settings_page_appearance.h"
 
 namespace {
 
 using vermilion::ColourMode;
 using vermilion::EditorSettings;
+using vermilion::kLanguages;
+using vermilion::Language;
 using vermilion::ui::AppearancePage;
 
 bool g_display = false;
@@ -212,6 +215,41 @@ TEST_F(AppearancePageTest, LoadShowsEveryColourMode) {
     settings.colour_mode = ColourMode::ClassicSystem;
     load(settings);
     EXPECT_EQ(selected(), 1u);
+}
+
+// Each language by the name its own speakers use, so that anyone finds theirs (2026-12-24).
+TEST_F(AppearancePageTest, TheLanguagesAreNamedAsTheirSpeakersDo) {
+    GListModel* model = gtk_drop_down_get_model(GTK_DROP_DOWN(page_->language_dropdown()));
+    std::vector<std::string> names;
+    for (guint i = 0; i < g_list_model_get_n_items(model); ++i) {
+        names.emplace_back(gtk_string_list_get_string(GTK_STRING_LIST(model), i));
+    }
+    EXPECT_EQ(names,
+              (std::vector<std::string>{"System", "English", "Bahasa Indonesia", "Deutsch",
+                                        "Español", "Français", "Português (Brasil)", "Русский"}));
+}
+
+TEST_F(AppearancePageTest, TheLanguageIsShownAndStored) {
+    GtkDropDown* dropdown = GTK_DROP_DOWN(page_->language_dropdown());
+    EditorSettings settings;
+    load(settings);
+    EXPECT_EQ(gtk_drop_down_get_selected(dropdown), 0u);
+    EXPECT_EQ(stored().language, "");
+    unsigned index = 1;
+    for (const Language& language : kLanguages) {
+        settings.language = language.id;
+        load(settings);
+        EXPECT_EQ(gtk_drop_down_get_selected(dropdown), index) << language.id;
+        EXPECT_EQ(stored().language, language.id);
+        ++index;
+    }
+    EXPECT_EQ(changes_, 0);
+    gtk_drop_down_set_selected(dropdown, 0);
+    EXPECT_EQ(changes_, 1);
+    EXPECT_EQ(stored().language, "");
+    settings.language = "xx"; // from a newer Vermilion, or a slip in the file
+    load(settings);
+    EXPECT_EQ(gtk_drop_down_get_selected(dropdown), 0u);
 }
 
 TEST_F(AppearancePageTest, LoadShowsTheCurrentLineSetting) {

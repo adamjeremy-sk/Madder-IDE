@@ -18,6 +18,8 @@ namespace vermilion {
 
 struct EditorSettings {
     ColourMode colour_mode = ColourMode::System;
+    // An id of core/languages.h, or empty: the system's language.
+    std::string language = settings::kLanguageDefault;
     bool highlight_current_line = settings::kHighlightCurrentLineDefault;
     // A Pango font description; empty text means the system monospace font.
     std::string font = settings::kFontDefault;
@@ -52,8 +54,9 @@ struct EditorSettings {
 };
 
 inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
-    return a.colour_mode == b.colour_mode && a.highlight_current_line == b.highlight_current_line &&
-           a.font == b.font && a.tab_width == b.tab_width && a.indent_with == b.indent_with &&
+    return a.colour_mode == b.colour_mode && a.language == b.language &&
+           a.highlight_current_line == b.highlight_current_line && a.font == b.font &&
+           a.tab_width == b.tab_width && a.indent_with == b.indent_with &&
            a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
            a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click &&

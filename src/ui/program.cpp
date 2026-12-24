@@ -38,6 +38,7 @@
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
 #include "ui/program.h"
+#include "ui/start_language.h"
 #include "ui/start_report.h"
 #include "ui/style.h"
 #include "vermilion_manual.h"
@@ -226,6 +227,7 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    start_language();
     // Before GTK starts, so these need no display and never reach a running editor.
     const vermilion::EarlyOption early = vermilion::early_option(argc, argv);
     if (early != vermilion::EarlyOption::None) {

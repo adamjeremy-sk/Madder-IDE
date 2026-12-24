@@ -22,12 +22,14 @@ namespace vermilion::ui {
 // The fields colour_mode, highlight_current_line and font of EditorSettings (design of M2.5), and
 // start_maximized, window_width and window_height, which act at the next start (design of M2.7), in
 // two columns (M2.8). The row "Theme:" with a drop-down of System, Light, Classic Light, Dark and
-// Classic Dark (LB-44); then the check boxes: "Highlight current line" alone on its row; "Use
-// system font" (the system's monospace font) with the font button beside it, which is disabled
-// while the box is checked (the font dialog lists monospace fonts only); "Start maximized" with,
-// beside it, a number box for the width, "x", one for the height (each running between its bounds
-// in settings_keys.h), "pixels" and a button "Use current size", which puts the size of the last
-// show_window_size() into the two boxes and is disabled while that size is nothing.
+// Classic Dark (LB-44), and the row "Language:" with System and the languages of core/languages.h
+// (language, which acts at the next start), and beside it, when the texts are translated, a link to
+// the page where a wrong one is reported; then the check boxes: "Highlight current line" alone on
+// its row; "Use system font" (the system's monospace font) with the font button beside it, which is
+// disabled while the box is checked (the font dialog lists monospace fonts only); "Start maximized"
+// with, beside it, a number box for the width, "x", one for the height (each running between its
+// bounds in settings_keys.h), "pixels" and a button "Use current size", which puts the size of the
+// last show_window_size() into the two boxes and is disabled while that size is nothing.
 class AppearancePage : public SettingsPage {
 public:
     AppearancePage();
@@ -42,6 +44,11 @@ public:
     // The inverse; an index outside 0 to 5 gives System.
     static ColourMode colour_mode_at(unsigned index);
 
+    // Where a language of core/languages.h stands in its drop-down: System, for an empty or an
+    // unknown id, 0, then the languages in their order; and the inverse.
+    static unsigned language_index(const std::string& id);
+    static std::string language_at(unsigned index);
+
     // True for a PangoFontFamily that is monospace, and for a PangoFontFace whose family is; false
     // for anything else, a null pointer included. The font dialog's filter calls it.
     static bool is_monospace_item(gpointer item);
@@ -52,6 +59,7 @@ public:
 
     // The controls (borrowed), for the tests.
     GtkWidget* colour_dropdown() const { return colour_; }
+    GtkWidget* language_dropdown() const { return language_; }
     GtkWidget* highlight_check() const { return highlight_; }
     GtkWidget* system_font_check() const { return system_font_; }
     GtkWidget* font_button() const { return font_button_; }
@@ -64,6 +72,7 @@ protected:
     void show_settings(const EditorSettings& settings) override;
 
 private:
+    void add_language_row();
     GtkWidget* build_font_button();
     // Makes the font button show `text` (a Pango font description, never empty).
     void show_font(const std::string& text);
@@ -79,6 +88,7 @@ private:
 
     GtkWidget* grid_ = nullptr; // the widgets are borrowed; the page's widget owns them
     GtkWidget* colour_ = nullptr;
+    GtkWidget* language_ = nullptr;
     GtkWidget* highlight_ = nullptr;
     GtkWidget* system_font_ = nullptr;
     GtkWidget* font_button_ = nullptr;

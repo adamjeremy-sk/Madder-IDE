@@ -17,6 +17,11 @@ inline constexpr const char* kColourModeDefault = "system";
 inline constexpr const char* kHighlightCurrentLine = "highlight_current_line";
 inline constexpr bool kHighlightCurrentLineDefault = true;
 
+// The language of the program's texts: an id of core/languages.h ("de", "pt_BR"), or empty text for
+// the system's, and that is the default. It holds from the next start on. Text.
+inline constexpr const char* kLanguage = "language";
+inline constexpr const char* kLanguageDefault = "";
+
 // [editor]
 inline constexpr const char* kEditorGroup = "editor";
 

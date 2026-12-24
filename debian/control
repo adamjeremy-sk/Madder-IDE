@@ -4,6 +4,8 @@ Priority: optional
 Maintainer: Adam Hainstock <adamhainstock@tutamail.com>
 Build-Depends: debhelper-compat (= 13),
                po-debconf,
+               gettext,
+               locales,
                cmake,
                pkgconf,
                librsvg2-bin,
