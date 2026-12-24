@@ -93,7 +93,11 @@ void HelpPageView::start_scroll(GtkTextMark* mark, bool centre) {
     scroll_steady_ = 0;
     scroll_ticks_ = 0;
     scroll_waits_ = 0;
-    scroll_source_ = g_timeout_add(kScrollTickMs, &HelpPageView::run_heading_scroll, this);
+    // Below the priority at which GTK measures the lines that are not on the screen: a try then
+    // knows how far the page goes. Before it does, the place asked for can lie past the end, and on
+    // a busy computer the scroll stopped short there (LB-21).
+    scroll_source_ = g_timeout_add_full(G_PRIORITY_DEFAULT_IDLE, kScrollTickMs,
+                                        &HelpPageView::run_heading_scroll, this, nullptr);
     run_heading_scroll(this); // one try at once
 }
 

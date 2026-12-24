@@ -36,19 +36,6 @@ ManualText long_page(std::size_t& target) {
     return page;
 }
 
-// Waits until the vertical position has left zero and then stayed the same for 300 ms, or `ms`
-// have passed: GTK corrects the position while it lays the page out.
-void wait_for_scroll(const Shown& shown, int ms) {
-    double last = -1.0;
-    int steady = 0;
-    for (int waited = 0; waited < ms && steady < 300; waited += 20) {
-        spin(20);
-        const double value = gtk_adjustment_get_value(shown.vadjustment());
-        steady = (value != 0.0 && value == last) ? steady + 20 : 0;
-        last = value;
-    }
-}
-
 // The y of the top of heading `index`, in the coordinates of the scrolled window.
 double heading_y(const Shown& shown, const ManualText& page, std::size_t index) {
     return shown.where(static_cast<int>(page.headings[index].begin)).y +
@@ -61,7 +48,7 @@ TEST_F(HelpPageViewTest, TheWrapFollowsTheZoom) {
     int previous = 100000;
     for (const double zoom : {0.5, 0.85, 1.0, 1.3, 2.0, 3.0}) {
         shown.view->set_zoom(zoom);
-        spin(300);
+        ASSERT_TRUE(shown.settle());
         const int span = std::max(1, shown.first_line_chars() - 2);
         const double advance = static_cast<double>(shown.where(span).x - shown.where(0).x) / span;
         EXPECT_NEAR(shown.first_line_chars(),
@@ -169,7 +156,7 @@ TEST_F(HelpPageViewTest, ScrollToHeadingPutsItAtTheTop) {
     shown.view->show(page);
     EXPECT_DOUBLE_EQ(gtk_adjustment_get_value(shown.vadjustment()), 0.0);
     EXPECT_TRUE(shown.view->scroll_to_heading(target));
-    wait_for_scroll(shown, 3000);
+    ASSERT_TRUE(shown.settle());
     const double value = gtk_adjustment_get_value(shown.vadjustment());
     EXPECT_GT(value, 1000.0);
     EXPECT_NEAR(value, heading_y(shown, page, target), 1.0);
@@ -182,7 +169,7 @@ TEST_F(HelpPageViewTest, ALaterScrollReplacesAnEarlierOne) {
     shown.view->show(page);
     EXPECT_TRUE(shown.view->scroll_to_heading(target));
     EXPECT_TRUE(shown.view->scroll_to_heading(0));
-    wait_for_scroll(shown, 3000);
+    ASSERT_TRUE(shown.settle());
     const double value = gtk_adjustment_get_value(shown.vadjustment());
     EXPECT_GT(value, 100.0);
     EXPECT_NEAR(value, heading_y(shown, page, 0), 1.0);
@@ -195,7 +182,7 @@ TEST_F(HelpPageViewTest, ScrollToAMissingHeadingDoesNothing) {
     shown.view->show(page);
     EXPECT_FALSE(shown.view->scroll_to_heading(2));
     EXPECT_FALSE(shown.view->scroll_to_heading(99));
-    spin(500);
+    ASSERT_TRUE(shown.settle());
     EXPECT_DOUBLE_EQ(gtk_adjustment_get_value(shown.vadjustment()), 0.0);
 }
 
@@ -206,10 +193,10 @@ TEST_F(HelpPageViewTest, ShowCancelsAQueuedScrollAndGoesToTheTop) {
     shown.view->show(page);
     EXPECT_TRUE(shown.view->scroll_to_heading(target));
     shown.view->show(page);
-    spin(800);
+    ASSERT_TRUE(shown.settle());
     EXPECT_DOUBLE_EQ(gtk_adjustment_get_value(shown.vadjustment()), 0.0);
     EXPECT_TRUE(shown.view->scroll_to_heading(target));
-    wait_for_scroll(shown, 3000);
+    ASSERT_TRUE(shown.settle());
     EXPECT_GT(gtk_adjustment_get_value(shown.vadjustment()), 1000.0);
     shown.view->show(page);
     EXPECT_DOUBLE_EQ(gtk_adjustment_get_value(shown.vadjustment()), 0.0);
@@ -221,9 +208,9 @@ TEST_F(HelpPageViewTest, AScrollAskedBeforeTheWindowIsShownRunsWhenItIsShown) {
     ManualText page = long_page(target);
     shown.view->show(page);
     EXPECT_TRUE(shown.view->scroll_to_heading(target));
-    spin(300);
+    spin(120); // more than one try while the window is not shown
     gtk_window_present(GTK_WINDOW(shown.window));
-    wait_for_scroll(shown, 3000);
+    ASSERT_TRUE(shown.settle());
     EXPECT_GT(gtk_adjustment_get_value(shown.vadjustment()), 1000.0);
     EXPECT_NEAR(gtk_adjustment_get_value(shown.vadjustment()), heading_y(shown, page, target), 1.0);
 }
@@ -232,7 +219,7 @@ TEST_F(HelpPageViewTest, AWheelTurnBesideThePageScrollsIt) {
     Shown shown(1900, 500);
     std::size_t target = 0;
     shown.view->show(long_page(target));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     GObject* wheel = static_cast<GObject*>(
         Shown::controller(shown.outer(), vermilion::ui::kHelpScrollController));
     ASSERT_NE(wheel, nullptr);
@@ -252,7 +239,7 @@ TEST_F(HelpPageViewTest, DestroyingTheViewEndsAScrollThatIsStillTrying) {
         shown.view->show(long_page(target));
         EXPECT_TRUE(shown.view->scroll_to_heading(target));
     }
-    spin(400);
+    spin(120); // more than one try, had it gone on
     SUCCEED();
 }
 

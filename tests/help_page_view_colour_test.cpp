@@ -232,7 +232,7 @@ TEST_F(HelpPageViewTest, MappingTheViewReadsThePalette) {
     Shown shown(900, 500, false);
     PaletteOnDisplay palette(0);
     gtk_window_present(GTK_WINDOW(shown.window));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     expect_colour(shown, vermilion::ui::kTagLink, "foreground", 0, 0);
     expect_colour(shown, vermilion::ui::kTagCode, "background", 1, 0);
 }

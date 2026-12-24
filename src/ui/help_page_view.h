@@ -189,6 +189,9 @@ public:
     // construction and whenever the view is mapped; the window calls it when the palette changes,
     // because tag colours are not CSS rules and do not follow a new palette by themselves.
     void refresh_colours();
+
+    // True while a layout for a new width or a scroll to a place waits to run or is being tried.
+    bool settling() const { return relayout_source_ != 0 || scroll_source_ != 0; }
     // The width in pixels of a window that shows `columns` columns of text and the bar at the right
     // edge: `columns` plus one and a half advances of the digit "0" in the view's font at the
     // current zoom (a line needs that much room beyond its last column), rounded up, plus the bar.

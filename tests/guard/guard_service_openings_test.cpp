@@ -10,6 +10,7 @@
 #include <atomic>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "service_fixture.h"
@@ -85,20 +86,21 @@ TEST_F(OpeningCheckTest, ALockThatUnmountsWhenAnIdeOpensItsProjectIsToldToItAfte
 // think that its project is open.
 TEST_F(OpeningCheckTest, AnOpeningThatWasLockedMeanwhileIsRefused) {
     setup_.times.schedule_speed = 10;
-    const auto told = std::make_shared<std::atomic<bool>>(false);   // the IDE's check began
+    // The thread of the IDE's check: the guard's own lock reads the number too, on another.
+    const auto told = std::make_shared<std::atomic<std::thread::id>>();
     const auto passed = std::make_shared<std::atomic<bool>>(false); // and read the number again
     const auto locked = std::make_shared<std::atomic<bool>>(false);
     setup_.tools.check_container = [told, check = setup_.tools.check_container](
                                        const vermilion::GuardContainer& container,
                                        const vermilion::UdisksClient& udisks, uid_t uid) {
-        *told = true;
+        *told = std::this_thread::get_id();
         return check(container, udisks, uid);
     };
     setup_.tools.opening_number = [told, passed, locked, read = setup_.tools.opening_number](
                                       const vermilion::UdisksClient& udisks,
                                       const std::string& cleartext) {
         const std::uint64_t number = read(udisks, cleartext);
-        if (*told && !passed->exchange(true)) {
+        if (*told == std::this_thread::get_id() && !passed->exchange(true)) {
             while (!*locked) {
                 g_usleep(1000);
             }

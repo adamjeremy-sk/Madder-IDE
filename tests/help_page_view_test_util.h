@@ -16,13 +16,15 @@
 #include "core/manual_page.h"
 #include "core/manual_text.h"
 #include "manual_test_columns.h"
+#include "still_frames.h"
 #include "ui/help_page_view.h"
 
 namespace vermilion::ui::help_test {
 
 inline bool g_display = false;
 
-// Runs the main loop for about `ms` milliseconds.
+// Runs the main loop for about `ms` milliseconds: only for a test in which time itself has to pass.
+// A test that waits for something calls Shown::settle() or resize() (LB-21).
 inline void spin(int ms) {
     gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
     while (g_get_monotonic_time() < end) {
@@ -56,12 +58,39 @@ struct Shown {
         gtk_window_set_child(GTK_WINDOW(window), view->widget());
         if (present) {
             gtk_window_present(GTK_WINDOW(window));
-            spin(300);
+            EXPECT_TRUE(settle());
         }
     }
     ~Shown() {
         view.reset();
         gtk_window_destroy(GTK_WINDOW(window));
+    }
+    // Runs the main loop until the page is on the screen, has been laid out and scrolled as asked,
+    // and stays the same in `frames` painted frames, however long that takes on a busy computer
+    // (ten seconds at most); returns whether it got there.
+    bool settle(int frames = 4) const {
+        const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+        do {
+            while (view->settling() && g_get_monotonic_time() < end) {
+                g_main_context_iteration(nullptr, FALSE);
+            }
+            const auto read = [this] { return still_frames::numbers_of(GTK_SCROLLABLE(text())); };
+            if (!still_frames::wait_still(GTK_WIDGET(text()), read, frames)) {
+                return false;
+            }
+        } while (view->settling() && g_get_monotonic_time() < end);
+        return !view->settling();
+    }
+    // Asks for a window of `width` by `height`, waits until it has another width, which a window
+    // manager gives in its own time, and then until the page has settled.
+    bool resize(int width, int height) const {
+        const int before = gtk_widget_get_width(window);
+        gtk_window_set_default_size(GTK_WINDOW(window), width, height);
+        const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+        while (gtk_widget_get_width(window) == before && g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+        return gtk_widget_get_width(window) != before && settle();
     }
     GtkTextView* text() const { return view->text_view(); }
     GtkAdjustment* vadjustment() const { return view->vadjustment(); }

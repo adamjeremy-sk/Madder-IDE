@@ -216,7 +216,7 @@ TEST_F(HelpPageViewTest, StepScrollsAFarMatchToTheMiddleOfTheWindow) {
     shown.view->show(long_page(150));
     ASSERT_EQ(shown.view->set_search(options("needle")), std::size_t{1});
     ASSERT_TRUE(shown.view->step(true).has_value());
-    spin(1500);
+    ASSERT_TRUE(shown.settle());
     const int at = static_cast<int>(shown.view->matches()[0].begin);
     GtkAdjustment* adjustment = shown.vadjustment();
     const double value = gtk_adjustment_get_value(adjustment);
@@ -231,7 +231,7 @@ TEST_F(HelpPageViewTest, StepDoesNotScrollAMatchThatShows) {
     shown.view->show(long_page(15));
     ASSERT_EQ(shown.view->set_search(options("needle")), std::size_t{1});
     ASSERT_TRUE(shown.view->step(true).has_value());
-    spin(600);
+    ASSERT_TRUE(shown.settle());
     const int at = static_cast<int>(shown.view->matches()[0].begin);
     ASSERT_GT(top_of(shown, at), 200.0); // far enough from the top for a centred scroll to show
     EXPECT_EQ(gtk_adjustment_get_value(shown.vadjustment()), 0.0);
@@ -242,13 +242,13 @@ TEST_F(HelpPageViewTest, StepBringsAMatchAboveTheWindowBackIntoView) {
     shown.view->show(long_page(5));
     ASSERT_EQ(shown.view->set_search(options("line 29")), std::size_t{11});
     ASSERT_TRUE(shown.view->step(false).has_value()); // the last one, far down
-    spin(1500);
+    ASSERT_TRUE(shown.settle());
     const double far = gtk_adjustment_get_value(shown.vadjustment());
     ASSERT_GT(far, 500.0);
     for (std::size_t i = 0; i < 10; ++i) {
         ASSERT_TRUE(shown.view->step(false).has_value());
     }
-    spin(1500);
+    ASSERT_TRUE(shown.settle());
     const int at = static_cast<int>(shown.view->matches()[0].begin);
     const double value = gtk_adjustment_get_value(shown.vadjustment());
     EXPECT_LE(value, top_of(shown, at));
@@ -276,14 +276,13 @@ TEST_F(HelpPageViewTest, ANewLayoutSearchesTheNewTextAndKeepsTheCurrentMatch) {
     Shown shown(1500, 500);
     const ManualPage page = table_page();
     shown.view->show_source(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->set_search(options("needle")), std::size_t{3});
     ASSERT_TRUE(shown.view->step(true).has_value());
     ASSERT_TRUE(shown.view->step(true).has_value()); // the one in the table cell
     expect_highlights(shown, std::size_t{1});
     const std::size_t wide = shown.view->columns();
-    gtk_window_set_default_size(GTK_WINDOW(shown.window), 800, 500);
-    spin(1500);
+    ASSERT_TRUE(shown.resize(800, 500));
     ASSERT_LT(shown.view->columns(), wide);
     EXPECT_EQ(shown.view->matches(),
               vermilion::find_matches(shown.view->page().text, options("needle")));
@@ -314,12 +313,11 @@ ManualPage phrase_page() {
 TEST_F(HelpPageViewTest, ANewLayoutWithAnotherNumberOfMatchesKeepsTheNearestMatch) {
     Shown shown(1500, 500);
     shown.view->show_source(phrase_page());
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->set_search(options("needle in a")), std::size_t{3});
     ASSERT_TRUE(shown.view->step(false).has_value()); // the last paragraph
     expect_highlights(shown, std::size_t{2});
-    gtk_window_set_default_size(GTK_WINDOW(shown.window), 800, 500);
-    spin(1500);
+    ASSERT_TRUE(shown.resize(800, 500));
     ASSERT_EQ(shown.view->matches().size(), std::size_t{2}); // the cell no longer holds the phrase
     const std::size_t last = shown.view->page().text.rfind("needle in a stack");
     ASSERT_NE(last, std::string::npos);
@@ -346,12 +344,11 @@ ManualPage phrase_at_the_end() {
 TEST_F(HelpPageViewTest, ANewLayoutWithNoMatchAfterTheOldPlaceKeepsTheLastMatch) {
     Shown shown(1500, 500);
     shown.view->show_source(phrase_at_the_end());
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->set_search(options("needle in a")), std::size_t{3});
     ASSERT_TRUE(shown.view->step(false).has_value()); // the one in the last cell
     expect_highlights(shown, std::size_t{2});
-    gtk_window_set_default_size(GTK_WINDOW(shown.window), 800, 500);
-    spin(1500);
+    ASSERT_TRUE(shown.resize(800, 500));
     ASSERT_EQ(shown.view->matches().size(), std::size_t{2}); // the cell no longer holds the phrase
     expect_highlights(shown, std::size_t{1});
 }
@@ -369,7 +366,7 @@ TEST_F(HelpPageViewTest, ANewSearchEndsTheScrollToTheOldCurrentMatch) {
     const guint handler =
         g_log_set_handler("Gtk", G_LOG_LEVEL_CRITICAL, count_criticals, &criticals);
     shown.view->set_search(options("line"));
-    spin(600);
+    ASSERT_TRUE(shown.settle());
     g_log_remove_handler("Gtk", handler);
     EXPECT_EQ(criticals, 0);
 }
@@ -377,10 +374,9 @@ TEST_F(HelpPageViewTest, ANewSearchEndsTheScrollToTheOldCurrentMatch) {
 TEST_F(HelpPageViewTest, ANewLayoutWithoutACurrentMatchHasNone) {
     Shown shown(1500, 500);
     shown.view->show_source(table_page());
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->set_search(options("needle")), std::size_t{3});
-    gtk_window_set_default_size(GTK_WINDOW(shown.window), 800, 500);
-    spin(1500);
+    ASSERT_TRUE(shown.resize(800, 500));
     ASSERT_EQ(shown.view->matches().size(), std::size_t{3});
     expect_highlights(shown, std::nullopt);
 }
@@ -388,12 +384,12 @@ TEST_F(HelpPageViewTest, ANewLayoutWithoutACurrentMatchHasNone) {
 TEST_F(HelpPageViewTest, ZoomKeepsTheHighlightsAndTheCurrentMatch) {
     Shown shown(1500, 500);
     shown.view->show_source(table_page());
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->set_search(options("needle")), std::size_t{3});
     ASSERT_TRUE(shown.view->step(false).has_value());
     expect_highlights(shown, std::size_t{2});
     ASSERT_TRUE(shown.view->set_zoom(2.0));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->matches().size(), std::size_t{3});
     expect_highlights(shown, std::size_t{2});
 }
@@ -403,10 +399,9 @@ TEST_F(HelpPageViewTest, AFixedPageKeepsItsHighlightsWhenTheWindowChanges) {
     shown.view->show(bare("alpha beta alpha"));
     ASSERT_EQ(shown.view->set_search(options("alpha")), std::size_t{2});
     ASSERT_TRUE(shown.view->step(true).has_value());
-    gtk_window_set_default_size(GTK_WINDOW(shown.window), 700, 500);
-    spin(600);
+    ASSERT_TRUE(shown.resize(700, 500));
     shown.view->set_zoom(1.5);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     ASSERT_EQ(shown.view->matches().size(), std::size_t{2});
     expect_highlights(shown, std::size_t{0});
 }

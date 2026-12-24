@@ -32,19 +32,6 @@ ManualText long_page() {
     return page;
 }
 
-// Waits until the vertical position has left zero and then stayed the same for 300 ms, or 3 s
-// have passed: GTK corrects the position while it lays the page out.
-void wait_for_scroll(const Shown& shown) {
-    double last = -1.0;
-    int steady = 0;
-    for (int waited = 0; waited < 3000 && steady < 300; waited += 20) {
-        spin(20);
-        const double value = gtk_adjustment_get_value(shown.vadjustment());
-        steady = (value != 0.0 && value == last) ? steady + 20 : 0;
-        last = value;
-    }
-}
-
 TEST_F(HelpPageViewTest, TheMarginsBelongToTheTextView) {
     Shown shown(900, 500);
     GtkWidget* view = GTK_WIDGET(shown.text());
@@ -64,7 +51,7 @@ TEST_F(HelpPageViewTest, AHeadingScrolledToTheTopIsNotClipped) {
     ManualText page = long_page();
     shown.view->show(page);
     EXPECT_TRUE(shown.view->scroll_to_heading(0));
-    wait_for_scroll(shown);
+    ASSERT_TRUE(shown.settle());
     ASSERT_GT(gtk_adjustment_get_value(shown.vadjustment()), 1000.0);
     const GdkRectangle at = shown.where(static_cast<int>(page.headings[0].begin));
     int wx = 0;
