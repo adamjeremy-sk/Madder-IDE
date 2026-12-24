@@ -173,6 +173,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         tabs_.add_untitled();
         blank_id_ = list_.active();
     }
+    menu_focus_ = std::make_unique<MenuFocus>(window_, [this]() -> GtkWidget* {
+        EditorPage* page = tabs_.active_editor(); // borrowed
+        return page != nullptr ? page->view() : nullptr;
+    });
     start_recent();
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.
@@ -185,6 +189,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    menu_focus_.reset();
     tabs_.set_observer(nullptr);
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();

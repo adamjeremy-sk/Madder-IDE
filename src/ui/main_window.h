@@ -34,6 +34,7 @@
 #include "ui/gtkx/signal.h"
 #include "ui/help_window.h"
 #include "ui/manual_library.h"
+#include "ui/menu_focus.h"
 #include "ui/open_report.h"
 #include "ui/recent_menu.h"
 #include "ui/recovery_controller.h"
@@ -341,6 +342,8 @@ private:
     // reach settings_, appearance_ and tabs_, which are declared before it.
     std::unique_ptr<SettingsWindow> settings_window_;
     gtkx::SignalConnection settings_window_destroy_;
+    // The keyboard goes back to the text after a menu (LB-18). After tabs_, which it asks.
+    std::unique_ptr<MenuFocus> menu_focus_;
 };
 
 } // namespace vermilion::ui

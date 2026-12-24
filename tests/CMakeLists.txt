@@ -867,6 +867,15 @@ target_link_libraries(vermilion_diff_folds_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_diff_folds_tests)
 
+# The keyboard goes back to the text after a menu, on a real display (the tests skip without one).
+add_executable(vermilion_menu_focus_tests menu_focus_test.cpp)
+target_link_libraries(vermilion_menu_focus_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_menu_focus_tests)
+
 add_subdirectory(ctxmon)
 add_subdirectory(project)
 add_subdirectory(guard)
