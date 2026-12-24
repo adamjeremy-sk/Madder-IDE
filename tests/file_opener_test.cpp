@@ -171,11 +171,12 @@ TEST_F(FileOpenerCheckTest, AShareThatDoesNotAnswerHoldsUpTheFilesNotTheMainLoop
     make_opener(0);
     const auto share = std::make_shared<Share>();
     opener_->set_looker([share](const std::string& path) { return share->look(path); });
+    opener_->set_waits(5000, 60000);
     const std::string first = write_file("first.txt", 100);
     const std::string second = write_file("second.txt", 100);
     opener_->open_path(first);
     opener_->open_path(second);
-    ASSERT_TRUE(pump_until([&share] { return share->looks == 1; }));
+    ASSERT_TRUE(pump_until([&share] { return share->looks == 2; }));
     // The main loop goes on meanwhile: a timer of its own runs.
     bool ticked = false;
     g_timeout_add(
@@ -188,7 +189,7 @@ TEST_F(FileOpenerCheckTest, AShareThatDoesNotAnswerHoldsUpTheFilesNotTheMainLoop
     ASSERT_TRUE(pump_until([&ticked] { return ticked; }));
     EXPECT_TRUE(titles_.empty());
     EXPECT_EQ(idle_, 0);
-    EXPECT_EQ(share->looks, 1); // the second file waits its turn
+    EXPECT_EQ(share->looks, 2); // each file on a thread of its own
     share->answer = true;
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_EQ(titles_, (std::vector<std::string>{"first.txt", "second.txt"}));

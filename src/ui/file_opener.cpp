@@ -4,11 +4,15 @@
 
 #include "ui/file_opener.h"
 
+#include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
+#include "core/open_queue.h"
 #include "core/recent_files.h"
 #include "ui/close_dialog.h"
 #include "ui/gtkx/string.h"
@@ -57,57 +61,147 @@ void FileOpener::on_chosen(GObject* source, GAsyncResult* result, gpointer ticke
     self->open_path(path);
 }
 
-void FileOpener::open_paths(const std::vector<std::string>& paths, bool remember) {
-    queue_.push(paths, remember);
+void FileOpener::open_batch(OpenBatch batch) {
+    queue_.push(std::move(batch));
+    idle_told_ = false;
     pump();
+}
+
+void FileOpener::open_paths(const std::vector<std::string>& paths, bool remember) {
+    OpenBatch batch;
+    batch.paths = paths;
+    batch.remember = remember;
+    open_batch(std::move(batch));
 }
 
 void FileOpener::open_path(const std::string& path) {
     open_paths({path});
 }
 
-void FileOpener::pump() {
-    if (queue_.busy()) {
-        return;
-    }
-    while (std::optional<std::string> path = queue_.next()) {
-        if (start(*path)) {
-            return;
+void FileOpener::set_waits(unsigned order_ms, unsigned silent_ms) {
+    order_wait_ms_ = order_ms;
+    silent_ms_ = silent_ms;
+}
+
+const OpenBatch* FileOpener::late() const {
+    return turn_ && turn_->late ? turn_->batch.get() : nullptr;
+}
+
+bool FileOpener::is_open(const std::string& path) const {
+    return callbacks_.is_open && callbacks_.is_open(path);
+}
+
+// A file that has a tab needs no look, so a tab whose share has gone silent is still selected at
+// once.
+void FileOpener::start_looks() {
+    while (std::optional<OpenQueue::Look> look = queue_.next_look(g_get_monotonic_time())) {
+        if (is_open(look->path)) {
+            queue_.looked(look->ticket, std::nullopt);
+            continue;
         }
-        queue_.finished();
-    }
-    if (callbacks_.idle) {
-        callbacks_.idle();
+        looks_.run<PathLook>(
+            [path = look->path, looker = looker_](const CancelCheck&) { return looker(path); },
+            [this, ticket = look->ticket](PathLook answer) {
+                queue_.looked(ticket, std::move(answer));
+                pump();
+            },
+            BackgroundPriority::Own);
     }
 }
 
-bool FileOpener::start(const std::string& path) {
-    if (callbacks_.select_if_open(path)) {
+void FileOpener::pump() {
+    start_looks();
+    if (queue_.busy()) {
+        set_timers();
+        return;
+    }
+    while (std::optional<OpenTurn> turn = queue_.next()) {
+        turn_ = std::move(turn);
+        idle_told_ = false;
+        if (start()) {
+            set_timers();
+            return;
+        }
+        turn_.reset();
+        queue_.finished();
+    }
+    set_timers();
+    if (queue_.idle() && !idle_told_) {
+        idle_told_ = true;
+        if (callbacks_.idle) {
+            callbacks_.idle();
+        }
+    }
+}
+
+void FileOpener::set_timers() {
+    if (!queue_.held_back()) {
+        order_wait_.stop();
+    } else if (!order_wait_.pending()) {
+        order_wait_.start(order_wait_ms_, [this] {
+            queue_.go_past();
+            pump();
+        });
+    }
+    const std::optional<std::int64_t> oldest = queue_.oldest_look_us();
+    if (!oldest) {
+        silent_.stop();
+    } else if (!silent_.pending()) {
+        const std::int64_t past_ms = (g_get_monotonic_time() - *oldest) / 1000;
+        const std::int64_t left = static_cast<std::int64_t>(silent_ms_) - past_ms;
+        silent_.start(left > 0 ? static_cast<unsigned>(left) : 0, [this] { on_silent(); });
+    }
+}
+
+void FileOpener::on_silent() {
+    const std::int64_t limit_us = static_cast<std::int64_t>(silent_ms_) * 1000;
+    const std::vector<std::string> silent = queue_.overdue(g_get_monotonic_time(), limit_us);
+    if (silent.empty()) { // the answer came first, and a younger look runs
+        set_timers();
+        return;
+    }
+    pump();
+    callbacks_.message(waiting_message(silent));
+}
+
+bool FileOpener::start() {
+    const std::string path = turn_->path;
+    if (turn_->late ? is_open(path) : callbacks_.select_if_open(path)) {
         return false;
     }
+    if (turn_->look) {
+        return on_looked(path, *turn_->look);
+    }
+    // Its tab was closed since.
     looks_.run<PathLook>([path, looker = looker_](const CancelCheck&) { return looker(path); },
-                         [this, path](PathLook look) { on_looked(path, look); },
-                         BackgroundPriority::Normal);
+                         [this, path](PathLook look) {
+                             if (!on_looked(path, look)) {
+                                 file_done();
+                             }
+                         },
+                         BackgroundPriority::Own);
     return true;
 }
 
 // A file inside an encrypted project goes before anything else, a file over the limit is asked
 // about before its check reads it, and a file that could not be measured goes to its check, which
 // reports why.
-void FileOpener::on_looked(const std::string& path, const PathLook& look) {
+bool FileOpener::on_looked(const std::string& path, const PathLook& look) {
     std::string title = gtkx::take_string(g_filename_display_basename(path.c_str()));
     if (look.place) {
         if (callbacks_.encrypted) {
             callbacks_.encrypted(path, title, *look.place);
         }
-        file_done();
-        return;
+        return false;
     }
     if (look.kind != PathKind::File) {
+        if (turn_->batch->refused) {
+            turn_->batch->refused(path, look.kind);
+            return false;
+        }
         callbacks_.message("Could not open " + quoted(title) + ".");
         callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, look.kind));
-        file_done();
-        return;
+        return false;
     }
     if (look.size && over_large_file_limit(*look.size, large_file_limit_)) {
         OpenQuestion question = large_file_question(title, *look.size);
@@ -119,9 +213,10 @@ void FileOpener::on_looked(const std::string& path, const PathLook& look) {
                 file_done();
             }
         });
-        return;
+        return true;
     }
     begin_check(path, title);
+    return true;
 }
 
 void FileOpener::begin_check(const std::string& path, const std::string& title) {
@@ -145,6 +240,7 @@ void FileOpener::put_question(const OpenQuestion& question, std::function<void(i
 }
 
 void FileOpener::file_done() {
+    turn_.reset();
     queue_.finished();
     pump();
 }
@@ -166,14 +262,14 @@ void FileOpener::on_checked(const std::string& path, const std::string& title,
     }
     OpenWarning warning = open_warning(checked.scan, long_line_limit_);
     if (warning == OpenWarning::None) {
-        callbacks_.open(file_path, file_title, checked.scan, queue_.remember());
+        callbacks_.open(file_path, file_title, checked.scan, turn_->batch->remember);
         file_done();
         return;
     }
     OpenQuestion question = open_question(file_title, warning, checked.scan.longest_line);
     callbacks_.message(question.message);
     put_question(question, [this, file_path, file_title, scan = checked.scan,
-                            remember = queue_.remember()](int answer) {
+                            remember = turn_->batch->remember](int answer) {
         if (answer == 0) {
             callbacks_.open(file_path, file_title, scan, remember);
         }
