@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/print_pages.h"
+#include "core/translate.h"
 #include "ui/print_text.h"
 
 namespace vermilion::ui {
@@ -209,7 +210,9 @@ double PrintLayout::progress() const {
 }
 
 void PrintLayout::draw_header(cairo_t* cr, std::size_t index) {
-    const std::string page = "Page " + std::to_string(index + 1) + " of " + std::to_string(pages());
+    const std::string page =
+        fill(tr("Page {number} of {total}"),
+             {{"number", std::to_string(index + 1)}, {"total", std::to_string(pages())}});
     const double right = paper_.width - paper_.right;
     pango_layout_set_width(small_.get(), -1);
     pango_layout_set_text(small_.get(), page.c_str(), -1);

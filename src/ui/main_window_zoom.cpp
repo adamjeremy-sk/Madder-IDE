@@ -4,6 +4,7 @@
 
 #include <gtk/gtk.h>
 
+#include "core/translate.h"
 #include "core/zoom.h"
 #include "ui/font_style.h"
 #include "ui/gtkx/signal.h"
@@ -55,7 +56,7 @@ void MainWindow::zoom_normal() {
 void MainWindow::set_zoom(int percent) {
     font_style_->set_zoom(percent);
     diff_.font_changed();
-    status_.show_message("Zoom: " + std::to_string(percent) + "%");
+    status_.show_message(fill(tr("Zoom: {percent}%"), {{"percent", std::to_string(percent)}}));
 }
 
 } // namespace vermilion::ui

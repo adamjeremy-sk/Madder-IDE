@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "core/translate.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
@@ -24,15 +25,15 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     grid_ = settings_grid(); // floating; the window's notebook takes it over
     const char* const widths[] = {"4", "8", nullptr};
     dropdown_ = gtk_drop_down_new_from_strings(widths); // floating; the grid takes it over
-    add_row(GTK_GRID(grid_), settings_label("_Tab width:", dropdown_), dropdown_);
-    const char* const styles[] = {"Spaces", "Tabs", nullptr};
+    add_row(GTK_GRID(grid_), settings_label(tr("_Tab width:"), dropdown_), dropdown_);
+    const char* const styles[] = {tr("Spaces"), tr("Tabs"), nullptr};
     indent_with_ = gtk_drop_down_new_from_strings(styles); // floating; the grid takes it over
-    add_row(GTK_GRID(grid_), settings_label("Indent _with:", indent_with_), indent_with_);
+    add_row(GTK_GRID(grid_), settings_label(tr("Indent _with:"), indent_with_), indent_with_);
     auto_indent_ =
-        gtk_check_button_new_with_mnemonic("Auto-_indent"); // floating; the grid takes it over
+        gtk_check_button_new_with_mnemonic(tr("Auto-_indent")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), auto_indent_);
     brackets_ = gtk_check_button_new_with_mnemonic(
-        "_Matching brackets"); // floating; the grid takes it over
+        tr("_Matching brackets")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
     add_typewriter_rows();
     add_spelling_rows();
@@ -50,9 +51,9 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
 
 // Both boxes are floating; the grid takes them over.
 void EditorSettingsPage::add_typewriter_rows() {
-    typewriter_ = gtk_check_button_new_with_mnemonic("T_ypewriter mode");
+    typewriter_ = gtk_check_button_new_with_mnemonic(tr("T_ypewriter mode"));
     settings_grid_wide_row(GTK_GRID(grid_), typewriter_);
-    typewriter_click_ = gtk_check_button_new_with_mnemonic("Centre on a clic_k");
+    typewriter_click_ = gtk_check_button_new_with_mnemonic(tr("Centre on a clic_k"));
     settings_grid_wide_row(GTK_GRID(grid_), typewriter_click_);
     g_object_bind_property(typewriter_, "active", typewriter_click_, "sensitive",
                            G_BINDING_SYNC_CREATE);
@@ -60,25 +61,25 @@ void EditorSettingsPage::add_typewriter_rows() {
 
 // Every widget made here is floating; the grid takes it over.
 void EditorSettingsPage::add_spelling_rows() {
-    spelling_ = gtk_check_button_new_with_mnemonic("Check _spelling");
+    spelling_ = gtk_check_button_new_with_mnemonic(tr("Check _spelling"));
     settings_grid_wide_row(GTK_GRID(grid_), spelling_);
     if (languages_.empty()) {
-        no_dictionary_ = gtk_label_new(kNoDictionary);
-        add_row(GTK_GRID(grid_), gtk_label_new("Language:"), no_dictionary_);
+        no_dictionary_ = gtk_label_new(tr(kNoDictionary));
+        add_row(GTK_GRID(grid_), gtk_label_new(tr("Language:")), no_dictionary_);
     } else {
         language_names_ = gtk_string_list_new(nullptr); // the drop-down takes it over
-        gtk_string_list_append(language_names_, kSystemLanguage);
+        gtk_string_list_append(language_names_, tr(kSystemLanguage));
         for (const std::string& tag : languages_) {
             gtk_string_list_append(language_names_, tag.c_str());
         }
         language_ = gtk_drop_down_new(G_LIST_MODEL(language_names_), nullptr);
-        add_row(GTK_GRID(grid_), settings_label("_Language:", language_), language_);
+        add_row(GTK_GRID(grid_), settings_label(tr("_Language:"), language_), language_);
         signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
             language_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
     }
-    vermilion_words_ = gtk_check_button_new_with_mnemonic("_Vermilion's word list");
+    vermilion_words_ = gtk_check_button_new_with_mnemonic(tr("_Vermilion's word list"));
     settings_grid_wide_row(GTK_GRID(grid_), vermilion_words_);
-    personal_words_ = gtk_check_button_new_with_mnemonic("_Personal word list");
+    personal_words_ = gtk_check_button_new_with_mnemonic(tr("_Personal word list"));
     settings_grid_wide_row(GTK_GRID(grid_), personal_words_);
 }
 

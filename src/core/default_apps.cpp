@@ -17,7 +17,9 @@
 #include "core/file_rewrite.h"
 #include "core/last_tabs.h"
 #include "core/make_default.h"
+#include "core/path_error.h"
 #include "core/settings_file.h"
+#include "core/translate.h"
 
 namespace vermilion {
 namespace {
@@ -40,7 +42,7 @@ std::optional<std::string> read_text(const std::string& path, std::string& error
         if (g_error_matches(failure, G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
             return std::string();
         }
-        error = "Could not read " + path + ": " + failure->message + "\n";
+        error = read_error(path, failure->message).message + "\n";
         return std::nullopt;
     }
     return std::string(text, length);
@@ -106,7 +108,7 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     }
     const std::optional<std::string> edited = apply_make_default(*text, own_id);
     if (!edited.has_value()) {
-        outcome.err = "Could not read " + path + ": it is not a valid mimeapps.list\n";
+        outcome.err = read_error(path, tr("it is not a valid mimeapps.list")).message + "\n";
         outcome.status = 1;
         return outcome;
     }
@@ -117,7 +119,9 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     store_previous_defaults(record, state, group);
     const Status saved = state.save();
     if (!saved) {
-        outcome.err = "Could not record your earlier choices: " + saved.error().message + "\n";
+        outcome.err = fill(tr("Could not record your earlier choices: {reason}"),
+                           {{"reason", saved.error().message}}) +
+                      "\n";
         outcome.status = 1;
         return outcome;
     }
@@ -126,7 +130,7 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
         g_mkdir_with_parents(g_get_user_config_dir(), 0700);
         const Status written = rewrite_file(path, *edited);
         if (!written) {
-            outcome.err = "Could not write " + path + ": " + written.error().message + "\n";
+            outcome.err = write_error(path, written.error().message).message + "\n";
             outcome.status = 1;
             return outcome;
         }
@@ -160,7 +164,7 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
     if (edited != *text) {
         const Status written = rewrite_file(path, edited);
         if (!written) {
-            outcome.err = "Could not write " + path + ": " + written.error().message + "\n";
+            outcome.err = write_error(path, written.error().message).message + "\n";
             outcome.status = 1;
             return outcome;
         }
@@ -179,9 +183,9 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
         store_previous_defaults(PreviousDefaults{}, state, group);
         const Status saved = state.save();
         if (!saved) {
-            outcome.err =
-                "Could not empty the record of your earlier choices: " + saved.error().message +
-                "\n";
+            outcome.err = fill(tr("Could not empty the record of your earlier choices: {reason}"),
+                               {{"reason", saved.error().message}}) +
+                          "\n";
             outcome.status = 1;
         }
     }

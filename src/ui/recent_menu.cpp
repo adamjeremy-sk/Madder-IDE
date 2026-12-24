@@ -3,6 +3,7 @@
 // File > Open Recent: the entries in the menu's section (GIO only, no widget).
 
 #include "ui/recent_menu.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 
@@ -14,7 +15,7 @@ void RecentMenu::show(const std::vector<RecentEntry>& entries) {
     }
     g_menu_remove_all(section_.get());
     if (entries.empty()) {
-        auto item = gtkx::ObjectPtr<GMenuItem>::adopt(g_menu_item_new(kNoRecentLabel, nullptr));
+        auto item = gtkx::ObjectPtr<GMenuItem>::adopt(g_menu_item_new(tr(kNoRecentLabel), nullptr));
         g_menu_item_set_action_and_target_value(item.get(), kNoRecentAction, nullptr);
         g_menu_append_item(section_.get(), item.get());
         return;

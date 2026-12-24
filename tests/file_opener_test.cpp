@@ -26,6 +26,7 @@
 #include "core/open_messages.h"
 #include "core/open_queue.h"
 #include "core/text_scan.h"
+#include "quoted.h"
 #include "ui/file_opener.h"
 
 namespace {
@@ -407,7 +408,7 @@ TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
     opener.open_paths({pipe, zero, folder, missing, text});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     ASSERT_GE(messages.size(), 4u);
-    using vermilion::quoted;
+    using vermilion_test::quoted;
     EXPECT_EQ(
         errors,
         (std::vector<std::string>{

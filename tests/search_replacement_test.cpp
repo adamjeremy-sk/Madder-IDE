@@ -7,15 +7,15 @@
 #include <optional>
 #include <string>
 
-#include "core/open_messages.h"
 #include "core/search_options.h"
 #include "core/search_replacement.h"
+#include "quoted.h"
 
 namespace {
 
-using vermilion::quoted;
 using vermilion::replacement_error;
 using vermilion::SearchOptions;
+using vermilion_test::quoted;
 using Error = std::optional<std::string>;
 
 SearchOptions regex_of(const std::string& text) {

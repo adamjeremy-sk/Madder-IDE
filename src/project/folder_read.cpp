@@ -16,6 +16,7 @@
 #include <string>
 
 #include "core/regular_file.h"
+#include "core/translate.h"
 #include "project/xml_messages.h"
 
 namespace vermilion {
@@ -41,7 +42,7 @@ std::optional<std::string> not_readable(mode_t mode) {
     if (S_ISDIR(mode)) {
         return std::string(g_strerror(EISDIR));
     }
-    return std::string(RegularFile::kNotRegularReason);
+    return std::string(tr(RegularFile::kNotRegularReason));
 }
 
 // The open, made again on EINTR; the descriptor, or nothing when it fails.

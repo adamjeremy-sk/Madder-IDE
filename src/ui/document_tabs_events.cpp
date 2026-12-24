@@ -9,6 +9,7 @@
 
 #include "core/open_messages.h"
 #include "core/save_messages.h"
+#include "core/translate.h"
 #include "ui/document_tabs_page.h"
 
 namespace vermilion::ui {
@@ -48,8 +49,8 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     if (outcome == DocumentLoader::Outcome::Failed) {
         std::string title = record->title;
         close(id);
-        callbacks_.message("Could not open " + quoted(title) + ".");
-        callbacks_.load_failed("Could not open " + quoted(title), error);
+        callbacks_.message(fill(tr("Could not open “{title}”."), {{"title", title}}));
+        callbacks_.load_failed(fill(tr("Could not open “{title}”"), {{"title", title}}), error);
         return;
     }
     if (outcome == DocumentLoader::Outcome::LoadedWithInvalidBytes) {

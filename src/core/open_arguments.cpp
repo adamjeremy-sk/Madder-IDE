@@ -15,6 +15,8 @@
 #include <string>
 #include <string_view>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 namespace {
@@ -65,42 +67,44 @@ Answer parse_answer(std::string_view text) {
     while (end > begin && blank(text[end - 1])) {
         --end;
     }
-    std::string word;
-    word.reserve(end - begin);
-    for (std::size_t i = begin; i < end; ++i) {
-        char c = text[i];
-        if (c >= 'A' && c <= 'Z') {
-            c = char(c + ('a' - 'A'));
-        }
-        word.push_back(c);
+    const std::string typed(text.substr(begin, end - begin));
+    std::string word = typed;
+    if (g_utf8_validate(typed.c_str(), static_cast<gssize>(typed.size()), nullptr) != FALSE) {
+        g_autofree char* small = g_utf8_strdown(typed.c_str(), static_cast<gssize>(typed.size()));
+        word = small;
     }
-    if (word.empty() || word == "y" || word == "yes") {
+    // Translators: what is typed for Yes and for No, in small letters: the letter that the question
+    // "Create it? (Y/n)" shows, and the word. The English ones are always understood too.
+    if (word.empty() || word == "y" || word == "yes" || word == tr_in("typed answer", "y") ||
+        word == tr_in("typed answer", "yes")) {
         return Answer::Yes;
     }
-    if (word == "n" || word == "no") {
+    if (word == "n" || word == "no" || word == tr_in("typed answer", "n") ||
+        word == tr_in("typed answer", "no")) {
         return Answer::No;
     }
     return Answer::Ask;
 }
 
 std::string missing_prompt(const std::string& name) {
-    return "'" + name + "' does not exist. Create it? (Y/n)";
+    return fill(tr("'{file}' does not exist. Create it? (Y/n)"), {{"file", name}});
 }
 
 std::string directory_message(const std::string& name) {
-    return name + " is a directory, not a file";
+    return fill(tr("{file} is a directory, not a file"), {{"file", name}});
 }
 
 std::string not_regular_message(const std::string& name) {
-    return name + " is not a regular file";
+    return fill(tr("{file} is not a regular file"), {{"file", name}});
 }
 
 std::string missing_no_terminal_message(const std::string& name) {
-    return name + " does not exist";
+    return fill(tr("{file} does not exist"), {{"file", name}});
 }
 
 std::string not_local_message(const std::string& name) {
-    return "Cannot open " + name + ": only files on this computer can be opened.";
+    return fill(tr("Cannot open {file}: only files on this computer can be opened."),
+                {{"file", name}});
 }
 
 OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,

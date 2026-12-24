@@ -50,7 +50,7 @@ struct RecoveryQuestion {
 // The two texts of the question about one copy, number of total (both counted from the offer; the
 // "(N of M)" is added only when total is above 1). current_mtime_us is as in file_state(); it is
 // ignored for a damaged item. Every time is written by format_recovery_time(, local_time). Names
-// are in curly quotes (quoted() of open_messages.h). The lines of the detail are joined by "\n".
+// are in curly quotes. The lines of the detail are joined by "\n".
 //
 // A valid copy: message `Recover unsaved changes to <quoted name>?`, then ` (N of M)`.
 //   detail line 1: `The copy was made <time>.`

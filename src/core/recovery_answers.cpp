@@ -9,21 +9,22 @@
 #include <glib.h>
 
 #include "core/open_messages.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 const char* recovery_answer_label(RecoveryAnswer answer) {
     switch (answer) {
     case RecoveryAnswer::Recover:
-        return "Recover";
+        return tr("Recover");
     case RecoveryAnswer::Compare:
-        return "Compare";
+        return tr("Compare");
     case RecoveryAnswer::Discard:
-        return "Discard";
+        return tr("Discard");
     case RecoveryAnswer::RecoverAll:
-        return "Recover All";
+        return tr("Recover All");
     case RecoveryAnswer::DecideLater:
-        return "Decide Later";
+        return tr("Decide Later");
     }
     return "";
 }
@@ -51,41 +52,44 @@ std::vector<RecoveryAnswer> recovery_answers(const RecoveryItem& item, bool can_
 
 std::optional<std::string> recovery_text_problem(std::string_view text) {
     if (!text.empty() && std::memchr(text.data(), '\0', text.size()) != nullptr) {
-        return "the text contains a NUL character";
+        return tr("the text contains a NUL character");
     }
     if (!g_utf8_validate(text.data(), static_cast<gssize>(text.size()), nullptr)) {
-        return "the text is not valid UTF-8";
+        return tr("the text is not valid UTF-8");
     }
     return std::nullopt;
 }
 
 RecoveryQuestion recovery_discard_question(const RecoveryItem& item) {
     RecoveryQuestion question;
-    question.message = "Delete this copy?";
+    question.message = tr("Delete this copy?");
     if (item.damaged) {
-        question.detail = "The damaged recovery copy " + item.id +
-                          ".vrec will be deleted. This cannot be undone.";
+        question.detail =
+            fill(tr("The damaged recovery copy {file} will be deleted. This cannot be undone."),
+                 {{"file", item.id + ".vrec"}});
     } else {
-        question.detail = "The recovery copy of " + quoted(recovery_name(item.header)) +
-                          " will be deleted. This cannot be undone.";
+        question.detail =
+            fill(tr("The recovery copy of “{title}” will be deleted. This cannot be undone."),
+                 {{"title", recovery_name(item.header)}});
     }
     return question;
 }
 
 std::string recovered_untitled_message(const RecoveryHeader& header) {
-    return "Recovered the text of " + quoted(recovery_name(header)) +
-           " as an untitled document, because that file is already open.";
+    return fill(tr("Recovered the text of “{title}” as an untitled document, because that file is "
+                   "already open."),
+                {{"title", recovery_name(header)}});
 }
 
 std::string recovery_kept_message(std::size_t kept) {
     if (kept == 0) {
         return "";
     }
-    if (kept == 1) {
-        return "1 recovery copy was kept. It is offered again at the next start.";
-    }
-    return std::to_string(kept) +
-           " recovery copies were kept. They are offered again at the next start.";
+    return fill(
+        tr_count("{count} recovery copy was kept. It is offered again at the next start.",
+                 "{count} recovery copies were kept. They are offered again at the next start.",
+                 kept),
+        {{"count", std::to_string(kept)}});
 }
 
 } // namespace vermilion

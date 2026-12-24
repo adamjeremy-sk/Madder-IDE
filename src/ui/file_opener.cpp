@@ -16,6 +16,7 @@
 #include "core/open_messages.h"
 #include "core/open_queue.h"
 #include "core/recent_files.h"
+#include "core/translate.h"
 #include "ui/close_dialog.h"
 #include "ui/gtkx/string.h"
 
@@ -33,7 +34,7 @@ FileOpener::~FileOpener() {
 // Full reference from _new (not floating); open() keeps its own while the dialog is shown.
 void FileOpener::choose() {
     auto dialog = gtkx::ObjectPtr<GtkFileDialog>::adopt(gtk_file_dialog_new());
-    gtk_file_dialog_set_title(dialog.get(), "Open");
+    gtk_file_dialog_set_title(dialog.get(), tr("Open"));
     gtk_file_dialog_set_modal(dialog.get(), TRUE);
     // The dialog starts in the home folder, not in "Recent". g_get_home_dir() is borrowed.
     auto home = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(g_get_home_dir()));
@@ -56,8 +57,8 @@ void FileOpener::on_chosen(GObject* source, GAsyncResult* result, gpointer ticke
     std::string path = gtkx::take_string(g_file_get_path(file.get()));
     if (path.empty()) {
         std::string name = gtkx::take_string(g_file_get_parse_name(file.get()));
-        self->callbacks_.error("Could not open " + quoted(name),
-                               "Only files on this computer can be opened.");
+        self->callbacks_.error(fill(tr("Could not open “{title}”"), {{"title", name}}),
+                               tr("Only files on this computer can be opened."));
         return;
     }
     self->open_path(path);
@@ -207,8 +208,9 @@ bool FileOpener::on_looked(const std::string& path, const PathLook& look) {
             turn_->batch->refused(path, look.kind);
             return false;
         }
-        callbacks_.message("Could not open " + quoted(title) + ".");
-        callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, look.kind));
+        callbacks_.message(fill(tr("Could not open “{title}”."), {{"title", title}}));
+        callbacks_.error(fill(tr("Could not open “{title}”"), {{"title", title}}),
+                         recent_gone_message(path, look.kind));
         return false;
     }
     if (look.size && over_large_file_limit(*look.size, large_file_limit_)) {
@@ -290,7 +292,7 @@ void FileOpener::on_probed(std::uint64_t ticket, const FileProbe::Result& result
 }
 
 void FileOpener::put_question(const OpenQuestion& question, std::function<void(int)> on_answer) {
-    const std::vector<std::string> buttons{"Open Anyway", "Cancel"};
+    const std::vector<std::string> buttons{tr("Open Anyway"), tr("Cancel")};
     if (asker_) {
         asker_(question.message, question.detail, buttons, std::move(on_answer));
         return;
@@ -310,8 +312,9 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
     const std::string file_title =
         gtkx::take_string(g_filename_display_basename(file_path.c_str()));
     if (!checked.ok) {
-        callbacks_.message("Could not open " + quoted(file_title) + ".");
-        callbacks_.error("Could not open " + quoted(file_title), checked.error);
+        callbacks_.message(fill(tr("Could not open “{title}”."), {{"title", file_title}}));
+        callbacks_.error(fill(tr("Could not open “{title}”"), {{"title", file_title}}),
+                         checked.error);
         file_done();
         return;
     }

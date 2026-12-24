@@ -14,6 +14,7 @@
 
 #include "core/diff_disk.h"
 #include "core/quick_compare.h"
+#include "core/translate.h"
 #include "ui/compare_target.h"
 #include "ui/editor_page.h"
 #include "ui/gtkx/signal.h"
@@ -121,7 +122,7 @@ void MainWindow::compare_with_clipboard() {
     const std::string& title = list_.find(*active)->title;
     DiffLauncher::Request request;
     request.parent = window_;
-    request.left_label = std::string(kClipboardLabel);
+    request.left_label = std::string(tr(kClipboardLabel));
     request.right_label = passage->selection() ? selection_label(title) : editor_label(title);
     request.prepare = [clipboard = clipboard_, held](std::function<void()> ready) {
         auto read = std::make_unique<ClipboardRead>(ClipboardRead{held, std::move(ready)});
@@ -141,7 +142,7 @@ void MainWindow::compare_with_clipboard() {
         return sides;
     };
     request.gone = [held] {
-        return std::string(held->text ? kDiffGoneMessage : kNoClipboardTextMessage);
+        return std::string(tr(held->text ? kDiffGoneMessage : kNoClipboardTextMessage));
     };
     diff_.compare(std::move(request));
 }

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/editor_settings.h"
+#include "core/translate.h"
 #include "ui/main_window.h"
 #include "ui/spell_commands.h"
 
@@ -47,7 +48,7 @@ void MainWindow::next_misspelt(bool forward) {
         return;
     }
     if (!select_misspelt(GTK_TEXT_VIEW(editor->view()), *spelling, forward)) {
-        status_.show_message(kNoMisspeltWords);
+        status_.show_message(tr(kNoMisspeltWords));
     }
 }
 

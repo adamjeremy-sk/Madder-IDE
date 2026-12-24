@@ -139,6 +139,19 @@ TEST_F(PrintPreviewWindowTest, AShorterTextEndsOnItsLastPage) {
     EXPECT_EQ(preview_->page(), 0U);
 }
 
+TEST_F(PrintPreviewWindowTest, WithFewerPagesTheLastOneIsShown) {
+    show(print_test::lines(3000));
+    const std::size_t before = preview_->pages();
+    preview_->go_to(before - 1);
+    vermilion::PrintOptions options = setup_->options();
+    options.header = false; // more room for lines
+    setup_->set_options(options);
+    preview_->refresh();
+    ASSERT_TRUE(pump_until([this] { return preview_->pages() > 0; }));
+    ASSERT_LT(preview_->pages(), before);
+    EXPECT_EQ(preview_->page(), preview_->pages() - 1);
+}
+
 TEST_F(PrintPreviewWindowTest, CtrlPPrintsAndEscapeCloses) {
     show("one\n");
     press(GDK_KEY_p, GDK_CONTROL_MASK);

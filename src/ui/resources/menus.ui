@@ -2,118 +2,118 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
 <!-- Menu bar of the main window: only commands whose feature exists. -->
-<interface>
+<interface domain="vermilion">
   <menu id="menubar">
     <submenu>
-      <attribute name="label">_File</attribute>
+      <attribute name="label" translatable="yes">_File</attribute>
       <section>
-        <item><attribute name="label">_New File</attribute><attribute name="action">win.new-file</attribute></item>
-        <item><attribute name="label">_Open&#x2026;</attribute><attribute name="action">win.open</attribute></item>
+        <item><attribute name="label" translatable="yes">_New File</attribute><attribute name="action">win.new-file</attribute></item>
+        <item><attribute name="label" translatable="yes">_Open&#x2026;</attribute><attribute name="action">win.open</attribute></item>
         <submenu>
-          <attribute name="label">Open Recent</attribute>
+          <attribute name="label" translatable="yes">Open Recent</attribute>
           <section id="recent-files"/>
           <section>
-            <item><attribute name="label">_Clear Recent</attribute><attribute name="action">win.clear-recent</attribute></item>
+            <item><attribute name="label" translatable="yes">_Clear Recent</attribute><attribute name="action">win.clear-recent</attribute></item>
           </section>
         </submenu>
       </section>
       <section>
-        <item><attribute name="label">_Save</attribute><attribute name="action">win.save</attribute></item>
-        <item><attribute name="label">Save _As&#x2026;</attribute><attribute name="action">win.save-as</attribute></item>
+        <item><attribute name="label" translatable="yes">_Save</attribute><attribute name="action">win.save</attribute></item>
+        <item><attribute name="label" translatable="yes">Save _As&#x2026;</attribute><attribute name="action">win.save-as</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_Reload from Disk</attribute><attribute name="action">win.reload-from-disk</attribute></item>
+        <item><attribute name="label" translatable="yes">_Reload from Disk</attribute><attribute name="action">win.reload-from-disk</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">Print Pre_view</attribute><attribute name="action">win.print-preview</attribute></item>
-        <item><attribute name="label">_Print&#x2026;</attribute><attribute name="action">win.print</attribute></item>
+        <item><attribute name="label" translatable="yes">Print Pre_view</attribute><attribute name="action">win.print-preview</attribute></item>
+        <item><attribute name="label" translatable="yes">_Print&#x2026;</attribute><attribute name="action">win.print</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_Close Tab</attribute><attribute name="action">win.close-tab</attribute></item>
+        <item><attribute name="label" translatable="yes">_Close Tab</attribute><attribute name="action">win.close-tab</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_Quit</attribute><attribute name="action">win.quit</attribute></item>
-      </section>
-    </submenu>
-    <submenu>
-      <attribute name="label">_Edit</attribute>
-      <section>
-        <item><attribute name="label">_Undo</attribute><attribute name="action">win.undo</attribute></item>
-        <item><attribute name="label">_Redo</attribute><attribute name="action">win.redo</attribute></item>
-      </section>
-      <section>
-        <item><attribute name="label">Cu_t</attribute><attribute name="action">win.cut</attribute></item>
-        <item><attribute name="label">_Copy</attribute><attribute name="action">win.copy</attribute></item>
-        <item><attribute name="label">_Paste</attribute><attribute name="action">win.paste</attribute></item>
-      </section>
-      <section>
-        <item><attribute name="label">Select _All</attribute><attribute name="action">win.select-all</attribute></item>
-      </section>
-      <section>
-        <item><attribute name="label">_Move Line Up</attribute><attribute name="action">win.move-line-up</attribute></item>
-        <item><attribute name="label">Move Line _Down</attribute><attribute name="action">win.move-line-down</attribute></item>
-      </section>
-      <section>
-        <item><attribute name="label">Insert Page _Break</attribute><attribute name="action">win.insert-page-break</attribute></item>
+        <item><attribute name="label" translatable="yes">_Quit</attribute><attribute name="action">win.quit</attribute></item>
       </section>
     </submenu>
     <submenu>
-      <attribute name="label">_Search</attribute>
+      <attribute name="label" translatable="yes">_Edit</attribute>
       <section>
-        <item><attribute name="label">_Find&#x2026;</attribute><attribute name="action">win.find</attribute></item>
-        <item><attribute name="label">Find _Next</attribute><attribute name="action">win.find-next</attribute></item>
-        <item><attribute name="label">Find _Previous</attribute><attribute name="action">win.find-previous</attribute></item>
-        <item><attribute name="label">_Replace&#x2026;</attribute><attribute name="action">win.replace</attribute></item>
+        <item><attribute name="label" translatable="yes">_Undo</attribute><attribute name="action">win.undo</attribute></item>
+        <item><attribute name="label" translatable="yes">_Redo</attribute><attribute name="action">win.redo</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_Go to Line&#x2026;</attribute><attribute name="action">win.go-to-line</attribute></item>
-      </section>
-    </submenu>
-    <submenu>
-      <attribute name="label">_View</attribute>
-      <section>
-        <item><attribute name="label">_Word Wrap</attribute><attribute name="action">win.word-wrap</attribute></item>
+        <item><attribute name="label" translatable="yes">Cu_t</attribute><attribute name="action">win.cut</attribute></item>
+        <item><attribute name="label" translatable="yes">_Copy</attribute><attribute name="action">win.copy</attribute></item>
+        <item><attribute name="label" translatable="yes">_Paste</attribute><attribute name="action">win.paste</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">Zoom _In</attribute><attribute name="action">win.zoom-in</attribute></item>
-        <item><attribute name="label">Zoom _Out</attribute><attribute name="action">win.zoom-out</attribute></item>
-        <item><attribute name="label">Normal _Size</attribute><attribute name="action">win.zoom-normal</attribute></item>
+        <item><attribute name="label" translatable="yes">Select _All</attribute><attribute name="action">win.select-all</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_Next Tab</attribute><attribute name="action">win.next-tab</attribute></item>
-        <item><attribute name="label">_Previous Tab</attribute><attribute name="action">win.previous-tab</attribute></item>
+        <item><attribute name="label" translatable="yes">_Move Line Up</attribute><attribute name="action">win.move-line-up</attribute></item>
+        <item><attribute name="label" translatable="yes">Move Line _Down</attribute><attribute name="action">win.move-line-down</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label" translatable="yes">Insert Page _Break</attribute><attribute name="action">win.insert-page-break</attribute></item>
       </section>
     </submenu>
     <submenu>
-      <attribute name="label">_Tools</attribute>
+      <attribute name="label" translatable="yes">_Search</attribute>
       <section>
-        <item><attribute name="label">Compare with _Disk</attribute><attribute name="action">win.compare-with-disk</attribute></item>
-        <item><attribute name="label">Compare with Clip_board</attribute><attribute name="action">win.compare-with-clipboard</attribute></item>
-        <item><attribute name="label">_Rearview Diff</attribute><attribute name="action">win.rearview-diff</attribute></item>
+        <item><attribute name="label" translatable="yes">_Find&#x2026;</attribute><attribute name="action">win.find</attribute></item>
+        <item><attribute name="label" translatable="yes">Find _Next</attribute><attribute name="action">win.find-next</attribute></item>
+        <item><attribute name="label" translatable="yes">Find _Previous</attribute><attribute name="action">win.find-previous</attribute></item>
+        <item><attribute name="label" translatable="yes">_Replace&#x2026;</attribute><attribute name="action">win.replace</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_Check Spelling</attribute><attribute name="action">win.check-spelling</attribute></item>
-        <item><attribute name="label">_Next Misspelt Word</attribute><attribute name="action">win.next-misspelt</attribute></item>
-        <item><attribute name="label">_Previous Misspelt Word</attribute><attribute name="action">win.previous-misspelt</attribute></item>
-      </section>
-      <section>
-        <item><attribute name="label">_Settings&#x2026;</attribute><attribute name="action">win.settings</attribute></item>
+        <item><attribute name="label" translatable="yes">_Go to Line&#x2026;</attribute><attribute name="action">win.go-to-line</attribute></item>
       </section>
     </submenu>
     <submenu>
-      <attribute name="label">_Help</attribute>
+      <attribute name="label" translatable="yes">_View</attribute>
       <section>
-        <item><attribute name="label">_Index</attribute><attribute name="action">win.help-index</attribute></item>
+        <item><attribute name="label" translatable="yes">_Word Wrap</attribute><attribute name="action">win.word-wrap</attribute></item>
       </section>
       <section>
-        <item><attribute name="label">_About</attribute><attribute name="action">win.about</attribute></item>
+        <item><attribute name="label" translatable="yes">Zoom _In</attribute><attribute name="action">win.zoom-in</attribute></item>
+        <item><attribute name="label" translatable="yes">Zoom _Out</attribute><attribute name="action">win.zoom-out</attribute></item>
+        <item><attribute name="label" translatable="yes">Normal _Size</attribute><attribute name="action">win.zoom-normal</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label" translatable="yes">_Next Tab</attribute><attribute name="action">win.next-tab</attribute></item>
+        <item><attribute name="label" translatable="yes">_Previous Tab</attribute><attribute name="action">win.previous-tab</attribute></item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Tools</attribute>
+      <section>
+        <item><attribute name="label" translatable="yes">Compare with _Disk</attribute><attribute name="action">win.compare-with-disk</attribute></item>
+        <item><attribute name="label" translatable="yes">Compare with Clip_board</attribute><attribute name="action">win.compare-with-clipboard</attribute></item>
+        <item><attribute name="label" translatable="yes">_Rearview Diff</attribute><attribute name="action">win.rearview-diff</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label" translatable="yes">_Check Spelling</attribute><attribute name="action">win.check-spelling</attribute></item>
+        <item><attribute name="label" translatable="yes">_Next Misspelt Word</attribute><attribute name="action">win.next-misspelt</attribute></item>
+        <item><attribute name="label" translatable="yes">_Previous Misspelt Word</attribute><attribute name="action">win.previous-misspelt</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label" translatable="yes">_Settings&#x2026;</attribute><attribute name="action">win.settings</attribute></item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Help</attribute>
+      <section>
+        <item><attribute name="label" translatable="yes">_Index</attribute><attribute name="action">win.help-index</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="label" translatable="yes">_About</attribute><attribute name="action">win.about</attribute></item>
       </section>
     </submenu>
   </menu>
   <!-- Status bar menus (M2.2): Encoding and Line Ending panels. -->
   <menu id="encoding-menu">
     <section>
-      <attribute name="label">Reopen as</attribute>
+      <attribute name="label" translatable="yes">Reopen as</attribute>
       <item><attribute name="label">UTF-8</attribute><attribute name="action">win.reopen-encoding</attribute><attribute name="target">utf-8</attribute></item>
       <item><attribute name="label">UTF-16 LE</attribute><attribute name="action">win.reopen-encoding</attribute><attribute name="target">utf-16le</attribute></item>
       <item><attribute name="label">UTF-16 BE</attribute><attribute name="action">win.reopen-encoding</attribute><attribute name="target">utf-16be</attribute></item>
@@ -121,9 +121,9 @@
       <item><attribute name="label">Latin-1</attribute><attribute name="action">win.reopen-encoding</attribute><attribute name="target">latin-1</attribute></item>
     </section>
     <section>
-      <attribute name="label">Save as</attribute>
+      <attribute name="label" translatable="yes">Save as</attribute>
       <item><attribute name="label">UTF-8</attribute><attribute name="action">win.save-encoding</attribute><attribute name="target">utf-8</attribute></item>
-      <item><attribute name="label">UTF-8 with BOM</attribute><attribute name="action">win.save-encoding</attribute><attribute name="target">utf-8-bom</attribute></item>
+      <item><attribute name="label" translatable="yes">UTF-8 with BOM</attribute><attribute name="action">win.save-encoding</attribute><attribute name="target">utf-8-bom</attribute></item>
       <item><attribute name="label">UTF-16 LE</attribute><attribute name="action">win.save-encoding</attribute><attribute name="target">utf-16le</attribute></item>
       <item><attribute name="label">UTF-16 BE</attribute><attribute name="action">win.save-encoding</attribute><attribute name="target">utf-16be</attribute></item>
       <item><attribute name="label">Windows-1252</attribute><attribute name="action">win.save-encoding</attribute><attribute name="target">windows-1252</attribute></item>
@@ -132,7 +132,7 @@
   </menu>
   <menu id="line-ending-menu">
     <section>
-      <attribute name="label">Convert to</attribute>
+      <attribute name="label" translatable="yes">Convert to</attribute>
       <item><attribute name="label">LF</attribute><attribute name="action">win.line-ending</attribute><attribute name="target">lf</attribute></item>
       <item><attribute name="label">CRLF</attribute><attribute name="action">win.line-ending</attribute><attribute name="target">crlf</attribute></item>
       <item><attribute name="label">CR</attribute><attribute name="action">win.line-ending</attribute><attribute name="target">cr</attribute></item>

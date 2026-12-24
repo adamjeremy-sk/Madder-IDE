@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 namespace {
@@ -148,22 +150,19 @@ std::string reopen_message(const ReopenPlan& plan) {
     if (plan.messages.empty() && plan.over_limit == 0) {
         return std::string();
     }
-    std::string text = "Not reopened: ";
-    for (std::size_t i = 0; i < plan.messages.size(); ++i) {
-        if (i != 0) {
-            text += "; ";
-        }
-        text += plan.messages[i];
-    }
+    std::vector<std::string> reasons = plan.messages;
     if (plan.over_limit != 0) {
-        if (!plan.messages.empty()) {
-            text += "; ";
-        }
-        text += std::to_string(plan.over_limit);
-        text += plan.over_limit == 1 ? " file" : " files";
-        text += " over the limit of " + std::to_string(kReopenLimit);
+        reasons.push_back(fill(
+            tr_count("{count} file over the limit of {limit}",
+                     "{count} files over the limit of {limit}", plan.over_limit),
+            {{"count", std::to_string(plan.over_limit)}, {"limit", std::to_string(kReopenLimit)}}));
     }
-    return text;
+    std::string list;
+    for (const std::string& reason : reasons) {
+        list += (list.empty() ? "" : "; ") + reason;
+    }
+    // Translators: {reasons} is one or more, with "; " between them.
+    return fill(tr("Not reopened: {reasons}"), {{"reasons", list}});
 }
 
 } // namespace vermilion

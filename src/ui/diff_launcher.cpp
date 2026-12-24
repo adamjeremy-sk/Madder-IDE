@@ -11,6 +11,7 @@
 
 #include "core/diff_choice.h"
 #include "core/text_lines.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 
@@ -108,7 +109,7 @@ void DiffLauncher::start() {
     }
     prepared_ = std::make_shared<bool>(true);
     busy_ = true;
-    window_->view().show_message(std::string(kDiffComparingMessage));
+    window_->view().show_message(std::string(tr(kDiffComparingMessage)));
     current_.prepare([this, wanted = std::weak_ptr<bool>(prepared_)] {
         if (!wanted.expired()) {
             prepared_.reset(); // a second call does nothing
@@ -137,7 +138,7 @@ void DiffLauncher::choose(const DiffChange& change, DiffChoice choice) {
     }
     watch_.reset(); // the choice changes the text too
     if (!current_.target.choose(made)) {
-        start_again(change.b_begin, std::string(kDiffChoiceLateMessage));
+        start_again(change.b_begin, std::string(tr(kDiffChoiceLateMessage)));
         return;
     }
     chosen_lines_.push_back(change.b_begin);
@@ -151,14 +152,14 @@ void DiffLauncher::take_back() {
     std::shared_ptr<void> watch = std::move(watch_);
     if (!current_.target.take_back()) {
         watch_ = std::move(watch);
-        window_->view().say(std::string(kDiffNothingToTakeBackMessage));
+        window_->view().say(std::string(tr(kDiffNothingToTakeBackMessage)));
         return;
     }
     const std::size_t line = chosen_lines_.empty() ? 0 : chosen_lines_.back();
     if (!chosen_lines_.empty()) {
         chosen_lines_.pop_back();
     }
-    start_again(line, std::string(kDiffTakenBackMessage));
+    start_again(line, std::string(tr(kDiffTakenBackMessage)));
 }
 
 void DiffLauncher::take_sides() {
@@ -172,14 +173,14 @@ void DiffLauncher::take_sides() {
     if (!sides) {
         busy_ = false;
         view.offer_choices(false, false);
-        view.show_message(current_.gone ? current_.gone() : std::string(kDiffGoneMessage));
+        view.show_message(current_.gone ? current_.gone() : std::string(tr(kDiffGoneMessage)));
         release_read();
         return;
     }
     const std::string time = clock_();
     view.set_titles(diff_title(current_.left_label, time), diff_title(current_.right_label, time));
     if (!again_) {
-        view.show_message(std::string(kDiffComparingMessage));
+        view.show_message(std::string(tr(kDiffComparingMessage)));
     }
     view.offer_choices(static_cast<bool>(current_.target.choose),
                        current_.target.can_change && current_.target.can_change());
@@ -219,7 +220,7 @@ void DiffLauncher::on_report(DiffReport report) {
     const bool place = std::any_of(report.layout.changes.begin(), report.layout.changes.end(),
                                    [](const DiffChange& c) { return c.place != kNoPlace; });
     if (message.empty() && again.had_place && !place) {
-        message = std::string(kDiffAllDecidedMessage);
+        message = std::string(tr(kDiffAllDecidedMessage));
     }
     window_->view().show_again(report, again.right_line, message, [this] { busy_ = false; });
 }

@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
 #include "ui/print_layout.h"
@@ -22,9 +23,9 @@
 namespace vermilion::ui {
 
 // The ticks, in the dialog and in the preview.
-inline constexpr const char* kPrintColoursLabel = "_Colours";
-inline constexpr const char* kPrintNumbersLabel = "_Line numbers";
-inline constexpr const char* kPrintHeaderLabel = "_Header with the name and the page";
+inline constexpr const char* kPrintColoursLabel = tr_later("_Colours");
+inline constexpr const char* kPrintNumbersLabel = tr_later("_Line numbers");
+inline constexpr const char* kPrintHeaderLabel = tr_later("_Header with the name and the page");
 
 // The paper of a page setup with the white edges, at the person's scale in percent.
 PrintPaper paper_of(GtkPageSetup* page_setup, double scale_percent);

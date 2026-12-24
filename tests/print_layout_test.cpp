@@ -138,7 +138,7 @@ TEST_F(PrintLayoutTest, ASelectionKeepsItsLineNumbers) {
     const Sheet part(*layout_, 0, paper_);
     lay_out("line 201\nline 202\n");
     const Sheet alone(*layout_, 0, paper_);
-    EXPECT_GT(part.ink(), alone.ink()); // "201" and "202" against "1" and "2"
+    EXPECT_GT(part.ink(), alone.ink() + 20); // "201" and "202" against "1" and "2"
 }
 
 TEST_F(PrintLayoutTest, WideTabsAndANarrowSheetStillFit) {

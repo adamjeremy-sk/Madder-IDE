@@ -14,15 +14,12 @@
 #include <optional>
 
 #include "core/file_stamp.h"
+#include "core/path_error.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 namespace {
-
-// The error for a path that could not be read: "Could not read PATH: REASON".
-Error read_error(const std::string& path, const std::string& reason) {
-    return Error{"Could not read " + path + ": " + reason};
-}
 
 // The REASON for a file of this type that is not to be read, or nothing for a regular file.
 std::optional<std::string> refusal(mode_t mode) {
@@ -32,7 +29,7 @@ std::optional<std::string> refusal(mode_t mode) {
     if (S_ISDIR(mode)) {
         return std::string(g_strerror(EISDIR));
     }
-    return std::string(RegularFile::kNotRegularReason);
+    return std::string(tr(RegularFile::kNotRegularReason));
 }
 
 } // namespace

@@ -23,8 +23,8 @@ std::string match_count_message(int position, int count);
 std::string wrapped_message(bool forward);
 
 // After Replace All: "Nothing to replace" (0), "Replaced 1 match", "Replaced 42 matches"
-// (through with_commas(): "Replaced 1,234 matches").
-std::string replaced_message(std::uint64_t count);
+// (through with_commas(): "Replaced 1,234 matches"); with `in_selection`, " in the selection" too.
+std::string replaced_message(std::uint64_t count, bool in_selection = false);
 
 // "This document is read-only, so nothing can be replaced in it."
 std::string replace_read_only_message();
@@ -35,8 +35,8 @@ std::string replace_read_only_message();
 std::string replacing_message(std::uint64_t replaced, std::uint64_t total);
 
 // After a Replace All job was cancelled: "Stopped, nothing was replaced" (0), "Stopped after
-// replacing 1 match", "Stopped after replacing 1,234 matches".
-std::string replace_stopped_message(std::uint64_t replaced);
+// replacing 1 match", "Stopped after replacing 1,234 matches"; `in_selection` as above.
+std::string replace_stopped_message(std::uint64_t replaced, bool in_selection = false);
 
 // When the search gave up because the regular expression needed too much work on the text
 // (PCRE2's match, depth or heap limit, which GLib reports as G_REGEX_ERROR_MATCH): "Search
@@ -51,10 +51,10 @@ std::string replace_gave_up_message(std::uint64_t replaced, bool in_selection);
 
 // GLib words its errors "Error while compiling regular expression <q>(<q> at char 1: missing
 // terminating )" (compiling) and "Error while parsing replacement text <q>\e<q> at char 1:
-// unknown escape sequence" (replacements), where <q> is a typographic quote character. The reason
-// is the text after the last " at char <digits>: " in the message; a message of another shape
-// (the replacement rules of core/search_replacement.h have their own sentences) is returned
-// unchanged.
+// unknown escape sequence" (replacements), where <q> is a typographic quote character, or the same
+// in the language of the system. The reason is the text after the last "<digits>: " in the
+// message; a message of another shape (the replacement rules of core/search_replacement.h have
+// their own sentences) is returned unchanged.
 std::string error_reason(const std::string& message);
 
 // "Not a valid pattern: " + error_reason(message).

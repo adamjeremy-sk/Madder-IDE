@@ -18,21 +18,22 @@
 #include "core/diff_source.h"
 #include "core/settings_keys.h"
 #include "core/text_format.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 // The names of the sides of the file on disk against the editor's text: in a sentence, and after
 // line numbers.
-inline constexpr std::string_view kDiskName = "the file on disk";
-inline constexpr std::string_view kDiskPlace = "on disk";
-inline constexpr std::string_view kEditorName = "the text in the editor";
-inline constexpr std::string_view kEditorPlace = "in the editor";
+inline constexpr const char* kDiskName = tr_later("the file on disk");
+inline constexpr const char* kDiskPlace = tr_later("on disk");
+inline constexpr const char* kEditorName = tr_later("the text in the editor");
+inline constexpr const char* kEditorPlace = tr_later("in the editor");
 
 // A file is read in blocks of this many bytes.
 inline constexpr std::size_t kDiffReadBlock = 64 * 1024;
 
 // The reason given for a path that is neither a regular file nor a folder (a pipe, a device).
-inline constexpr std::string_view kNotRegularFile = "Not a regular file";
+inline constexpr const char* kNotRegularFile = tr_later("Not a regular file");
 
 enum class SourceKind {
     File, // the bytes of the file at `path`, read by read_sides()

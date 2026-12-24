@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "core/print_options.h"
+#include "core/translate.h"
 #include "ui/gtkx/signal.h"
 #include "ui/gtkx/string.h"
 #include "ui/window_title.h"
@@ -60,7 +61,7 @@ PrintJob::PrintJob(Document document, PrintSetup& setup, std::function<void(cons
     gtk_print_operation_set_has_selection(operation, document_.text->has_selection());
     gtk_print_operation_set_show_progress(operation, TRUE);
     gtk_print_operation_set_job_name(operation, document_.look.name.c_str());
-    gtk_print_operation_set_custom_tab_label(operation, "Text");
+    gtk_print_operation_set_custom_tab_label(operation, tr("Text"));
     const gtkx::ObjectPtr<GtkPrintSettings> settings = setup_.settings();
     gtk_print_settings_set(settings.get(), GTK_PRINT_SETTINGS_OUTPUT_BASENAME,
                            file_stem(document_.look.name).c_str());
@@ -126,9 +127,9 @@ GtkWidget* PrintJob::build_options() {
         return check;
     };
     const PrintOptions& options = setup_.options();
-    colours_ = tick(kPrintColoursLabel, options.colours);
-    numbers_ = tick(kPrintNumbersLabel, options.line_numbers);
-    header_ = tick(kPrintHeaderLabel, options.header);
+    colours_ = tick(tr(kPrintColoursLabel), options.colours);
+    numbers_ = tick(tr(kPrintNumbersLabel), options.line_numbers);
+    header_ = tick(tr(kPrintHeaderLabel), options.header);
     g_set_weak_pointer(&options_, box);
     return box;
 }
@@ -221,7 +222,7 @@ void PrintJob::done(GtkPrintOperationResult result) {
         gtk_print_operation_get_error(operation_.get(), &raw);
         const std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
         outcome.end = End::Failed;
-        outcome.detail = error ? error->message : "unknown error";
+        outcome.detail = error ? error->message : tr("unknown error");
     }
     finish(outcome);
 }

@@ -11,6 +11,7 @@
 
 #include "core/external_messages.h"
 #include "core/save_messages.h"
+#include "core/translate.h"
 #include "ui/close_dialog.h"
 #include "ui/editor_page.h"
 #include "ui/gtkx/string.h"
@@ -68,7 +69,7 @@ void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
         return;
     }
     auto dialog = gtkx::ObjectPtr<GtkFileDialog>::adopt(gtk_file_dialog_new());
-    gtk_file_dialog_set_title(dialog.get(), "Save As");
+    gtk_file_dialog_set_title(dialog.get(), tr("Save As"));
     gtk_file_dialog_set_modal(dialog.get(), TRUE);
     if (record->path.empty()) {
         // An untitled document is offered in the home folder. g_get_home_dir() is borrowed.
@@ -153,8 +154,8 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
     }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
-    ask(parent_, question.message, question.detail, {"Save", "Close Without Saving", "Cancel"},
-        [this, id](int button) {
+    ask(parent_, question.message, question.detail,
+        {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
             if (button == kSave) {
                 save_decided(id, [this, id](bool saved) {
                     if (saved) {
@@ -256,8 +257,8 @@ void SaveController::next_quit_question() {
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
     quit_asking_ = true;
-    ask(parent_, question.message, question.detail, {"Save", "Close Without Saving", "Cancel"},
-        [this, id](int button) {
+    ask(parent_, question.message, question.detail,
+        {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
             quit_asking_ = false;
             if (button == kSave) {
                 quit_saving_ = id;
@@ -349,7 +350,7 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
     }
     ++save_anyway_open_;
     save_wait_.stop();
-    ask(parent_, question.message, question.detail, {"Save Anyway", "Cancel"},
+    ask(parent_, question.message, question.detail, {tr("Save Anyway"), tr("Cancel")},
         [this, id, pending](int button) {
             --save_anyway_open_;
             if (button == 0) {

@@ -35,6 +35,16 @@ std::string resource_text(const char* path) {
     return std::string(data, size);
 }
 
+// The menus' text without the marks for the translators, which stand in every label.
+std::string menus_text() {
+    const std::string mark = " translatable=\"yes\"";
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    for (std::size_t at = ui.find(mark); at != std::string::npos; at = ui.find(mark, at)) {
+        ui.erase(at, mark.size());
+    }
+    return ui;
+}
+
 // The big-endian 32-bit number at offset; the caller checks that four bytes are there.
 std::uint32_t read_be32(const std::string& data, std::size_t offset) {
     std::uint32_t value = 0;
@@ -135,13 +145,13 @@ TEST(UiResources, ReplaceWindowHasItsRule) {
 }
 
 TEST(UiResources, SearchMenuHasFind) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("_Search"), std::string::npos);
     EXPECT_NE(ui.find("win.find"), std::string::npos);
 }
 
 TEST(UiResources, SearchMenuHasReplace) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("win.replace"), std::string::npos);
 }
 
@@ -151,14 +161,14 @@ TEST(UiResources, GotoLineWindowHasItsRule) {
 }
 
 TEST(UiResources, SearchMenuHasFindNextAndFindPrevious) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("win.find-next</attribute>"), std::string::npos);
     EXPECT_NE(ui.find("win.find-previous</attribute>"), std::string::npos);
 }
 
 // The Search menu reads Find, Find Next, Find Previous, Replace, Go to Line.
 TEST(UiResources, SearchMenuOrder) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const char* order[] = {"win.find</attribute>", "win.find-next</attribute>",
                            "win.find-previous</attribute>", "win.replace</attribute>",
                            "win.go-to-line</attribute>"};
@@ -173,19 +183,19 @@ TEST(UiResources, SearchMenuOrder) {
 }
 
 TEST(UiResources, SearchMenuHasGotoLine) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("win.go-to-line"), std::string::npos);
 }
 
 TEST(UiResources, FileMenuHasReloadFromDisk) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("_Reload from Disk</attribute>"), std::string::npos);
     EXPECT_NE(ui.find("win.reload-from-disk</attribute>"), std::string::npos);
 }
 
 // The File menu reads Save As, Reload from Disk, Close Tab (Reload has a section of its own).
 TEST(UiResources, FileMenuOrder) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const char* order[] = {"win.save-as</attribute>", "win.reload-from-disk</attribute>",
                            "win.close-tab</attribute>"};
     std::size_t last = 0;
@@ -201,7 +211,7 @@ TEST(UiResources, FileMenuOrder) {
 // Compare with Disk is a tool (Adam, 2026-12-01): in Tools, above Settings with a line between
 // them (a section of its own), and in no other menu.
 TEST(UiResources, ToolsMenuHasCompareWithDiskAboveSettings) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const std::size_t tools = ui.find("label\">_Tools</attribute>");
     ASSERT_NE(tools, std::string::npos);
     const std::size_t label = ui.find("Compare with _Disk</attribute>");
@@ -230,7 +240,7 @@ TEST(UiResources, ToolsMenuHasCompareWithDiskAboveSettings) {
 // Spell checking (LB-34): Check Spelling, Next and Previous Misspelt Word in a section of their own
 // between Compare with Disk and Settings, each in one menu only.
 TEST(UiResources, ToolsMenuHasTheSpellingItemsBetweenCompareAndSettings) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const char* order[] = {
         "label\">_Tools</attribute>",
         "win.compare-with-disk</attribute>",
@@ -256,7 +266,7 @@ TEST(UiResources, ToolsMenuHasTheSpellingItemsBetweenCompareAndSettings) {
 }
 
 TEST(UiResources, ToolsMenuHasSettings) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("_Tools</attribute>"), std::string::npos);
     EXPECT_NE(ui.find("_Settings&#x2026;</attribute>"), std::string::npos);
     EXPECT_NE(ui.find("win.settings</attribute>"), std::string::npos);
@@ -264,7 +274,7 @@ TEST(UiResources, ToolsMenuHasSettings) {
 
 // The menu bar reads File, Edit, Search, View, Tools, Help.
 TEST(UiResources, ToolsMenuSitsBetweenViewAndHelp) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const char* order[] = {"label\">_View</attribute>", "win.previous-tab</attribute>",
                            "label\">_Tools</attribute>", "win.settings</attribute>",
                            "label\">_Help</attribute>"};
@@ -305,7 +315,7 @@ TEST(UiResources, BothStructuresHaveTheRulesOfEveryWindow) {
 }
 
 TEST(UiResources, MenuBarUsesWindowActions) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     EXPECT_NE(ui.find("<menu id=\"menubar\">"), std::string::npos);
     EXPECT_NE(ui.find("win.new-file"), std::string::npos);
     EXPECT_NE(ui.find("win.open"), std::string::npos);
@@ -444,7 +454,7 @@ TEST(UiResources, HelpPageViewIsDrawnInTheFieldColours) {
 // File > Open Recent (M2.7c): a submenu right under Open..., labelled with no access letter, that
 // holds the section of the entries and then Clear Recent in a section of its own.
 TEST(UiResources, FileMenuHasOpenRecentUnderOpen) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const char* order[] = {"label\">_File</attribute>",
                            "win.open</attribute>",
                            "<submenu>",
@@ -467,7 +477,7 @@ TEST(UiResources, FileMenuHasOpenRecentUnderOpen) {
 }
 
 TEST(UiResources, OpenRecentComesRightAfterOpen) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const std::size_t open = ui.find("win.open</attribute>");
     const std::size_t recent = ui.find("label\">Open Recent</attribute>");
     ASSERT_NE(open, std::string::npos);
@@ -481,7 +491,7 @@ TEST(UiResources, OpenRecentComesRightAfterOpen) {
 // The window fills the section (ui/recent_menu.h): the file leaves it empty and names neither the
 // entries' action nor the empty line's.
 TEST(UiResources, OpenRecentEntriesComeFromTheWindow) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    std::string ui = menus_text();
     const std::size_t section = ui.find("recent-files");
     ASSERT_NE(section, std::string::npos);
     EXPECT_EQ(ui.find("recent-files", section + 1), std::string::npos);

@@ -16,6 +16,7 @@
 #include "core/early_option.h"
 #include "core/editor_program.h"
 #include "core/recovery_store.h"
+#include "core/translate.h"
 #include "core/version.h"
 #include "ui/program.h"
 
@@ -25,7 +26,10 @@ namespace {
 // output does not take the whole text.
 int print_out(const std::string& text) {
     if (std::fputs(text.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
-        std::fprintf(stderr, "Could not write to standard output: %s\n", g_strerror(errno));
+        const std::string reason = g_strerror(errno);
+        const std::string line = vermilion::fill(
+            vermilion::tr("Could not write to standard output: {reason}"), {{"reason", reason}});
+        std::fprintf(stderr, "%s\n", line.c_str());
         return 1;
     }
     return 0;
@@ -65,7 +69,7 @@ namespace vermilion::ui {
 int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
     switch (option) {
     case vermilion::EarlyOption::Help:
-        return print_out(info.usage ? info.usage : "");
+        return print_out(info.usage ? vermilion::tr(info.usage) : "");
     case vermilion::EarlyOption::Version:
         return print_out(vermilion::version_line(vermilion::program_name(info.program)) + "\n");
     case vermilion::EarlyOption::MakeDefault:

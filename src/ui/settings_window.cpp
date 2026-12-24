@@ -3,6 +3,7 @@
 // Builds the Settings window and keeps the working copy of the settings.
 
 #include "ui/settings_window.h"
+#include "core/translate.h"
 
 #include <gtk/gtk.h>
 
@@ -31,7 +32,7 @@ bool SettingsWindow::is_open() const {
 }
 
 void SettingsWindow::build(GtkWindow* parent) {
-    gtk_window_set_title(window_, "Settings");
+    gtk_window_set_title(window_, tr("Settings"));
     gtk_window_set_transient_for(window_, parent);
     gtk_window_set_destroy_with_parent(window_, TRUE);
     gtk_window_set_modal(window_, TRUE);
@@ -53,9 +54,9 @@ void SettingsWindow::build(GtkWindow* parent) {
     GtkWidget* buttons =
         gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kButtonSpacing); // floating; the box takes it over
     gtk_widget_set_halign(buttons, GTK_ALIGN_END);
-    ok_ = gtk_button_new_with_mnemonic("_OK");         // floating; the box takes it over
-    cancel_ = gtk_button_new_with_mnemonic("_Cancel"); // floating; the box takes it over
-    apply_ = gtk_button_new_with_mnemonic("_Apply");   // floating; the box takes it over
+    ok_ = gtk_button_new_with_mnemonic(tr("_OK"));         // floating; the box takes it over
+    cancel_ = gtk_button_new_with_mnemonic(tr("_Cancel")); // floating; the box takes it over
+    apply_ = gtk_button_new_with_mnemonic(tr("_Apply"));   // floating; the box takes it over
     gtk_box_append(GTK_BOX(buttons), ok_);
     gtk_box_append(GTK_BOX(buttons), cancel_);
     gtk_box_append(GTK_BOX(buttons), apply_);

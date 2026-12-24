@@ -10,6 +10,7 @@
 
 #include "core/log.h"
 #include "core/recovery_store.h"
+#include "core/translate.h"
 #include "ui/document_tabs_page.h"
 #include "ui/gtkx/string.h"
 
@@ -138,7 +139,7 @@ std::optional<CursorStatus> DocumentTabs::active_status() const {
     CursorStatus status = page->editor.status();
     status.encoding = encoding_label(record->format);
     status.line_ending =
-        record->mixed_line_endings ? "Mixed" : line_ending_label(record->format.line_ending);
+        record->mixed_line_endings ? tr("Mixed") : line_ending_label(record->format.line_ending);
     return status;
 }
 
@@ -236,7 +237,7 @@ void DocumentTabs::refresh_label(Page& page) {
                               : gtkx::take_string(g_filename_display_name(record->path.c_str()));
     const bool last = last_tab_ == page.id;
     if (last) {
-        tooltip += "\nLast tab: Rearview Diff compares with this one";
+        tooltip += std::string("\n") + tr("Last tab: Rearview Diff compares with this one");
     }
     page.editor.set_label(record->title, tooltip, record->needs_save());
     GtkWidget* tab = gtk_widget_get_parent(page.editor.tab()); // borrowed; null before the append

@@ -11,6 +11,7 @@
 #include "core/file_stamp.h"
 #include "core/quick_compare.h"
 #include "core/text_merge.h"
+#include "core/translate.h"
 #include "ui/editor_page.h"
 #include "ui/file_inspector.h"
 #include "ui/file_watcher.h"
@@ -53,7 +54,7 @@ private:
             } else if (seen.disk.exists != self->first_->exists ||
                        seen.disk.mtime_us != self->first_->mtime_us ||
                        seen.disk.size != self->first_->size) {
-                self->changed_(changed_note(kDiskName));
+                self->changed_(changed_note(tr(kDiskName)));
             }
         });
     }
@@ -92,10 +93,10 @@ void CompareTarget::join(DiffLauncher::Request& request, std::string file,
                      other](std::function<void(const std::string&)> changed) {
         auto watch = std::make_shared<CompareWatch>(std::move(changed));
         if (const EditorPage* page = self->tabs_.editor(self->id_)) {
-            watch->follow_text(page->buffer(), kEditorName);
+            watch->follow_text(page->buffer(), tr(kEditorName));
         }
         if (const EditorPage* page = other ? self->tabs_.editor(*other) : nullptr) {
-            watch->follow_text(page->buffer(), kLastTabName);
+            watch->follow_text(page->buffer(), tr(kLastTabName));
         }
         if (!file.empty()) {
             watch->follow_file(file);

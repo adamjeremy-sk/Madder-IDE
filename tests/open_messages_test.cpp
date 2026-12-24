@@ -26,10 +26,6 @@ DocumentRecord record_named(const std::string& title) {
     return record;
 }
 
-TEST(OpenMessages, Quoted) {
-    EXPECT_EQ(vermilion::quoted("a.txt"), std::string("\u201ca.txt\u201d"));
-}
-
 TEST(OpenMessages, NoQuestionWithoutWarning) {
     OpenQuestion question = vermilion::open_question("a.txt", OpenWarning::None, 10);
     EXPECT_TRUE(question.message.empty());
@@ -46,7 +42,7 @@ TEST(OpenMessages, BinaryQuestion) {
 TEST(OpenMessages, LongLineQuestion) {
     OpenQuestion question = vermilion::open_question("one.txt", OpenWarning::LongLine, 2000000);
     EXPECT_EQ(question.message,
-              std::string("\u201cone.txt\u201d has a line of 2000000 characters."));
+              std::string("\u201cone.txt\u201d has a line of 2,000,000 characters."));
     EXPECT_EQ(question.detail,
               std::string("Lines this long can make the editor slow or stop responding."));
 }

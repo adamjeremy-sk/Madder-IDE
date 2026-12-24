@@ -9,6 +9,7 @@
 #include "core/external_messages.h"
 #include "core/result.h"
 #include "core/settings_keys.h"
+#include "core/translate.h"
 #include "ui/banner_offer.h"
 #include "ui/check_question.h"
 #include "ui/close_dialog.h"
@@ -116,7 +117,7 @@ void TabsExternalHost::back_on_disk(DocumentId id) {
 
 void TabsExternalHost::ask_reload_anyway(const std::string& message, const std::string& detail,
                                          std::function<void()> go) {
-    ask_discard(parent_, message, detail, "Reload Anyway", std::move(go));
+    ask_discard(parent_, message, detail, tr("Reload Anyway"), std::move(go));
 }
 
 void TabsExternalHost::ask_reload(const std::string& message, const std::string& detail,

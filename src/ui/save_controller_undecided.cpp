@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "core/external_messages.h"
+#include "core/translate.h"
 #include "ui/close_dialog.h"
 #include "ui/editor_page.h"
 #include "ui/save_controller.h"
@@ -37,7 +38,8 @@ void SaveController::ask_undecided(DocumentId id, std::size_t places,
         }
         return;
     }
-    ask(parent_, question.message, question.detail, {"Save Anyway", "Show Diff", "Cancel"},
+    ask(parent_, question.message, question.detail,
+        {tr("Save Anyway"), tr("Show Diff"), tr("Cancel")},
         [this, id, done = std::move(done)](int button) {
             if (button == 0) {
                 save_decided(id, done);

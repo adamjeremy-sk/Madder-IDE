@@ -9,10 +9,13 @@
 #include <cstdint>
 #include <string>
 
+#include "core/translate.h"
+
 namespace vermilion::ui {
 
 // What the window shows when the typed text is not a line number or line:column.
-inline constexpr char kJumpHint[] = "Type a line number, or line:column, for example 120:8.";
+inline constexpr const char* kJumpHint =
+    tr_later("Type a line number, or line:column, for example 120:8.");
 
 enum class JumpKind {
     Invalid, // the typed text was not understood; nothing moved

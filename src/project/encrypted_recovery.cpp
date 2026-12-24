@@ -13,6 +13,7 @@
 #include <string>
 
 #include "core/recovery_store.h"
+#include "core/translate.h"
 #include "project/project_folder.h"
 
 namespace vermilion {
@@ -48,7 +49,7 @@ Result<RecoveryFolder> encrypted_recovery_folder(const std::string& mount_point)
     if (vermilion.fd < 0) {
         const int error = mount.fd < 0 ? mount.error : vermilion.error;
         const std::string reason = error == ELOOP || error == ENOTDIR
-                                       ? std::string(kRecoveryLinkMessage)
+                                       ? std::string(tr(kRecoveryLinkMessage))
                                        : std::string("open folder: ") + g_strerror(error);
         return Made::err(Error{"Could not open " + path + ": " + reason});
     }

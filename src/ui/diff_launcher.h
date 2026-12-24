@@ -19,6 +19,7 @@
 #include "core/diff_job.h"
 #include "core/editor_look.h"
 #include "core/settings_keys.h"
+#include "core/translate.h"
 #include "ui/background_task.h"
 #include "ui/diff_window.h"
 #include "ui/gtkx/signal.h"
@@ -26,24 +27,24 @@
 namespace vermilion::ui {
 
 // The status line while the two sides are read and compared (both panes are empty then).
-inline constexpr std::string_view kDiffComparingMessage = "Comparing...";
+inline constexpr const char* kDiffComparingMessage = tr_later("Comparing...");
 // The status line when a comparison cannot start because what a side comes from is gone (Refresh
 // after the document was closed); both panes are empty and the titles stay.
-inline constexpr std::string_view kDiffGoneMessage =
-    "Cannot compare again: the document was closed.";
+inline constexpr const char* kDiffGoneMessage =
+    tr_later("Cannot compare again: the document was closed.");
 
 // The time of day that the pane titles carry: "12:04:31".
 using DiffClock = std::function<std::string()>;
 
 // The status line when a choice comes too late: the text is no longer the one compared, or cannot
 // be changed just then.
-inline constexpr std::string_view kDiffChoiceLateMessage =
-    "The document had changed or was busy, so nothing was chosen. It has been compared again.";
+inline constexpr const char* kDiffChoiceLateMessage = tr_later(
+    "The document had changed or was busy, so nothing was chosen. It has been compared again.");
 // After the last open place, after a choice was taken back, and when there is none to take back.
-inline constexpr std::string_view kDiffAllDecidedMessage = "Every place is decided.";
-inline constexpr std::string_view kDiffTakenBackMessage = "The last choice was taken back.";
-inline constexpr std::string_view kDiffNothingToTakeBackMessage =
-    "Nothing to take back: no choice was made here, or the document has changed since.";
+inline constexpr const char* kDiffAllDecidedMessage = tr_later("Every place is decided.");
+inline constexpr const char* kDiffTakenBackMessage = tr_later("The last choice was taken back.");
+inline constexpr const char* kDiffNothingToTakeBackMessage =
+    tr_later("Nothing to take back: no choice was made here, or the document has changed since.");
 
 // The time of day of `time` (borrowed) in its own time zone: the hour from 00 to 23, the minutes
 // and the seconds, two digits each: "09:04:31", "21:05:09". A null `time` gives an empty text and

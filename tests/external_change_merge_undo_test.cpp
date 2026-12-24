@@ -112,8 +112,7 @@ TEST_F(MergeTest, ASaveThatWentWrongAsksNothingByItself) {
     merge();
     gtk_text_buffer_undo(buffer());
     keep_wrong();
-    saves_->save(id_);
-    press("Save Anyway");
+    save_anyway();
     ASSERT_TRUE(pump_until(
         [this] { return page()->banner_text().find("was saved") != std::string::npos; }));
     ASSERT_TRUE(pump_until([this] { return !page()->busy() && !external_->busy(); }));
@@ -197,10 +196,8 @@ TEST_F(MergeTest, WhatIsTypedAfterARedoDoesNotHideAnything) {
             type_over(8, "typed");
             expect_a_question(note);
             // Again from the start.
-            saves_->save(id_);
-            press("Save Anyway");
+            save_anyway();
             ASSERT_TRUE(pump_until([this] { return !modified() && !page()->busy(); }));
-            spin(50); // the save's end
             gtk_text_buffer_set_text(buffer(), kBase, -1);
             ASSERT_TRUE(save_and_wait());
         }
@@ -258,10 +255,8 @@ TEST_F(MergeTest, AnUndoWhileTheSaveIsReadBackAsks) {
         expect_a_question(late ? "late" : "in time");
         // Again from the start.
         page()->set_saved_checker(vermilion::check_saved_file);
-        saves_->save(id_);
-        press("Save Anyway");
+        save_anyway();
         ASSERT_TRUE(pump_until([this] { return !modified() && !page()->busy(); }));
-        spin(50); // the save's end
         gtk_text_buffer_set_text(buffer(), kBase, -1);
         ASSERT_TRUE(save_and_wait());
     }

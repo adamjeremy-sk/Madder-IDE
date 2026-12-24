@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 namespace {
@@ -172,7 +174,7 @@ std::string recent_gone_message(const std::string& path, PathKind kind) {
 }
 
 std::string recent_write_failed_message(const std::string& error) {
-    return "Could not keep the recent files: " + error;
+    return fill(tr("Could not keep the recent files: {reason}"), {{"reason", error}});
 }
 
 } // namespace vermilion

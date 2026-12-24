@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/diff_engine.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -24,8 +25,8 @@ inline constexpr std::size_t kDiffFoldMinimum = 10;
 inline constexpr std::size_t kDiffNoLine = std::numeric_limits<std::size_t>::max();
 
 // The note of a change shown whole because a limit stopped the search there.
-inline constexpr std::string_view kDiffLimitedNote =
-    "More than 10,000 lines differ here: shown as one replaced block";
+inline constexpr const char* kDiffLimitedNote =
+    tr_later("More than 10,000 lines differ here: shown as one replaced block");
 static_assert(kDiffGapCap == 10000, "kDiffLimitedNote names the gap cap");
 
 enum class RowKind {

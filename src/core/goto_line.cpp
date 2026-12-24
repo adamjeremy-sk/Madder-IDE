@@ -10,6 +10,7 @@
 #include <string>
 
 #include "core/count_text.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -91,12 +92,13 @@ GotoTarget resolve_goto(const GotoRequest& request, std::uint64_t line_count) {
 
 std::string goto_range_text(std::uint64_t line_count) {
     const std::uint64_t last = line_count == 0 ? 1u : line_count;
-    return "1 to " + with_commas(last);
+    // Translators: the line numbers that can be typed: "1 to 250".
+    return fill(tr("1 to {last}"), {{"last", with_commas(last)}});
 }
 
 std::string goto_past_end_message(const GotoRequest& request, std::uint64_t last_line) {
-    return "Line " + with_commas(request.line) + " does not exist; went to the last line, " +
-           with_commas(last_line) + ".";
+    return fill(tr("Line {line} does not exist; went to the last line, {last}."),
+                {{"line", with_commas(request.line)}, {"last", with_commas(last_line)}});
 }
 
 } // namespace vermilion

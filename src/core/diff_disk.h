@@ -14,10 +14,6 @@
 
 namespace vermilion {
 
-// The starts of the two pane labels; the document's title follows each.
-inline constexpr std::string_view kDiskLabelStart = "On disk: ";
-inline constexpr std::string_view kEditorLabelStart = "In the editor: ";
-
 // "On disk: TITLE": the label of the left pane.
 std::string disk_label(std::string_view title);
 

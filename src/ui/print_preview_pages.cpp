@@ -13,6 +13,7 @@
 #include <string>
 #include <utility>
 
+#include "core/translate.h"
 #include "core/zoom.h"
 #include "ui/gtkx/object_ptr.h"
 
@@ -156,10 +157,11 @@ void PrintPreviewWindow::update_bar() {
                               static_cast<double>(std::max<std::size_t>(count, 1)));
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(number_), static_cast<double>(page_ + 1));
     updating_ = false;
-    std::string text = "of " + std::to_string(count);
+    // Translators: behind "Page" and the box with its number: "Page [3] of 12".
+    std::string text = fill(tr("of {count}"), {{"count", std::to_string(count)}});
     if (!ready) {
-        const double part = layout_ ? layout_->progress() : 0.0;
-        text = "Laying out: " + std::to_string(static_cast<int>(part * 100.0)) + "%";
+        const int percent = layout_ ? static_cast<int>(layout_->progress() * 100.0) : 0;
+        text = fill(tr("Laying out: {percent}%"), {{"percent", std::to_string(percent)}});
     }
     gtk_label_set_text(GTK_LABEL(count_), text.c_str());
     gtk_widget_set_sensitive(previous_, ready && page_ > 0);

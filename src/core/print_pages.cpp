@@ -78,7 +78,7 @@ void PageFlow::add_row(const RowPlace& place, double height) {
 }
 
 void PageFlow::break_page() {
-    broken_ = !empty_;
+    broken_ = true; // add_row() has nothing to break on a page without a row
 }
 
 } // namespace vermilion

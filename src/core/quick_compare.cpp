@@ -11,6 +11,7 @@
 
 #include "core/diff_job.h"
 #include "core/document_list.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -33,19 +34,19 @@ SideSource text_side(const DocumentRecord& record, std::string text, std::string
 } // namespace
 
 std::string last_tab_label(std::string_view title) {
-    return "Last tab: " + std::string(title);
+    return fill(tr("Last tab: {title}"), {{"title", std::string(title)}});
 }
 
 std::string selection_label(std::string_view title) {
-    return "Selection: " + std::string(title);
+    return fill(tr("Selection: {title}"), {{"title", std::string(title)}});
 }
 
 DiffRequest last_tab_request(const DocumentRecord& last, std::string last_text,
                              const DocumentRecord& record, std::string text,
                              std::uint64_t long_line_limit) {
     DiffRequest request;
-    request.left = text_side(last, std::move(last_text), kLastTabName, kLastTabPlace);
-    request.right = text_side(record, std::move(text), kEditorName, kEditorPlace);
+    request.left = text_side(last, std::move(last_text), tr(kLastTabName), tr(kLastTabPlace));
+    request.right = text_side(record, std::move(text), tr(kEditorName), tr(kEditorPlace));
     request.long_line_limit = long_line_limit;
     return request;
 }
@@ -53,9 +54,10 @@ DiffRequest last_tab_request(const DocumentRecord& last, std::string last_text,
 DiffRequest clipboard_request(std::string clipboard, const DocumentRecord& record, std::string text,
                               bool selection, std::uint64_t long_line_limit) {
     DiffRequest request;
-    request.left = text_side(record, std::move(clipboard), kClipboardName, kClipboardPlace);
-    request.right = text_side(record, std::move(text), selection ? kSelectionName : kEditorName,
-                              selection ? kSelectionPlace : kEditorPlace);
+    request.left = text_side(record, std::move(clipboard), tr(kClipboardName), tr(kClipboardPlace));
+    request.right =
+        text_side(record, std::move(text), selection ? tr(kSelectionName) : tr(kEditorName),
+                  selection ? tr(kSelectionPlace) : tr(kEditorPlace));
     request.long_line_limit = long_line_limit;
     return request;
 }

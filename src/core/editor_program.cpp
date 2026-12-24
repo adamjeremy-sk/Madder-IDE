@@ -10,6 +10,8 @@
 #include <optional>
 #include <string>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 const char* program_name(RecoveryProgram program) {
@@ -83,15 +85,13 @@ bool takes_default_options(RecoveryProgram program) {
 }
 
 std::string default_option_refusal(RecoveryProgram program, std::string_view option) {
-    std::string line = program_command(program);
-    line += " has no ";
-    line += option;
-    line += ": run ";
-    line += program_command(RecoveryProgram::Light);
-    line += " ";
-    line += option;
-    line += " instead.\n";
-    return line;
+    const std::string run =
+        std::string(program_command(RecoveryProgram::Light)) + " " + std::string(option);
+    return fill(tr("{program} has no {option}: run {command} instead."),
+                {{"program", program_command(program)},
+                 {"option", std::string(option)},
+                 {"command", run}}) +
+           "\n";
 }
 
 EncryptedFileAction encrypted_file_action(RecoveryProgram program) {

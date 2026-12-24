@@ -6,9 +6,11 @@
 
 #include <initializer_list>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include "core/translate.h"
 #include "core/window_size.h"
 #include "ui/glib_timer.h"
 #include "ui/start_size.h"
@@ -85,11 +87,23 @@ GtkWidget* bar_button(const char* label, const char* action, const char* tooltip
     return button;
 }
 
-// A bar button of a choice, whose underlined letter with Alt presses it.
-GtkWidget* choice_button(const char* label, const char* action, const char* tooltip) {
+// The keys that press a button with this label: "Alt+L" for "Use _Left".
+std::string access_key(const char* label) {
+    const char* line = g_utf8_strchr(label, -1, '_');
+    if (line == nullptr) {
+        return std::string();
+    }
+    const char* letter = line + 1;
+    g_autofree char* capital = g_utf8_strup(letter, g_utf8_next_char(letter) - letter);
+    return std::string("Alt+") + capital;
+}
+
+// A bar button of a choice, whose underlined letter with Alt presses it: {key} in `tooltip`.
+GtkWidget* choice_button(const char* label, const char* action, const char* tooltip_text) {
     GtkWidget* button = gtk_button_new_with_mnemonic(label);
+    const std::string tooltip = fill(tooltip_text, {{"key", access_key(label)}});
     gtk_actionable_set_action_name(GTK_ACTIONABLE(button), action);
-    gtk_widget_set_tooltip_text(button, tooltip);
+    gtk_widget_set_tooltip_text(button, tooltip.c_str());
     gtk_widget_set_visible(button, FALSE);
     return button;
 }
@@ -107,7 +121,7 @@ DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), host_(std::move(host)),
       find_(window_, view_, std::make_unique<GlibTimer>()) {
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), FALSE);
-    gtk_window_set_title(window_, window_title("Compare").c_str());
+    gtk_window_set_title(window_, window_title(tr_in("window title", "Compare")).c_str());
     if (parent != nullptr) {
         gtk_window_set_transient_for(window_, parent);
         gtk_window_set_destroy_with_parent(window_, TRUE);
@@ -175,16 +189,17 @@ void DiffWindow::add_actions(GtkApplication* app) {
 void DiffWindow::assemble() {
     GtkWidget* bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(bar, "vm-diff-bar");
-    gtk_box_append(GTK_BOX(bar), bar_button("Previous Change", "win.previous-change",
-                                            "Previous change (Shift+F3)"));
-    gtk_box_append(GTK_BOX(bar), bar_button("Next Change", "win.next-change", "Next change (F3)"));
+    gtk_box_append(GTK_BOX(bar), bar_button(tr("Previous Change"), "win.previous-change",
+                                            tr("Previous change (Shift+F3)")));
+    gtk_box_append(GTK_BOX(bar),
+                   bar_button(tr("Next Change"), "win.next-change", tr("Next change (F3)")));
     choice_buttons_ = {
-        choice_button("Use _Left", "win.use-left",
-                      "Put the left side's lines in place of the document's (Alt+L)"),
-        choice_button("Use _Both", "win.use-both",
-                      "Put the left side's lines below the document's (Alt+B)"),
-        choice_button("_Keep Mine", "win.keep-mine",
-                      "Leave the document's lines as they are: decided (Alt+K)")};
+        choice_button(tr("Use _Left"), "win.use-left",
+                      tr("Put the left side's lines in place of the document's ({key})")),
+        choice_button(tr("Use _Both"), "win.use-both",
+                      tr("Put the left side's lines below the document's ({key})")),
+        choice_button(tr("_Keep Mine"), "win.keep-mine",
+                      tr("Leave the document's lines as they are: decided ({key})"))};
     for (std::size_t i = 0; i < choice_buttons_.size(); ++i) {
         gtk_box_append(GTK_BOX(bar), choice_buttons_[i]);
         // By its letter GTK would show the button pressed for a quarter of a second before it does
@@ -197,10 +212,13 @@ void DiffWindow::assemble() {
                 return TRUE;
             });
     }
-    gtk_box_append(GTK_BOX(bar), bar_button("Refresh", "win.refresh", "Compare again (F5)"));
-    fold_button_ = bar_button("Show All", "win.toggle-folds", "Show the unchanged lines (F4)");
+    gtk_box_append(GTK_BOX(bar),
+                   bar_button(tr("Refresh"), "win.refresh", tr("Compare again (F5)")));
+    fold_button_ =
+        bar_button(tr("Show All"), "win.toggle-folds", tr("Show the unchanged lines (F4)"));
     gtk_box_append(GTK_BOX(bar), fold_button_);
-    gtk_box_append(GTK_BOX(bar), bar_button("Find", "win.find", "Find text in a pane (Ctrl+F)"));
+    gtk_box_append(GTK_BOX(bar),
+                   bar_button(tr("Find"), "win.find", tr("Find text in a pane (Ctrl+F)")));
     GtkWidget* root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_append(GTK_BOX(root), bar);
     gtk_box_append(GTK_BOX(root), view_.widget());
@@ -257,9 +275,9 @@ void DiffWindow::update_folds() {
     GAction* action = g_action_map_lookup_action(G_ACTION_MAP(window_), "toggle-folds");
     g_simple_action_set_enabled(G_SIMPLE_ACTION(action), enabled);
     const bool shown = view_.folds_shown();
-    gtk_button_set_label(GTK_BUTTON(fold_button_), shown ? "Fold Unchanged" : "Show All");
-    gtk_widget_set_tooltip_text(fold_button_, shown ? "Fold the unchanged lines (F4)"
-                                                    : "Show the unchanged lines (F4)");
+    gtk_button_set_label(GTK_BUTTON(fold_button_), shown ? tr("Fold Unchanged") : tr("Show All"));
+    gtk_widget_set_tooltip_text(fold_button_, shown ? tr("Fold the unchanged lines (F4)")
+                                                    : tr("Show the unchanged lines (F4)"));
 }
 
 } // namespace vermilion::ui

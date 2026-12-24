@@ -7,6 +7,7 @@
 #include <memory>
 #include <utility>
 
+#include "core/translate.h"
 #include "ui/gtkx/signal.h"
 #include "ui/window_title.h"
 
@@ -96,7 +97,7 @@ Buttons make_buttons(const std::string& go_label) {
     buttons.box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kButtonSpacing);
     gtk_widget_set_halign(buttons.box, GTK_ALIGN_END);
     buttons.go = gtk_button_new_with_label(go_label.c_str());
-    buttons.cancel = gtk_button_new_with_label("Cancel");
+    buttons.cancel = gtk_button_new_with_label(tr("Cancel"));
     gtk_box_append(GTK_BOX(buttons.box), buttons.go);
     gtk_box_append(GTK_BOX(buttons.box), buttons.cancel);
     return buttons;

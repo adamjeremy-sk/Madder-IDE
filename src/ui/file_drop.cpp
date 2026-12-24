@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "core/open_messages.h"
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -91,9 +92,12 @@ bool FileDrop::take(const GValue* value) {
         callbacks_.open(paths);
     }
     if (!elsewhere.empty()) {
-        callbacks_.error("Could not open " + quoted(elsewhere) +
-                             (others > 0 ? " and " + std::to_string(others) + " more" : ""),
-                         "Only files on this computer can be opened.");
+        const char* text = others > 0
+                               ? tr_count("Could not open “{title}” and {count} more",
+                                          "Could not open “{title}” and {count} more", others)
+                               : tr("Could not open “{title}”");
+        callbacks_.error(fill(text, {{"title", elsewhere}, {"count", std::to_string(others)}}),
+                         tr("Only files on this computer can be opened."));
     }
     return true;
 }

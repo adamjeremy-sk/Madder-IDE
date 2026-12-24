@@ -4,6 +4,7 @@
 
 #include "ui/status_bar.h"
 
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -53,7 +54,7 @@ StatusBar::StatusBar()
     : box_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2))) {
     gtk_widget_add_css_class(box_.get(), "vm-statusbar");
     message_ = add_panel(box_.get(), "vm-status-message");
-    gtk_label_set_text(GTK_LABEL(message_), "Ready");
+    gtk_label_set_text(GTK_LABEL(message_), tr("Ready"));
     gtk_label_set_xalign(GTK_LABEL(message_), 0.0f);
     gtk_label_set_ellipsize(GTK_LABEL(message_), PANGO_ELLIPSIZE_END);
     gtk_widget_set_hexpand(message_, TRUE);
@@ -68,12 +69,16 @@ StatusBar::StatusBar()
 
 void StatusBar::show_document(const CursorStatus& status) {
     set_text(language_, status.language);
-    set_text(tab_width_, (status.tabs ? "Tabs: " : "Spaces: ") + std::to_string(status.tab_width));
+    set_text(tab_width_, fill(status.tabs ? tr("Tabs: {count}") : tr("Spaces: {count}"),
+                              {{"count", std::to_string(status.tab_width)}}));
     set_button_text(encoding_, status.encoding);
     set_button_text(line_ending_, status.line_ending);
     set_text(position_,
-             "Ln " + std::to_string(status.line) + ", Col " + std::to_string(status.column));
-    set_text(mode_, status.overwrite ? "OVR" : "INS");
+             // Translators: line and column, as short as can be: there is little room.
+             fill(tr("Ln {line}, Col {column}"), {{"line", std::to_string(status.line)},
+                                                  {"column", std::to_string(status.column)}}));
+    // Translators: three letters for overwriting and for inserting, as on the Insert key's lamp.
+    set_text(mode_, status.overwrite ? tr("OVR") : tr("INS"));
     for (GtkWidget* panel : panels()) {
         gtk_widget_set_visible(panel, TRUE);
     }

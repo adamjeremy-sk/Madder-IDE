@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/editor_settings.h"
+#include "core/translate.h"
 #include "ui/gtkx/signal.h"
 #include "ui/settings_page.h"
 
@@ -41,9 +42,9 @@ public:
     static int tab_width_at(unsigned index);
 
     // The label of the first entry of the language drop-down: the system's language ("").
-    static constexpr const char* kSystemLanguage = "System";
+    static constexpr const char* kSystemLanguage = tr_later("System");
     // What the Language row says when Enchant finds no dictionary.
-    static constexpr const char* kNoDictionary = "No dictionary is installed";
+    static constexpr const char* kNoDictionary = tr_later("No dictionary is installed");
 
     // The controls (borrowed), for the tests; language_dropdown() is null without a dictionary and
     // no_dictionary_label() null with one.

@@ -7,39 +7,34 @@
 #include <cstddef>
 #include <string>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
-namespace {
-
-std::string quoted(const std::string& title) {
-    return "\u201c" + title + "\u201d";
-}
-
-std::string pages_text(std::size_t pages) {
-    return std::to_string(pages) + (pages == 1 ? " page" : " pages");
-}
-
-} // namespace
-
 std::string printed_message(const std::string& title, std::size_t pages) {
-    return "Printed " + quoted(title) + ": " + pages_text(pages) + ".";
+    return fill(
+        tr_count("Printed “{title}”: {count} page.", "Printed “{title}”: {count} pages.", pages),
+        {{"title", title}, {"count", std::to_string(pages)}});
 }
 
 std::string printed_to_file_message(const std::string& title, const std::string& path,
                                     std::size_t pages) {
-    return "Printed " + quoted(title) + " to " + path + ": " + pages_text(pages) + ".";
+    return fill(tr_count("Printed “{title}” to {path}: {count} page.",
+                         "Printed “{title}” to {path}: {count} pages.", pages),
+                {{"title", title}, {"path", path}, {"count", std::to_string(pages)}});
 }
 
 std::string print_failed_message(const std::string& title) {
-    return "Could not print " + quoted(title);
+    return fill(tr("Could not print “{title}”"), {{"title", title}});
 }
 
 std::string still_printing_message(const std::string& title) {
-    return quoted(title) + " is still being printed.";
+    return fill(tr("“{title}” is still being printed."), {{"title", title}});
 }
 
 std::string closing_after_print_message(const std::string& title) {
-    return "Printing " + quoted(title) + ", then closing. Close again to stop now.";
+    return fill(tr("Printing “{title}”, then closing. Close again to stop now."),
+                {{"title", title}});
 }
 
 } // namespace vermilion

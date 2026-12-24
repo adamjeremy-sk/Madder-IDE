@@ -11,7 +11,9 @@
 #include <string>
 #include <utility>
 
+#include "core/path_error.h"
 #include "core/regular_file.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -61,7 +63,7 @@ SettingsLoad read_into(GKeyFile* keys, const std::string& path) {
 } // namespace
 
 std::string settings_unusable_message(const std::string& path) {
-    return "Could not read " + path + "; using the default settings.";
+    return fill(tr("Could not read {path}; using the default settings."), {{"path", path}});
 }
 
 SettingsFile::SettingsFile(std::string path) : path_(std::move(path)), keys_(new_key_file()) {}
@@ -152,19 +154,22 @@ Status SettingsFile::save() {
     KeyFilePtr merged = new_key_file();
     const SettingsLoad on_disk = read_into(merged.get(), path_);
     if (on_disk == SettingsLoad::Unreadable) {
-        return Status::err(Error{"Could not read " + path_ + " before saving the settings"});
+        return Status::err(
+            Error{fill(tr("Could not read {path} before saving the settings"), {{"path", path_}})});
     }
 
     g_autofree char* folder = g_path_get_dirname(path_.c_str());
     if (g_mkdir_with_parents(folder, 0700) != 0) {
         const char* reason = g_strerror(errno);
-        return Status::err(Error{"Could not create " + std::string(folder) + ": " + reason});
+        return Status::err(Error{
+            fill(tr("Could not create {path}: {reason}"), {{"path", folder}, {"reason", reason}})});
     }
 
     if (on_disk == SettingsLoad::Damaged) {
         if (g_rename(path_.c_str(), (path_ + ".bad").c_str()) != 0) {
             const char* reason = g_strerror(errno);
-            return Status::err(Error{"Could not move " + path_ + " aside: " + reason});
+            return Status::err(Error{fill(tr("Could not move {path} aside: {reason}"),
+                                          {{"path", path_}, {"reason", reason}})});
         }
         merged = new_key_file();
     }
@@ -179,7 +184,7 @@ Status SettingsFile::save() {
     GError* raw = nullptr;
     if (!g_file_set_contents(path_.c_str(), text, static_cast<gssize>(length), &raw)) {
         std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-        return Status::err(Error{"Could not write " + path_ + ": " + error->message});
+        return Status::err(write_error(path_, error->message));
     }
 
     keys_ = std::move(merged);

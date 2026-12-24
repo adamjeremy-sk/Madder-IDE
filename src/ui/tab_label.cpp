@@ -3,6 +3,7 @@
 // Builds a tab label and turns its close button, middle click and mouse wheel into callbacks.
 
 #include "ui/tab_label.h"
+#include "core/translate.h"
 
 #include <utility>
 
@@ -34,7 +35,7 @@ TabLabel::TabLabel(Callbacks callbacks)
     gtk_widget_set_valign(close_, GTK_ALIGN_CENTER);
     gtk_widget_set_focusable(close_, FALSE);
     gtk_widget_set_focus_on_click(close_, FALSE);
-    gtk_widget_set_tooltip_text(close_, "Close Tab");
+    gtk_widget_set_tooltip_text(close_, tr("Close Tab"));
     gtk_box_append(GTK_BOX(box_.get()), close_);
     clicked_ = gtkx::connect<void(GtkButton*)>(close_, "clicked",
                                                [this](GtkButton*) { callbacks_.close(); });

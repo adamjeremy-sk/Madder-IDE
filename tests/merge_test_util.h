@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "read_back_test_util.h"
@@ -65,6 +66,15 @@ protected:
         shown->hide_banner();
         external_->check(id_);
         ASSERT_TRUE(pump_until([shown] { return shown->banner_visible(); }));
+    }
+
+    // Saves over what another program wrote, and waits for the save's own end, which comes a moment
+    // after the page is no longer busy: until then another save is refused.
+    void save_anyway() {
+        std::optional<bool> saved;
+        saves_->save(id_, [&saved](bool ok) { saved = ok; });
+        press("Save Anyway");
+        ASSERT_TRUE(pump_until([&saved] { return saved.has_value(); }));
     }
 
     GtkWidget* merge_button() const {

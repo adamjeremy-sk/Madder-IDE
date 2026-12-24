@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 
+#include "core/translate.h"
 #include "ui/line_jump.h"
 
 namespace vermilion::ui {
@@ -36,7 +37,7 @@ bool GotoLineWindow::is_open() const {
 }
 
 void GotoLineWindow::build(GtkWindow* parent) {
-    gtk_window_set_title(window_, "Go to Line");
+    gtk_window_set_title(window_, tr("Go to Line"));
     gtk_window_set_transient_for(window_, parent);
     gtk_window_set_destroy_with_parent(window_, TRUE);
     gtk_window_set_default_size(window_, kWindowWidth, -1);
@@ -51,7 +52,7 @@ void GotoLineWindow::build(GtkWindow* parent) {
     gtk_widget_set_margin_start(grid, kMargin);
     gtk_widget_set_margin_end(grid, kMargin);
 
-    GtkWidget* label = gtk_label_new_with_mnemonic("_Line or line:column:");
+    GtkWidget* label = gtk_label_new_with_mnemonic(tr("_Line or line:column:"));
     gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
 
     entry_ = gtk_entry_new(); // floating; the grid takes it over
@@ -62,14 +63,14 @@ void GotoLineWindow::build(GtkWindow* parent) {
     gtk_grid_attach(GTK_GRID(grid), label, 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), entry_, 1, 0, 1, 1);
 
-    go_ = gtk_button_new_with_mnemonic("_Go"); // floating; the grid takes it over
+    go_ = gtk_button_new_with_mnemonic(tr("_Go")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), go_, 2, 0, 1, 1);
 
     range_ = gtk_label_new(""); // floating; the grid takes it over
     gtk_label_set_xalign(GTK_LABEL(range_), 0.0f);
     gtk_grid_attach(GTK_GRID(grid), range_, 0, 1, 2, 1);
 
-    cancel_ = gtk_button_new_with_mnemonic("_Cancel"); // floating; the grid takes it over
+    cancel_ = gtk_button_new_with_mnemonic(tr("_Cancel")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), cancel_, 2, 1, 1, 1);
 
     status_ = gtk_label_new(""); // floating; the grid takes it over
@@ -181,7 +182,8 @@ void GotoLineWindow::refresh_range() {
         return;
     }
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    gtk_label_set_text(GTK_LABEL(range_), ("Lines " + range_text_of(buffer)).c_str());
+    gtk_label_set_text(GTK_LABEL(range_),
+                       fill(tr("Lines {range}"), {{"range", range_text_of(buffer)}}).c_str());
 }
 
 void GotoLineWindow::show_status(const std::string& text, bool problem) {

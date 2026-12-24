@@ -15,6 +15,7 @@
 #include "core/log.h"
 #include "core/search_messages.h"
 #include "core/search_replacement.h"
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -179,12 +180,9 @@ void ReplaceController::finish_job(ReplaceJobEnd end, bool notify) {
     if (end == ReplaceJobEnd::Finished && run.gave_up) {
         search_.show_message(replace_gave_up_message(run.count, in_range));
     } else if (end != ReplaceJobEnd::BufferChanged) {
-        std::string message = end == ReplaceJobEnd::Finished ? replaced_message(run.count)
-                                                             : replace_stopped_message(run.count);
-        if (in_range) {
-            message += " in the selection";
-        }
-        search_.show_message(message);
+        search_.show_message(end == ReplaceJobEnd::Finished
+                                 ? replaced_message(run.count, in_range)
+                                 : replace_stopped_message(run.count, in_range));
     }
     search_.set_status_frozen(false);
     if (notify && on_job_done_) {

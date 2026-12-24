@@ -9,6 +9,7 @@
 
 #include "core/encrypted_place.h"
 #include "core/open_messages.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -25,14 +26,14 @@ std::string handed_over_message(const std::string& title);
 OpenQuestion hand_over_error(const std::string& title, const std::string& why);
 
 // The `why` when no folder of PATH holds the IDE (find_ide(), core/editor_program.h).
-inline constexpr const char* kNoIdeReason = "Vermilion IDE is not installed";
+inline constexpr const char* kNoIdeReason = tr_later("Vermilion IDE is not installed");
 
 // The `why` when the IDE could not be started: "Vermilion IDE could not be started: REASON".
 std::string ide_not_started_reason(const std::string& reason);
 
 // The REASON of ide_not_started_reason() when the IDE started does not appear on the session bus
 // in time.
-inline constexpr const char* kIdeSilentReason = "it did not answer in time";
+inline constexpr const char* kIdeSilentReason = tr_later("it did not answer in time");
 
 // The `why` when the session bus or the running IDE did not take the file: "Vermilion IDE did not
 // take it: REASON".

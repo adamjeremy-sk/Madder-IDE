@@ -13,6 +13,7 @@
 
 #include "core/editor_program.h"
 #include "core/encrypted_messages.h"
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -87,7 +88,7 @@ struct IdeOpen : std::enable_shared_from_this<IdeOpen> {
         self->started = true;
         const std::optional<std::string> ide = find_ide(self->rules.search_path);
         if (!ide) {
-            self->finish(kNoIdeReason);
+            self->finish(tr(kNoIdeReason));
             return;
         }
         const char* argv[] = {ide->c_str(), nullptr};
@@ -107,7 +108,7 @@ struct IdeOpen : std::enable_shared_from_this<IdeOpen> {
     static gboolean silent(gpointer data) {
         const Ticket self = held(data);
         self->timer = 0;
-        self->finish(ide_not_started_reason(kIdeSilentReason));
+        self->finish(ide_not_started_reason(tr(kIdeSilentReason)));
         return G_SOURCE_REMOVE;
     }
 

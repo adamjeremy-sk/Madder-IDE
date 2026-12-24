@@ -18,9 +18,6 @@ struct OpenQuestion {
     std::string detail;
 };
 
-// The title in curly double quotes: \u201ctitle\u201d.
-std::string quoted(const std::string& title);
-
 // The question before opening a file that open_warning() flags; both texts empty for None.
 // Binary: "\u201cT\u201d looks like a binary file." / "It contains NUL characters. If you open it
 // anyway, it opens read-only."

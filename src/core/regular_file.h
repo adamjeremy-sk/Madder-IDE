@@ -10,6 +10,7 @@
 #include <string>
 
 #include "core/result.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -56,7 +57,7 @@ public:
     bool changed_since_open() const;
 
     // REASON for a path that is neither a regular file nor a folder.
-    static constexpr const char* kNotRegularReason = "Not a regular file";
+    static constexpr const char* kNotRegularReason = tr_later("Not a regular file");
 
 private:
     int fd_ = -1;               // the open file, or -1

@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -171,18 +172,19 @@ void SpellMenu::fill_word_sections() {
         append_target(fixes.get(), correction, "spell.correct", correction);
     }
     if (corrections.empty()) {
-        g_menu_append(fixes.get(), "No corrections", "spell.none"); // no such action: greyed out
+        g_menu_append(fixes.get(), tr("No corrections"),
+                      "spell.none"); // no such action: greyed out
     }
     g_menu_insert_section(menu_.get(), 0, nullptr, G_MENU_MODEL(fixes.get()));
     auto adds = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
     if (checker_.options().vermilion_words) {
-        g_menu_append(adds.get(), checker_.in_project() ? kAddProject : kAddVermilion,
+        g_menu_append(adds.get(), tr(checker_.in_project() ? kAddProject : kAddVermilion),
                       "spell.add-vermilion");
     }
     if (checker_.options().personal_words) {
-        g_menu_append(adds.get(), kAddPersonal, "spell.add-personal");
+        g_menu_append(adds.get(), tr(kAddPersonal), "spell.add-personal");
     }
-    g_menu_append(adds.get(), "Ignore All", "spell.ignore-all");
+    g_menu_append(adds.get(), tr("Ignore All"), "spell.ignore-all");
     g_menu_insert_section(menu_.get(), 1, nullptr, G_MENU_MODEL(adds.get()));
 }
 
@@ -191,9 +193,9 @@ void SpellMenu::fill_language_section() {
     if (g_menu_model_get_n_items(G_MENU_MODEL(languages_.get())) == 0 || installed != listed_) {
         g_menu_remove_all(languages_.get());
         if (installed.empty()) {
-            g_menu_append(languages_.get(), "No dictionary is installed", "spell.none");
+            g_menu_append(languages_.get(), tr("No dictionary is installed"), "spell.none");
         } else {
-            append_target(languages_.get(), "Default", "spell.language", "");
+            append_target(languages_.get(), tr("Default"), "spell.language", "");
             for (const std::string& tag : installed) {
                 append_target(languages_.get(), tag, "spell.language", tag);
             }
@@ -207,7 +209,7 @@ void SpellMenu::fill_language_section() {
         return;
     }
     auto section = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
-    g_menu_append_submenu(section.get(), "Language", G_MENU_MODEL(languages_.get()));
+    g_menu_append_submenu(section.get(), tr("Language"), G_MENU_MODEL(languages_.get()));
     g_menu_append_section(menu_.get(), nullptr, G_MENU_MODEL(section.get()));
     language_shown_ = true;
 }

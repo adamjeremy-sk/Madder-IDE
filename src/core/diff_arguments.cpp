@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "core/encrypted_messages.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -48,7 +49,9 @@ SideSource file_side(const DiffFile& file) {
 } // namespace
 
 std::string diff_usage_message() {
-    return "--diff needs exactly two files: vermilion --diff FILE1 FILE2";
+    return fill(
+        tr("{option} needs exactly two files: {usage}"),
+        {{"option", "--diff"}, {"usage", std::string("vermilion --diff ") + tr("FILE1 FILE2")}});
 }
 
 DiffFiles make_diff_files(const std::vector<ArgumentFile>& files,
@@ -79,7 +82,7 @@ std::string quoted_file_name(std::string_view name) {
 }
 
 std::string file_place(std::string_view name) {
-    return "in " + quoted_file_name(name);
+    return fill(tr("in {file}"), {{"file", quoted_file_name(name)}});
 }
 
 DiffRequest files_request(const DiffFiles& files, std::uint64_t long_line_limit) {

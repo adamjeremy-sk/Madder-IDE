@@ -18,6 +18,7 @@
 #include "core/diff_source.h"
 #include "core/external_messages.h"
 #include "core/text_merge.h"
+#include "core/translate.h"
 #include "ui/external_change_controller.h"
 
 namespace vermilion::ui {
@@ -91,32 +92,32 @@ void ExternalChangeController::on_merge_read(DocumentId id,
         return;
     }
     if (read.too_large) {
-        refuse_merge(id, "The file is over 10 MB now.");
+        refuse_merge(id, tr("The file is over 10 MB now."));
         return;
     }
     if (!read.ok || read.scan.bytes == nullptr) {
-        refuse_merge(id, "The file cannot be read.");
+        refuse_merge(id, tr("The file cannot be read."));
         return;
     }
     if (read.changed) { // half of a new version would take lines away that the rest brings back
         wanted_.insert(id);
-        refuse_merge(id, "The file is being written. Try again in a moment.");
+        refuse_merge(id, tr("The file is being written. Try again in a moment."));
         return;
     }
     if (host_.merge_base(id) != base) {
         wanted_.insert(id); // the banner may have nothing to say any more
-        refuse_merge(id, "The document was saved or loaded meanwhile.");
+        refuse_merge(id, tr("The document was saved or loaded meanwhile."));
         return;
     }
     const std::optional<MergeTexts> texts = host_.begin_merge(id);
     if (!texts) {
-        refuse_merge(id, "Try again in a moment.");
+        refuse_merge(id, tr("Try again in a moment."));
         return;
     }
     if (read.scan.format.encoding != texts->base.format.encoding) {
         host_.give_up_merge(id);
-        refuse_merge(id,
-                     "The file's encoding changed to " + encoding_label(read.scan.format) + ".");
+        refuse_merge(id, fill(tr("The file's encoding changed to {encoding}."),
+                              {{"encoding", encoding_label(read.scan.format)}}));
         return;
     }
     merges_.run<Merged>(
@@ -137,12 +138,12 @@ ExternalChangeController::work_merge(const MergeTexts& texts, const std::string&
     const DiffSide base = side_from_text(*texts.base.text, TextFormat{}, false, kAnyLength);
     const DiffSide mine = side_from_text(*texts.mine, TextFormat{}, false, kAnyLength);
     if (theirs.problem != SideProblem::None) {
-        merged.problem = side_problem_message(theirs, kDiskName, long_line_limit);
+        merged.problem = side_problem_message(theirs, tr(kDiskName), long_line_limit);
         return merged;
     }
     if (base.problem != SideProblem::None || mine.problem != SideProblem::None) {
         merged.problem = side_problem_message(mine.problem != SideProblem::None ? mine : base,
-                                              kEditorName, kAnyLength);
+                                              tr(kEditorName), kAnyLength);
         return merged;
     }
     const MergePlan plan =
@@ -172,7 +173,7 @@ void ExternalChangeController::on_merged(DocumentId id, const FileStamp& stamp,
         return;
     }
     if (!host_.end_merge(id, merged.edits, stamp, merged.theirs, merged.places)) {
-        refuse_merge(id, "The text was changed meanwhile. Try again.");
+        refuse_merge(id, tr("The text was changed meanwhile. Try again."));
         return;
     }
     merged_places_.erase(id);

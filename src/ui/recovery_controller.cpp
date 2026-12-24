@@ -10,14 +10,15 @@
 #include <vector>
 
 #include "core/log.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 
 namespace {
 
-constexpr const char* kTooLargeMessage = "Too large for recovery copies";
-constexpr const char* kFailedMessage = "Could not write a recovery copy.";
-constexpr const char* kWorkingAgainMessage = "Recovery copies are working again.";
+constexpr const char* kTooLargeMessage = tr_later("Too large for recovery copies");
+constexpr const char* kFailedMessage = tr_later("Could not write a recovery copy.");
+constexpr const char* kWorkingAgainMessage = tr_later("Recovery copies are working again.");
 
 } // namespace
 
@@ -144,10 +145,10 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
         push(std::move(task));
     }
     if (effects.announce_too_large) {
-        callbacks_.message(kTooLargeMessage);
+        callbacks_.message(tr(kTooLargeMessage));
     }
     if (effects.announce_failure) {
-        callbacks_.message(kFailedMessage);
+        callbacks_.message(tr(kFailedMessage));
         failure_shown_ = true;
     }
 }
@@ -290,7 +291,7 @@ void RecoveryController::finish(const Task& task) {
     apply(tracker_.end_copy(now_ms(), task.freeze_ms, task.ok));
     if (task.ok && failure_shown_) {
         failure_shown_ = false;
-        callbacks_.message(kWorkingAgainMessage);
+        callbacks_.message(tr(kWorkingAgainMessage));
     }
     arm();
 }

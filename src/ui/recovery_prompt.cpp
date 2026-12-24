@@ -13,6 +13,7 @@
 #include "core/recovery_answers.h"
 #include "core/recovery_offer.h"
 #include "core/recovery_question.h"
+#include "core/translate.h"
 #include "ui/recovery_encrypted.h"
 #include "ui/recovery_io.h"
 
@@ -109,7 +110,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     void confirm_discard(RecoveryItem item, std::optional<std::int64_t> mtime) {
         RecoveryQuestion question = recovery_discard_question(item);
         std::weak_ptr<Core> weak = weak_from_this();
-        host.ask(question.message, question.detail, {"Delete", "Cancel"},
+        host.ask(question.message, question.detail, {tr("Delete"), tr("Cancel")},
                  [weak, item = std::move(item), mtime = std::move(mtime)](int index) mutable {
                      std::shared_ptr<Core> self = weak.lock();
                      if (!self) {

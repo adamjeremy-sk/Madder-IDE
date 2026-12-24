@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "core/settings_keys.h"
+#include "core/translate.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
@@ -37,9 +38,9 @@ FilesSettingsPage::FilesSettingsPage(bool start_row) {
     grid_ = settings_grid(); // floating; the window's notebook takes it over
 
     if (start_row) {
-        const char* const starts[] = {"Blank page", "Reopen last tabs", nullptr};
+        const char* const starts[] = {tr("Blank page"), tr("Reopen last tabs"), nullptr};
         start_ = gtk_drop_down_new_from_strings(starts); // floating; the grid takes it over
-        add_row(GTK_GRID(grid_), settings_label("On _start:", start_), start_);
+        add_row(GTK_GRID(grid_), settings_label(tr("On _start:"), start_), start_);
     }
 
     limit_ = gtk_spin_button_new_with_range(settings::kLongLineLimitMin,
@@ -47,21 +48,21 @@ FilesSettingsPage::FilesSettingsPage(bool start_row) {
     gtk_spin_button_set_increments(GTK_SPIN_BUTTON(limit_), kLimitStep, kLimitPageStep);
     gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(limit_), TRUE);
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
-    gtk_box_append(GTK_BOX(box), limit_);                      // the box takes it over
-    gtk_box_append(GTK_BOX(box), gtk_label_new("characters")); // the box takes it over
-    add_row(GTK_GRID(grid_), settings_label("Long _line limit:", limit_), box);
+    gtk_box_append(GTK_BOX(box), limit_);                          // the box takes it over
+    gtk_box_append(GTK_BOX(box), gtk_label_new(tr("characters"))); // the box takes it over
+    add_row(GTK_GRID(grid_), settings_label(tr("Long _line limit:"), limit_), box);
 
     large_ = gtk_spin_button_new_with_range(settings::kLargeFileLimitMin,
                                             settings::kLargeFileLimitMax, kLargeStep); // floating
     gtk_spin_button_set_increments(GTK_SPIN_BUTTON(large_), kLargeStep, kLargePageStep);
     gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(large_), TRUE);
     GtkWidget* large_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
-    gtk_box_append(GTK_BOX(large_box), large_);              // the box takes it over
-    gtk_box_append(GTK_BOX(large_box), gtk_label_new("MB")); // the box takes it over
-    add_row(GTK_GRID(grid_), settings_label("Large _file limit:", large_), large_box);
+    gtk_box_append(GTK_BOX(large_box), large_);                  // the box takes it over
+    gtk_box_append(GTK_BOX(large_box), gtk_label_new(tr("MB"))); // the box takes it over
+    add_row(GTK_GRID(grid_), settings_label(tr("Large _file limit:"), large_), large_box);
 
-    confirm_ =
-        gtk_check_button_new_with_mnemonic("Ask before _reloading files over 10 MB"); // floating
+    confirm_ = gtk_check_button_new_with_mnemonic(
+        tr("Ask before _reloading files over 10 MB")); // floating
     settings_grid_wide_row(GTK_GRID(grid_), confirm_);
 
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(

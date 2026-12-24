@@ -13,7 +13,9 @@
 #include <iterator>
 
 #include "core/file_rewrite.h"
+#include "core/path_error.h"
 #include "core/regular_file.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -90,8 +92,7 @@ Result<std::string> read_list_file(const std::string& path) {
         return Result<std::string>::err(opened.error());
     }
     if (file.size() > kWordListLimit) {
-        return Result<std::string>::err(
-            Error{"Could not read " + path + ": " + std::string(kWordListTooLarge)});
+        return Result<std::string>::err(read_error(path, tr(kWordListTooLarge)));
     }
     std::string text(static_cast<std::size_t>(file.size()), '\0');
     std::size_t done = 0;
@@ -207,17 +208,21 @@ Result<WordList> read_word_list(const std::string& path) {
     return Result<WordList>::ok(WordList::parse(text.value()));
 }
 
+Error word_not_added(const std::string& path, std::string_view word, const std::string& reason) {
+    return Error{fill(tr("Could not add {word} to {path}: {reason}"),
+                      {{"word", std::string(word)}, {"path", path}, {"reason", reason}})};
+}
+
 Status add_to_word_list(const std::string& path, std::string_view word) {
-    const std::string start = "Could not add " + std::string(word) + " to " + path + ": ";
+    const auto refused = [&path, word](const std::string& reason) {
+        return Status::err(word_not_added(path, word, reason));
+    };
     if (!is_list_word(word)) {
-        return Status::err(Error{start + "not a word"});
+        return refused(tr("not a word"));
     }
     Result<std::string> text = read_list_file(path);
     if (!text.is_ok()) {
-        const std::string& message = text.error().message;
-        const std::string read = "Could not read " + path + ": ";
-        const bool prefixed = message.compare(0, read.size(), read) == 0;
-        return Status::err(Error{start + (prefixed ? message.substr(read.size()) : message)});
+        return refused(path_error_reason(path, text.error().message));
     }
     WordList list = WordList::parse(text.value());
     if (!list.add(word)) {
@@ -225,15 +230,15 @@ Status add_to_word_list(const std::string& path, std::string_view word) {
     }
     const std::string written = list.text();
     if (written.size() > kWordListLimit) {
-        return Status::err(Error{start + kWordListTooLarge});
+        return refused(tr(kWordListTooLarge));
     }
     g_autofree char* folder = g_path_get_dirname(path.c_str());
     if (g_mkdir_with_parents(folder, 0700) != 0) {
-        return Status::err(Error{start + g_strerror(errno)});
+        return refused(g_strerror(errno));
     }
     const Status saved = rewrite_file(path, written);
     if (!saved.is_ok()) {
-        return Status::err(Error{start + saved.error().message});
+        return refused(saved.error().message);
     }
     return ok_status();
 }

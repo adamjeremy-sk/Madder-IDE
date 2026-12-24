@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "core/log.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 
@@ -94,7 +95,7 @@ void DocumentSaver::on_saved(GObject* source, GAsyncResult* result, gpointer tic
         bool changed = error && error->domain == GTK_SOURCE_FILE_SAVER_ERROR &&
                        error->code == GTK_SOURCE_FILE_SAVER_ERROR_EXTERNALLY_MODIFIED;
         outcome = changed ? Outcome::ChangedOnDisk : Outcome::Failed;
-        message = error ? error->message : "Unknown error";
+        message = error ? error->message : tr("unknown error");
     }
     // The callback may destroy this object, so it runs last, from a local copy.
     std::function<void(Outcome, const std::string&)> finished =

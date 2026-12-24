@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/recent_files.h"
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -21,7 +22,7 @@ inline constexpr const char* kOpenRecentAction = "win.open-recent";
 
 // The line of an empty list, and its action, which is never enabled (an item without an action
 // would be drawn as active).
-inline constexpr const char* kNoRecentLabel = "No recent files";
+inline constexpr const char* kNoRecentLabel = tr_later("No recent files");
 inline constexpr const char* kNoRecentAction = "win.no-recent-files";
 
 class RecentMenu {

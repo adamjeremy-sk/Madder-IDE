@@ -18,6 +18,7 @@
 #include "core/changed_words.h"
 #include "core/diff_messages.h"
 #include "core/text_lines.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -114,7 +115,7 @@ FileRead read_file(const std::string& path, const std::function<bool()>& cancell
     }
     if (!S_ISREG(st.st_mode)) {
         out.problem = ReadProblem::Failed;
-        out.reason = std::string(kNotRegularFile);
+        out.reason = std::string(tr(kNotRegularFile));
         return out;
     }
     const std::size_t cap = static_cast<std::size_t>(kDiffMaxBytes) + 1;

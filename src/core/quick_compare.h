@@ -11,22 +11,23 @@
 
 #include "core/diff_job.h"
 #include "core/document_list.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 // The names of the sides that only the quick compares have: in a sentence, and after line numbers.
-inline constexpr std::string_view kLastTabName = "the text in the last tab";
-inline constexpr std::string_view kLastTabPlace = "in the last tab";
-inline constexpr std::string_view kClipboardName = "the text on the clipboard";
-inline constexpr std::string_view kClipboardPlace = "on the clipboard";
-inline constexpr std::string_view kSelectionName = "the selected text";
-inline constexpr std::string_view kSelectionPlace = "in the selection";
+inline constexpr const char* kLastTabName = tr_later("the text in the last tab");
+inline constexpr const char* kLastTabPlace = tr_later("in the last tab");
+inline constexpr const char* kClipboardName = tr_later("the text on the clipboard");
+inline constexpr const char* kClipboardPlace = tr_later("on the clipboard");
+inline constexpr const char* kSelectionName = tr_later("the selected text");
+inline constexpr const char* kSelectionPlace = tr_later("in the selection");
 
 // The label of the left pane while the clipboard is on it.
-inline constexpr std::string_view kClipboardLabel = "On the clipboard";
+inline constexpr const char* kClipboardLabel = tr_later("On the clipboard");
 // The status line when the clipboard holds no text (any more).
-inline constexpr std::string_view kNoClipboardTextMessage =
-    "Cannot compare: there is no text on the clipboard.";
+inline constexpr const char* kNoClipboardTextMessage =
+    tr_later("Cannot compare: there is no text on the clipboard.");
 
 // "Last tab: TITLE": the label of the left pane of Rearview Diff.
 std::string last_tab_label(std::string_view title);

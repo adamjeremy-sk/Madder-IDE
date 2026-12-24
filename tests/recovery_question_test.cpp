@@ -11,10 +11,10 @@
 #include <optional>
 #include <string>
 
-#include "core/open_messages.h"
 #include "core/recovery_file.h"
 #include "core/recovery_offer.h"
 #include "core/recovery_question.h"
+#include "quoted.h"
 
 namespace {
 
@@ -26,7 +26,7 @@ using Time = std::optional<std::int64_t>;
 
 // The message of a valid copy without its number; the quotes are the ones of quoted().
 std::string recover_text(const std::string& name) {
-    return "Recover unsaved changes to " + vermilion::quoted(name) + "?";
+    return "Recover unsaved changes to " + vermilion_test::quoted(name) + "?";
 }
 
 constexpr std::int64_t kCopied = 1794452733554000; // 2026-11-12 03:05:33 UTC

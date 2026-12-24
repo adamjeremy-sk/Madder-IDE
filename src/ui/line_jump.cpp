@@ -12,6 +12,7 @@
 
 #include "core/goto_column.h"
 #include "core/goto_line.h"
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -48,7 +49,7 @@ JumpResult jump_to_line(GtkTextBuffer* buffer, unsigned tab_width, const std::st
     if (!request.has_value()) {
         JumpResult result;
         result.kind = JumpKind::Invalid;
-        result.message = kJumpHint;
+        result.message = tr(kJumpHint);
         return result;
     }
     const GotoTarget target = resolve_goto(*request, line_count_of(buffer));

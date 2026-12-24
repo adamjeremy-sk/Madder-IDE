@@ -18,6 +18,7 @@
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
 #include "core/terminal_text.h"
+#include "core/translate.h"
 #include "ui/argument_looks.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
@@ -195,7 +196,8 @@ void CommandLineHandler::Launch::create_current() {
         g_file_create(file.get(), G_FILE_CREATE_NONE, nullptr, &raw));
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
     if (!stream) {
-        note("Could not create " + name + ": " + (error ? error->message : "unknown error"));
+        note(fill(tr("Could not create {path}: {reason}"),
+                  {{"path", name}, {"reason", error ? error->message : tr("unknown error")}}));
         questions_->created(false);
         return;
     }

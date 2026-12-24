@@ -13,6 +13,7 @@
 #include <string>
 #include <utility>
 
+#include "core/translate.h"
 #include "core/window_size.h"
 #include "core/zoom.h"
 #include "ui/start_size.h"
@@ -44,7 +45,7 @@ void add_key(GtkEventController* controller, guint key, GdkModifierType modifier
 PrintPreviewWindow::PrintPreviewWindow(GtkWindow* parent, PrintSetup& setup,
                                        std::function<void()> print)
     : window_(GTK_WINDOW(gtk_window_new())), setup_(setup), print_(std::move(print)) {
-    gtk_window_set_title(window_, window_title("Print Preview").c_str());
+    gtk_window_set_title(window_, window_title(tr("Print Preview")).c_str());
     if (parent != nullptr) {
         gtk_window_set_transient_for(window_, parent);
         gtk_window_set_destroy_with_parent(window_, TRUE);
@@ -76,9 +77,10 @@ GtkWidget* PrintPreviewWindow::build_bar() {
         gtk_box_append(GTK_BOX(bar), made);
         return made;
     };
-    previous_ = button("_Previous", "Previous page (Page Up)", [this] { go_to(page_ - 1); });
-    next_ = button("_Next", "Next page (Page Down)", [this] { go_to(page_ + 1); });
-    gtk_box_append(GTK_BOX(bar), gtk_label_new("Page"));
+    previous_ =
+        button(tr("_Previous"), tr("Previous page (Page Up)"), [this] { go_to(page_ - 1); });
+    next_ = button(tr("_Next"), tr("Next page (Page Down)"), [this] { go_to(page_ + 1); });
+    gtk_box_append(GTK_BOX(bar), gtk_label_new(tr("Page")));
     number_ = gtk_spin_button_new_with_range(1, 1, 1);
     signals_.push_back(
         gtkx::connect<void(GtkSpinButton*)>(number_, "value-changed", [this](GtkSpinButton* spin) {
@@ -92,13 +94,14 @@ GtkWidget* PrintPreviewWindow::build_bar() {
     GtkWidget* gap = gtk_label_new("");
     gtk_widget_set_hexpand(gap, TRUE);
     gtk_box_append(GTK_BOX(bar), gap);
-    zoom_out_ =
-        button("Zoom _Out", "Smaller (Ctrl+Minus)", [this] { set_zoom(zoom_out(shown())); });
-    zoom_in_ = button("Zoom _In", "Larger (Ctrl+Plus)", [this] { set_zoom(zoom_in(shown())); });
-    whole_ =
-        button("_Whole Page", "Fit the page into the window (Ctrl+0)", [this] { set_zoom(0); });
-    print_button_ = button("P_rint\u2026", "Print these pages (Ctrl+P)", [this] { print_(); });
-    button("Clo_se", "Close the preview (Escape)", [this] { gtk_window_destroy(window_); });
+    zoom_out_ = button(tr("Zoom _Out"), tr("Smaller (Ctrl+Minus)"),
+                       [this] { set_zoom(zoom_out(shown())); });
+    zoom_in_ =
+        button(tr("Zoom _In"), tr("Larger (Ctrl+Plus)"), [this] { set_zoom(zoom_in(shown())); });
+    whole_ = button(tr("_Whole Page"), tr("Fit the page into the window (Ctrl+0)"),
+                    [this] { set_zoom(0); });
+    print_button_ = button(tr("P_rint…"), tr("Print these pages (Ctrl+P)"), [this] { print_(); });
+    button(tr("Clo_se"), tr("Close the preview (Escape)"), [this] { gtk_window_destroy(window_); });
     return bar;
 }
 
@@ -112,9 +115,9 @@ GtkWidget* PrintPreviewWindow::build_ticks() {
             check, "toggled", [this](GtkCheckButton*) { take_ticks(); }));
         return check;
     };
-    colours_ = tick(kPrintColoursLabel);
-    numbers_ = tick(kPrintNumbersLabel);
-    header_ = tick(kPrintHeaderLabel);
+    colours_ = tick(tr(kPrintColoursLabel));
+    numbers_ = tick(tr(kPrintNumbersLabel));
+    header_ = tick(tr(kPrintHeaderLabel));
     return row;
 }
 
