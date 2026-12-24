@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,34 +22,56 @@ void OpenQueue::push(OpenBatch batch) {
     const auto shared = std::make_shared<const OpenBatch>(std::move(batch));
     for (const std::string& path : shared->paths) {
         Entry entry;
-        entry.ticket = next_ticket_++;
+        entry.turn.ticket = next_ticket_++;
         entry.turn.batch = shared;
         entry.turn.path = path;
         entries_.push_back(std::move(entry));
     }
 }
 
+std::size_t OpenQueue::threads(bool all) const {
+    return static_cast<std::size_t>(
+        std::count_if(entries_.begin(), entries_.end(), [all](const Entry& entry) {
+            return entry.state == State::Looking && !entry.shares && (all || !entry.told);
+        }));
+}
+
 std::optional<OpenQueue::Look> OpenQueue::next_look(std::int64_t now_us) {
-    std::size_t looking = 0;
-    for (Entry& entry : entries_) {
-        if (entry.state == State::Looking && ++looking >= kLooksAtOnce) {
-            return std::nullopt;
+    if (threads(false) >= kLooksAtOnce || threads(true) >= kMostLooks) {
+        return std::nullopt;
+    }
+    std::set<std::string> looking; // the paths that have a look on its way
+    for (const Entry& entry : entries_) {
+        if (entry.state == State::Looking) {
+            looking.insert(entry.turn.path);
         }
-        if (entry.state == State::Waiting) {
-            entry.state = State::Looking;
-            entry.began_us = now_us;
-            return Look{entry.ticket, entry.turn.path};
+    }
+    for (Entry& entry : entries_) {
+        if (entry.state != State::Waiting) {
+            continue;
+        }
+        entry.state = State::Looking;
+        entry.began_us = now_us;
+        entry.shares = looking.count(entry.turn.path) != 0;
+        if (!entry.shares) {
+            return Look{entry.turn.ticket, entry.turn.path, entry.again};
         }
     }
     return std::nullopt;
 }
 
 void OpenQueue::looked(std::uint64_t ticket, std::optional<PathLook> look) {
+    const auto asked = std::find_if(entries_.begin(), entries_.end(), [ticket](const Entry& entry) {
+        return entry.turn.ticket == ticket && entry.state == State::Looking;
+    });
+    if (asked == entries_.end()) {
+        return;
+    }
     for (Entry& entry : entries_) {
-        if (entry.ticket == ticket && entry.state == State::Looking) {
+        const bool shares = entry.shares && entry.turn.path == asked->turn.path;
+        if (entry.state == State::Looking && (shares || &entry == &*asked)) {
             entry.state = State::Answered;
-            entry.turn.look = std::move(look);
-            return;
+            entry.turn.look = look;
         }
     }
 }
@@ -72,6 +95,36 @@ std::optional<OpenTurn> OpenQueue::next() {
 
 void OpenQueue::finished() {
     current_.reset();
+}
+
+void OpenQueue::look_again() {
+    if (!busy()) {
+        return;
+    }
+    Entry entry;
+    entry.turn = std::move(*current_);
+    entry.again = true;
+    current_.reset();
+    entries_.push_front(std::move(entry));
+}
+
+// Its own thread hangs, so it counts as one that is looked at. `look` stays: looked() sets it anew.
+void OpenQueue::set_aside(std::int64_t since_us) {
+    if (!busy()) {
+        return;
+    }
+    Entry entry;
+    entry.turn = std::move(*current_);
+    entry.turn.late = true;
+    entry.state = State::Looking;
+    entry.began_us = since_us;
+    current_.reset();
+    entries_.push_front(std::move(entry));
+}
+
+bool OpenQueue::answered_waits() const {
+    return std::any_of(entries_.begin(), entries_.end(),
+                       [](const Entry& entry) { return entry.state == State::Answered; });
 }
 
 bool OpenQueue::held_back() const {
@@ -101,12 +154,11 @@ void OpenQueue::go_past() {
 
 std::vector<std::string> OpenQueue::overdue(std::int64_t now_us, std::int64_t limit_us) {
     std::vector<std::string> paths;
-    bool found = false;
+    const bool full = threads(true) >= kMostLooks;
     for (Entry& entry : entries_) {
         const bool too_long = entry.state == State::Looking && now_us - entry.began_us >= limit_us;
-        found = found || too_long;
-        // A file whose look has not begun waits for the threads of the ones that hang.
-        const bool behind = found && entry.state == State::Waiting;
+        // With every thread taken, a file whose look has not begun waits for the ones that hang.
+        const bool behind = full && entry.state == State::Waiting;
         if ((too_long || behind) && !entry.told) {
             entry.told = true;
             entry.turn.late = true;
