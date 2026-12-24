@@ -198,7 +198,7 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             [this, id](DocumentSaver::Outcome outcome, const std::string& error) {
                 on_saved(id, outcome, error);
             },
-            [this, id] { on_edited(id); }});
+            [this, id] { on_edited(id); }, [this, id] { on_read_back_late(id); }});
     Page& added = *page;
     added.editor.apply_look(look_);
     attach_spelling(added);

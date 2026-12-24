@@ -17,9 +17,10 @@ namespace vermilion::ui {
 
 TabsExternalHost::TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
                                    std::function<void(const std::string&)> message,
-                                   std::function<void(DocumentId)> show_diff)
+                                   std::function<void(DocumentId)> show_diff,
+                                   std::function<void(DocumentId)> save_again)
     : parent_(parent), tabs_(tabs), settings_(settings), message_(std::move(message)),
-      show_diff_(std::move(show_diff)) {}
+      show_diff_(std::move(show_diff)), save_again_(std::move(save_again)) {}
 
 std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(DocumentId id) const {
     EditorPage* page = tabs_.editor(id); // borrowed
@@ -29,6 +30,7 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     ExternalChangeHost::PageState state;
     state.quiet = page->quiet();
     state.baseline = page->baseline();
+    state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;
     return state;
 }
 
@@ -100,6 +102,12 @@ void TabsExternalHost::set_confirm_large_reload(bool confirm) {
     const Status saved = settings_.save();
     if (!saved.is_ok()) {
         message_(settings_save_failed_message(saved.error().message));
+    }
+}
+
+void TabsExternalHost::save_again(DocumentId id) {
+    if (save_again_) {
+        save_again_(id);
     }
 }
 

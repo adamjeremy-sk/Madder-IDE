@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Builds a document's editor, loads its file, and reports its edits, cursor and I/O.
+// Builds a document's editor, loads its file, and reports its edits and cursor (the saves:
+// editor_page_save.cpp).
 
 #include "ui/editor_page.h"
 
@@ -75,11 +76,26 @@ EditorPage::EditorPage(Callbacks callbacks)
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     modified_changed_ = gtkx::connect<void(GtkTextBuffer*)>(
         buffer_, "modified-changed", [this](GtkTextBuffer* text) {
-            if (!loading()) {
-                callbacks_.modified(gtk_text_buffer_get_modified(text) != FALSE);
+            const bool modified = gtk_text_buffer_get_modified(text) != FALSE;
+            if (reading_back_ && modified && !modified_before_save_) {
+                // Typed while the file is read back: the tab and a quit know at once.
+                modified_before_save_ = true;
+                callbacks_.modified(true);
+                return;
             }
+            if (loading() || saving()) {
+                return; // end_save() passes the flag on
+            }
+            if (!modified && in_no_file_) {
+                // Undo or Redo came to the text of the last save, which is in no file.
+                gtk_text_buffer_set_modified(text, TRUE);
+                return;
+            }
+            callbacks_.modified(modified);
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
+        edited_while_writing_ = edited_while_writing_ || saver_ != nullptr || checking_;
+        edited_since_written_ = true;
         if (!loading() && !clearing_ && !held_.hold_edited()) {
             callbacks_.edited();
         }
@@ -96,17 +112,20 @@ EditorPage::EditorPage(Callbacks callbacks)
                 callbacks_.cursor();
             }
         });
-    // While a Replace All job runs (the page is locked) the view's own Ctrl+Z, Ctrl+Y and
-    // Ctrl+Shift+Z must do nothing: the window's Undo and Redo actions are greyed out then, so
-    // the keys fall through to the view's built-in bindings, which undid the job's edits while it
-    // was still replacing (Adam's hands-on test, 2026-11-17). The controller belongs to the view;
-    // it runs in the capture phase, before the view's own bindings.
+    // While the page writes its file, or a Replace All job runs (the page is locked), the view's
+    // own Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z must do nothing: the window's Undo and Redo actions are
+    // greyed out then, so the keys fall through to the view's built-in bindings, which undid the
+    // job's edits while it was still replacing (Adam's hands-on test, 2026-11-17). The controller
+    // belongs to the view; it runs in the capture phase, before the view's own bindings.
     GtkEventController* lock_keys = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(lock_keys, GTK_PHASE_CAPTURE);
     lock_keys_ = gtkx::connect<gboolean(GtkEventControllerKey*, guint, guint, GdkModifierType)>(
         lock_keys, "key-pressed",
         [this](GtkEventControllerKey*, guint keyval, guint, GdkModifierType state) -> gboolean {
-            return (held_.holding() && is_undo_or_redo_key(keyval, state)) ? TRUE : FALSE;
+            return ((held_.holding() || saver_ != nullptr || checking_) &&
+                    is_undo_or_redo_key(keyval, state))
+                       ? TRUE
+                       : FALSE;
         });
     gtk_widget_add_controller(view, lock_keys);
     // The default look (editor_page_look.cpp), until the tabs give this page the wanted one.
@@ -161,6 +180,8 @@ void EditorPage::begin_load(const std::string& path) {
     auto location = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
     gtk_source_file_set_location(file_.get(), location.get());
     baseline_.reset();
+    forget_read_back();
+    in_no_file_ = false;
     loading_baseline_.reset();
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
     gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
@@ -222,6 +243,7 @@ void EditorPage::set_bom(bool bom) {
 }
 
 void EditorPage::mark_modified() {
+    edited_since_written_ = true; // the file has the format of the latest save
     gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
     if (!loading()) {
         callbacks_.edited();
@@ -279,6 +301,9 @@ void EditorPage::set_locked(bool locked) {
 
 void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
     if (baseline_) {
+        if (stamp.hash != baseline_->stamp.hash) {
+            read_back_ = ReadBack::None; // it was about other bytes
+        }
         baseline_->stamp = stamp;
     }
 }

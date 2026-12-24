@@ -93,54 +93,61 @@ void DocumentTabs::on_edited(DocumentId id) {
 }
 
 // Runs inside the page's own save callback, so the page still exists. The receiver of the save is
-// told last.
+// told before anyone looks at the file. A save that went wrong leaves the document as it was:
+// edited, with its recovery copy.
 void DocumentTabs::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
                             const std::string& error) {
-    if (outcome == DocumentSaver::Outcome::Saved) {
+    if (outcome == DocumentSaver::Outcome::Saved || outcome == DocumentSaver::Outcome::NotKept) {
         // The file is written again, so it is no longer gone.
         list_.set_deleted_on_disk(id, false);
-        if (observer_ != nullptr) {
-            observer_->document_saved(id);
+    }
+    if (outcome == DocumentSaver::Outcome::Saved && observer_ != nullptr) {
+        observer_->document_saved(id);
+        const DocumentRecord* record = list_.find(id);
+        if (record != nullptr && record->modified) {
+            on_edited(id); // typed while the file was read back: it needs a copy of its own
         }
-        sync_file_time(id);
     }
     callbacks_.saved(id, outcome, error);
-    if (outcome != DocumentSaver::Outcome::Saved && callbacks_.settled) {
-        callbacks_.settled(id); // no new baseline is coming: the page is quiet again
+    if (outcome != DocumentSaver::Outcome::ChangedOnDisk) {
+        report_baseline(id);
+    } else if (callbacks_.settled) {
+        callbacks_.settled(id);
     }
 }
 
-// The page reports the time of the baseline its load brought, as sync_file_time() reports the time
-// it reads after a save; nothing is reported for a page that is gone or has no baseline.
+// The page reports the time of the baseline that its load or its save brought; nothing is reported
+// for a page that is gone. A save that brought none (its file is not read back yet, or cannot be)
+// has no time.
 void DocumentTabs::report_baseline(DocumentId id) {
-    Page* page = find_page(id);
-    if (page == nullptr || !page->editor.baseline()) {
+    const Page* page = find_page(id);
+    if (page == nullptr) {
         return;
     }
     if (observer_ != nullptr) {
-        observer_->document_synced(id, page->editor.baseline()->stamp.mtime_us);
+        const std::optional<Baseline>& baseline = page->editor.baseline();
+        observer_->document_synced(
+            id, baseline ? std::optional<std::int64_t>(baseline->stamp.mtime_us) : std::nullopt);
     }
     if (callbacks_.settled) {
         callbacks_.settled(id);
     }
 }
 
-// The page records its baseline (a save has just made the file and the text equal) and then reports
-// the file's time; the answer goes to the observer when it arrives, unless the page is gone by
-// then.
-void DocumentTabs::sync_file_time(DocumentId id) {
+void DocumentTabs::on_read_back_late(DocumentId id) {
     Page* page = find_page(id);
     if (page == nullptr) {
         return;
     }
-    page->editor.sync_baseline([this, id](std::optional<std::int64_t> mtime_us) {
-        if (observer_ != nullptr) {
-            observer_->document_synced(id, mtime_us);
-        }
-        if (callbacks_.settled) {
-            callbacks_.settled(id);
-        }
-    });
+    if (page->editor.read_back() != EditorPage::ReadBack::Unreadable) {
+        list_.set_deleted_on_disk(id, false); // as at the end of a save in time
+        refresh_label(*page);
+        callbacks_.changed();
+    }
+    report_baseline(id);
+    if (callbacks_.read_back_late) {
+        callbacks_.read_back_late(id);
+    }
 }
 
 } // namespace vermilion::ui

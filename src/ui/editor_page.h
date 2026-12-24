@@ -16,6 +16,7 @@
 #include "core/editor_look.h"
 #include "core/held_events.h"
 #include "core/open_timing.h"
+#include "core/saved_check.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
 #include "ui/background_task.h"
@@ -23,6 +24,7 @@
 #include "ui/change_banner.h"
 #include "ui/document_loader.h"
 #include "ui/document_saver.h"
+#include "ui/glib_timer.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -30,6 +32,10 @@
 #include "ui/tab_label.h"
 
 namespace vermilion::ui {
+
+// How long a save waits for its file to be read back: after that it ends as one that does not
+// count.
+inline constexpr unsigned kReadBackLimitMs = 5000;
 
 class EditorPage {
 public:
@@ -50,6 +56,9 @@ public:
         // The text changed, or its format was marked as changed (mark_modified); not while a file
         // loads.
         std::function<void()> edited;
+        // The file of a save was read back only after kReadBackLimitMs: read_back() has the answer,
+        // and when it is right and the text has not changed since, the document is saved now.
+        std::function<void()> read_back_late = {};
     };
 
     // An empty, editable page with the classic scheme, line numbers and no word wrap. The text is
@@ -99,15 +108,36 @@ public:
     const LoadTimes& load_times() const { return load_times_; }
 
     // Starts saving the text to path (absolute) with format; Save As when path is not where the
-    // page's file is. The page cannot be edited until the save ends. Unless overwrite_changes is
-    // true, a save to the page's own file first compares the file's time and size with the page's
-    // baseline (core/baseline.h); if they differ the save ends with ChangedOnDisk and writes
-    // nothing (the caller asks Save Anyway). GtkSourceView's own check is never used: the saver
-    // always gets its ignore flag.
+    // page's file is. The page cannot be edited until the file is written. The save ends when the
+    // file has been read back on a worker thread and compared with the text (core/saved_check.h):
+    // Saved, with the stamp of the bytes read back as the new baseline; or NotKept or NotReadBack,
+    // after which the document is edited, whatever Undo does, until a save goes well (LB-49).
+    // Without an answer in kReadBackLimitMs it is NotReadBack, and the answer is taken when it
+    // comes (Callbacks::read_back_late). Unless overwrite_changes is true, a save to the page's own
+    // file first compares the file's time and size with the page's baseline (core/baseline.h); if
+    // they differ the save ends with ChangedOnDisk and writes nothing (the caller asks Save
+    // Anyway). GtkSourceView's own check is never used: the saver always gets its ignore flag.
     void save(const std::string& path, const TextFormat& format, bool overwrite_changes);
 
-    // True from the call of save() until its end, also while the file's time is being read.
-    bool saving() const { return saver_ != nullptr || checking_; }
+    // True from the call of save() until its end, also while the file's time is being read and
+    // while the file is read back.
+    bool saving() const { return saver_ != nullptr || checking_ || reading_back_; }
+
+    // What reading the file back after the latest save found: Differs when it holds something else
+    // than the text, Unreadable also while there is no answer yet. None before the first save,
+    // while a file is read back or after a save that failed, and once a load or a baseline of other
+    // bytes has made it old. While a file is written it still tells of the save before.
+    enum class ReadBack { None, Same, Differs, Unreadable };
+    ReadBack read_back() const { return read_back_; }
+
+    // How a saved file is read back, on a worker thread: check_saved_file with kReadBackLimitMs
+    // unless a test sets another.
+    using SavedChecker =
+        std::function<SavedCheck(const std::string&, const std::string&, const TextFormat&)>;
+    void set_saved_checker(SavedChecker checker, unsigned limit_ms = kReadBackLimitMs) {
+        saved_checker_ = std::move(checker);
+        read_back_limit_ms_ = limit_ms;
+    }
 
     // Locks the page for a job that edits the buffer in slices (Replace All, Adam 2026-11-16): the
     // view cannot be edited (a read-only page stays read-only after the unlock), busy() is true,
@@ -140,7 +170,7 @@ public:
 
     // The text is based on the file at path (absolute) as it was at mtime_us (microseconds since
     // the Unix epoch): a time-only baseline, which a recovered document has until its first save.
-    // See save(). Replaced by sync_baseline() after a successful save, and dropped by load().
+    // See save(). Replaced after a successful save, and dropped by load().
     void expect_file_time(const std::string& path, std::int64_t mtime_us);
 
     // Where the user is looking: the cursor's place and how far the view is scrolled. A reload
@@ -159,9 +189,9 @@ public:
     // finish_load().
     void restore_view_position(const ViewPosition& position);
 
-    // True when the page's text and baseline can be trusted: it does not load, save or read its
-    // baseline, and is not locked. A look at the file waits until this is true.
-    bool quiet() const { return !busy() && !syncing_; }
+    // True when the page's text and baseline can be trusted: it does not load or save, and is not
+    // locked. A look at the file waits until this is true.
+    bool quiet() const { return !busy(); }
 
     // The page's baseline (core/baseline.h), when it has one.
     const std::optional<Baseline>& baseline() const { return baseline_; }
@@ -192,24 +222,18 @@ public:
     // The length of the text in characters (the buffer keeps the count, so this is cheap).
     std::uint64_t char_count() const;
 
-    // Makes the page's baseline the stamp of what a save has just written (a load brings its own
-    // baseline). Off the main loop, the file is read back once and compared with the text, in the
-    // format of the save (core/saved_check.h), so that nothing written over the file after the
-    // save can become the baseline (F1). The same: the stamp of the bytes read back is the
-    // baseline, and callback gets its time (microseconds since the Unix epoch). Not the same: the
-    // baseline is one that no file matches (no time, no size, no hash), so the next look at the
-    // file finds a change, and callback gets nothing. A page without a local file, or a file that
-    // cannot be read back: no baseline, and callback gets nothing. While this runs (syncing_) a
-    // save skips the baseline check. The callback runs from the main loop, never after the page is
-    // destroyed.
-    void sync_baseline(std::function<void(std::optional<std::int64_t>)> callback);
-
 private:
     void begin_load(const std::string& path);
     DocumentLoader::Callbacks loader_callbacks();
     void on_loaded(DocumentLoader::Outcome outcome, const std::string& error);
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
     void begin_save(const std::string& path, const TextFormat& format);
+    void read_file_back();
+    void on_read_back(const std::string& path, const SavedCheck& check);
+    void on_late_read_back(const std::string& path, const SavedCheck& check);
+    void take_read_back(const std::string& path, const SavedCheck& check);
+    void end_read_back();
+    void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void apply_scroll(double value);
     static gboolean on_restore_scroll(gpointer ticket);
@@ -236,23 +260,37 @@ private:
     // load() is emptying the buffer, or restore_text() is filling it: that is not an edit.
     bool clearing_ = false;
     // The file's path and stamp as they were when the text and the file were last equal; set by
-    // a load of checked bytes once it ends well, by sync_baseline() and by expect_file_time();
-    // dropped by load() and by a successful save.
+    // a load of checked bytes once it ends well, by a save once its file is read back and by
+    // expect_file_time(); dropped by load() and when a save has written the file. After a save
+    // that went wrong: the stamp of what the file holds instead.
     std::optional<Baseline> baseline_;
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
-    // save() is reading the file's time before it starts the saver.
+    // save() is reading the file's time, before it starts the saver.
     bool checking_ = false;
-    // sync_baseline() is reading the file.
-    bool syncing_ = false;
-    // The format of the latest save, which sync_baseline() compares the file with.
+    // The read back of a save: under way, its number (an answer with an older one is dropped), what
+    // it found and its time limit.
+    bool reading_back_ = false;
+    unsigned read_number_ = 0;
+    ReadBack read_back_ = ReadBack::None;
+    SavedChecker saved_checker_ = check_saved_file;
+    unsigned read_back_limit_ms_ = kReadBackLimitMs;
+    GlibTimer read_back_timer_;
+    // The text is in no file, as far as is known: a save went wrong and none has gone well since.
+    bool in_no_file_ = false;
+    // The buffer's modified flag at the start of the save, whose changes end_save() passes on;
+    // whether the text changed while the file was written, and since then.
+    bool modified_before_save_ = false;
+    bool edited_while_writing_ = false;
+    bool edited_since_written_ = false;
+    // The format of the latest save, which the file is compared in.
     TextFormat saved_format_;
     // set_locked(): the notifications held back while a job edits the buffer, and whether the
     // view was editable before the lock.
     HeldEvents held_;
     bool editable_before_lock_ = true;
     double pending_scroll_ = 0.0; // the position restore_view_position() is putting back
-    // sync_baseline()'s read of the file back; its answers never outlive the page.
+    // The reads of the file back; their answers never outlive the page.
     BackgroundScope checks_;
     gtkx::AsyncGuard<EditorPage> guard_{this}; // last member: it goes first
 };

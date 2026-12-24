@@ -22,6 +22,10 @@ public:
         ChangedOnDisk, // the file changed on disk since it was loaded or last saved; nothing
                        // written
         Failed,
+        // The two below come from EditorPage, which reads the file back before a save counts
+        // (LB-49): the document stays edited after them.
+        NotKept,     // written, but the file holds something else than the text
+        NotReadBack, // written, but the file cannot be read back
     };
 
     struct Callbacks {

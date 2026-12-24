@@ -26,10 +26,12 @@ class TabsExternalHost : public ExternalChangeHost {
 public:
     // parent (the window the questions belong to), tabs and settings are borrowed and must outlive
     // this object. message shows a line on the status bar. show_diff (may be empty) shows a
-    // document against its file in the diff window: the banner's Show diff.
+    // document against its file in the diff window: the banner's Show diff. save_again (may be
+    // empty) saves a document over its file: the banner's Save Again.
     TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
                      std::function<void(const std::string&)> message,
-                     std::function<void(DocumentId)> show_diff);
+                     std::function<void(DocumentId)> show_diff,
+                     std::function<void(DocumentId)> save_again = {});
 
     TabsExternalHost(const TabsExternalHost&) = delete;
     TabsExternalHost& operator=(const TabsExternalHost&) = delete;
@@ -49,6 +51,7 @@ public:
                     std::function<void(bool)> go) override;
     bool confirm_large_reload() const override;
     void set_confirm_large_reload(bool confirm) override;
+    void save_again(DocumentId id) override;
     void message(const std::string& text) override;
     void show_diff(DocumentId id) override;
 
@@ -58,6 +61,7 @@ private:
     SettingsFile& settings_;
     std::function<void(const std::string&)> message_;
     std::function<void(DocumentId)> show_diff_;
+    std::function<void(DocumentId)> save_again_;
 };
 
 } // namespace vermilion::ui

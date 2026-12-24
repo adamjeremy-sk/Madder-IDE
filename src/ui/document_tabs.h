@@ -45,14 +45,17 @@ public:
         // A save of document id ended (the error text when Failed). Runs inside the save's own
         // callback: the receiver must not close the tab from there.
         std::function<void(DocumentId, DocumentSaver::Outcome, const std::string&)> saved;
-        // A load, or the reading of a document's baseline after a load or a save, has ended, or a
-        // save ended without a new baseline: the page may be quiet now, and a look at its file may
-        // have been waiting for that. Runs from the main loop.
+        // A load or a save has ended, or the file of a save was read back late: the page may be
+        // quiet now, and a look at its file may have been waiting for that. Runs from the main
+        // loop.
         std::function<void(DocumentId)> settled;
         // The first load of a file that add_file() opened has ended well (after its "Opened" line
         // on the status bar), also read-only: not after a failed load, Reopen as or a reload from
         // disk. May be empty. Runs from the main loop.
         std::function<void(DocumentId)> opened;
+        // The file of a save that had ended without an answer has been read back
+        // (EditorPage::read_back()). May be empty. Runs from the main loop.
+        std::function<void(DocumentId)> read_back_late = {};
     };
 
     // list must outlive this object.
@@ -200,7 +203,7 @@ private:
     void on_loaded(DocumentId id, DocumentLoader::Outcome outcome, const std::string& error);
     void on_save_progress(DocumentId id, int percent);
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
-    void sync_file_time(DocumentId id);
+    void on_read_back_late(DocumentId id);
     void report_baseline(DocumentId id);
     void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
     void on_press(double x, double y);
