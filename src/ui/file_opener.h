@@ -43,8 +43,8 @@ public:
         // again when one of them has come.
         std::function<void()> idle;
         // A file inside an open encrypted project (path, title, its project): it was neither
-        // checked nor opened, and the receiver hands it over or refuses it
-        // (core/editor_program.h). Without one, such a file is only skipped.
+        // checked nor opened, and the receiver refuses it (core/encrypted_messages.h). Without one,
+        // such a file is only skipped.
         std::function<void(const std::string&, const std::string&, const EncryptedPlace&)>
             encrypted = {};
         // Whether the file has a tab, without selecting it: its path is then not looked at, and a

@@ -14,10 +14,12 @@
 #include "core/diff_disk.h"
 #include "core/editor_program.h"
 #include "core/editor_settings.h"
+#include "core/encrypted_messages.h"
 #include "core/recovery_store.h"
 #include "ui/editor_page.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/recent_forget.h"
 #include "ui/start_size.h"
 #include "ui/window_actions.h"
 #include "ui/window_shortcuts.h"
@@ -89,12 +91,6 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                        [this](DocumentId id) { file_opened(id); },
                        [this](DocumentId id) { saves_.on_read_back_late(id); },
                        [this](DocumentId id) { external_->check(id); }}),
-      hand_over_(program_,
-                 EncryptedHandOver::Callbacks{
-                     [this](const std::string& message) { status_.show_message(message); },
-                     [this](const std::string& message, const std::string& detail) {
-                         show_error(message, detail);
-                     }}),
       opener_(window_,
               FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
@@ -113,7 +109,14 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          bool remember) { open_checked_file(path, title, scan, remember); },
                   [this] { on_open_queue_idle(); },
                   [this](const std::string& path, const std::string& title,
-                         const EncryptedPlace& place) { hand_over_.take(path, title, place); },
+                         const EncryptedPlace& place) {
+                      // Nothing about it may stay outside its project, so a file dialog's entry in
+                      // GTK's list of recent files goes too.
+                      forget_recent_file(path);
+                      const OpenQuestion problem = encrypted_open_refusal(title, place);
+                      status_.show_message(problem.message + ".");
+                      show_error(problem.message, problem.detail);
+                  },
                   [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }}),
       saves_(window_, list_, tabs_,
              SaveController::Callbacks{

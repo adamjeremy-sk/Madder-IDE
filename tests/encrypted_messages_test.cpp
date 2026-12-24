@@ -19,28 +19,15 @@ void expect_texts(const OpenQuestion& question, const std::string& message,
 }
 
 TEST(EncryptedMessages, EachTextNamesTheFileAndOnlyTheDigitsOfItsProject) {
-    EXPECT_EQ(vermilion::handed_over_message("a.txt"),
-              "“a.txt” is in an encrypted project: Vermilion IDE opens it.");
-    expect_texts(vermilion::hand_over_error("a.txt", vermilion::kNoIdeReason),
-                 "Could not open “a.txt”",
-                 "It is in an encrypted project, which only Vermilion IDE opens, and Vermilion "
-                 "IDE is not installed.");
-    expect_texts(
-        vermilion::hand_over_error("a.txt", vermilion::ide_not_started_reason("Permission denied")),
-        "Could not open “a.txt”",
-        "It is in an encrypted project, which only Vermilion IDE opens, and Vermilion "
-        "IDE could not be started: Permission denied.");
-    EXPECT_EQ(vermilion::ide_refused_reason("No such name"),
-              "Vermilion IDE did not take it: No such name");
     expect_texts(vermilion::encrypted_open_refusal("a.txt", {"/home/a/0f3a7c1e.pvp", "0f3a7c1e"}),
                  "Could not open “a.txt”",
-                 "“a.txt” is in the encrypted project 0f3a7c1e. Open the project to "
-                 "edit it.");
+                 "“a.txt” is in the encrypted project 0f3a7c1e. Open the project in "
+                 "Vermilion IDE to edit it.");
     // A project renamed while it is open is told by its digits.
     expect_texts(vermilion::encrypted_open_refusal("a.txt", {"/home/a/disk.img", "0f3a7c1e"}),
                  "Could not open “a.txt”",
-                 "“a.txt” is in the encrypted project 0f3a7c1e. Open the project to "
-                 "edit it.");
+                 "“a.txt” is in the encrypted project 0f3a7c1e. Open the project in "
+                 "Vermilion IDE to edit it.");
     // It could not be told whether the container is a project.
     for (const vermilion::EncryptedPlace& image :
          {vermilion::EncryptedPlace{"", "0f3a7c1e"}, vermilion::EncryptedPlace{}}) {

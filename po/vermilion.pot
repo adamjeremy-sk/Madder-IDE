@@ -266,31 +266,10 @@ msgstr ""
 msgid "{program} has no {option}: run {command} instead."
 msgstr ""
 
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "“{title}” is in an encrypted project: Vermilion IDE opens it."
-msgstr ""
-
 #: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
 #: src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
-msgstr ""
-
-#. Translators: {reason} is "Vermilion IDE is not installed", for example.
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "It is in an encrypted project, which only Vermilion IDE opens, and {reason}."
-msgstr ""
-
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "Vermilion IDE could not be started: {reason}"
-msgstr ""
-
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "Vermilion IDE did not take it: {reason}"
 msgstr ""
 
 #: src/core/encrypted_messages.cpp
@@ -300,7 +279,7 @@ msgstr ""
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}. Open the project to edit it."
+msgid "“{title}” is in the encrypted project {project}. Open the project in Vermilion IDE to edit it."
 msgstr ""
 
 #: src/core/encrypted_messages.cpp src/core/save_messages.cpp
@@ -321,14 +300,6 @@ msgstr ""
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
 msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
-msgstr ""
-
-#: src/core/encrypted_messages.h
-msgid "Vermilion IDE is not installed"
-msgstr ""
-
-#: src/core/encrypted_messages.h
-msgid "it did not answer in time"
 msgstr ""
 
 #: src/core/external_messages.cpp

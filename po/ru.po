@@ -285,31 +285,11 @@ msgstr "Без имени {number}"
 msgid "{program} has no {option}: run {command} instead."
 msgstr "У {program} нет параметра {option}: запустите {command}."
 
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "“{title}” is in an encrypted project: Vermilion IDE opens it."
-msgstr "«{title}» в зашифрованном проекте: файл открывает Vermilion IDE."
-
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
+#: src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Не удалось открыть «{title}»"
-
-#. Translators: {reason} is "Vermilion IDE is not installed", for example.
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "It is in an encrypted project, which only Vermilion IDE opens, and {reason}."
-msgstr "Файл в зашифрованном проекте, который открывает только Vermilion IDE. {reason}."
-
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "Vermilion IDE could not be started: {reason}"
-msgstr "Не удалось запустить Vermilion IDE: {reason}"
-
-#: src/core/encrypted_messages.cpp
-#, python-brace-format
-msgid "Vermilion IDE did not take it: {reason}"
-msgstr "Vermilion IDE не принял файл: {reason}"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
@@ -318,8 +298,8 @@ msgstr "«{title}» в зашифрованном образе диска, ко�
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}. Open the project to edit it."
-msgstr "«{title}» в зашифрованном проекте {project}. Чтобы изменить файл, откройте проект."
+msgid "“{title}” is in the encrypted project {project}. Open the project in Vermilion IDE to edit it."
+msgstr "«{title}» в зашифрованном проекте {project}. Чтобы изменить файл, откройте проект в Vermilion IDE."
 
 #: src/core/encrypted_messages.cpp src/core/save_messages.cpp
 #, python-brace-format
@@ -340,14 +320,6 @@ msgstr "{file} в зашифрованном проекте {project}"
 #, python-brace-format
 msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
 msgstr "«{title}» в зашифрованном проекте {project}: копия для восстановления сохранена для Vermilion IDE."
-
-#: src/core/encrypted_messages.h
-msgid "Vermilion IDE is not installed"
-msgstr "Vermilion IDE не установлен"
-
-#: src/core/encrypted_messages.h
-msgid "it did not answer in time"
-msgstr "нет ответа за отведённое время"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
@@ -1359,11 +1331,14 @@ msgstr "это не слово"
 msgid "the word list is larger than 1 MB"
 msgstr "список слов больше 1 МБ"
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
+#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/ui/command_line.cpp src/ui/document_loader.cpp src/ui/document_saver.cpp src/ui/print_job.cpp
+#: src/ui/command_line.cpp src/ui/document_loader.cpp src/ui/document_saver.cpp
+#: src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "неизвестная ошибка"
 
@@ -2334,3 +2309,5 @@ msgstr "UTF-8 с BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Преобразовать в"
+
+#, python-brace-format
