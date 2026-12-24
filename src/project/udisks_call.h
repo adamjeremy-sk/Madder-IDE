@@ -29,8 +29,10 @@ struct UdisksReply {
     UdisksError error; // when there is no value
 };
 
-// The options of every call: auth.no_user_interaction = true, then `extra` (floating values).
-GVariant* udisks_options(std::initializer_list<std::pair<const char*, GVariant*>> extra = {});
+// The options of every call: auth.no_user_interaction = true unless `may_ask`, then `extra`
+// (floating values).
+GVariant* udisks_options(std::initializer_list<std::pair<const char*, GVariant*>> extra = {},
+                         bool may_ask = false);
 
 // `secret` as a D-Bus string (floating), or null when it is not UTF-8 without a NUL, as a D-Bus
 // string must be. The copy made to end it with a NUL is wiped; GLib's own copies cannot be.

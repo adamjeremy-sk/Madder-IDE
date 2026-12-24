@@ -34,6 +34,8 @@ struct UdisksBus {
 inline constexpr int kUdisksTimeoutMs = 120000;
 // A call that waits for udisks' answer however long it takes (GDBus's G_MAXINT).
 inline constexpr int kUdisksNoTimeout = std::numeric_limits<int>::max();
+// How long the one call that may ask for an administrator's password waits: time to type it.
+inline constexpr int kUdisksQuestionMs = 300000;
 
 // The fixed places of the system bus's socket, the first that exists taken (/var/run is the old
 // name of /run).
@@ -54,6 +56,9 @@ enum class UdisksFailure {
 
 inline constexpr const char* kUdisksNotAuthorizedReason =
     "encrypted projects need a session at this computer's screen";
+// The question for an administrator's password was cancelled, or answered wrong too often.
+inline constexpr const char* kUdisksDismissedReason =
+    "this system asks for an administrator's password to open one, and it was not given";
 inline constexpr const char* kUdisksBusyReason = "a program is still using a file in it";
 inline constexpr const char* kNoUdisksReason =
     "encrypted projects need udisks, which is not running on this system";
@@ -79,6 +84,8 @@ bool dbus_debug_prints_messages(const char* value);
 struct UdisksError {
     UdisksFailure failure = UdisksFailure::Other;
     std::string reason; // never a password or recovery key
+    // NotAuthorized, but polkit would allow it if an administrator's password was given.
+    bool can_ask = false;
 };
 
 // What a call gave: its value, or why it failed.
@@ -111,7 +118,7 @@ struct UdisksLoop {
 // udisks (org.freedesktop.UDisks2) on a bus connection. Objects are named by their D-Bus object
 // paths as udisks gives them. Every call waits for its answer (at most kUdisksTimeoutMs; then
 // TimedOut, while udisks may still be doing it) and passes auth.no_user_interaction, so polkit
-// never asks anything. GDBus connections may be used
+// asks nothing, but for loop_setup(). GDBus connections may be used
 // from any thread, so the IDE calls these from a worker thread; they touch no main loop. A
 // password or recovery key goes only into the call that needs it: never into a message or a log.
 class UdisksClient {
@@ -135,6 +142,9 @@ public:
 
     // Attaches the open file `fd` (it is passed, never its path) as a loop device, read-write,
     // with no-part-scan, so the kernel never looks for a partition table in it. The loop object.
+    // udisks 2.12 allows this to an administrator alone: when it refuses the call but would take a
+    // password, the call is made once more and the desktop asks for it (polkit), for as long as
+    // kUdisksQuestionMs. An older udisks is never asked twice.
     UdisksResult<std::string> loop_setup(int fd) const;
     // Unlocks the LUKS device `encrypted` with `passphrase` (UTF-8). The cleartext object.
     UdisksResult<std::string> unlock(const std::string& encrypted,

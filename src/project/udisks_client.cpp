@@ -123,11 +123,21 @@ UdisksResult<UdisksClient> UdisksClient::system(const std::vector<std::string>& 
 }
 
 UdisksResult<std::string> UdisksClient::loop_setup(int fd) const {
-    // No partition scan: the kernel's Atari parser has no magic number, and the header's checksum
-    // can be made to hold a table it accepts (review 1, finding 1).
-    GVariant* options = udisks_options({{"no-part-scan", g_variant_new_boolean(TRUE)}});
-    return first_string(udisks_call(bus(), kManager, kManagerInterface, "LoopSetup",
-                                    g_variant_new("(h@a{sv})", 0, options), "(o)", fd));
+    const auto attach = [fd](const UdisksBus& on, bool may_ask) {
+        // No partition scan: the kernel's Atari parser has no magic number, and the header's
+        // checksum can be made to hold a table it accepts (review 1, finding 1).
+        GVariant* options =
+            udisks_options({{"no-part-scan", g_variant_new_boolean(TRUE)}}, may_ask);
+        return first_string(udisks_call(on, kManager, kManagerInterface, "LoopSetup",
+                                        g_variant_new("(h@a{sv})", 0, options), "(o)", fd));
+    };
+    UdisksResult<std::string> loop = attach(bus(), false);
+    if (loop || !loop.error().can_ask) {
+        return loop;
+    }
+    UdisksBus patient = bus();
+    patient.timeout_ms = std::max(patient.timeout_ms, kUdisksQuestionMs);
+    return attach(patient, true);
 }
 
 UdisksResult<std::string> UdisksClient::unlock(const std::string& encrypted,

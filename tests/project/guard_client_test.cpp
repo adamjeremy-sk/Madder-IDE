@@ -138,6 +138,7 @@ TEST_F(GuardClientTest, CanGoWhileItsCallsAreUnanswered) {
     start();
     ASSERT_TRUE(client_->container_opened(sample_container()));
     client_->activity();
+    barrier(); // the guard has answered before it leaves (LB-45)
     guard_.leave();
     guard_.hold_registers();
     guard_.come_back(); // its registration again, unanswered when it goes

@@ -46,7 +46,10 @@ UdisksError sorted(GError* error, const char* method, std::string_view secret) {
     g_autofree char* remote = g_dbus_error_get_remote_error(error);
     const std::string name = remote != nullptr ? remote : "";
     if (name.rfind("org.freedesktop.UDisks2.Error.NotAuthorized", 0) == 0) {
-        return {UdisksFailure::NotAuthorized, kUdisksNotAuthorizedReason};
+        const bool dismissed = name == "org.freedesktop.UDisks2.Error.NotAuthorizedDismissed";
+        return {UdisksFailure::NotAuthorized,
+                dismissed ? kUdisksDismissedReason : kUdisksNotAuthorizedReason,
+                name == "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain"};
     }
     if (name == "org.freedesktop.UDisks2.Error.DeviceBusy") {
         return {UdisksFailure::Busy, kUdisksBusyReason};
@@ -74,11 +77,14 @@ UdisksError sorted(GError* error, const char* method, std::string_view secret) {
 
 } // namespace
 
-GVariant* udisks_options(std::initializer_list<std::pair<const char*, GVariant*>> extra) {
+GVariant* udisks_options(std::initializer_list<std::pair<const char*, GVariant*>> extra,
+                         bool may_ask) {
     GVariantBuilder builder;
     g_variant_builder_init(&builder, G_VARIANT_TYPE_VARDICT);
-    g_variant_builder_add(&builder, "{sv}", "auth.no_user_interaction",
-                          g_variant_new_boolean(TRUE));
+    if (!may_ask) {
+        g_variant_builder_add(&builder, "{sv}", "auth.no_user_interaction",
+                              g_variant_new_boolean(TRUE));
+    }
     for (const auto& [name, value] : extra) {
         g_variant_builder_add(&builder, "{sv}", name, value);
     }

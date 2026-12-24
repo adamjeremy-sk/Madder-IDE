@@ -125,6 +125,32 @@ TEST_F(UdisksClientTest, EachCallGoesWithItsArgumentsAndNeverLetsPolkitAsk) {
     EXPECT_FALSE(fake_->has(kClear));
 }
 
+// udisks 2.12 attaches a file for an administrator alone: the call that it refuses is made once
+// more, and the desktop may then ask for the password. No other call may.
+TEST_F(UdisksClientTest, OnlyAnAttachThatAPasswordWouldAllowMayAskForIt) {
+    const std::string can_obtain = "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain";
+    fake_->fail_next("Manager.LoopSetup", can_obtain, "x");
+    EXPECT_EQ(value_of(client_->loop_setup(fd_)), kLoop);
+    fake_->fail_next("Encrypted.Unlock", can_obtain, "x");
+    EXPECT_EQ(client_->unlock(kLoop, kPassphrase).error().failure, UdisksFailure::NotAuthorized);
+    const std::vector<fake_udisks::Call> calls = fake_->calls();
+    ASSERT_EQ(calls.size(), 3u);
+    EXPECT_TRUE(calls[0].no_interaction);
+    EXPECT_FALSE(calls[1].no_interaction);
+    EXPECT_EQ(calls[1].method, "Manager.LoopSetup");
+    EXPECT_EQ(calls[1].arguments, "(0, {'no-part-scan': <true>})");
+    EXPECT_TRUE(calls[2].no_interaction);
+}
+
+TEST_F(UdisksClientTest, AnAttachThatIsRefusedOutrightIsNotAskedAgain) {
+    for (const char* name : {"NotAuthorized", "NotAuthorizedDismissed", "Failed"}) {
+        fake_->fail_next("Manager.LoopSetup", std::string("org.freedesktop.UDisks2.Error.") + name,
+                         "x");
+        EXPECT_FALSE(client_->loop_setup(fd_).is_ok()) << name;
+    }
+    EXPECT_EQ(fake_->calls().size(), 3u);
+}
+
 // As GLib 2.80 printed a call's argument with G_DBUS_DEBUG set to each value (gdbus call, checked
 // on the night of fix A8).
 TEST(DbusDebug, TheValuesThatPrintAMessageAreTold) {
@@ -259,7 +285,7 @@ TEST_F(UdisksClientTest, UdisksErrorsAreSortedAndNeverRepeatThePassword) {
         {udisks + "NotAuthorizedCanObtain", "Not authorized to perform operation",
          UdisksFailure::NotAuthorized, vermilion::kUdisksNotAuthorizedReason},
         {udisks + "NotAuthorizedDismissed", "Dismissed", UdisksFailure::NotAuthorized,
-         vermilion::kUdisksNotAuthorizedReason},
+         vermilion::kUdisksDismissedReason},
         {udisks + "DeviceBusy", "Error unmounting /dev/dm-0: target is busy", UdisksFailure::Busy,
          vermilion::kUdisksBusyReason},
         {"org.freedesktop.DBus.Error.NameHasNoOwner", "No owner", UdisksFailure::NoUdisks,

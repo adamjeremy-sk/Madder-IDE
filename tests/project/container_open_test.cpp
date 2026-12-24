@@ -238,7 +238,10 @@ INSTANTIATE_TEST_SUITE_P(
     Each, ContainerOpenFails,
     ::testing::ValuesIn(std::vector<Failure>{
         {"NotAtTheScreen",
-         [](Open& t) { t.fake_->fail_next("Manager.LoopSetup", kNotAuthorized, "x"); },
+         [](Open& t) {
+             t.fake_->fail_next("Manager.LoopSetup", "org.freedesktop.UDisks2.Error.NotAuthorized",
+                                "x");
+         },
          ContainerFailure::NotAuthorized, "a session at this computer's screen", "LoopSetup"},
         {"WrongPassword", [](Open& t) { t.script({"another password"}, t.mount_); },
          ContainerFailure::WrongKey, vermilion::kLuksWrongKeyReason, "LoopSetup Unlock Delete"},

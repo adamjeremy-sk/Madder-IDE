@@ -184,8 +184,8 @@ INSTANTIATE_TEST_SUITE_P(
          false, 1},
         {"NotAtTheScreen",
          [](Make& t) {
-             t.fake_->fail_next("Manager.LoopSetup",
-                                "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain", "x");
+             t.fake_->fail_next("Manager.LoopSetup", "org.freedesktop.UDisks2.Error.NotAuthorized",
+                                "x");
          },
          ContainerFailure::NotAuthorized, "a session at this computer's screen", "LoopSetup",
          kBoth},
