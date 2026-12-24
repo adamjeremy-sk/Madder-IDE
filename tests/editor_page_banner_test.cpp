@@ -200,6 +200,21 @@ TEST_F(PageBannerTest, AnAnswerMayHideTheBanner) {
     EXPECT_FALSE(page.banner_visible());
 }
 
+// A button that was pressed has the keyboard, and goes with the banner.
+TEST_F(PageBannerTest, TheKeyboardGoesBackToTheText) {
+    EditorPage page(quiet_callbacks());
+    Answers answers;
+    page.show_banner(counting(answers, "text"));
+    GtkWidget* window = gtk_window_new(); // toplevel; destroyed below
+    gtk_window_set_child(GTK_WINDOW(window), page.widget());
+    gtk_widget_grab_focus(banner_child(page, 2));
+    ASSERT_NE(gtk_window_get_focus(GTK_WINDOW(window)), page.view());
+    page.hide_banner();
+    EXPECT_EQ(gtk_window_get_focus(GTK_WINDOW(window)), page.view());
+    gtk_window_set_child(GTK_WINDOW(window), nullptr);
+    gtk_window_destroy(GTK_WINDOW(window));
+}
+
 TEST_F(PageBannerTest, TheTabsTellTheWindowThatAFileIsBack) {
     DocumentList list;
     int changes = 0;

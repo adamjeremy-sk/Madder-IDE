@@ -273,6 +273,8 @@ protected:
     void press(const std::string& label) {
         ASSERT_TRUE(pump_until([&label] { return question_button(label) != nullptr; })) << label;
         g_signal_emit_by_name(question_button(label), "clicked");
+        // The question's window goes from the main loop: before the test's own window does.
+        EXPECT_TRUE(pump_until([&label] { return question_button(label) == nullptr; })) << label;
     }
 
     void expect_text_kept() {

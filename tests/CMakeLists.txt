@@ -309,7 +309,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
     document_tabs_order_test.cpp document_tabs_opened_test.cpp document_tabs_reopen_test.cpp
     document_tabs_save_test.cpp document_tabs_read_back_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp
-    status_bar_test.cpp)
+    editor_page_history_test.cpp status_bar_test.cpp)
 target_link_libraries(vermilion_page_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -497,7 +497,8 @@ gtest_discover_tests(vermilion_typewriter_tests)
 # skip without one): a look that never answers must not keep a tab open or the program running. The
 # reading back of a saved file (LB-49): one that holds something else keeps its tab.
 add_executable(vermilion_save_look_tests save_controller_look_test.cpp
-    save_controller_read_back_test.cpp save_controller_failure_test.cpp)
+    save_controller_read_back_test.cpp save_controller_failure_test.cpp
+    editor_page_undo_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <chrono>
 #include <csignal>
 #include <filesystem>
 #include <memory>
@@ -115,6 +116,59 @@ TEST_F(SaveFailureTest, AFailedSaveThatCutTheFileLeavesTheTextEdited) {
     EXPECT_FALSE(list_.find(id_)->modified);
 }
 
+// Another program wrote the file while a save failed: that is no rest of the save, and neither is
+// what comes later. Every save asks before it writes over it, and the bar is there.
+TEST_F(SaveFailureTest, AFailedSaveDoesNotForgetWhatOthersWrote) {
+    open_long(false);
+    watch();
+    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    after_write([path = path_] { write_file(path, "theirs\n"); });
+    fail_on_a_full_disk();
+    keep_right();
+    for (const char* disk : {"theirs\n", "theirs, once more\n"}) {
+        if (read_file(path_) != disk) {
+            write_file(path_, disk);
+        }
+        saves_->save(id_);
+        press("Cancel");
+        ASSERT_TRUE(pump_until([this] { return !tabs_->editor(id_)->busy(); }));
+        EXPECT_EQ(read_file(path_), disk);
+    }
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->banner_visible(); }));
+    EXPECT_EQ(tabs_->editor(id_)->banner_text(),
+              vermilion::banner_text(BannerKind::Changed, "a.txt"));
+    EXPECT_TRUE(list_.find(id_)->modified);
+}
+
+// A share that is gone when a save fails, and back with another text later.
+TEST_F(SaveFailureTest, AFailedSaveOfAFileThatCannotBeReadAsksLater) {
+    open_long(false);
+    tabs_->editor(id_)->set_saved_checker(
+        [](const std::string&, const std::string&, const vermilion::TextFormat&) {
+            return vermilion::SavedCheck{};
+        });
+    fail_on_a_full_disk();
+    EXPECT_TRUE(list_.find(id_)->modified) << "the file is not known to be whole";
+    keep_right();
+    write_file(path_, "theirs\n");
+    saves_->save(id_);
+    press("Cancel");
+    EXPECT_EQ(read_file(path_), "theirs\n");
+}
+
+// The same bytes with another time are no change.
+TEST_F(SaveFailureTest, AFileTouchedWhileASaveFailedIsAsItWas) {
+    open_long(false);
+    after_write([path = path_] {
+        fs::last_write_time(path, fs::last_write_time(path) + std::chrono::seconds(5));
+    });
+    fail_on_a_full_disk();
+    EXPECT_FALSE(list_.find(id_)->modified);
+    keep_right();
+    EXPECT_TRUE(save_and_wait());
+}
+
 TEST_F(SaveFailureTest, UndoAfterAFailedSaveThatCutTheFileIsNoCleanText) {
     open_long(true);
     gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
@@ -123,6 +177,58 @@ TEST_F(SaveFailureTest, UndoAfterAFailedSaveThatCutTheFileIsNoCleanText) {
     gtk_text_buffer_undo(buffer());
     EXPECT_EQ(tabs_->editor(id_)->text(), text_);
     EXPECT_TRUE(list_.find(id_)->modified);
+}
+
+// A symbolic link stays one, and the file it leads to is replaced whole, as any other file is
+// (LB-53): a save that fails half way leaves the old text in it.
+TEST_F(SaveFailureTest, AFailedSaveThroughALinkLeavesTheFileWhole) {
+    open_long(false);
+    path_ = folder_ + "/config/link.txt";
+    fs::create_directory(folder_ + "/config");
+    fs::create_symlink("../long.txt", path_);
+    open();
+    fail_on_a_full_disk();
+    EXPECT_EQ(read_file(real_), text_);
+    EXPECT_TRUE(save_and_wait());
+    EXPECT_TRUE(fs::is_symlink(path_));
+    EXPECT_EQ(fs::read_symlink(path_), "../long.txt");
+    EXPECT_EQ(read_file(real_), "two\n" + text_);
+    EXPECT_FALSE(list_.find(id_)->modified);
+    EXPECT_EQ(list_.find(id_)->path, path_);
+    // The page still knows its file by the link: the next save has nothing to ask.
+    gtk_text_buffer_insert_at_cursor(buffer(), "three\n", -1);
+    EXPECT_TRUE(save_and_wait());
+    EXPECT_EQ(read_file(real_), "two\nthree\n" + text_);
+    EXPECT_TRUE(fs::is_symlink(path_));
+}
+
+// GFile reads ".." from the text of a path, the system from where a linked folder leads: a save
+// must not end in another folder's file of the same name.
+TEST_F(SaveFailureTest, ALinkBelowALinkedFolderEndsInItsOwnFile) {
+    fs::create_directories(folder_ + "/app/releases/42");
+    fs::create_directories(folder_ + "/app/shared");
+    fs::create_directories(folder_ + "/shared");
+    write_file(folder_ + "/app/shared/c.txt", "one\n");
+    write_file(folder_ + "/shared/c.txt", "somebody else's\n");
+    fs::create_symlink("releases/42", folder_ + "/app/current");
+    fs::create_symlink("../../shared/c.txt", folder_ + "/app/releases/42/c.txt");
+    path_ = folder_ + "/app/current/c.txt";
+    open();
+    EXPECT_TRUE(save_and_wait());
+    EXPECT_EQ(read_file(folder_ + "/app/shared/c.txt"), "two\none\n");
+    EXPECT_EQ(read_file(folder_ + "/shared/c.txt"), "somebody else's\n");
+    EXPECT_TRUE(fs::is_symlink(path_));
+}
+
+TEST_F(SaveFailureTest, ALinkThatLeadsNowhereGetsItsFile) {
+    const std::string link = folder_ + "/loose.txt";
+    fs::create_symlink("made.txt", link);
+    std::optional<bool> saved;
+    saves_->save_to(id_, link, [&saved](bool ok) { saved = ok; });
+    ASSERT_TRUE(pump_until([&saved] { return saved.has_value(); }));
+    EXPECT_TRUE(*saved);
+    EXPECT_TRUE(fs::is_symlink(link));
+    EXPECT_EQ(read_file(folder_ + "/made.txt"), "two\none\n");
 }
 
 // A file that the save did not reach is still the document's: nothing is marked.
