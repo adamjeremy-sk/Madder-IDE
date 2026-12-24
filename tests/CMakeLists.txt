@@ -493,6 +493,20 @@ target_link_libraries(vermilion_typewriter_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_typewriter_tests)
 
+# Printing: the copy of the text, the pages, what is remembered, the job with GTK's dialog, the
+# preview window and the controller, on a real display (the tests skip without one). A printer is
+# not needed: they print to files.
+add_executable(vermilion_print_tests print_text_test.cpp print_layout_test.cpp print_setup_test.cpp)
+target_link_libraries(vermilion_print_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_print_tests)
+
 # SaveController's look before a close or a quit, with its time limit, on a real display (the tests
 # skip without one): a look that never answers must not keep a tab open or the program running. The
 # reading back of a saved file (LB-49): one that holds something else keeps its tab.
