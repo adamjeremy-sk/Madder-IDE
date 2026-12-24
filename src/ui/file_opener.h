@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -65,7 +66,9 @@ public:
     // one after the other. A path whose look does not answer (a network share that is down, a disk
     // that spins up; LB-31) holds the files behind it back for kOrderWaitMs, then they go ahead of
     // it; after kSilentMs a line on the status bar names it. Such a file is late: it opens once it
-    // answers, in its place among the tabs, without coming to the front. Checking a file asks
+    // answers, in its place among the tabs, without coming to the front. The same holds for a file
+    // whose check reads nothing for kCheckWaitMs while others wait, or for kSilentMs, since its
+    // share went silent after the look. Checking a file asks
     // first when one is over the large-file limit (before its check, which then runs only
     // after Open Anyway) or, once it is checked, looks binary or has a very long line, so a large
     // binary file is asked about twice. The looks (look_at_path in core/open_arguments.h) run on
@@ -108,6 +111,11 @@ public:
     // For the tests: the paths opened after the call are looked at by `looker`.
     void set_looker(Looker looker) { looker_ = std::move(looker); }
 
+    // For the tests: runs on the worker before a file's check opens it.
+    void set_check_start(std::function<void(const std::string&)> start) {
+        check_start_ = std::move(start);
+    }
+
     // How long the check of the latest file checked took, from its start to
     // its end, in microseconds; 0 before the first check. Callbacks::open reads it for the file
     // it opens: the next check starts only after that file is done. A file that is already
@@ -127,16 +135,24 @@ public:
     // How long the files behind a path that does not answer wait for it, so that the usual open,
     // where the answers come at almost the same time, keeps the order.
     static constexpr unsigned kOrderWaitMs = 250;
+    // How long a check may read nothing while other files wait for it: longer, since a check reads
+    // the file itself.
+    static constexpr unsigned kCheckWaitMs = 1000;
     // How long a path may be silent before the status bar says so.
     static constexpr unsigned kSilentMs = 5000;
 
     // For the tests: shorter waits.
-    void set_waits(unsigned order_ms, unsigned silent_ms);
+    void set_waits(unsigned order_ms, unsigned silent_ms, unsigned check_ms = kCheckWaitMs);
 
 private:
     static void on_chosen(GObject* source, GAsyncResult* result, gpointer ticket);
-    void on_checked(const std::string& path, const std::string& title,
-                    const FileProbe::Result& result);
+    // The check of the file with this ticket has ended: it goes on if the file is still the one
+    // whose turn it is, or takes a turn again when it was set aside.
+    void on_probed(std::uint64_t ticket, const FileProbe::Result& result);
+    // Opens the checked file whose turn it is, asks first, or reports why it cannot be read.
+    void on_checked(const FileProbe::Result& result);
+    // Looks whether the check goes on; one that hangs is set aside, so that the others open.
+    void watch_check();
     // Starts the looks that may start, then the next answered file, until one needs time (a check)
     // or none is left; sets the two waits for the paths that are silent.
     void pump();
@@ -144,7 +160,8 @@ private:
     void set_timers();
     // The paths that have been silent for kSilentMs: they are late from now on.
     void on_silent();
-    // Takes up the file whose turn it is; false when it is done at once (open already, refused).
+    // Takes up the file whose turn it is; false when it is done at once (open already, refused) or
+    // went back into the queue.
     bool start();
     bool is_open(const std::string& path) const;
     // The look has ended: refuses the file, asks first when it is over the large-file limit, or
@@ -165,16 +182,28 @@ private:
     bool idle_told_ = false;       // Callbacks::idle has run since the last file
     unsigned order_wait_ms_ = kOrderWaitMs;
     unsigned silent_ms_ = kSilentMs;
-    GlibTimer order_wait_; // runs while answered files wait for one that is silent
-    GlibTimer silent_;     // runs until the oldest look has been silent for silent_ms_
-    std::unique_ptr<FileProbe> probe_;
+    GlibTimer order_wait_;             // runs while answered files wait for one that is silent
+    GlibTimer silent_;                 // runs until the oldest look has been silent for silent_ms_
+    std::unique_ptr<FileProbe> probe_; // of the current file
+    // A check that hung and was set aside; its result once it has ended.
+    struct Aside {
+        std::unique_ptr<FileProbe> probe;
+        std::int64_t started_us = 0;
+        std::optional<FileProbe::Result> result = {};
+    };
+    std::map<std::uint64_t, Aside> asides_; // by the file's ticket
+    unsigned check_wait_ms_ = kCheckWaitMs;
+    GlibTimer check_watch_;             // runs while the current file is checked
+    std::uint64_t check_progress_ = 0;  // FileProbe::progress() when it last grew
+    std::int64_t check_moved_us_ = 0;   // and when that was
     std::int64_t check_started_us_ = 0; // when the check of the current file began
     std::int64_t check_us_ = 0;         // check_us()
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     std::uint64_t large_file_limit_ = static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
-    Asker asker_;                  // set_asker(); empty: a dialog
-    Looker looker_ = look_at_path; // set_looker()
-    BackgroundScope looks_;        // the looks on their way; no answer after this object
+    Asker asker_;                                         // set_asker(); empty: a dialog
+    Looker looker_ = look_at_path;                        // set_looker()
+    std::function<void(const std::string&)> check_start_; // set_check_start()
+    BackgroundScope looks_; // the looks on their way; no answer after this object
     gtkx::AsyncGuard<FileOpener> guard_{this}; // last member: it goes first
 };
 

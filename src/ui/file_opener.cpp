@@ -5,6 +5,8 @@
 #include "ui/file_opener.h"
 
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -78,9 +80,10 @@ void FileOpener::open_path(const std::string& path) {
     open_paths({path});
 }
 
-void FileOpener::set_waits(unsigned order_ms, unsigned silent_ms) {
+void FileOpener::set_waits(unsigned order_ms, unsigned silent_ms, unsigned check_ms) {
     order_wait_ms_ = order_ms;
     silent_ms_ = silent_ms;
+    check_wait_ms_ = check_ms;
 }
 
 const OpenBatch* FileOpener::late() const {
@@ -95,7 +98,7 @@ bool FileOpener::is_open(const std::string& path) const {
 // once.
 void FileOpener::start_looks() {
     while (std::optional<OpenQueue::Look> look = queue_.next_look(g_get_monotonic_time())) {
-        if (is_open(look->path)) {
+        if (!look->again && is_open(look->path)) {
             queue_.looked(look->ticket, std::nullopt);
             continue;
         }
@@ -124,6 +127,7 @@ void FileOpener::pump() {
         }
         turn_.reset();
         queue_.finished();
+        start_looks(); // for a file that went back
     }
     set_timers();
     if (queue_.idle() && !idle_told_) {
@@ -146,7 +150,7 @@ void FileOpener::set_timers() {
     const std::optional<std::int64_t> oldest = queue_.oldest_look_us();
     if (!oldest) {
         silent_.stop();
-    } else if (!silent_.pending()) {
+    } else { // anew each time: a check that was set aside may be the oldest now
         const std::int64_t past_ms = (g_get_monotonic_time() - *oldest) / 1000;
         const std::int64_t left = static_cast<std::int64_t>(silent_ms_) - past_ms;
         silent_.start(left > 0 ? static_cast<unsigned>(left) : 0, [this] { on_silent(); });
@@ -166,21 +170,25 @@ void FileOpener::on_silent() {
 
 bool FileOpener::start() {
     const std::string path = turn_->path;
+    const auto aside = asides_.find(turn_->ticket);
+    std::optional<Aside> checked;
+    if (aside != asides_.end()) {
+        checked = std::move(aside->second);
+        asides_.erase(aside);
+    }
     if (turn_->late ? is_open(path) : callbacks_.select_if_open(path)) {
         return false;
+    }
+    if (checked && checked->result) {
+        check_started_us_ = checked->started_us;
+        on_checked(*checked->result);
+        return true;
     }
     if (turn_->look) {
         return on_looked(path, *turn_->look);
     }
-    // Its tab was closed since.
-    looks_.run<PathLook>([path, looker = looker_](const CancelCheck&) { return looker(path); },
-                         [this, path](PathLook look) {
-                             if (!on_looked(path, look)) {
-                                 file_done();
-                             }
-                         },
-                         BackgroundPriority::Own);
-    return true;
+    queue_.look_again(); // its tab was closed since
+    return false;
 }
 
 // A file inside an encrypted project goes before anything else, a file over the limit is asked
@@ -220,14 +228,65 @@ bool FileOpener::on_looked(const std::string& path, const PathLook& look) {
 }
 
 void FileOpener::begin_check(const std::string& path, const std::string& title) {
+    const std::uint64_t ticket = turn_->ticket;
     check_started_us_ = g_get_monotonic_time();
+    check_moved_us_ = check_started_us_;
+    check_progress_ = 0;
+    std::function<void()> first;
+    if (check_start_) {
+        first = [path, start = check_start_] { start(path); };
+    }
     probe_ = std::make_unique<FileProbe>(
-        path, FileProbe::Callbacks{[this, title](int percent) {
-                                       callbacks_.message(checking_message(title, percent));
-                                   },
-                                   [this, path, title](const FileProbe::Result& result) {
-                                       on_checked(path, title, result);
-                                   }});
+        path,
+        FileProbe::Callbacks{
+            [this, title, ticket](int percent) {
+                if (turn_ && turn_->ticket == ticket) {
+                    callbacks_.message(checking_message(title, percent));
+                }
+            },
+            [this, ticket](const FileProbe::Result& result) { on_probed(ticket, result); }},
+        FileProbe::kProgressMs, std::move(first));
+    check_watch_.start(check_wait_ms_, [this] { watch_check(); });
+}
+
+void FileOpener::watch_check() {
+    const std::int64_t now = g_get_monotonic_time();
+    if (probe_->progress() != check_progress_) {
+        check_progress_ = probe_->progress();
+        check_moved_us_ = now;
+    }
+    const std::int64_t still_ms = (now - check_moved_us_) / 1000;
+    const bool waited = still_ms >= static_cast<std::int64_t>(check_wait_ms_);
+    if ((!waited || !queue_.answered_waits()) && still_ms < static_cast<std::int64_t>(silent_ms_)) {
+        check_watch_.start(check_wait_ms_, [this] { watch_check(); });
+        return;
+    }
+    asides_.emplace(turn_->ticket, Aside{std::move(probe_), check_started_us_});
+    turn_.reset();
+    queue_.set_aside(check_moved_us_);
+    pump();
+}
+
+// Runs from the probe's own callback; destroying the probe is allowed there, so the result is
+// copied first.
+void FileOpener::on_probed(std::uint64_t ticket, const FileProbe::Result& result) {
+    const FileProbe::Result ended = result;
+    if (turn_ && turn_->ticket == ticket) {
+        check_watch_.stop();
+        probe_.reset();
+        on_checked(ended);
+        return;
+    }
+    const auto aside = asides_.find(ticket);
+    if (aside == asides_.end()) {
+        return;
+    }
+    aside->second.result = ended;
+    aside->second.probe.reset();
+    PathLook look;
+    look.kind = PathKind::File;
+    queue_.looked(ticket, look);
+    pump();
 }
 
 void FileOpener::put_question(const OpenQuestion& question, std::function<void(int)> on_answer) {
@@ -245,15 +304,11 @@ void FileOpener::file_done() {
     pump();
 }
 
-// Runs from the probe's own callback; resetting probe_ destroys it, which is allowed there, so the
-// arguments are copied first.
-void FileOpener::on_checked(const std::string& path, const std::string& title,
-                            const FileProbe::Result& result) {
+void FileOpener::on_checked(const FileProbe::Result& checked) {
     check_us_ = g_get_monotonic_time() - check_started_us_;
-    std::string file_path = path;
-    std::string file_title = title;
-    FileProbe::Result checked = result;
-    probe_.reset();
+    const std::string file_path = turn_->path;
+    const std::string file_title =
+        gtkx::take_string(g_filename_display_basename(file_path.c_str()));
     if (!checked.ok) {
         callbacks_.message("Could not open " + quoted(file_title) + ".");
         callbacks_.error("Could not open " + quoted(file_title), checked.error);
