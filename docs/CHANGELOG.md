@@ -4,7 +4,7 @@
 Every release of Vermilion Editor, newest first.
 
 ## 0.9.0 (2026-12-24)
-The version goes from 0.1.8 to 0.9.0 because the editor and the IDE are two projects from now on, each with a repository and versions of its own, and what is left for the editor is the way to its 1.0.0.
+The version goes from 0.1.8 to 0.9.0 because almost everything that the 1.0.0 needs is in it now.
 ### Added
 - A new look, and it is the default: rounded, flat controls in the style of GTK 4, light or dark as your desktop is. The look so far stays, as Classic System, Classic Light and Classic Dark in Settings, Appearance tab.
 - Typewriter mode, in Settings, Editor tab: the cursor's line stays in the middle of the window while the text moves past it. A second box, Centre on a click, does the same for a click with the mouse. Both are off until you turn them on.
@@ -22,7 +22,7 @@ The version goes from 0.1.8 to 0.9.0 because the editor and the IDE are two proj
 - Moving a line with Alt+Up and Alt+Down, now in the Edit menu too, no longer leaves it selected.
 - The Compare window folds only stretches of ten or more unchanged lines, until now four, and opens no larger than the screen.
 - Colour mode in Settings is named Theme. A light or dark mode that you chose in an earlier version keeps its look; System now picks the new Light or Dark, and Classic System the ones it picked before.
-- A file inside one of the encrypted projects that our coming IDE makes is refused, with a message, and no longer handed to that program. The files in an encrypted disk image made by another program open in tabs as usual.
+- The files in an encrypted disk image open in tabs like any other. Version 0.1.8 refused them.
 - Ctrl+Shift+D, the key of Rearview Diff, no longer opens the GTK Inspector, a tool for developers. Ctrl+Shift+I still does.
 ### Fixed
 - When a file does not hold what was just saved, as on a failing disk or a faulty network share, the tab keeps your text and a bar offers Save Again, Reload and Show diff. Until now such a file was reloaded over the text. Saving while a tab or the window closes waits for the same check.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Builds the website's pages of the manual, changelog, contributing guide, comparison, blog and guides
+# Builds the website's pages of the manual, changelog, contributing guide, blog and guides
 # from Markdown.
 """Usage: site_docs.py REPO_ROOT SITE_DIR
 
@@ -11,8 +11,6 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   changelog.html       docs/CHANGELOG.md
   contributing.html    docs/CONTRIBUTING.md
   features.html        docs/features.md
-  comparison.html      docs/about/comparison.md
-  encrypted-projects.html  docs/about/encrypted-projects.md
   blog/SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
 A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
 alone, <!-- teaser: TEXT --> is the line under its title on the front page (its date when absent),
@@ -217,8 +215,6 @@ def pages_of(root):
         ("docs/CHANGELOG.md", "changelog.html", "news.html"),
         ("docs/CONTRIBUTING.md", "contributing.html", "contributing.html"),
         ("docs/features.md", "features.html", "features.html"),
-        ("docs/about/comparison.md", "comparison.html", "comparison.html"),
-        ("docs/about/encrypted-projects.md", "encrypted-projects.html", "encrypted-projects.html"),
     ]
     manual = os.path.join(root, "docs", "manual")
     for name in sorted(os.listdir(manual)):
@@ -686,7 +682,9 @@ def main(argv):
         fail("index.html has no <!-- newest posts --> ... <!-- /newest posts -->")
 
     # The addresses of before the move (2026-12-12) send their readers to the new ones.
-    forwards = {}
+    # Two pages that the website had until 0.9.0.
+    forwards = {"comparison.html": "features.html",
+                "encrypted-projects.html": "blog/away-from-the-keyboard.html"}
     for page in out:
         if page == "manual/index.html":
             forwards["manual.html"] = page
