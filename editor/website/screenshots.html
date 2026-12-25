@@ -1,28 +1,32 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<html lang="en">
+<html lang="en" class="gtk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Screenshots - Vermilion Editor</title>
-<meta name="description" content="Pictures of Vermilion Editor's light editor in its light and dark palettes: the main window, spell checking, find and replace, comparing two files, Settings and the manual.">
+<meta name="description" content="Pictures of Vermilion Editor's light editor in its new look and its classic one, light and dark: the main window, spell checking, find and replace, comparing two files, Settings and the manual.">
 <link rel="canonical" href="https://www.vermilioneditor.org/screenshots.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vermilion Editor">
 <meta property="og:title" content="Screenshots">
-<meta property="og:description" content="Pictures of Vermilion Editor's light editor in its light and dark palettes: the main window, spell checking, find and replace, comparing two files, Settings and the manual.">
+<meta property="og:description" content="Pictures of Vermilion Editor's light editor in its new look and its classic one, light and dark: the main window, spell checking, find and replace, comparing two files, Settings and the manual.">
 <meta property="og:url" content="https://www.vermilioneditor.org/screenshots.html">
-<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window.png">
+<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window-gtk.png">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>
-// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+// The dark palette and the classic look, when this browser chose them with the switches
+// (site.js), before the page is drawn.
 try {
   if (localStorage.getItem("vermilion-theme") === "dark") {
     document.documentElement.classList.add("dark");
+  }
+  if (localStorage.getItem("vermilion-look") === "classic") {
+    document.documentElement.classList.remove("gtk");
   }
 } catch (e) {}
 </script>
@@ -30,135 +34,89 @@ try {
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page's text</a>
-<div class="sheet">
 <header class="top">
-<div class="disc"><img src="images/vermilion-icon.svg" alt="" width="42" height="42"></div>
-<div>
-<p class="name"><a href="index.html">Vermilion Editor</a></p>
-<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
-</div>
-</header>
+<div class="wide">
+<a class="name" href="index.html"><img src="images/vermilion-icon.svg" alt="" width="38" height="38"><span>Vermilion Editor</span></a>
 <nav class="strip" aria-label="Site">
 <ul>
-<li><a href="index.html">Home</a></li>
 <li><a href="download.html">Download</a></li>
 <li><a href="features.html">Features</a></li>
-<li><a href="encrypted-projects.html">Encrypted projects</a></li>
-<li><a href="comparison.html">Comparison</a></li>
-<li><a href="screenshots.html" aria-current="page">Screenshots</a></li>
-<li><a href="news.html">News</a></li>
-<li><a href="blog/">Blog</a></li>
-<li><a href="manual/">Manual</a></li>
-<li><a href="guides/">Guides</a></li>
-<li><a href="roadmap.html">Roadmap</a></li>
+<li data-only="en"><a href="manual/">Manual</a></li>
+<li data-only="en"><a href="blog/">Blog</a></li>
+<li data-only="en"><a href="roadmap.html">What’s next</a></li>
+<li data-only="translated"><a href="../">More in English</a></li>
 </ul>
 </nav>
-<div class="cols">
+<!-- languages -->
+<div class="modes" hidden>
+<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+</div>
+</div>
+</header>
 <main id="main">
 <h1>Screenshots</h1>
-<p>These pictures show the light editor, version 0.1.8, with its menus, tabs and status bar, in the
-palette this page has: the Dark mode switch above changes them too. Selecting one displays it at its
-original size above the page.</p>
+<p>These pictures show version 0.9.0, with its menus, tabs and status bar, in the
+theme that matches this page: the Dark and Classic switches above change them too. Selecting
+one displays it at its original size above the page.</p>
 <figure class="shot">
-<a class="view" href="images/main-window.png" data-dark="images/main-window-dark.png" data-caption="The main window."><img class="in-light" src="images/main-window-small.png" width="660" height="450" loading="lazy"
+<a class="view" href="images/main-window.png" data-dark="images/main-window-dark.png" data-gtk="images/main-window-gtk.png" data-gtk-dark="images/main-window-gtk-dark.png" data-caption="The main window."><img class="in-light" src="images/main-window-small.png" width="660" height="450" loading="lazy"
 alt="The Vermilion Editor main window with three files open in tabs, a C++ file in front with its syntax colours, and the status bar"><img class="in-dark" src="images/main-window-dark-small.png" width="660" height="450" loading="lazy"
+alt="The Vermilion Editor main window with three files open in tabs, a C++ file in front with its syntax colours, and the status bar"><img class="in-gtk" src="images/main-window-gtk-small.png" width="660" height="450" loading="lazy"
+alt="The Vermilion Editor main window with three files open in tabs, a C++ file in front with its syntax colours, and the status bar"><img class="in-gtk-dark" src="images/main-window-gtk-dark-small.png" width="660" height="450" loading="lazy"
 alt="The Vermilion Editor main window with three files open in tabs, a C++ file in front with its syntax colours, and the status bar"></a>
 <figcaption>The main window with three files open in tabs, a CMake file, a C++ header and a C++ source, the cursor's line highlighted and the status bar indicating the language, tab width, encoding, line endings and position.</figcaption>
 </figure>
 <figure class="shot">
-<a class="view" href="images/spell-check.png" data-dark="images/spell-check-dark.png" data-caption="Spell checking."><img class="in-light" src="images/spell-check-small.png" width="660" height="450" loading="lazy"
+<a class="view" href="images/spell-check.png" data-dark="images/spell-check-dark.png" data-gtk="images/spell-check-gtk.png" data-gtk-dark="images/spell-check-gtk-dark.png" data-caption="Spell checking."><img class="in-light" src="images/spell-check-small.png" width="660" height="450" loading="lazy"
 alt="The Vermilion Editor main window with a C++ file whose misspelt words in a comment and a string have a dotted red line, and the right-click menu open on one of them with its corrections"><img class="in-dark" src="images/spell-check-dark-small.png" width="660" height="450" loading="lazy"
+alt="The Vermilion Editor main window with a C++ file whose misspelt words in a comment and a string have a dotted red line, and the right-click menu open on one of them with its corrections"><img class="in-gtk" src="images/spell-check-gtk-small.png" width="660" height="450" loading="lazy"
+alt="The Vermilion Editor main window with a C++ file whose misspelt words in a comment and a string have a dotted red line, and the right-click menu open on one of them with its corrections"><img class="in-gtk-dark" src="images/spell-check-gtk-dark-small.png" width="660" height="450" loading="lazy"
 alt="The Vermilion Editor main window with a C++ file whose misspelt words in a comment and a string have a dotted red line, and the right-click menu open on one of them with its corrections"></a>
 <figcaption>Spell checking in a C++ file, where only the comments and strings are checked: the misspelt words have a dotted red line, a name in the code such as <code>wrold_count</code> has none, and the right-click menu on a misspelt word offers its corrections, the two word lists and Ignore All.</figcaption>
 </figure>
 <figure class="shot">
-<a class="view" href="images/help.png" data-dark="images/help-dark.png" data-caption="The Help window."><img class="in-light" src="images/help-small.png" width="660" height="438" loading="lazy"
-alt="The Vermilion Editor Help window at the topic on comparing with the file on disk, with the list of topics on the left"><img class="in-dark" src="images/help-dark-small.png" width="660" height="438" loading="lazy"
-alt="The Vermilion Editor Help window at the topic on comparing with the file on disk, with the list of topics on the left"></a>
-<figcaption>The Help window at the topic on comparing documents, with the topics and their sections on the left, the page alongside them, and Back and Forward above.</figcaption>
+<a class="view" href="images/help.png" data-dark="images/help-dark.png" data-gtk="images/help-gtk.png" data-gtk-dark="images/help-gtk-dark.png" data-caption="The Help window."><img class="in-light" src="images/help-small.png" width="660" height="438" loading="lazy"
+alt="The Vermilion Editor Help window at the topic on comparing texts, with the list of topics on the left"><img class="in-dark" src="images/help-dark-small.png" width="660" height="438" loading="lazy"
+alt="The Vermilion Editor Help window at the topic on comparing texts, with the list of topics on the left"><img class="in-gtk" src="images/help-gtk-small.png" width="660" height="438" loading="lazy"
+alt="The Vermilion Editor Help window at the topic on comparing texts, with the list of topics on the left"><img class="in-gtk-dark" src="images/help-gtk-dark-small.png" width="660" height="438" loading="lazy"
+alt="The Vermilion Editor Help window at the topic on comparing texts, with the list of topics on the left"></a>
+<figcaption>The Help window at the topic on comparing texts, with the topics and their sections on the left, the page alongside them, and Back and Forward above.</figcaption>
 </figure>
 <figure class="shot">
-<a class="view" href="images/compare.png" data-dark="images/compare-dark.png" data-caption="The Compare window."><img class="in-light" src="images/compare-small.png" width="660" height="375" loading="lazy"
-alt="The Vermilion Editor Compare window showing two versions of a C++ file side by side with changed and added lines coloured"><img class="in-dark" src="images/compare-dark-small.png" width="660" height="375" loading="lazy"
-alt="The Vermilion Editor Compare window showing two versions of a C++ file side by side with changed and added lines coloured"></a>
-<figcaption>The Compare window, opened here with <code>vermilion --diff</code> on two versions of a file, which colours changed lines yellow and added lines green, would show removed lines in red, and folds the long unchanged stretches.</figcaption>
+<a class="view" href="images/compare.png" data-dark="images/compare-dark.png" data-gtk="images/compare-gtk.png" data-gtk-dark="images/compare-gtk-dark.png" data-caption="The Compare window."><img class="in-light" src="images/compare-small.png" width="660" height="375" loading="lazy"
+alt="The Vermilion Editor Compare window showing a C++ file on disk beside the document in the editor, with changed and added lines coloured and two small buttons beside each change"><img class="in-dark" src="images/compare-dark-small.png" width="660" height="375" loading="lazy"
+alt="The Vermilion Editor Compare window showing a C++ file on disk beside the document in the editor, with changed and added lines coloured and two small buttons beside each change"><img class="in-gtk" src="images/compare-gtk-small.png" width="660" height="375" loading="lazy"
+alt="The Vermilion Editor Compare window showing a C++ file on disk beside the document in the editor, with changed and added lines coloured and two small buttons beside each change"><img class="in-gtk-dark" src="images/compare-gtk-dark-small.png" width="660" height="375" loading="lazy"
+alt="The Vermilion Editor Compare window showing a C++ file on disk beside the document in the editor, with changed and added lines coloured and two small buttons beside each change"></a>
+<figcaption>The Compare window with a document beside its file on disk: changed lines are yellow with the differing words marked, added lines green and removed lines red, and the arrow and the plus beside each change take the file's lines into the document.</figcaption>
 </figure>
 <figure class="shot">
-<a class="view" href="images/editor-and-compare.png" data-dark="images/editor-and-compare-dark.png" data-caption="The editor and the Compare window."><img class="in-light" src="images/editor-and-compare-small.png" width="660" height="410" loading="lazy"
-alt="The main window with a C++ file, and in front of it the Compare window on two versions of that file"><img class="in-dark" src="images/editor-and-compare-dark-small.png" width="660" height="410" loading="lazy"
-alt="The main window with a C++ file, and in front of it the Compare window on two versions of that file"></a>
-<figcaption>The main window and the Compare window together: the file being edited, and what has changed in it since an earlier version.</figcaption>
-</figure>
-<h2 id="ide">Coming: the IDE (a mockup)</h2>
-<figure class="shot">
-<a class="view" href="images/ide-mockup.png" data-caption="A mockup of the IDE."><img src="images/ide-mockup-small.png" width="660" height="349"
-alt="A mockup of the IDE's window: a C++ file in the dark palette on the left, and the Panel on the right at its ctxmon tab, with graphs of a local model's speed and context use"></a>
-<figcaption>A mockup rather than a screenshot, assembled from a picture of the light editor beside the ctxmon model monitor into one window with the IDE's menus and with the Panel displaying its ctxmon tab. The IDE is a separate program, still under development, which will install beside the light editor from version 0.2.0, and its window will differ from this one.</figcaption>
+<a class="view" href="images/editor-and-compare.png" data-dark="images/editor-and-compare-dark.png" data-gtk="images/editor-and-compare-gtk.png" data-gtk-dark="images/editor-and-compare-gtk-dark.png" data-caption="The editor and the Compare window."><img class="in-light" src="images/editor-and-compare-small.png" width="660" height="410" loading="lazy"
+alt="The main window with a C++ file, and in front of it the Compare window with that file on disk beside the document"><img class="in-dark" src="images/editor-and-compare-dark-small.png" width="660" height="410" loading="lazy"
+alt="The main window with a C++ file, and in front of it the Compare window with that file on disk beside the document"><img class="in-gtk" src="images/editor-and-compare-gtk-small.png" width="660" height="410" loading="lazy"
+alt="The main window with a C++ file, and in front of it the Compare window with that file on disk beside the document"><img class="in-gtk-dark" src="images/editor-and-compare-gtk-dark-small.png" width="660" height="410" loading="lazy"
+alt="The main window with a C++ file, and in front of it the Compare window with that file on disk beside the document"></a>
+<figcaption>The main window and the Compare window together: the file being edited, and what has changed in it since it was last saved.</figcaption>
 </figure>
 </main>
-<aside>
-<section class="box status" aria-labelledby="status-h">
-<h2 id="status-h">Status</h2>
-<div class="body">
-<dl>
-<dt>Version</dt><dd><a href="news.html#v0.1.8">0.1.8</a>, 2026-12-20</dd>
-<dt>Light editor</dt><dd>beta</dd>
-<dt>IDE</dt><dd>pre-alpha</dd>
-<dt>Progress</dt><dd><a href="roadmap.html">40% to 1.0</a></dd>
-<dd class="barrow"><span class="bar" aria-hidden="true">████████░░░░░░░░░░░░</span></dd>
-<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">3849</a></dd>
-<dt>Builds</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml">CI on GitHub</a></dd>
-</dl>
-</div>
-</section>
-<section class="box get" aria-labelledby="get-h">
-<h2 id="get-h">Download</h2>
-<div class="body">
-<p><a class="big" href="download.html">Vermilion Editor 0.1.8</a></p>
-<p>Through the PPA or a <code>.tar.gz</code>.</p>
-</div>
-</section>
-<section class="box os" aria-labelledby="os-h">
-<h2 id="os-h">Supported</h2>
-<div class="body">
-<ul class="os">
-<li>Ubuntu 26.10</li>
-<li>Ubuntu 26.04 LTS</li>
-<li>Ubuntu 24.04 LTS</li>
-</ul>
-<p>On 64-bit PCs.</p>
-<p><strong>Next targeted:</strong></p>
-<ul class="os">
-<li>Debian 13</li>
-<li>Fedora</li>
-<li>RHEL 10</li>
-<li>openSUSE Leap 16</li>
-<li>openSUSE Tumbleweed</li>
-<li>Arch Linux</li>
-<li>NixOS</li>
-</ul>
-</div>
-</section>
-<section class="box kofi" aria-labelledby="kofi-h">
-<h2 id="kofi-h">Support</h2>
-<div class="body">
-<p>Vermilion Editor is free software. If it helps your work, you can support its development on <a href="https://ko-fi.com/adamjeremy">Ko-fi</a>.</p>
-</div>
-</section>
-</aside>
-</div>
 <footer>
-<div class="buttons">
-<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
-<a class="b80 gtk" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
-<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
-<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
-<a class="b80 feed" href="feed.xml"><span>Atom</span><span>feed</span></a>
+<div class="wide">
+<ul>
+<li><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a></li>
+<li data-only="en"><a href="news.html">News</a></li>
+<li data-only="en"><a href="changelog.html">Changelog</a></li>
+<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
+<li data-only="en"><a href="guides/">Linux guides</a></li>
+<li data-only="en"><a href="contributing.html">Contributing</a></li>
+<li data-only="en"><a href="feed.xml">Feed</a></li>
+<li><a href="https://ko-fi.com/adamjeremy">Ko-fi</a></li>
+<li data-only="translated"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></li>
+</ul>
+<section class="box status" aria-label="Status"><p>The newest version is <a href="news.html#v0.9.0">0.9.0</a>, a beta from 24 December 2026.</p></section>
+<p>© 2026 Adam Hainstock. Vermilion Editor is free software under the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE">GNU GPL</a>, version 3 or later.</p>
 </div>
-<p class="links"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a> &middot; <a href="contributing.html">Contributing</a> &middot; <a href="changelog.html">Changelog</a> &middot; <a href="comparison.html">Comparison</a></p>
-<p>Copyright &copy; 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
 </footer>
-</div>
 <script src="site.js"></script>
 </body>
 </html>

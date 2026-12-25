@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<html lang="en">
+<html lang="en" class="gtk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,10 +19,14 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>
-// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+// The dark palette and the classic look, when this browser chose them with the switches
+// (site.js), before the page is drawn.
 try {
   if (localStorage.getItem("vermilion-theme") === "dark") {
     document.documentElement.classList.add("dark");
+  }
+  if (localStorage.getItem("vermilion-look") === "classic") {
+    document.documentElement.classList.remove("gtk");
   }
 } catch (e) {}
 </script>
@@ -30,79 +34,67 @@ try {
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page's text</a>
-<div class="sheet">
 <header class="top">
-<div class="disc"><img src="images/vermilion-icon.svg" alt="" width="42" height="42"></div>
-<div>
-<p class="name"><a href="index.html">Vermilion Editor</a></p>
-<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
-</div>
-</header>
+<div class="wide">
+<a class="name" href="index.html"><img src="images/vermilion-icon.svg" alt="" width="38" height="38"><span>Vermilion Editor</span></a>
 <nav class="strip" aria-label="Site">
 <ul>
-<li><a href="index.html">Home</a></li>
 <li><a href="download.html" aria-current="page">Download</a></li>
 <li><a href="features.html">Features</a></li>
-<li><a href="encrypted-projects.html">Encrypted projects</a></li>
-<li><a href="comparison.html">Comparison</a></li>
-<li><a href="screenshots.html">Screenshots</a></li>
-<li><a href="news.html">News</a></li>
-<li><a href="blog/">Blog</a></li>
-<li><a href="manual/">Manual</a></li>
-<li><a href="guides/">Guides</a></li>
-<li><a href="roadmap.html">Roadmap</a></li>
+<li data-only="en"><a href="manual/">Manual</a></li>
+<li data-only="en"><a href="blog/">Blog</a></li>
+<li data-only="en"><a href="roadmap.html">What’s next</a></li>
+<li data-only="translated"><a href="../">More in English</a></li>
 </ul>
 </nav>
-<div class="cols">
+<!-- languages -->
+<div class="modes" hidden>
+<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+</div>
+</div>
+</header>
 <main id="main">
 <h1>Download</h1>
-<p>Version 0.1.8 of the light editor, released on 2026-12-20, is built for Ubuntu 24.04,
-26.04 and 26.10 on 64-bit PCs (x86-64), and it installs from the PPA, from a <code>.tar.gz</code>
-into your home folder, or from its source code, as the sections below describe. The IDE and the
-model monitor ctxmon are separate programs, which get packages of their own from versions 0.2.0
-and 0.4.0 and install beside the light editor.</p>
-<h2>From the PPA</h2>
-<p>On Ubuntu, these two commands add the PPA and install Vermilion, and from then on every later
-version arrives together with the rest of your system's updates:</p>
+<p>Version 0.9.0 is for 64-bit PCs with Ubuntu 24.04, 26.04 or 26.10. Many other Linux systems run it too, if they are about as new.</p>
+<h2>On Ubuntu</h2>
+<p>These two commands install Vermilion. New versions then come with your other updates.</p>
 <div class="cmd"><pre>sudo add-apt-repository ppa:adamjeremy-sk/vermilion
 sudo apt install vermilion</pre></div>
-<h2>From the .tar.gz</h2>
-<p>The <code>.tar.gz</code> file in the table below holds the program with its menu entry, icons
-and manual page, and its installer, which first checks that the program runs on your system and
-names anything missing, copies everything into your home folder without asking for a password:</p>
-<div class="cmd"><pre>tar -xzf vermilion-0.1.8-linux-x86_64.tar.gz
-vermilion-0.1.8/install.sh</pre></div>
-<p>Since this folder receives no updates, a newer version is installed the same way, over the
-previous one, and <code>~/.local/share/vermilion/install.sh --uninstall</code> removes it
-again.</p>
-<h2>As your default text editor</h2>
-<p>Optionally, after either installation, the first command makes Vermilion the default program
-for text and source files, and the second restores the programs you had chosen before:</p>
+<h2>On another Linux</h2>
+<p>Take the <code>.tar.gz</code> from the table below, and run the installer inside. It first checks
+that Vermilion runs on your system, and tells you what’s missing if it doesn’t. Then it copies
+everything into your home folder. It needs no password.</p>
+<div class="cmd"><pre>tar -xzf vermilion-0.9.0-linux-x86_64.tar.gz
+vermilion-0.9.0/install.sh</pre></div>
+<p>There are no automatic updates this way. A newer version goes in the same way, over the old one.
+To remove it, run <code>~/.local/share/vermilion/install.sh --uninstall</code>.</p>
+<h2>Make it your text editor</h2>
+<p>The first command opens your text files in Vermilion from now on. The second gives you your old
+choice back.</p>
 <div class="cmd"><pre>vermilion --make-default
 vermilion --revert-default</pre></div>
-<h2>Files of version 0.1.8</h2>
-<table class="files" data-release="v0.1.8">
+<h2>The files of version 0.9.0</h2>
+<table class="files" data-release="v0.9.0">
 <thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">What it is</th></tr></thead>
 <tbody>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.1.8/vermilion-0.1.8-linux-x86_64.tar.gz">vermilion-0.1.8-linux-x86_64.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.1.8-linux-x86_64.tar.gz">&ndash;</span><span class="note">program <span data-program-size-of="vermilion-0.1.8-linux-x86_64.tar.gz">&ndash;</span> once extracted</span></td><td>The program with its installer</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.1.8/vermilion-0.1.8-amd64.deb">vermilion-0.1.8-amd64.deb</a></td><td class="size"><span data-size-of="vermilion-0.1.8-amd64.deb">&ndash;</span></td><td>The Ubuntu package, which offers to add the PPA</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.1.8/vermilion-0.1.8-source.tar.gz">vermilion-0.1.8-source.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.1.8-source.tar.gz">&ndash;</span></td><td>The source code</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.1.8/SHA256SUMS">SHA256SUMS</a></td><td class="size"><span data-size-of="SHA256SUMS">&ndash;</span></td><td>The checksums of the three files</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.1.8/SHA256SUMS.asc">SHA256SUMS.asc</a></td><td class="size"><span data-size-of="SHA256SUMS.asc">&ndash;</span></td><td>Adam Hainstock's signature of the checksums</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.0/vermilion-0.9.0-linux-x86_64.tar.gz">vermilion-0.9.0-linux-x86_64.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.9.0-linux-x86_64.tar.gz">&ndash;</span><span class="note">program <span data-program-size-of="vermilion-0.9.0-linux-x86_64.tar.gz">&ndash;</span> once extracted</span></td><td>The program, and its installer</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.0/vermilion-0.9.0-amd64.deb">vermilion-0.9.0-amd64.deb</a></td><td class="size"><span data-size-of="vermilion-0.9.0-amd64.deb">&ndash;</span></td><td>The Ubuntu package. It offers to add the PPA</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.0/vermilion-0.9.0-source.tar.gz">vermilion-0.9.0-source.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.9.0-source.tar.gz">&ndash;</span></td><td>The source code</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.0/SHA256SUMS">SHA256SUMS</a></td><td class="size"><span data-size-of="SHA256SUMS">&ndash;</span></td><td>The checksums of the three files</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.0/SHA256SUMS.asc">SHA256SUMS.asc</a></td><td class="size"><span data-size-of="SHA256SUMS.asc">&ndash;</span></td><td>Adam’s signature of the checksums</td></tr>
 </tbody>
 </table>
-<p>Run in the folder that holds your downloads, this command compares each downloaded file with
-its checksum, while the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.1.8">release notes</a> also give the commands that
-verify the signature and GitHub's attestation of each build:</p>
+
+<p>Want to be sure that a download is whole? Run this in the folder it’s in:</p>
 <div class="cmd"><pre>sha256sum --check --ignore-missing SHA256SUMS</pre></div>
-<p>Older versions remain available under <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases">GitHub Releases</a>, each with its files,
-its checksums and its notes.</p>
-<h2>Building from source</h2>
-<p>These commands build, test and install Vermilion from a clone of the repository on Ubuntu 24.04,
-the reference system:</p>
+<p>The <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.0">release notes</a> also show how to check the signature.
+Older versions are on <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases">GitHub</a>.</p>
+<h2>Build it yourself</h2>
+<p>On Ubuntu 24.04, this builds, tests and installs Vermilion:</p>
 <div class="cmd"><pre>sudo apt install git build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
   libsoup-3.0-dev libvte-2.91-gtk4-dev libexpat1-dev libgtest-dev librsvg2-bin clang-format \
-  desktop-file-utils appstream cryptsetup-bin libenchant-2-dev hunspell-en-us \
+  desktop-file-utils appstream cryptsetup-bin libenchant-2-dev hunspell-en-us gettext locales \
   libx11-dev libxi-dev libxtst-dev libwayland-dev wayland-protocols
 git clone https://github.com/adamjeremy-sk/Vermilion-Editor.git
 cd Vermilion-Editor
@@ -110,74 +102,27 @@ cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
 cmake --install build --prefix ~/.local</pre></div>
-<p>The <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/building.md">Building</a> page describes the repository checks of
-the test run, the continuous integration on three Ubuntu releases and the logging switches, while
-the manual's topic <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/installing-and-updating.md">Installing and
-updating</a> covers the <code>.deb</code> file and removing Vermilion.</p>
+<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/building.md">Building</a> explains what the tests check.
+<a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/installing-and-updating.md">Installing and updating</a>, in the
+manual, has everything else.</p>
 </main>
-<aside>
-<section class="box status" aria-labelledby="status-h">
-<h2 id="status-h">Status</h2>
-<div class="body">
-<dl>
-<dt>Version</dt><dd><a href="news.html#v0.1.8">0.1.8</a>, 2026-12-20</dd>
-<dt>Light editor</dt><dd>beta</dd>
-<dt>IDE</dt><dd>pre-alpha</dd>
-<dt>Progress</dt><dd><a href="roadmap.html">40% to 1.0</a></dd>
-<dd class="barrow"><span class="bar" aria-hidden="true">████████░░░░░░░░░░░░</span></dd>
-<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">3849</a></dd>
-<dt>Builds</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml">CI on GitHub</a></dd>
-</dl>
-</div>
-</section>
-<section class="box get" aria-labelledby="get-h">
-<h2 id="get-h">Download</h2>
-<div class="body">
-<p><a class="big" href="download.html">Vermilion Editor 0.1.8</a></p>
-<p>Through the PPA or a <code>.tar.gz</code>.</p>
-</div>
-</section>
-<section class="box os" aria-labelledby="os-h">
-<h2 id="os-h">Supported</h2>
-<div class="body">
-<ul class="os">
-<li>Ubuntu 26.10</li>
-<li>Ubuntu 26.04 LTS</li>
-<li>Ubuntu 24.04 LTS</li>
-</ul>
-<p>On 64-bit PCs.</p>
-<p><strong>Next targeted:</strong></p>
-<ul class="os">
-<li>Debian 13</li>
-<li>Fedora</li>
-<li>RHEL 10</li>
-<li>openSUSE Leap 16</li>
-<li>openSUSE Tumbleweed</li>
-<li>Arch Linux</li>
-<li>NixOS</li>
-</ul>
-</div>
-</section>
-<section class="box kofi" aria-labelledby="kofi-h">
-<h2 id="kofi-h">Support</h2>
-<div class="body">
-<p>Vermilion Editor is free software. If it helps your work, you can support its development on <a href="https://ko-fi.com/adamjeremy">Ko-fi</a>.</p>
-</div>
-</section>
-</aside>
-</div>
 <footer>
-<div class="buttons">
-<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
-<a class="b80 gtk" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
-<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
-<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
-<a class="b80 feed" href="feed.xml"><span>Atom</span><span>feed</span></a>
+<div class="wide">
+<ul>
+<li><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a></li>
+<li data-only="en"><a href="news.html">News</a></li>
+<li data-only="en"><a href="changelog.html">Changelog</a></li>
+<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
+<li data-only="en"><a href="guides/">Linux guides</a></li>
+<li data-only="en"><a href="contributing.html">Contributing</a></li>
+<li data-only="en"><a href="feed.xml">Feed</a></li>
+<li><a href="https://ko-fi.com/adamjeremy">Ko-fi</a></li>
+<li data-only="translated"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></li>
+</ul>
+<section class="box status" aria-label="Status"><p>The newest version is <a href="news.html#v0.9.0">0.9.0</a>, a beta from 24 December 2026.</p></section>
+<p>© 2026 Adam Hainstock. Vermilion Editor is free software under the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE">GNU GPL</a>, version 3 or later.</p>
 </div>
-<p class="links"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a> &middot; <a href="contributing.html">Contributing</a> &middot; <a href="changelog.html">Changelog</a> &middot; <a href="comparison.html">Comparison</a></p>
-<p>Copyright &copy; 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
 </footer>
-</div>
 <script src="site.js"></script>
 </body>
 </html>

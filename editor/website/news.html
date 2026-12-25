@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<html lang="en">
+<html lang="en" class="gtk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,10 +19,14 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>
-// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+// The dark palette and the classic look, when this browser chose them with the switches
+// (site.js), before the page is drawn.
 try {
   if (localStorage.getItem("vermilion-theme") === "dark") {
     document.documentElement.classList.add("dark");
+  }
+  if (localStorage.getItem("vermilion-look") === "classic") {
+    document.documentElement.classList.remove("gtk");
   }
 } catch (e) {}
 </script>
@@ -30,36 +34,43 @@ try {
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page's text</a>
-<div class="sheet">
 <header class="top">
-<div class="disc"><img src="images/vermilion-icon.svg" alt="" width="42" height="42"></div>
-<div>
-<p class="name"><a href="index.html">Vermilion Editor</a></p>
-<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
-</div>
-</header>
+<div class="wide">
+<a class="name" href="index.html"><img src="images/vermilion-icon.svg" alt="" width="38" height="38"><span>Vermilion Editor</span></a>
 <nav class="strip" aria-label="Site">
 <ul>
-<li><a href="index.html">Home</a></li>
 <li><a href="download.html">Download</a></li>
 <li><a href="features.html">Features</a></li>
-<li><a href="encrypted-projects.html">Encrypted projects</a></li>
-<li><a href="comparison.html">Comparison</a></li>
-<li><a href="screenshots.html">Screenshots</a></li>
-<li><a href="news.html" aria-current="page">News</a></li>
-<li><a href="blog/">Blog</a></li>
-<li><a href="manual/">Manual</a></li>
-<li><a href="guides/">Guides</a></li>
-<li><a href="roadmap.html">Roadmap</a></li>
+<li data-only="en"><a href="manual/">Manual</a></li>
+<li data-only="en"><a href="blog/">Blog</a></li>
+<li data-only="en"><a href="roadmap.html">What’s next</a></li>
+<li data-only="translated"><a href="../">More in English</a></li>
 </ul>
 </nav>
-<div class="cols">
+<!-- languages -->
+<div class="modes" hidden>
+<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+</div>
+</div>
+</header>
 <main id="main">
 <h1>News</h1>
 <p>Every change of every release, in full: the <a href="changelog.html">changelog</a>.</p>
 <p>Each release keeps its files and notes on GitHub, which also offers <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases.atom">a feed
 of the releases</a>, while the <a href="blog/">blog</a> tells the longer stories behind them.</p>
 <div class="news-full">
+<article id="v0.9.0">
+<h2>Vermilion Editor 0.9.0</h2>
+<p class="date">2026-12-24</p>
+<p>Why 0.9.0, right after 0.1.8? Because almost everything that the 1.0 needs is in it now.</p>
+<p>Vermilion has a new look. It’s flat and rounded, and it’s light or dark as your desktop is. Do you like the old one better? It’s still there, in Settings.</p>
+<p>Typewriter mode keeps the line you’re writing in the middle of the window. The text moves, and your eyes don’t have to.</p>
+<p>Merge is for the moment when a script or a coding agent changes the file that you’re editing. It puts both texts together. Where you both changed the same line, you choose, in a Compare window that now takes changes over with a click.</p>
+<p>And it’s harder to lose your work. Vermilion reads every saved file again to make sure that it holds your text. If a disk or a network share has let you down, the text is still in your tab, and Vermilion tells you.</p>
+<p>The menus and messages now come in German, Spanish, French, Indonesian, Brazilian Portuguese and Russian too. No native speaker has read them yet. If something sounds odd, Settings has a link to tell us.</p>
+<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.0">All the changes, and the files, on GitHub</a></p>
+</article>
 <article id="v0.1.8">
 <h2>Vermilion Editor 0.1.8</h2>
 <p class="date">2026-12-20</p>
@@ -128,69 +139,23 @@ of the releases</a>, while the <a href="blog/">blog</a> tells the longer stories
 </article>
 </div>
 </main>
-<aside>
-<section class="box status" aria-labelledby="status-h">
-<h2 id="status-h">Status</h2>
-<div class="body">
-<dl>
-<dt>Version</dt><dd><a href="news.html#v0.1.8">0.1.8</a>, 2026-12-20</dd>
-<dt>Light editor</dt><dd>beta</dd>
-<dt>IDE</dt><dd>pre-alpha</dd>
-<dt>Progress</dt><dd><a href="roadmap.html">40% to 1.0</a></dd>
-<dd class="barrow"><span class="bar" aria-hidden="true">████████░░░░░░░░░░░░</span></dd>
-<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">3849</a></dd>
-<dt>Builds</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml">CI on GitHub</a></dd>
-</dl>
-</div>
-</section>
-<section class="box get" aria-labelledby="get-h">
-<h2 id="get-h">Download</h2>
-<div class="body">
-<p><a class="big" href="download.html">Vermilion Editor 0.1.8</a></p>
-<p>Through the PPA or a <code>.tar.gz</code>.</p>
-</div>
-</section>
-<section class="box os" aria-labelledby="os-h">
-<h2 id="os-h">Supported</h2>
-<div class="body">
-<ul class="os">
-<li>Ubuntu 26.10</li>
-<li>Ubuntu 26.04 LTS</li>
-<li>Ubuntu 24.04 LTS</li>
-</ul>
-<p>On 64-bit PCs.</p>
-<p><strong>Next targeted:</strong></p>
-<ul class="os">
-<li>Debian 13</li>
-<li>Fedora</li>
-<li>RHEL 10</li>
-<li>openSUSE Leap 16</li>
-<li>openSUSE Tumbleweed</li>
-<li>Arch Linux</li>
-<li>NixOS</li>
-</ul>
-</div>
-</section>
-<section class="box kofi" aria-labelledby="kofi-h">
-<h2 id="kofi-h">Support</h2>
-<div class="body">
-<p>Vermilion Editor is free software. If it helps your work, you can support its development on <a href="https://ko-fi.com/adamjeremy">Ko-fi</a>.</p>
-</div>
-</section>
-</aside>
-</div>
 <footer>
-<div class="buttons">
-<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
-<a class="b80 gtk" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
-<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
-<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
-<a class="b80 feed" href="feed.xml"><span>Atom</span><span>feed</span></a>
+<div class="wide">
+<ul>
+<li><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a></li>
+<li data-only="en"><a href="news.html">News</a></li>
+<li data-only="en"><a href="changelog.html">Changelog</a></li>
+<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
+<li data-only="en"><a href="guides/">Linux guides</a></li>
+<li data-only="en"><a href="contributing.html">Contributing</a></li>
+<li data-only="en"><a href="feed.xml">Feed</a></li>
+<li><a href="https://ko-fi.com/adamjeremy">Ko-fi</a></li>
+<li data-only="translated"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></li>
+</ul>
+<section class="box status" aria-label="Status"><p>The newest version is <a href="news.html#v0.9.0">0.9.0</a>, a beta from 24 December 2026.</p></section>
+<p>© 2026 Adam Hainstock. Vermilion Editor is free software under the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE">GNU GPL</a>, version 3 or later.</p>
 </div>
-<p class="links"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a> &middot; <a href="contributing.html">Contributing</a> &middot; <a href="changelog.html">Changelog</a> &middot; <a href="comparison.html">Comparison</a></p>
-<p>Copyright &copy; 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
 </footer>
-</div>
 <script src="site.js"></script>
 </body>
 </html>

@@ -27,14 +27,17 @@ Depends: ${misc:Depends},
 Recommends: hunspell-en-us,
 Description: light, fast text and code editor
  Vermilion Editor is a light, fast text and code editor for Linux, with syntax
- colours for many languages and a classic, keyboard-first window.
+ colours for many languages and a keyboard-first window in the style of GTK 4.
  .
  It offers:
   * A side-by-side comparison of a document with its file on disk, or of two
     files
   * Crash recovery that shows what it will restore
-  * A reload or a choice when a file changes on disk
+  * A reload, a merge or a choice when a file changes on disk
   * Find and Replace, with regular expressions
+  * Spell checking of comments, strings and text
   * Encodings and line endings kept as found
-  * Light, Dark or Follow system colours
+  * Printing, with a preview
+  * Four looks, new or classic, light or dark, or as the desktop is
+  * Menus and messages in seven languages
   * A built-in, searchable manual (F1)

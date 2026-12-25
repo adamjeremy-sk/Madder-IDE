@@ -15,6 +15,8 @@ set -u -o pipefail
 #   - a page's status box does not lead to the news of that release, two status boxes differ, or
 #     news.html has no item of that release;
 #   - a size is left unfilled.
+# A translated page (tools/site_languages.py) has a status box in its own words: that one only has to
+# name the version, and its sizes are written the way its language writes them.
 # --names checks only that the pages name the release TAG in all these places, before it exists:
 # tools/release.sh runs it before a release starts, so a site not yet updated stops it there.
 # The release's files come from GitHub through `gh` (GH_TOKEN set). For a test, SITE_SIZES_ASSETS
@@ -35,9 +37,9 @@ if [ "$#" -ne 1 ] || [ ! -f "$1/download.html" ]; then
   exit 2
 fi
 site=$1
-# Every page in the site's frame (its <main id="main">), the folders' too; the forwarding pages
+# Every page in the site's frame (its <main id="main"), the folders' too; the forwarding pages
 # at the addresses of before the move (tools/site_docs.py, 2026-12-12) have none.
-mapfile -t pages < <(grep -rl --include='*.html' '<main id="main">' "$site" | LC_ALL=C sort)
+mapfile -t pages < <(grep -rl --include='*.html' '<main id="main"' "$site" | LC_ALL=C sort)
 [ "${#pages[@]}" -gt 0 ] || die "$site holds no page"
 
 # The release named by the table.
@@ -63,9 +65,16 @@ done < <(grep -ho 'href="[^"]*/releases/download/[^"]*"' "${pages[@]}" | sed 's/
 # Every status box leads to the news of this release, all are the same, and the news has its item.
 # A page in a folder reaches the site's root through ../, and 404.html, which answers at any
 # address, through /, so each box is compared without that.
+translated=()
 for page in "${pages[@]}"; do
   rel=${page#"$site"/}
   box=$work/status.${rel//\//__}
+  if ! grep -q '^<html lang="en"' "$page"; then
+    translated+=("$page")
+    awk '/<section class="box status"/,/<\/section>/' "$page" | grep -qF "${tag#v}" ||
+      die "the status box of $rel does not name ${tag#v}"
+    continue
+  fi
   awk '/<section class="box status"/,/<\/section>/' "$page" |
     sed -E 's#(href|src)="(\.\./)+#\1="#g; s#(href|src)="/([^/])#\1="\2#g' >"$box"
   [ -s "$box" ] || die "$rel has no status box"
@@ -148,4 +157,19 @@ done_=$(cat "${pages[@]}" | grep -o -E 'data-(program-)?size-of="[^"]*"[^>]*>[0-
 if grep -Hn -E 'data-(program-)?size-of=.*&ndash;' "${pages[@]}" >&2; then
   die "a line with a size still holds a placeholder"
 fi
+
+# All six languages write a decimal comma; French and Russian have units of their own.
+for page in ${translated[@]+"${translated[@]}"}; do
+  units=()
+  case $(sed -n 's/^<html lang="\([^"]*\)".*/\1/p' "$page") in
+    fr) units=(-e '/size-of="/s/>([0-9,]+) MB</>\1 Mo</g; /size-of="/s/>([0-9]+) kB</>\1 ko</g'
+      -e '/size-of="/s/>([0-9]+) bytes</>\1 octets</g') ;;
+    ru) units=(-e '/size-of="/s/>([0-9,]+) MB</>\1 МБ</g; /size-of="/s/>([0-9]+) kB</>\1 кБ</g'
+      -e '/size-of="/s/>([0-9]+) bytes</>\1 байт</g') ;;
+    de) units=(-e '/size-of="/s/>([0-9]+) bytes</>\1 Byte</g') ;;
+    id) units=(-e '/size-of="/s/>([0-9]+) bytes</>\1 byte</g') ;;
+  esac
+  sed -i -E -e '/size-of="/s/>([0-9]+)\.([0-9]+) MB</>\1,\2 MB</g' ${units[@]+"${units[@]}"} "$page" ||
+    die "cannot write $page"
+done
 printf 'site_sizes: %s filled from the release %s\n' "$site" "$tag"
