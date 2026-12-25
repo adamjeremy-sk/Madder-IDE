@@ -1,3 +1,4 @@
+<!-- teaser: How does a program know that you’ve left? It’s harder than it sounds. -->
 # Away from the keyboard
 
 An encrypted project in Vermilion's coming IDE will lock itself after five minutes without input, and today we finished the component that decides when those five minutes have passed. That turned out to be a harder question on Linux than either of us had expected.

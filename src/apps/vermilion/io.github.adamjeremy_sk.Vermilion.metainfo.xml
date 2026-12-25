@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: FSFAP -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<!-- The AppStream file of the light editor `vermilion`: what software centres show. -->
+<!-- The AppStream file of Vermilion Editor: what software centres show. -->
 <component type="desktop-application">
   <id>io.github.adamjeremy_sk.Vermilion</id>
   <metadata_license>FSFAP</metadata_license>
@@ -15,16 +15,19 @@
   <summary xml:lang="pt_BR">Editar arquivos de texto e de código-fonte</summary>
   <summary xml:lang="ru">Правка текстовых файлов и исходного кода</summary>
   <description>
-    <p>Vermilion Editor is a light, fast text and code editor for Linux, with syntax colours for many languages and a classic, keyboard-first window.</p>
+    <p>Vermilion Editor is a light, fast text and code editor for Linux, with syntax colours for many languages and a keyboard-first window in the style of GTK 4.</p>
     <p>It offers:</p>
     <ul>
       <li>A side-by-side comparison of a document with its file on disk, or of two files</li>
       <li>Crash recovery that shows what it will restore</li>
-      <li>A reload or a choice when a file changes on disk</li>
+      <li>A reload, a merge or a choice when a file changes on disk</li>
       <li>Find and Replace, with regular expressions</li>
       <li>Spell checking of comments, strings and text, with F7 to the next misspelt word</li>
       <li>Encodings and line endings kept as found</li>
-      <li>Light, Dark or Follow system colours</li>
+      <li>Printing, with a preview</li>
+      <li>Typewriter mode, which keeps the line you write in the middle of the window</li>
+      <li>Four looks, new or classic, light or dark, or as the desktop is</li>
+      <li>Menus and messages in seven languages</li>
       <li>A built-in, searchable manual (F1)</li>
     </ul>
   </description>
@@ -37,7 +40,7 @@
   <url type="vcs-browser">https://github.com/adamjeremy-sk/Vermilion-Editor</url>
   <screenshots>
     <screenshot type="default">
-      <caption>The editor with a C++ file open, and the Compare window on two versions of it</caption>
+      <caption>The editor with a C++ file open, and the Compare window with its unsaved changes</caption>
       <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.8/res/github/vermilion-light.png</image>
     </screenshot>
   </screenshots>

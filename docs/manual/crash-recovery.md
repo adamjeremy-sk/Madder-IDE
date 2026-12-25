@@ -30,8 +30,8 @@ a terminated process never costs you your text.
   is visible. The question names the document, displays "(2 of 3)" when several are waiting, indicates when the copy
   was made and, for a document that belongs to a file, identifies that file and whether it has changed since.
 - **Recover** opens the recovered text in a new tab, already marked as modified, so that the following Save writes it.
-- **Compare** displays the copy beside its file in the Compare window (see [Comparing with the file on
-  disk](comparing-with-disk.md)). The question waits while the window is open and returns, about the identical copy,
+- **Compare** displays the copy beside its file in the Compare window (see [Comparing
+  texts](comparing-with-disk.md)). The question waits while the window is open and returns, about the identical copy,
   when you close it, without Compare if the file has disappeared by then. Compare is available exclusively for a copy
   of a file that still exists: not for an untitled document, and not for a damaged copy. Quitting while the window is
   open keeps every copy that you have not answered for, and the next start asks about them again.
@@ -41,9 +41,6 @@ a terminated process never costs you your text.
 - **Recover All** appears when two or more copies are waiting, and recovers every readable copy, in order, without
   additional questions.
 - A copy that cannot be read is called damaged, and for it the only alternatives are Discard and Decide Later.
-- A copy of a file that lies inside an open LUKS2 disk image is neither recovered nor compared, by Recover, Compare and
-  Recover All alike: it stays for Vermilion IDE, and the status bar says so (see [Opening and saving
-  files](open-and-save.md)).
 - When the last question is answered and some copies were kept, the status bar indicates the number of copies that
   remain.
 - When On start in Settings is Reopen last tabs, the tabs of the previous quit open after the last question (see [The

@@ -6,11 +6,11 @@ Vermilion Editor accepts outside code contributions from its first release, v0.1
 
 ## What is welcome
 
-Fixes are welcome at any time, whether they repair a defect, correct the documentation or add a missing test, and the open bugs are the [issues labelled `bug`](https://github.com/adamjeremy-sk/Vermilion-Editor/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug). A new feature starts as an issue instead: once the maintainer accepts it, its design is agreed in the issue, with the options set out before their decision, and the pull request then builds that design. Features the maintainer dropped or parked, and translations, take the same path, since these are features the maintainer has no plans to build, which is not the same as refusing them; a translation first needs the program's strings marked for translation, which is an accepted issue of its own.
+Fixes are welcome at any time, whether they repair a defect, correct the documentation or add a missing test, and the open bugs are the [issues labelled `bug`](https://github.com/adamjeremy-sk/Vermilion-Editor/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug). A new feature starts as an issue instead: once the maintainer accepts it, its design is agreed in the issue, with the options set out before their decision, and the pull request then builds that design. Features the maintainer dropped or parked take the same path, since these are features the maintainer has no plans to build, which is not the same as refusing them.
+
+Translations are welcome at any time too. The program's texts are in [`po/`](https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/po), one file for each language, and every one of them began as a draft made with the help of AI that no native speaker had read. A correction can be a pull request that changes the `.po` file, or simply an [issue](https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new/choose) that names the wrong text and the right one. For a new language, open an issue first; the pull request then adds its file, its name to `po/LINGUAS` and `src/core/languages.h`, and an access letter for each label, and `tools/check_translations.sh` tells whether they fit together.
 
 What cannot fit the project stays closed: telemetry, support for systems other than Linux, any layer over the plain GTK 4 C API such as gtkmm or libadwaita, C++ exceptions, a look that comes from anywhere but the one CSS stylesheet, and any new dependency the maintainer has not approved. The [coding guidelines](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md) give the rules that every change follows.
-
-Contributions touch only the parts built in milestones that the [roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md) shows as finished, so at v0.1.0 the parts of M0 to M2 are open, and while M5 is under way those of M0 to M4 will be.
 
 ## Where a pull request goes
 

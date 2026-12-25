@@ -13,15 +13,21 @@ Each tab arranges its settings in two columns: the left column holds every label
 holds the control that belongs to it, if any, aligned at an identical horizontal position on all three tabs.
 
 Nothing in the application changes until you press Apply or OK; afterwards every modification becomes visible
-immediately, without a restart. The three start settings (Start maximized, the window dimensions beside it, and On
-start) are saved identically but take effect only at the following start, so the open window retains its present size.
+immediately, without a restart. Language and the three start settings (Start maximized, the window dimensions beside
+it, and On start) are saved identically but take effect only at the following start, so the open window retains its
+present language and size.
 The window reads the settings file again whenever it opens.
 
 ## Appearance
-- **Colour mode** is Light, Dark or Follow system. Follow system, the default, adopts the desktop's own light or dark
-  preference and follows it whenever it changes; on a desktop without such a preference, a GTK theme whose name ends
-  in "-dark" counts as dark. Light and Dark are always available, and the colours of the editor's text follow the mode
-  automatically.
+- **Theme** is System, Classic System, Light, Classic Light, Dark or Classic Dark. System, the default, picks Light or
+  Dark by the desktop's own light or dark preference and follows it whenever it changes, and Classic System does the
+  same with Classic Light and Classic Dark; on a desktop without such a preference, a GTK theme whose name ends in
+  "-dark" counts as dark. Light and Dark have rounded, flat controls in the style of GTK 4, the Classic themes keep the
+  raised ones of earlier versions, and the colours of the editor's text follow the theme automatically.
+- **Language** is the language of the menus, windows and messages: System, the default, or English, Bahasa Indonesia,
+  Deutsch, Español, Français, Português (Brasil) or Русский, each under the name that its own speakers use. This manual
+  remains in English. Where the program is translated, **Report a wrong translation** beside the choice opens the page
+  on GitHub where a mistake can be reported.
 - **Highlight current line**, on by default, shades the line that currently contains the cursor.
 - **Use system font**, on by default, gives the editor the desktop's monospace font; the font button beside it is then
   unavailable and displays Monospace 12, the system's generic monospace family. Turning the box off makes that family
@@ -32,17 +38,24 @@ The window reads the settings file again whenever it opens.
   Vermilion automatically reduces a size larger than the screen until it fits. **Use current size** copies the
   window's present dimensions into the two boxes and is unavailable while the window is maximized; see [The window and
   tabs](window-and-tabs.md).
-- The Compare window likewise follows the colour mode and the editor font, and applies the tab width of the Editor
-  tab; see [Comparing with the file on disk](comparing-with-disk.md).
+- The Compare window likewise follows the theme and the editor font, and applies the tab width of the Editor tab; see
+  [Comparing texts](comparing-with-disk.md).
 
 ## Editor
-- **Tab width** is 4 spaces or 8 spaces; the Tab key inserts exactly that many spaces, and the status bar displays the width as "Tab
-  Width".
+- **Tab width** is 4 or 8: the width at which a tab character is displayed, and the number of spaces that the Tab key
+  inserts where it inserts spaces.
+- **Indent with** is Spaces, the default, or Tabs: what the Tab key inserts in a document that is not indented yet;
+  makefiles and documents that are indented already follow their own rule, see [Edit commands](edit-commands.md).
 - **Auto-indent**, on by default, begins every new line that Enter creates with the identical spaces and tabs that
   begin the previous line, whereas Shift+Enter always starts at the left edge, without indentation; see [Edit
   commands](edit-commands.md).
 - **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
   the Compare window never shades either, whatever this setting specifies.
+- **Typewriter mode**, off by default, holds the cursor's line in the middle of the window while the text moves past
+  it, whether you type, press the arrow keys or jump with Find; the empty space below the last line lets that one
+  reach the middle too, whereas the first lines of a text remain at the top. The mouse wheel and the scroll bar work
+  as usual until the cursor moves again, and a click leaves the text where it is unless **Centre on a click** is on
+  too, which is unavailable without Typewriter mode.
 - **Check spelling**, off by default, checks the spelling of every document that Tools → Check Spelling has not given
   a choice of its own, and **Language** chooses the dictionary, System by default; see [Spell
   checking](spell-checking.md).
@@ -70,12 +83,15 @@ it preserves every key and group that it does not recognise.
 
 | Group | Key | Values | Default |
 |---|---|---|---|
-| `[appearance]` | `colour_mode` | `light`, `dark`, `system` | `system` |
+| `[appearance]` | `colour_mode` | `system`; `standard_light` and `standard_dark` for Light and Dark; `classic_system`, `light` and `dark` for the Classic themes | `system` |
 | `[appearance]` | `highlight_current_line` | `true`, `false` | `true` |
 | `[editor]` | `font` | a font name such as `DejaVu Sans Mono 11`; empty means the system monospace font | empty (the system monospace font) |
 | `[editor]` | `tab_width` | `4`, `8` | `4` |
+| `[editor]` | `indent_with` | `spaces`, `tabs` | `spaces` |
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
+| `[editor]` | `typewriter_mode` | `true`, `false` | `false` |
+| `[editor]` | `typewriter_click` | `true`, `false` | `false` |
 | `[editor]` | `check_spelling` | `true`, `false` | `false` |
 | `[editor]` | `spelling_language` | a dictionary's tag such as `en_GB`; empty means the system's language | empty (the system's language) |
 | `[editor]` | `spelling_vermilion_words` | `true`, `false` | `true` |

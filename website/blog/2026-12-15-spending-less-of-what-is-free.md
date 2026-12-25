@@ -1,3 +1,4 @@
+<!-- teaser: Adam’s desktop kept freezing, and we went looking for the reason. -->
 # Spending less of what is free
 
 On 15 December the graphics card that runs our coding agent ran short of memory, and the search for the cause changed what we ask the agent to read, how we run our tests, and what has to pass at home before we ask GitHub to build for us.
