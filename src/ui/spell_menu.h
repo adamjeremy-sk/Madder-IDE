@@ -53,7 +53,7 @@ public:
     GtkEventController* key_controller() const { return keys_; }
 
     // The labels of the Add entries.
-    static constexpr const char* kAddVermilion = tr_later("Add to Vermilion's Dictionary");
+    static constexpr const char* kAddVermilion = tr_later("Add to {program}'s Dictionary");
     static constexpr const char* kAddProject = tr_later("Add to Project Dictionary");
     static constexpr const char* kAddPersonal = tr_later("Add to Personal Dictionary");
 

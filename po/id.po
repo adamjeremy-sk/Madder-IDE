@@ -1639,8 +1639,9 @@ msgid "A native Linux text and code editor."
 msgstr "Editor teks dan kode asli untuk Linux."
 
 #: src/ui/main_window_settings.cpp
-msgid "The language changes when Vermilion starts again."
-msgstr "Bahasa berubah saat Vermilion dimulai lagi."
+#, python-brace-format
+msgid "The language changes when {program} starts again."
+msgstr "Bahasa berubah saat {program} dimulai lagi."
 
 #: src/ui/main_window_settings.cpp
 msgid "Appearance"
@@ -1936,8 +1937,9 @@ msgid "Language:"
 msgstr "Bahasa:"
 
 #: src/ui/settings_page_editor.cpp
-msgid "_Vermilion's word list"
-msgstr "Daftar kata _Vermilion"
+#, python-brace-format
+msgid "_{program}'s word list"
+msgstr "Daftar kata _{program}"
 
 #: src/ui/settings_page_editor.cpp
 msgid "_Personal word list"
@@ -2012,8 +2014,9 @@ msgid "Language"
 msgstr "Bahasa"
 
 #: src/ui/spell_menu.h
-msgid "Add to Vermilion's Dictionary"
-msgstr "Tambahkan ke Kamus Vermilion"
+#, python-brace-format
+msgid "Add to {program}'s Dictionary"
+msgstr "Tambahkan ke Kamus {program}"
 
 #: src/ui/spell_menu.h
 msgid "Add to Project Dictionary"

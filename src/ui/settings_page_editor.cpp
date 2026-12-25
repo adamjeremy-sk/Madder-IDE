@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "core/editor_program.h"
 #include "core/translate.h"
 #include "ui/settings_page_layout.h"
 
@@ -77,7 +78,8 @@ void EditorSettingsPage::add_spelling_rows() {
         signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
             language_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
     }
-    vermilion_words_ = gtk_check_button_new_with_mnemonic(tr("_Vermilion's word list"));
+    vermilion_words_ = gtk_check_button_new_with_mnemonic(
+        fill(tr("_{program}'s word list"), {{"program", program().short_name}}).c_str());
     settings_grid_wide_row(GTK_GRID(grid_), vermilion_words_);
     personal_words_ = gtk_check_button_new_with_mnemonic(tr("_Personal word list"));
     settings_grid_wide_row(GTK_GRID(grid_), personal_words_);

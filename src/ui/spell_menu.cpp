@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/editor_program.h"
 #include "core/translate.h"
 #include "ui/gtkx/string.h"
 
@@ -178,7 +179,10 @@ void SpellMenu::fill_word_sections() {
     g_menu_insert_section(menu_.get(), 0, nullptr, G_MENU_MODEL(fixes.get()));
     auto adds = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
     if (checker_.options().vermilion_words) {
-        g_menu_append(adds.get(), tr(checker_.in_project() ? kAddProject : kAddVermilion),
+        g_menu_append(adds.get(),
+                      fill(tr(checker_.in_project() ? kAddProject : kAddVermilion),
+                           {{"program", program().short_name}})
+                          .c_str(),
                       "spell.add-vermilion");
     }
     if (checker_.options().personal_words) {

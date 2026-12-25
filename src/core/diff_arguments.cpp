@@ -6,6 +6,7 @@
 
 #include <utility>
 
+#include "core/editor_program.h"
 #include "core/encrypted_messages.h"
 #include "core/translate.h"
 
@@ -51,7 +52,7 @@ SideSource file_side(const DiffFile& file) {
 std::string diff_usage_message() {
     return fill(
         tr("{option} needs exactly two files: {usage}"),
-        {{"option", "--diff"}, {"usage", std::string("vermilion --diff ") + tr("FILE1 FILE2")}});
+        {{"option", "--diff"}, {"usage", program().command + " --diff " + tr("FILE1 FILE2")}});
 }
 
 DiffFiles make_diff_files(const std::vector<ArgumentFile>& files,

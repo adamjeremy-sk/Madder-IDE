@@ -15,6 +15,7 @@
 #include "core/settings_file.h"
 #include "core/spell_word_list.h"
 #include "core/start_choice.h"
+#include "core/version.h"
 
 namespace {
 
@@ -38,7 +39,9 @@ EditorProgram other() {
 // People's settings, tabs and recovery copies lie under these names: they never change.
 TEST(EditorProgramTest, WithNoneNamedItIsVermilionEditorWithItsFoldersAsEver) {
     EXPECT_EQ(program().name, "Vermilion Editor");
+    EXPECT_EQ(program().short_name, "Vermilion");
     EXPECT_EQ(program().command, "vermilion");
+    EXPECT_EQ(vermilion::program_version(), vermilion::version());
     EXPECT_EQ(program().folder, "vermilion");
     EXPECT_EQ(program().group, "light");
     EXPECT_TRUE(program().starts_with_blank_page);
@@ -61,6 +64,14 @@ TEST(EditorProgramTest, AnotherProgramHasFoldersOfItsOwn) {
     EXPECT_EQ(vermilion::word_list_path(), config + "/other/" + vermilion::kWordListFileName);
     EXPECT_EQ(vermilion::default_state_path(), state + "/other/state.ini");
     EXPECT_EQ(vermilion::default_recovery_root(), state + "/other/recovery");
+}
+
+TEST(EditorProgramTest, AnotherProgramHasAVersionOfItsOwn) {
+    EditorProgram made = other();
+    made.version = "7.8.9";
+    set_program(made);
+    EXPECT_EQ(vermilion::program_version(), "7.8.9");
+    EXPECT_EQ(vermilion::version_line(program().name), "Other Editor 7.8.9");
 }
 
 TEST(EditorProgramTest, TabsReopenOnAPlainStartWhenSettingsAskForIt) {

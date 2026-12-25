@@ -1667,8 +1667,9 @@ msgid "A native Linux text and code editor."
 msgstr "Un éditeur de texte et de code natif pour Linux."
 
 #: src/ui/main_window_settings.cpp
-msgid "The language changes when Vermilion starts again."
-msgstr "La langue changera au prochain démarrage de Vermilion."
+#, python-brace-format
+msgid "The language changes when {program} starts again."
+msgstr "La langue changera au prochain démarrage de {program}."
 
 #: src/ui/main_window_settings.cpp
 msgid "Appearance"
@@ -1964,8 +1965,9 @@ msgid "Language:"
 msgstr "Langue :"
 
 #: src/ui/settings_page_editor.cpp
-msgid "_Vermilion's word list"
-msgstr "Liste de mots de _Vermilion"
+#, python-brace-format
+msgid "_{program}'s word list"
+msgstr "Liste de mots de _{program}"
 
 #: src/ui/settings_page_editor.cpp
 msgid "_Personal word list"
@@ -2040,8 +2042,9 @@ msgid "Language"
 msgstr "Langue"
 
 #: src/ui/spell_menu.h
-msgid "Add to Vermilion's Dictionary"
-msgstr "Ajouter au dictionnaire de Vermilion"
+#, python-brace-format
+msgid "Add to {program}'s Dictionary"
+msgstr "Ajouter au dictionnaire de {program}"
 
 #: src/ui/spell_menu.h
 msgid "Add to Project Dictionary"

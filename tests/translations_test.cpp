@@ -156,15 +156,17 @@ const std::vector<std::vector<const char*>>& neighbours() {
          "Use _system font", "Start ma_ximized", "Use c_urrent size"},
         {"_OK", "_Cancel", "_Apply", "_Tab width:", "Indent _with:", "Auto-_indent",
          "_Matching brackets", "T_ypewriter mode", "Centre on a clic_k", "Check _spelling",
-         "_Language:", "_Vermilion's word list", "_Personal word list"},
+         "_Language:", "_{program}'s word list", "_Personal word list"},
         {"_OK", "_Cancel", "_Apply", "On _start:", "Long _line limit:", "Large _file limit:",
          "Ask before _reloading files over 10 MB"},
         {"Use _Left", "Use _Both", "_Keep Mine"}};
     return all;
 }
 
-// The access letter of a label in lower case, as one character of UTF-8, or empty without one.
-std::string letter_of(const std::string& label) {
+// The access letter of a label (the program's name filled in) in lower case, as one character of
+// UTF-8, or empty without one.
+std::string letter_of(const std::string& text) {
+    const std::string label = vermilion::fill(text, {{"program", "Vermilion"}});
     const std::size_t mark = label.find('_');
     if (mark == std::string::npos || mark + 1 >= label.size()) {
         return std::string();

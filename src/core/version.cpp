@@ -4,6 +4,7 @@
 
 #include "core/version.h"
 
+#include "core/editor_program.h"
 #include "version_build.h"
 
 namespace vermilion {
@@ -12,8 +13,12 @@ const char* version() {
     return kBuildVersion;
 }
 
+std::string program_version() {
+    return program().version.empty() ? kBuildVersion : program().version;
+}
+
 std::string version_line(std::string_view name) {
-    return std::string(name) + " " + kBuildVersion;
+    return std::string(name) + " " + program_version();
 }
 
 } // namespace vermilion

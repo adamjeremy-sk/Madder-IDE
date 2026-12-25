@@ -48,7 +48,8 @@ void MainWindow::open_settings() {
             if (!saved.is_ok()) {
                 status_.show_message(settings_save_failed_message(saved.error().message));
             } else if (other_language) {
-                status_.show_message(tr("The language changes when Vermilion starts again."));
+                status_.show_message(fill(tr("The language changes when {program} starts again."),
+                                          {{"program", program().short_name}}));
             }
             if (appearance_ != nullptr) {
                 appearance_->apply(chosen);

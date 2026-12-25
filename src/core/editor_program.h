@@ -16,6 +16,12 @@ namespace vermilion {
 struct EditorProgram {
     // The name in its windows and in --version.
     std::string name = "Vermilion Editor";
+    // The short name, for the middle of a sentence and the labels of Settings.
+    std::string short_name = "Vermilion";
+    // Its version (--version, About); empty for the version of this build (core/version.h).
+    std::string version;
+    // Its website, in About.
+    std::string website = "https://github.com/adamjeremy-sk/Vermilion-Editor";
     // The command that starts it.
     std::string command = "vermilion";
     // The name of its folder below each of the person's folders (settings, state, cache) and of
