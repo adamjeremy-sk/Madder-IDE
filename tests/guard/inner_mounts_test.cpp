@@ -4,7 +4,7 @@
 // mounts, the mount table's mounts inside the drive deepest first, and what is found and undone
 // through the fake udisks (a file system it mounted inside, an encrypted image kept in the drive).
 
-#include "apps/vermilion-guard/inner_mounts.h"
+#include "apps/madder-guard/inner_mounts.h"
 
 #include <gtest/gtest.h>
 #include <sys/sysmacros.h>
@@ -17,15 +17,15 @@
 
 namespace {
 
-using vermilion::InnerKind;
-using vermilion::InnerMount;
+using madder::InnerKind;
+using madder::InnerMount;
 using vermilion::MountEntry;
 using Strings = std::vector<std::string>;
 
-std::vector<MountEntry> table_of(const std::string& text) {
+std::vector<vermilion::MountEntry> table_of(const std::string& text) {
     const auto table = vermilion::parse_mount_table(text);
     EXPECT_TRUE(table) << table.error().message;
-    return table ? table.value() : std::vector<MountEntry>();
+    return table ? table.value() : std::vector<vermilion::MountEntry>();
 }
 
 TEST(InnerMountsTest, ComparesPlacesByWholeFolderNames) {
@@ -44,8 +44,7 @@ TEST(InnerMountsTest, ComparesPlacesByWholeFolderNames) {
         {"/media/u/dd/a", "/media/u/d", false},
     };
     for (const auto& c : cases) {
-        EXPECT_EQ(vermilion::path_is_inside(c.path, c.folder), c.inside)
-            << c.path << " " << c.folder;
+        EXPECT_EQ(madder::path_is_inside(c.path, c.folder), c.inside) << c.path << " " << c.folder;
     }
 }
 
@@ -60,10 +59,10 @@ TEST(InnerMountsTest, KnowsThePersonsFuseMounts) {
                  {"fuse.sshfs", theirs, false}, {"fusectl", mine, false},   {"ext4", mine, false},
                  {"fuse", "rw", false}};
     for (const auto& c : cases) {
-        MountEntry entry;
+        vermilion::MountEntry entry;
         entry.fstype = c.type;
         entry.super_options = {"rw", c.option};
-        EXPECT_EQ(vermilion::is_own_fuse(entry, ::getuid()), c.own) << c.type << " " << c.option;
+        EXPECT_EQ(madder::is_own_fuse(entry, ::getuid()), c.own) << c.type << " " << c.option;
     }
 }
 
@@ -76,8 +75,8 @@ TEST(InnerMountsTest, FindsTheMountsInsideTheDriveDeepestFirst) {
                                 "25 1 0:45 / /media/u/d2 rw - ext4 /dev/dm-1 rw\n"
                                 "26 1 252:0 /sub /home/u/bound rw - ext4 /dev/dm-0 rw\n");
     Strings found;
-    for (const MountEntry& entry :
-         vermilion::mounts_inside(table, {"/media/u/d"}, makedev(252, 0))) {
+    for (const vermilion::MountEntry& entry :
+         madder::mounts_inside(table, {"/media/u/d"}, makedev(252, 0))) {
         found.push_back(std::to_string(entry.mount_id));
     }
     EXPECT_EQ(found, (Strings{"22", "24", "23", "21", "26"}));
@@ -109,7 +108,7 @@ TEST_F(InnerMountsUdisksTest, FindsAndUndoesWhatIsMountedInsideTheDrive) {
                                 "22 20 0:42 / " + mount_ + "/fuse rw - fuse f rw," + uid + "\n" +
                                 "23 20 0:43 / " + mount_ + "/other rw - tmpfs t rw\n");
     const auto inner =
-        vermilion::find_inner_mounts(*client_, table, {mount_}, makedev(252, 0), ::getuid());
+        madder::find_inner_mounts(*client_, table, {mount_}, makedev(252, 0), ::getuid());
     ASSERT_TRUE(inner.is_ok());
     Strings found;
     for (const InnerMount& mount : inner.value()) {
@@ -122,7 +121,7 @@ TEST_F(InnerMountsUdisksTest, FindsAndUndoesWhatIsMountedInsideTheDrive) {
     EXPECT_EQ(inner.value()[3].device, makedev(252, 2));
     fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.DeviceBusy", "busy");
     Strings fuse;
-    const auto left = vermilion::undo_inner_mounts(
+    const auto left = madder::undo_inner_mounts(
         *client_,
         [&](const std::string& point, bool lazy) {
             fuse.push_back(point + (lazy ? " lazy" : ""));
@@ -151,9 +150,9 @@ TEST_F(InnerMountsUdisksTest, ALoopMarkedToGoByItselfGoesThoughItCanNoLongerBeDe
     fake_->fail_next("Encrypted.Lock", "org.freedesktop.UDisks2.Error.Failed",
                      "Error locking /dev/dm-1 (/dev/loop1): Failed to deactivate device: Device or "
                      "resource busy");
-    EXPECT_EQ(vermilion::undo_inner_mounts(*client_, no_fuse, inner).size(), 1u);
+    EXPECT_EQ(madder::undo_inner_mounts(*client_, no_fuse, inner).size(), 1u);
     fake_->fail_next("Loop.Delete", "org.freedesktop.UDisks2.Error.NotAuthorized", "no");
-    EXPECT_TRUE(vermilion::undo_inner_mounts(*client_, no_fuse, inner).empty());
+    EXPECT_TRUE(madder::undo_inner_mounts(*client_, no_fuse, inner).empty());
     EXPECT_EQ(client_->backing_file(loop).value(), "");
 }
 
@@ -165,7 +164,7 @@ TEST_F(InnerMountsUdisksTest, ALoopThatHasGoneIsUndone) {
     mark_calls();
     const std::vector<InnerMount> inner = {{InnerKind::Loop, "", detached, 0},
                                            {InnerKind::Loop, "", removed, 0}};
-    EXPECT_TRUE(vermilion::undo_inner_mounts(
+    EXPECT_TRUE(madder::undo_inner_mounts(
                     *client_, [](const std::string&, bool) { return false; }, inner)
                     .empty());
     EXPECT_EQ(calls_on(detached), Strings{});
@@ -178,8 +177,8 @@ TEST_F(InnerMountsUdisksTest, LeavesWhatItCannotUndo) {
     fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.NotAuthorized", "no");
     const std::vector<InnerMount> inner = {{InnerKind::Loop, at("image"), loop, 0},
                                            {InnerKind::Fuse, mount_ + "/f", "", 0}};
-    const auto left = vermilion::undo_inner_mounts(
-        *client_, [](const std::string&, bool) { return false; }, inner);
+    const auto left =
+        madder::undo_inner_mounts(*client_, [](const std::string&, bool) { return false; }, inner);
     ASSERT_EQ(left.size(), 2u);
     EXPECT_EQ(calls_on(loop), Strings{"Loop.SetAutoclear"});
     EXPECT_TRUE(fake_->has(clear));

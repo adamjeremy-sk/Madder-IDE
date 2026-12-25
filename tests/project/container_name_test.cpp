@@ -17,9 +17,9 @@
 
 namespace {
 
-using vermilion::is_container_file_name;
-using vermilion::is_container_uuid;
-using vermilion::make_container_uuid;
+using madder::is_container_file_name;
+using madder::is_container_uuid;
+using madder::make_container_uuid;
 
 bool give_counting(unsigned char* out, std::size_t size) {
     for (std::size_t i = 0; i < size; ++i) {
@@ -50,8 +50,8 @@ TEST(ContainerName, MakesAVersion4UuidFromTheFirstSourceThatGives) {
 }
 
 TEST(ContainerName, WithoutRandomBytesThereIsNoUuid) {
-    EXPECT_EQ(made({fail, fail}), vermilion::kNoRandomReason);
-    EXPECT_EQ(made({nullptr, nullptr}), vermilion::kNoRandomReason);
+    EXPECT_EQ(made({fail, fail}), madder::kNoRandomReason);
+    EXPECT_EQ(made({nullptr, nullptr}), madder::kNoRandomReason);
 }
 
 TEST(ContainerName, TheSystemsUuidsDifferAndPassTheHeaderCheck) {
@@ -64,10 +64,10 @@ TEST(ContainerName, TheSystemsUuidsDifferAndPassTheHeaderCheck) {
         EXPECT_NE(std::string("89ab").find(uuid[19]), std::string::npos) << uuid;
         luks_fixture::Header header = luks_fixture::honest();
         header.uuid = uuid;
-        const auto checked = vermilion::check_luks_header(
-            luks_fixture::header_bytes(header), vermilion::kLuksFloor, vermilion::LuksSlots::Both);
+        const auto checked = madder::check_luks_header(luks_fixture::header_bytes(header),
+                                                       madder::kLuksFloor, madder::LuksSlots::Both);
         ASSERT_TRUE(checked) << checked.error().message;
-        EXPECT_EQ(checked.value().digits, vermilion::container_digits(uuid));
+        EXPECT_EQ(checked.value().digits, madder::container_digits(uuid));
     }
 }
 
@@ -83,9 +83,9 @@ TEST(ContainerName, TheFormOfAUuid) {
 }
 
 TEST(ContainerName, TheDigitsNameTheFile) {
-    EXPECT_EQ(vermilion::container_digits(luks_fixture::kUuid), "bd93179a");
-    EXPECT_EQ(vermilion::container_digits("bd93179a"), "");
-    EXPECT_EQ(vermilion::container_file_name("bd93179a"), "bd93179a.madder");
+    EXPECT_EQ(madder::container_digits(luks_fixture::kUuid), "bd93179a");
+    EXPECT_EQ(madder::container_digits("bd93179a"), "");
+    EXPECT_EQ(madder::container_file_name("bd93179a"), "bd93179a.madder");
     EXPECT_TRUE(is_container_file_name("bd93179a.madder"));
     EXPECT_TRUE(is_container_file_name("00000000.madder"));
     for (const char* bad :
@@ -96,13 +96,13 @@ TEST(ContainerName, TheDigitsNameTheFile) {
 }
 
 TEST(ContainerName, TheFileSystemsUuidIsDerivedFromTheContainers) {
-    // SHA-256 of "vermilion-fs bd93179a-8cb3-4187-bf0b-6bdd37e38c85", its first 16 bytes made
+    // SHA-256 of "madder-fs bd93179a-8cb3-4187-bf0b-6bdd37e38c85", its first 16 bytes made
     // version 4 (worked out apart, with Python's hashlib).
-    const std::string derived = vermilion::container_fs_uuid(luks_fixture::kUuid);
-    EXPECT_EQ(derived, "4021ec22-1049-4df3-a8ca-05c3ae4c12d4");
-    EXPECT_EQ(vermilion::container_fs_uuid(luks_fixture::kUuid), derived); // the same each time
+    const std::string derived = madder::container_fs_uuid(luks_fixture::kUuid);
+    EXPECT_EQ(derived, "d173e722-7f5e-4795-a6bb-06a84f8428cb");
+    EXPECT_EQ(madder::container_fs_uuid(luks_fixture::kUuid), derived); // the same each time
     EXPECT_NE(derived, luks_fixture::kUuid);
-    const std::string other = vermilion::container_fs_uuid("00000000-0000-0000-0000-000000000000");
+    const std::string other = madder::container_fs_uuid("00000000-0000-0000-0000-000000000000");
     for (const std::string& uuid : {derived, other}) {
         ASSERT_TRUE(is_container_uuid(uuid)) << uuid;
         EXPECT_EQ(uuid[14], '4') << uuid;
@@ -110,19 +110,19 @@ TEST(ContainerName, TheFileSystemsUuidIsDerivedFromTheContainers) {
     }
     EXPECT_NE(other, derived);
     for (const char* bad : {"", "bd93179a", "BD93179A-8CB3-4187-BF0B-6BDD37E38C85"}) {
-        EXPECT_EQ(vermilion::container_fs_uuid(bad), "") << bad;
+        EXPECT_EQ(madder::container_fs_uuid(bad), "") << bad;
     }
 }
 
 TEST(ContainerName, TheFormOfTheDigits) {
-    EXPECT_TRUE(vermilion::is_container_digits("bd93179a"));
-    EXPECT_TRUE(vermilion::is_container_digits("00000000"));
+    EXPECT_TRUE(madder::is_container_digits("bd93179a"));
+    EXPECT_TRUE(madder::is_container_digits("00000000"));
     const std::string with_nul("bd93179\0", 8);
     for (const std::string& bad :
          {std::string(), std::string("bd93179"), std::string("bd93179a0"), std::string("BD93179A"),
           std::string("bd93179g"), std::string("bd93179a.madder"), std::string("../93179"),
           with_nul}) {
-        EXPECT_FALSE(vermilion::is_container_digits(bad)) << bad;
+        EXPECT_FALSE(madder::is_container_digits(bad)) << bad;
     }
 }
 

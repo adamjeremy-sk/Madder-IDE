@@ -15,12 +15,12 @@
 
 #include "ctxmon/core/log_tokens.h"
 
-using vermilion::ctxmon::kTailBytes;
-using vermilion::ctxmon::last_token;
-using vermilion::ctxmon::tail_start;
-using vermilion::ctxmon::token_matches;
-using vermilion::ctxmon::TokenKind;
-using vermilion::ctxmon::TokenMatch;
+using madder::ctxmon::kTailBytes;
+using madder::ctxmon::last_token;
+using madder::ctxmon::tail_start;
+using madder::ctxmon::token_matches;
+using madder::ctxmon::TokenKind;
+using madder::ctxmon::TokenMatch;
 
 namespace {
 

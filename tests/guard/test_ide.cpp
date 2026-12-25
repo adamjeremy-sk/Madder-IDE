@@ -17,6 +17,7 @@
 
 #include "project/crash_pipe.h"
 #include "project/guard_client.h"
+#include "project/madder_program.h"
 
 namespace {
 
@@ -36,8 +37,9 @@ gboolean on_input(int fd, GIOCondition, gpointer) {
 
 } // namespace
 
-// Usage: vermilion_guard_test_ide BUS FILE DEVICE INODE LOOP CLEARTEXT MOUNT DIGITS FS_UUID
+// Usage: madder_guard_test_ide BUS FILE DEVICE INODE LOOP CLEARTEXT MOUNT DIGITS FS_UUID
 int main(int argc, char** argv) {
+    vermilion::set_program(madder::madder_program()); // as the IDE does, first of all
     if (argc != 10) {
         return 2;
     }
@@ -54,7 +56,7 @@ int main(int argc, char** argv) {
     if (bus == nullptr) {
         return 3;
     }
-    vermilion::GuardContainer container;
+    madder::GuardContainer container;
     container.file = argv[2];
     container.device = std::strtoull(argv[3], nullptr, 10);
     container.inode = std::strtoull(argv[4], nullptr, 10);
@@ -64,10 +66,10 @@ int main(int argc, char** argv) {
     container.mount = argv[7];
     container.digits = argv[8];
     container.fs_uuid = argv[9];
-    std::unique_ptr<vermilion::GuardClient> client;
-    vermilion::GuardClientEvents on;
+    std::unique_ptr<madder::GuardClient> client;
+    madder::GuardClientEvents on;
     on.crash_pipe = [](int fd) {
-        if (!vermilion::install_crash_handler(fd)) {
+        if (!madder::install_crash_handler(fd)) {
             say("no crash handler");
         }
     };
@@ -75,9 +77,9 @@ int main(int argc, char** argv) {
         say(client->container_opened(container) ? "opened" : "not opened");
     };
     on.refused = [](const std::string&, const std::string& reason) { say("refused " + reason); };
-    vermilion::GuardIde ide;
+    madder::GuardIde ide;
     ide.version = "9.9-crash";
-    client = std::make_unique<vermilion::GuardClient>(bus, ide, std::move(on));
+    client = std::make_unique<madder::GuardClient>(bus, ide, std::move(on));
     g_unix_fd_add(STDIN_FILENO, static_cast<GIOCondition>(G_IO_IN | G_IO_HUP), on_input, nullptr);
     GMainLoop* loop = g_main_loop_new(nullptr, FALSE);
     g_main_loop_run(loop);

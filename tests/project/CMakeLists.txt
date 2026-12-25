@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # The tests of the project library (src/project): the project files' XML with the replay of the fuzz
-# target's inputs, the .vermilion folder and its files, projects listed, opened and closed, the
+# target's inputs, the .madder folder and its files, projects listed, opened and closed, the
 # LUKS2 header check, on headers built in code (luks_fixture) and made by the real cryptsetup at a
 # cheap cost (those fail, rather than skip, without cryptsetup), with the replay of its fuzz
 # target's inputs, the containers' names, cryptsetup's commands and the tool that runs them (against
@@ -17,7 +17,7 @@
 # (fake_guard, which needs dbus-daemon as fake_udisks does); and the guard's install: its unit text,
 # and the systemd user manager's calls, the install and the uninstall against a fake user manager
 # and logind's linger on two private buses (fake_systemd, which needs dbus-daemon too).
-add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
+add_executable(madder_project_tests xml_tree_test.cpp xml_messages_test.cpp xml_reader_test.cpp
     xml_reader_refusals_test.cpp xml_writer_test.cpp xml_round_trip_test.cpp xml_allowlist_test.cpp
     xml_fuzz_one.cpp xml_fuzz_replay_test.cpp folder_read_test.cpp folder_write_test.cpp
     project_folder_test.cpp project_file_test.cpp user_seal_test.cpp project_token_test.cpp
@@ -35,38 +35,38 @@ add_executable(vermilion_project_tests xml_tree_test.cpp xml_messages_test.cpp x
     name_map_script_test.cpp guard_settings_test.cpp fake_guard.cpp guard_protocol_test.cpp
     guard_protocol_refusals_test.cpp guard_client_test.cpp guard_client_calls_test.cpp
     fake_systemd.cpp systemd_user_test.cpp guard_unit_text_test.cpp guard_install_test.cpp
-    project_spelling_test.cpp)
-target_link_libraries(vermilion_project_tests PRIVATE
+    project_spelling_test.cpp madder_program_test.cpp)
+target_link_libraries(madder_project_tests PRIVATE
     GTest::gtest_main
-    vermilion_project
+    madder_project
     vermilion_warnings
     PkgConfig::GLIB2
     PkgConfig::GIO2
     PkgConfig::JSONGLIB)
 # The fuzz targets' seeds and the inputs they have found, replayed by xml_fuzz_replay_test.cpp and
 # luks_fuzz_replay_test.cpp, and the name map's script, run by name_map_script_test.cpp.
-target_compile_definitions(vermilion_project_tests PRIVATE
-    VERMILION_FUZZ_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz"
-    VERMILION_NAME_MAP_SCRIPT="${PROJECT_SOURCE_DIR}/tools/name_map.sh")
-gtest_discover_tests(vermilion_project_tests)
+target_compile_definitions(madder_project_tests PRIVATE
+    MADDER_FUZZ_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz"
+    MADDER_NAME_MAP_SCRIPT="${PROJECT_SOURCE_DIR}/tools/name_map.sh")
+gtest_discover_tests(madder_project_tests)
 
 # Writes the LUKS2 header fuzz target's seeds, built by luks_fixture, into the folder it is given:
-# vermilion_luks_seeds tests/project/fuzz/luks_seeds
-add_executable(vermilion_luks_seeds fuzz/luks_seeds.cpp luks_fixture.cpp)
-target_include_directories(vermilion_luks_seeds PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(vermilion_luks_seeds PRIVATE
+# madder_luks_seeds tests/project/fuzz/luks_seeds
+add_executable(madder_luks_seeds fuzz/luks_seeds.cpp luks_fixture.cpp)
+target_include_directories(madder_luks_seeds PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(madder_luks_seeds PRIVATE
     GTest::gtest
-    vermilion_project
+    madder_project
     vermilion_warnings
     PkgConfig::GLIB2)
 
 # LinkCheck.Probe: check_links.sh finds expat in a program that reads XML through the project
-# library, so LinkCheck.Vermilion would find it in the light editor (M3.1).
-add_executable(vermilion_link_probe link_probe.cpp)
-target_link_libraries(vermilion_link_probe PRIVATE vermilion_project vermilion_warnings)
+# library, so LinkCheck.Vermilion would find it in Vermilion Editor (M3.1).
+add_executable(madder_link_probe link_probe.cpp)
+target_link_libraries(madder_link_probe PRIVATE madder_project vermilion_warnings)
 add_test(NAME LinkCheck.Probe
-    COMMAND ${PROJECT_SOURCE_DIR}/editor/tools/check_links.sh $<TARGET_FILE:vermilion_link_probe>
-    $<TARGET_FILE:vermilion_project>)
+    COMMAND ${PROJECT_SOURCE_DIR}/editor/tools/check_links.sh $<TARGET_FILE:madder_link_probe>
+    $<TARGET_FILE:madder_project>)
 set_tests_properties(LinkCheck.Probe PROPERTIES SKIP_RETURN_CODE 77
     PASS_REGULAR_EXPRESSION "FORBIDDEN-LIBRARY libexpat[.]so[.]1")
 
@@ -74,20 +74,20 @@ set_tests_properties(LinkCheck.Probe PROPERTIES SKIP_RETURN_CODE 77
 # writer, and over the LUKS2 header check. CI's fuzz job runs each for a minute: a corpus folder of
 # its own, the seeds in fuzz/seeds (with the words in fuzz/xml.dict) and in fuzz/luks_seeds.
 if(MADDER_FUZZ)
-    add_executable(vermilion_xml_fuzz fuzz/xml_fuzz.cpp xml_fuzz_one.cpp)
-    target_include_directories(vermilion_xml_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_link_libraries(vermilion_xml_fuzz PRIVATE
-        vermilion_project
+    add_executable(madder_xml_fuzz fuzz/xml_fuzz.cpp xml_fuzz_one.cpp)
+    target_include_directories(madder_xml_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(madder_xml_fuzz PRIVATE
+        madder_project
         vermilion_warnings
         PkgConfig::GLIB2)
-    target_link_options(vermilion_xml_fuzz PRIVATE -fsanitize=fuzzer)
+    target_link_options(madder_xml_fuzz PRIVATE -fsanitize=fuzzer)
     # luks_fixture reseals the headers it changes; it reports misuse through GoogleTest.
-    add_executable(vermilion_luks_fuzz fuzz/luks_fuzz.cpp luks_fuzz_one.cpp luks_fixture.cpp)
-    target_include_directories(vermilion_luks_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_link_libraries(vermilion_luks_fuzz PRIVATE
+    add_executable(madder_luks_fuzz fuzz/luks_fuzz.cpp luks_fuzz_one.cpp luks_fixture.cpp)
+    target_include_directories(madder_luks_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(madder_luks_fuzz PRIVATE
         GTest::gtest
-        vermilion_project
+        madder_project
         vermilion_warnings
         PkgConfig::GLIB2)
-    target_link_options(vermilion_luks_fuzz PRIVATE -fsanitize=fuzzer)
+    target_link_options(madder_luks_fuzz PRIVATE -fsanitize=fuzzer)
 endif()

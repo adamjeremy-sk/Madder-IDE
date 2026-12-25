@@ -8,7 +8,7 @@
 
 #include <string>
 
-namespace vermilion {
+namespace madder {
 
 // How long an install or uninstall waits for another IDE's to end.
 inline constexpr int kGuardInstallLockMs = 60 * 1000;
@@ -17,7 +17,7 @@ inline constexpr int kGuardInstallLockMs = 60 * 1000;
 inline constexpr const char* kGuardInstallBusyReason =
     "another IDE is installing or removing the guard";
 
-// The lock file: $XDG_RUNTIME_DIR/vermilion/guard-install.lock, or under the cache folder when
+// The lock file: $XDG_RUNTIME_DIR/madder/guard-install.lock, or under the cache folder when
 // XDG_RUNTIME_DIR is unset, empty or no absolute path, as the XDG specification has it (GLib's own
 // fallback). Naming it makes nothing.
 std::string guard_install_lock_path();
@@ -39,4 +39,4 @@ private:
     int fd_ = -1;
 };
 
-} // namespace vermilion
+} // namespace madder

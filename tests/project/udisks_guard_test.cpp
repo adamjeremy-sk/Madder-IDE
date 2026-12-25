@@ -23,9 +23,9 @@ namespace {
 using fake_udisks::FakeUdisks;
 using fake_udisks::kBlocks;
 using fake_udisks::kPassphrase;
-using vermilion::UdisksClient;
-using vermilion::UdisksFailure;
-using vermilion::UdisksLoop;
+using madder::UdisksClient;
+using madder::UdisksFailure;
+using madder::UdisksLoop;
 
 const std::string kNoAsk = "{'auth.no_user_interaction': <true>";
 

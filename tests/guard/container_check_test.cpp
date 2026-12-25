@@ -10,16 +10,16 @@
 #include <functional>
 #include <string>
 
-#include "apps/vermilion-guard/container_check.h"
+#include "apps/madder-guard/container_check.h"
 #include "lock_fixture.h"
 
 namespace guard_test {
 namespace {
 
-using vermilion::GuardContainer;
+using madder::GuardContainer;
 
 TEST_F(LockTest, AContainerIsTakenOnlyWhenUdisksShowsItAsGiven) {
-    EXPECT_TRUE(vermilion::check_container_with_udisks(container_, *client_, ::getuid()));
+    EXPECT_TRUE(madder::check_container_with_udisks(container_, *client_, ::getuid()));
     const std::pair<std::function<void(GuardContainer&)>, const char*> rows[] = {
         {[](GuardContainer& c) { c.digits = "0f3a7c1f"; }, "its file is not named by its digits"},
         {[](GuardContainer& c) { c.inode += 1; }, "its loop does not hold its file"},
@@ -38,8 +38,8 @@ TEST_F(LockTest, AContainerIsTakenOnlyWhenUdisksShowsItAsGiven) {
     for (const auto& [change, reason] : rows) {
         GuardContainer container = container_;
         change(container);
-        const vermilion::Status checked =
-            vermilion::check_container_with_udisks(container, *client_, ::getuid());
+        const madder::Status checked =
+            madder::check_container_with_udisks(container, *client_, ::getuid());
         ASSERT_FALSE(checked) << reason;
         EXPECT_EQ(checked.error().message.rfind(
                       std::string("Refused the guard's call ContainerOpened: ") + reason, 0),
@@ -56,17 +56,17 @@ TEST_F(LockTest, AContainerKeptInsideAnotherOpenOneIsRefused) {
     const std::string outer = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.madder")));
     const auto cleartext = client_->unlock(outer, fake_udisks::kPassphrase);
     ASSERT_TRUE(cleartext.is_ok());
-    EXPECT_TRUE(vermilion::check_container_with_udisks(container_, *client_, ::getuid()));
+    EXPECT_TRUE(madder::check_container_with_udisks(container_, *client_, ::getuid()));
     fake_->set_property(cleartext.value(), "Block", "DeviceNumber",
                         g_variant_new_uint64(container_.device));
-    const vermilion::Status checked =
-        vermilion::check_container_with_udisks(container_, *client_, ::getuid());
+    const madder::Status checked =
+        madder::check_container_with_udisks(container_, *client_, ::getuid());
     ASSERT_FALSE(checked);
     EXPECT_EQ(checked.error().message, "Refused the guard's call ContainerOpened: its file is "
                                        "inside another open encrypted project");
     // Another account's open container is not the person's.
     fake_->set_property(outer, "Loop", "SetupByUID", g_variant_new_uint32(::getuid() + 1));
-    EXPECT_TRUE(vermilion::check_container_with_udisks(container_, *client_, ::getuid()));
+    EXPECT_TRUE(madder::check_container_with_udisks(container_, *client_, ::getuid()));
 }
 
 // Another of the person's open containers that udisks answers for but whose file system cannot be
@@ -79,12 +79,12 @@ TEST_F(LockTest, AContainerIsRefusedWhileAnotherOpenOneCannotBeLookedAt) {
     fake_->set_property(cleartext.value(), "Block", "DeviceNumber",
                         g_variant_new_uint64(container_.device)); // it holds the project's file
     fake_->set_property(cleartext.value(), "Block", "IdUUID", g_variant_new_uint32(0));
-    const vermilion::Status checked =
-        vermilion::check_container_with_udisks(container_, *client_, ::getuid());
+    const madder::Status checked =
+        madder::check_container_with_udisks(container_, *client_, ::getuid());
     ASSERT_FALSE(checked);
     EXPECT_EQ(checked.error().message,
               std::string("Refused the guard's call ContainerOpened: ") +
-                  "udisks could not be asked: " + vermilion::kUdisksAnswerReason);
+                  "udisks could not be asked: " + madder::kUdisksAnswerReason);
 }
 
 // Another of the person's containers that is locked between two of the check's reads (one project
@@ -100,8 +100,8 @@ TEST_F(LockTest, AContainerLockedWhileTheCheckLooksRefusesNoOther) {
             read_then = true;
             fake_->lose(gone);
         });
-        const vermilion::Status checked =
-            vermilion::check_container_with_udisks(container_, *client_, ::getuid());
+        const madder::Status checked =
+            madder::check_container_with_udisks(container_, *client_, ::getuid());
         EXPECT_TRUE(checked) << checked.error().message;
         EXPECT_TRUE(read_then) << read;
         EXPECT_FALSE(fake_->has(gone));
@@ -125,13 +125,13 @@ TEST_F(LockTest, AContainerOnAnImageKeptInAnOpenProjectIsRefused) {
                            "61 29 7:9 / " +
                                root_ + " rw - ext4 /dev/loop9 rw\n");
     // By its own name, and by a link to it from a folder outside (R4-9).
-    g_autofree char* outside = g_dir_make_tmp("vermilion-guard-XXXXXX", nullptr);
+    g_autofree char* outside = g_dir_make_tmp("madder-guard-XXXXXX", nullptr);
     ASSERT_NE(outside, nullptr);
-    vermilion::GuardContainer linked = container_;
+    madder::GuardContainer linked = container_;
     linked.file = std::string(outside) + "/0f3a7c1e.madder";
     const bool made = ::symlink(container_.file.c_str(), linked.file.c_str()) == 0;
     for (const auto& container : {container_, linked}) {
-        const vermilion::Status checked = vermilion::check_container_with_udisks(
+        const madder::Status checked = madder::check_container_with_udisks(
             container, *client_, ::getuid(), {at("sys"), at("mountinfo")});
         EXPECT_EQ(checked ? "taken" : checked.error().message,
                   "Refused the guard's call ContainerOpened: its file is inside another open "

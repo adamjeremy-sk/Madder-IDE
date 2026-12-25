@@ -13,7 +13,7 @@
 #include "project/guard_protocol.h"
 #include "project/guard_protocol_rules.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -325,4 +325,4 @@ Result<std::uint32_t> parse_ping_answer(GVariant* answer) {
     return Result<std::uint32_t>::ok(version);
 }
 
-} // namespace vermilion
+} // namespace madder

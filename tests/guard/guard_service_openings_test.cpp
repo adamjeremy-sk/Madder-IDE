@@ -48,9 +48,9 @@ TEST_F(OpeningCheckTest, ALockThatUnmountsWhenAnIdeOpensItsProjectIsToldToItAfte
     const auto checked = std::make_shared<std::atomic<bool>>(false);
     const auto go = std::make_shared<std::atomic<bool>>(false);
     setup_.tools.check_container = [checked, go, check = setup_.tools.check_container](
-                                       const vermilion::GuardContainer& container,
-                                       const vermilion::UdisksClient& udisks, uid_t uid) {
-        const vermilion::Status status = check(container, udisks, uid);
+                                       const madder::GuardContainer& container,
+                                       const madder::UdisksClient& udisks, uid_t uid) {
+        const madder::Status status = check(container, udisks, uid);
         *checked = true;
         while (!*go) {
             g_usleep(1000);
@@ -91,13 +91,13 @@ TEST_F(OpeningCheckTest, AnOpeningThatWasLockedMeanwhileIsRefused) {
     const auto passed = std::make_shared<std::atomic<bool>>(false); // and read the number again
     const auto locked = std::make_shared<std::atomic<bool>>(false);
     setup_.tools.check_container = [told, check = setup_.tools.check_container](
-                                       const vermilion::GuardContainer& container,
-                                       const vermilion::UdisksClient& udisks, uid_t uid) {
+                                       const madder::GuardContainer& container,
+                                       const madder::UdisksClient& udisks, uid_t uid) {
         *told = std::this_thread::get_id();
         return check(container, udisks, uid);
     };
     setup_.tools.opening_number = [told, passed, locked, read = setup_.tools.opening_number](
-                                      const vermilion::UdisksClient& udisks,
+                                      const madder::UdisksClient& udisks,
                                       const std::string& cleartext) {
         const std::uint64_t number = read(udisks, cleartext);
         if (*told == std::this_thread::get_id() && !passed->exchange(true)) {
@@ -145,15 +145,15 @@ TEST_F(OpeningCheckTest, AnOpeningReplacedDuringItsCheckIsNotTakenForTheNextOne)
         FakeLockTools& fakes = *tools_;
         setup_.tools = fakes.tools();
         setup_.tools.check_container = [checked, check = setup_.tools.check_container](
-                                           const vermilion::GuardContainer& container,
-                                           const vermilion::UdisksClient& udisks, uid_t uid) {
-            const vermilion::Status status = check(container, udisks, uid);
+                                           const madder::GuardContainer& container,
+                                           const madder::UdisksClient& udisks, uid_t uid) {
+            const madder::Status status = check(container, udisks, uid);
             *checked = true;
             return status;
         };
         setup_.tools.opening_number =
             [this, before, replaced, checked, read = setup_.tools.opening_number](
-                const vermilion::UdisksClient& udisks, const std::string& cleartext) {
+                const madder::UdisksClient& udisks, const std::string& cleartext) {
                 if (!*checked || replaced->exchange(true)) {
                     return read(udisks, cleartext);
                 }

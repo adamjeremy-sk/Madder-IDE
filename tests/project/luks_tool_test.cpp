@@ -23,11 +23,11 @@
 
 namespace {
 
-using vermilion::LuksOutcome;
-using vermilion::LuksRun;
-using vermilion::LuksTool;
+using madder::LuksOutcome;
+using madder::LuksRun;
+using madder::LuksTool;
 
-const vermilion::ContainerCost kCost{32, 4, 4};
+const madder::ContainerCost kCost{32, 4, 4};
 const std::string kUuid = "0f3a7c1e-5b2d-4e8f-9a6c-1d2e3f405162";
 const std::string kKey = "the first key: correct horse";
 const std::string kNewKey = "the second key: battery staple";
@@ -99,13 +99,13 @@ TEST_F(LuksToolFake, EachCommandGetsItsArgumentsAndItsKeysThroughPipesAlone) {
     };
     const std::vector<Case> cases = {
         {[](const LuksTool& t, int fd) { return t.format(fd, kUuid, kKey, kCost); },
-         vermilion::luks_format_arguments(kUuid, kCost), false},
+         madder::luks_format_arguments(kUuid, kCost), false},
         {[](const LuksTool& t, int fd) { return t.add_key(fd, 1, kKey, kNewKey, kCost); },
-         vermilion::luks_add_key_arguments(1, kCost), true},
+         madder::luks_add_key_arguments(1, kCost), true},
         {[](const LuksTool& t, int fd) { return t.change_password(fd, kKey, kNewKey, kCost); },
-         vermilion::luks_change_password_arguments(kCost), true},
+         madder::luks_change_password_arguments(kCost), true},
         {[](const LuksTool& t, int fd) { return t.kill_password(fd, kKey); },
-         vermilion::luks_kill_password_arguments(), false},
+         madder::luks_kill_password_arguments(), false},
     };
     struct rlimit before {};
     ASSERT_EQ(::getrlimit(RLIMIT_CORE, &before), 0);
@@ -149,7 +149,7 @@ TEST_F(LuksToolFake, TheExitStatusAndTheLastLineMakeTheAnswer) {
     const std::string failed = "cryptsetup failed with exit status ";
     const std::vector<Case> cases = {
         {"2", "No key available with this passphrase.\n", LuksOutcome::WrongKey,
-         vermilion::kLuksWrongKeyReason},
+         madder::kLuksWrongKeyReason},
         {"1", "WARNING: first\nDevice /dev/fd/3 is too small.\n\n", LuksOutcome::Failed,
          failed + "1: Device /dev/fd/3 is too small."},
         {"3", "", LuksOutcome::Failed, failed + "3"},
@@ -182,7 +182,7 @@ TEST_F(LuksToolFake, NothingRunsWithoutTheProgramTheContainerOrRoomForAKey) {
 }
 
 TEST_F(LuksToolFake, CryptsetupIsFoundInItsPlacesAndNeverOnThePath) {
-    EXPECT_EQ(vermilion::kCryptsetupPlaces,
+    EXPECT_EQ(madder::kCryptsetupPlaces,
               (std::vector<std::string>{"/usr/sbin/cryptsetup", "/sbin/cryptsetup"}));
     const std::string path = g_getenv("PATH") != nullptr ? g_getenv("PATH") : "";
     make_folder("bin");
@@ -195,7 +195,7 @@ TEST_F(LuksToolFake, CryptsetupIsFoundInItsPlacesAndNeverOnThePath) {
     const auto placed = LuksTool::find({at("none"), at("fake")});
     g_setenv("PATH", path.c_str(), TRUE);
     ASSERT_FALSE(none);
-    EXPECT_EQ(none.error().message, vermilion::kNoCryptsetupReason);
+    EXPECT_EQ(none.error().message, madder::kNoCryptsetupReason);
     ASSERT_TRUE(placed);
     EXPECT_EQ(placed.value().program(), at("fake"));
 }

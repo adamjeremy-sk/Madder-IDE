@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The XML writer: a document tree laid out in Vermilion's own way, every string checked first.
+// The XML writer: a document tree laid out in Madder's own way, every string checked first.
 
 #include "project/xml_writer.h"
 
@@ -13,7 +13,7 @@
 
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -296,4 +296,4 @@ bool xml_is_xml_name(std::string_view name) {
     return true;
 }
 
-} // namespace vermilion
+} // namespace madder

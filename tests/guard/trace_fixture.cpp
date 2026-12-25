@@ -15,7 +15,7 @@
 namespace guard_test {
 
 void TraceTest::SetUp() {
-    gchar* made = g_dir_make_tmp("vermilion-guard-XXXXXX", nullptr);
+    gchar* made = g_dir_make_tmp("madder-guard-XXXXXX", nullptr);
     ASSERT_NE(made, nullptr);
     root_ = std::filesystem::canonical(made).string();
     g_free(made);

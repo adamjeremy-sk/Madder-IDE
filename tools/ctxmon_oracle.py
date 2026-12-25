@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # Writes the expected values for the ctxmon tests by running the frozen Python original, which is
-# kept outside the public repository, in .vermilion/process/reference/ctxmon/.
+# kept outside the public repository, in .madder/process/reference/ctxmon/.
 """Usage: python3 tools/ctxmon_oracle.py  (rewrites tests/ctxmon/fixtures/expected/)"""
 import importlib.util
 import io
@@ -15,7 +15,7 @@ import urllib.error
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ORIGINAL = ROOT / ".vermilion" / "process" / "reference" / "ctxmon" / "ctxmon_gtk.py"
+ORIGINAL = ROOT / ".madder" / "process" / "reference" / "ctxmon" / "ctxmon_gtk.py"
 EXPECTED = ROOT / "tests" / "ctxmon" / "fixtures" / "expected"
 LOGS = ROOT / "tests" / "ctxmon" / "fixtures" / "logs"
 TIMING = ROOT / "tests" / "ctxmon" / "fixtures" / "timing"

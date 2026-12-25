@@ -4,7 +4,7 @@
 // XDG_RUNTIME_DIR: the file system's tree, journals and copies deleted, every other file kept,
 // links never followed.
 
-#include "apps/vermilion-guard/gvfs_metadata_clean.h"
+#include "apps/madder-guard/gvfs_metadata_clean.h"
 
 #include <gtest/gtest.h>
 
@@ -16,8 +16,8 @@
 
 namespace {
 
-using vermilion::clean_gvfs_metadata;
-using vermilion::is_gvfs_metadata_file;
+using madder::clean_gvfs_metadata;
+using madder::is_gvfs_metadata_file;
 
 const std::string kUuid = "0f3a7c1e-5b2d-4c8e-9a1f-3d6b8e2c4a70";
 const std::string kOther = "9e8d7c6b-5a49-4382-a1b0-c9d8e7f6a5b4";
@@ -26,7 +26,7 @@ const std::string kTree = "uuid-" + kUuid;
 using GvfsMetadataClean = guard_test::TraceTest;
 
 TEST(GvfsMetadataNames, TheFileSystemsTreeJournalsAndCopiesAreNamed) {
-    EXPECT_STREQ(vermilion::kGvfsMetadataUnit, "gvfs-metadata.service");
+    EXPECT_STREQ(madder::kGvfsMetadataUnit, "gvfs-metadata.service");
     const std::vector<std::pair<std::string, bool>> cases = {
         {kTree, true},
         {kTree + "-0123abcd.log", true},

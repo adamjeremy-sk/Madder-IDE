@@ -4,7 +4,7 @@
 // compressed texts as Qt writes them and inflated within a limit, where reading stops, and hostile
 // bytes that give none or only the chunks before them.
 
-#include "apps/vermilion-guard/png_text.h"
+#include "apps/madder-guard/png_text.h"
 
 #include <gtest/gtest.h>
 
@@ -22,7 +22,7 @@ using guard_test::png_chunk;
 using guard_test::png_image;
 using guard_test::text_chunk;
 using guard_test::zlib_of;
-using vermilion::png_text;
+using madder::png_text;
 using Texts = std::vector<std::pair<std::string, std::string>>;
 
 const std::string kUri = "file:///run/media/u/0f3a7c1e/a.txt";
@@ -30,7 +30,7 @@ const std::string kSignature("\x89PNG\r\n\x1a\n", 8);
 
 Texts texts_of(const std::string& bytes) {
     Texts texts;
-    for (const vermilion::PngText& text : png_text(bytes)) {
+    for (const madder::PngText& text : png_text(bytes)) {
         texts.emplace_back(text.keyword, text.text);
     }
     return texts;
@@ -116,7 +116,7 @@ TEST(PngText, ReadsCompressedTextAsQtWritesIt) {
 }
 
 TEST(PngText, ACompressedTextIsReadWholeAndWithinItsLimit) {
-    const std::string limit(vermilion::kPngInflatedLimit, 'u');
+    const std::string limit(madder::kPngInflatedLimit, 'u');
     const std::string stream = zlib_of(kUri);
     const std::string bomb = zlib_of(std::string(1024 * 1024, '\0')); // about 1 KiB
     const std::string after = text_chunk("After", "read");
@@ -150,15 +150,15 @@ TEST(PngText, ReadsTextsAfterTheImagesDataUntilIend) {
                               png_chunk("IEND", "") + text_chunk("Past", "c");
     EXPECT_EQ(texts_of(image), (Texts{{"Before", "a"}, {"After", "b"}}));
     std::vector<std::string> many;
-    for (std::size_t i = 0; i <= vermilion::kPngTexts; ++i) {
+    for (std::size_t i = 0; i <= madder::kPngTexts; ++i) {
         many.push_back(text_chunk("T" + std::to_string(i), "t"));
     }
-    EXPECT_EQ(texts_of(png_image(many)).size(), vermilion::kPngTexts);
+    EXPECT_EQ(texts_of(png_image(many)).size(), madder::kPngTexts);
 }
 
 TEST(PngText, AtMostItsChunksAreRead) {
     // IHDR is the first chunk, so the last read is the one after kPngChunks - 2 fillers.
-    std::vector<std::string> chunks = fillers(vermilion::kPngChunks - 2);
+    std::vector<std::string> chunks = fillers(madder::kPngChunks - 2);
     chunks.push_back(text_chunk("Last", "read"));
     chunks.push_back(text_chunk("Past", "not read"));
     EXPECT_EQ(texts_of(png_image(chunks)), (Texts{{"Last", "read"}}));
@@ -168,9 +168,9 @@ TEST(PngText, AtMostItsBytesAreLookedAt) {
     const std::string text = text_chunk("Thumb::URI", kUri);
     const std::string head = kSignature + png_chunk("IHDR", std::string(13, '\0'));
     // One filler chunk sized so that the text chunk ends on the last byte looked at.
-    const std::size_t room = vermilion::kPngLookedAt - head.size() - text.size() - 12;
+    const std::size_t room = madder::kPngLookedAt - head.size() - text.size() - 12;
     const std::string fits = head + fillers(1, room)[0] + text;
-    ASSERT_EQ(fits.size(), vermilion::kPngLookedAt);
+    ASSERT_EQ(fits.size(), madder::kPngLookedAt);
     EXPECT_EQ(texts_of(fits), (Texts{{"Thumb::URI", kUri}}));
     EXPECT_TRUE(texts_of(head + fillers(1, room + 1)[0] + text).empty());
 }

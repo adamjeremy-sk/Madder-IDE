@@ -14,7 +14,7 @@
 #include "ctxmon/core/log_tokens.h"
 #include "ctxmon/core/timing.h"
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 constexpr double kLiveWindow = 2.0;      // seconds of samples used for the live speed
 constexpr std::size_t kMaxRequests = 50; // request history length per server
@@ -148,4 +148,4 @@ private:
     bool first_ = true;    // no snapshot seen since start or since the server went down
 };
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

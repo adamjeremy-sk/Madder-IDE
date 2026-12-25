@@ -16,7 +16,7 @@
 #include "project/project_open.h"
 #include "project/recovery_key.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -132,7 +132,8 @@ OpenOutcome open_container(const UdisksClient& client, const std::string& path, 
         return stopped(path, ContainerFailure::Refused, kDbusDebugReason);
     }
     g_autofree char* folder = g_path_get_dirname(path.c_str());
-    if (encrypted_place(folder, rules.kernel)) { // a project inside another: refused (R1f-4 (c))
+    if (vermilion::encrypted_place(folder,
+                                   rules.kernel)) { // a project inside another: refused (R1f-4 (c))
         return stopped(path, ContainerFailure::Refused, kInsideEncryptedReason);
     }
     PlainKey recovery;
@@ -157,13 +158,13 @@ OpenOutcome open_container(const UdisksClient& client, const std::string& path, 
     ContainerSession session(client, std::move(file).value());
     const Status alone = session.hold_lease();
     if (!alone) {
-        // A loop device of the file holds it open too: then it was unlocked outside Vermilion.
+        // A loop device of the file holds it open too: then it was unlocked outside Madder.
         const std::optional<ContainerError> outside = unlocked_outside(client, session.path());
         const bool attached = outside && outside->failure == ContainerFailure::AlreadyUnlocked;
         return stopped(path, attached ? outside->failure : ContainerFailure::Refused,
                        attached ? outside->reason : alone.error().message);
     }
-    // 3. The header area settled with its backup beside it, then the header, as Vermilion makes
+    // 3. The header area settled with its backup beside it, then the header, as Madder makes
     // it, and kept.
     const Result<HeaderSettled> settled = settle_header(*session.file(), rules.floor);
     if (!settled) {
@@ -222,4 +223,4 @@ OpenOutcome open_container(const UdisksClient& client, const std::string& path, 
     return outcome;
 }
 
-} // namespace vermilion
+} // namespace madder

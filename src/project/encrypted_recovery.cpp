@@ -14,10 +14,10 @@
 
 #include "core/recovery_store.h"
 #include "core/translate.h"
-#include "project/ide_group.h"
+#include "project/madder_program.h"
 #include "project/project_folder.h"
 
-namespace vermilion {
+namespace madder {
 namespace {
 
 // The folder `name` opened from `above` (AT_FDCWD for a path) without following a link, closed
@@ -40,26 +40,26 @@ struct Folder {
 
 } // namespace
 
-Result<RecoveryFolder> encrypted_recovery_folder(const std::string& mount_point) {
-    using Made = Result<RecoveryFolder>;
+Result<vermilion::RecoveryFolder> encrypted_recovery_folder(const std::string& mount_point) {
+    using Made = Result<vermilion::RecoveryFolder>;
     const char* program = kIdeGroup;
     const std::string path =
         mount_point + "/" + kProjectFolderName + "/recovery/" + std::string(program);
     const Folder mount(AT_FDCWD, mount_point.c_str());
-    const Folder vermilion(mount.fd, kProjectFolderName);
-    if (vermilion.fd < 0) {
-        const int error = mount.fd < 0 ? mount.error : vermilion.error;
+    const Folder madder(mount.fd, kProjectFolderName);
+    if (madder.fd < 0) {
+        const int error = mount.fd < 0 ? mount.error : madder.error;
         const std::string reason = error == ELOOP || error == ENOTDIR
-                                       ? std::string(tr(kRecoveryLinkMessage))
+                                       ? std::string(vermilion::tr(vermilion::kRecoveryLinkMessage))
                                        : std::string("open folder: ") + g_strerror(error);
         return Made::err(Error{"Could not open " + path + ": " + reason});
     }
     // "recovery" as recovery_root() names it, then the program's folder.
-    Made made = RecoveryFolder::make_in(vermilion.fd, {"recovery", program});
+    Made made = vermilion::RecoveryFolder::make_in(madder.fd, {"recovery", program});
     if (!made) {
         return Made::err(Error{"Could not open " + path + ": " + made.error().message});
     }
     return made;
 }
 
-} // namespace vermilion
+} // namespace madder

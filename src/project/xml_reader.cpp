@@ -17,7 +17,7 @@
 #include "core/regular_file.h"
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -267,7 +267,7 @@ Result<XmlDocument> read_xml(std::string_view bytes, const std::string& path,
 }
 
 Result<XmlDocument> read_xml_file(const std::string& path, const XmlLimits& limits) {
-    RegularFile file;
+    vermilion::RegularFile file;
     const Status opened = file.open(path);
     if (!opened.is_ok()) {
         return Result<XmlDocument>::err(opened.error());
@@ -293,4 +293,4 @@ Result<XmlDocument> read_xml_file(const std::string& path, const XmlLimits& limi
     return read_xml(text, path, limits);
 }
 
-} // namespace vermilion
+} // namespace madder

@@ -9,10 +9,10 @@
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_tree.h"
 
-namespace vermilion {
+namespace madder {
 
 // The limits a file is read within; each project file passes its own (M3.2).
 struct XmlLimits {
@@ -50,4 +50,4 @@ Result<XmlDocument> read_xml(std::string_view bytes, const std::string& path,
 // RegularFile's own errors ("Could not read PATH: REASON") are returned as they are.
 Result<XmlDocument> read_xml_file(const std::string& path, const XmlLimits& limits);
 
-} // namespace vermilion
+} // namespace madder

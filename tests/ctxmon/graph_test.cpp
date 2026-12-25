@@ -11,11 +11,11 @@
 
 #include "ctxmon/core/graph.h"
 
-using vermilion::ctxmon::graph_segments;
-using vermilion::ctxmon::graph_span;
-using vermilion::ctxmon::GraphPoint;
-using vermilion::ctxmon::nice_max;
-using vermilion::ctxmon::PixelPath;
+using madder::ctxmon::graph_segments;
+using madder::ctxmon::graph_span;
+using madder::ctxmon::GraphPoint;
+using madder::ctxmon::nice_max;
+using madder::ctxmon::PixelPath;
 
 namespace {
 

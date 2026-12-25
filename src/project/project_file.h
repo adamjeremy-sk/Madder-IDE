@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// project.vpf: what a project's shared file holds, read against its list and written anew.
+// project.xml: what a project's shared file holds, read against its list and written anew.
 
 #pragma once
 
@@ -8,22 +8,22 @@
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_reader.h"
 
-namespace vermilion {
+namespace madder {
 
-// The format version of project.vpf this Vermilion writes. Every release that adds anything to the
-// file raises it, and an element never changes its meaning (docs/coding-guidelines.md).
+// The format version of project.xml this Madder writes. Every release that adds anything to the
+// file raises it, and an element never changes its meaning (editor/docs/coding-guidelines.md).
 inline constexpr int kProjectFormat = 1;
 
-// project.vpf does not grow with use: 256 KiB, 16 levels, 10,000 nodes (M3.1's design, 5).
+// project.xml does not grow with use: 256 KiB, 16 levels, 10,000 nodes (M3.1's design, 5).
 inline constexpr XmlLimits kProjectLimits{256 * 1024, 16, 10000};
 
 // The most characters of a project's name.
 inline constexpr std::size_t kProjectNameLength = 100;
 
-// What project.vpf holds (the spelling language is optional, LB-34):
+// What project.xml holds (the spelling language is optional, LB-34):
 //   <project format="1">
 //     <name>WeatherAPP</name>
 //     <spelling-language>en_GB</spelling-language>
@@ -34,11 +34,11 @@ struct ProjectFile {
     // names none, and the person's own choice applies.
     std::string spelling_language;
     int format = kProjectFormat;
-    // Saved by a newer Vermilion: the name is used, and the file is never written.
+    // Saved by a newer Madder: the name is used, and the file is never written.
     bool newer = false;
 };
 
-// Reads `bytes`, the whole text of the project.vpf at `path` (used in messages only), within
+// Reads `bytes`, the whole text of the project.xml at `path` (used in messages only), within
 // kProjectLimits and against its list, all or nothing (check_project_xml). Besides what the reader
 // and the list refuse, a name that is not is_project_name() is refused at its element: "value of
 // <name> empty" when it holds nothing but spaces, else "value of <name> begins or ends with a
@@ -47,7 +47,7 @@ struct ProjectFile {
 // C: REASON", or without the place.
 Result<ProjectFile> parse_project_file(std::string_view bytes, const std::string& path);
 
-// The text of a new project.vpf for a project named `name`, in kProjectFormat, with a
+// The text of a new project.xml for a project named `name`, in kProjectFormat, with a
 // <spelling-language> when `spelling_language` is not empty; `name` must be is_project_name(), else
 // the error "not a project name", and a spelling language is_language_tag(), else "not a language
 // tag".
@@ -63,4 +63,4 @@ bool is_project_name(std::string_view name);
 // most kProjectNameLength characters; "Project" when nothing is left.
 std::string project_name_for(const std::string& folder);
 
-} // namespace vermilion
+} // namespace madder

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the LUKS2 header check's JSON area: its text, and the exact shape of Vermilion's
+// Tests of the LUKS2 header check's JSON area: its text, and the exact shape of Madder's
 // metadata, each refusal one edit away from an honest header built by luks_fixture.
 
 #include "project/luks_json.h"
@@ -19,17 +19,17 @@ namespace {
 
 using luks_fixture::header_bytes;
 using luks_fixture::honest;
-using vermilion::kLuksFloor;
-using vermilion::luks_not_ours_reason;
-using vermilion::LuksFloor;
-using vermilion::LuksSlots;
+using madder::kLuksFloor;
+using madder::luks_not_ours_reason;
+using madder::LuksFloor;
+using madder::LuksSlots;
 
 // The reason the header of `header` with the JSON area `area` is refused with; "accepted" when it
 // passes.
 std::string refusal_of(const luks_fixture::Header& header, const std::string& area,
                        LuksSlots expect, const LuksFloor& floor = kLuksFloor) {
     const std::string bytes = luks_fixture::with_json(header_bytes(header), area);
-    const auto checked = vermilion::check_luks_header(bytes, floor, expect);
+    const auto checked = madder::check_luks_header(bytes, floor, expect);
     return checked ? "accepted" : checked.error().message;
 }
 
@@ -38,13 +38,13 @@ std::string refusal_of(const luks_fixture::Header& header, LuksSlots expect = Lu
 }
 
 const std::string kNotPlain = luks_not_ours_reason("a JSON area that is not plain JSON");
-const std::string kMetadata = luks_not_ours_reason("metadata Vermilion does not make");
-const std::string kConfig = luks_not_ours_reason("a config Vermilion does not make");
-const std::string kSegment = luks_not_ours_reason("a data segment Vermilion does not make");
-const std::string kSlots = luks_not_ours_reason("key slots other than Vermilion's");
-const std::string kSlot = luks_not_ours_reason("a key slot Vermilion does not make");
-const std::string kDigest = luks_not_ours_reason("a digest Vermilion does not make");
-const std::string kWeaker = vermilion::luks_weaker_reason(0);
+const std::string kMetadata = luks_not_ours_reason("metadata Madder does not make");
+const std::string kConfig = luks_not_ours_reason("a config Madder does not make");
+const std::string kSegment = luks_not_ours_reason("a data segment Madder does not make");
+const std::string kSlots = luks_not_ours_reason("key slots other than Madder's");
+const std::string kSlot = luks_not_ours_reason("a key slot Madder does not make");
+const std::string kDigest = luks_not_ours_reason("a digest Madder does not make");
+const std::string kWeaker = madder::luks_weaker_reason(0);
 
 // One edit of the honest JSON text of key slot 0 alone, and what the check says of it.
 struct Edit {
@@ -89,7 +89,7 @@ const std::vector<Edit> kEdits = {
      kNotPlain},
     {"\"time\":4", "\"time\":1,\"time\":4", kNotPlain},
     // The top, the tokens and the config.
-    {"\"tokens\":{}", "\"tokens\":{},\"vermilion\":{}", kMetadata},
+    {"\"tokens\":{}", "\"tokens\":{},\"madder\":{}", kMetadata},
     {",\"config\":{\"json_size\":\"12288\",\"keyslots_size\":\"16744448\"}", "", kMetadata},
     {"\"tokens\":{}", "\"tokens\":[]", kMetadata},
     {"\"tokens\":{}",
@@ -126,7 +126,7 @@ const std::vector<Edit> kEdits = {
     {"\"keyslots\":{\"0\":", "\"keyslots\":{\"00\":", kSlots},
     {"\"0\":{\"type\":\"luks2\"", "\"0\":{\"type\":\"luks2\",\"priority\":2", kSlot},
     {"\"0\":{\"type\":\"luks2\"", "\"0\":{\"type\":\"luks2\",\"priority\":0", kSlot},
-    {"\"0\":{\"type\":\"luks2\"", "\"0\":{\"type\":\"luks2\",\"vermilion\":\"x\"", kSlot},
+    {"\"0\":{\"type\":\"luks2\"", "\"0\":{\"type\":\"luks2\",\"madder\":\"x\"", kSlot},
     {"\"0\":{\"type\":\"luks2\"", "\"0\":{\"type\":\"reencrypt\"", kSlot},
     {"\"luks2\",\"key_size\":64", "\"luks2\",\"key_size\":32", kSlot},
     {"\"luks2\",\"key_size\":64", "\"luks2\",\"key_size\":\"64\"", kSlot},
@@ -154,7 +154,7 @@ const std::vector<Edit> kEdits = {
     {"\"memory\":1048576", "\"memory\":1048575", kWeaker},
     {"\"time\":4", "\"time\":3", kWeaker},
     {"\"time\":4", "\"time\":0", kWeaker},
-    // Ceilings at twice Vermilion's cost: a received container must not keep udisks busy.
+    // Ceilings at twice Madder's cost: a received container must not keep udisks busy.
     {"\"memory\":1048576", "\"memory\":2097152", "accepted"},
     {"\"memory\":1048576", "\"memory\":2097153", kSlot},
     {"\"memory\":1048576", "\"memory\":\"1048576\"", kSlot},
@@ -164,7 +164,7 @@ const std::vector<Edit> kEdits = {
     {"\"cpus\":4", "\"cpus\":2", "accepted"},
     {"\"cpus\":4", "\"cpus\":0", kSlot},
     {"\"cpus\":4", "\"cpus\":5", kSlot},
-    {"\"cpus\":4,", "\"cpus\":4,\"vermilion\":1,", kSlot},
+    {"\"cpus\":4,", "\"cpus\":4,\"madder\":1,", kSlot},
     {"\"cpus\":4,", "", kSlot},
     {"Rn0=", "Rn1=", kSlot},
     {"Rn0=", "R=", kSlot},
@@ -237,10 +237,10 @@ TEST(LuksJson, HoldsTheKeySlotsToTheOnesExpected) {
 TEST(LuksJson, ChecksEveryKeySlotsCost) {
     luks_fixture::Header header = honest();
     header.slots[1].memory = 524288;
-    EXPECT_EQ(refusal_of(header), vermilion::luks_weaker_reason(1));
+    EXPECT_EQ(refusal_of(header), madder::luks_weaker_reason(1));
     header = honest();
     header.slots[1].time = 2;
-    EXPECT_EQ(refusal_of(header), vermilion::luks_weaker_reason(1));
+    EXPECT_EQ(refusal_of(header), madder::luks_weaker_reason(1));
 }
 
 TEST(LuksJson, UsesTheFloorItIsGiven) {
@@ -292,14 +292,14 @@ TEST(LuksJson, HoldsTheDigestToTheKeySlotsThereAre) {
 
 TEST(LuksJsonText, ParsesOnlyTheTextCryptsetupWrites) {
     std::string area = luks_fixture::json_text(honest());
-    area.resize(vermilion::kLuksJsonBytes, '\0');
-    const vermilion::LuksJson root = vermilion::parse_luks_json(area);
+    area.resize(madder::kLuksJsonBytes, '\0');
+    const madder::LuksJson root = madder::parse_luks_json(area);
     ASSERT_NE(root, nullptr);
     ASSERT_TRUE(JSON_NODE_HOLDS_OBJECT(root.get()));
     EXPECT_EQ(json_object_get_size(json_node_get_object(root.get())), 5u);
     const auto parsed = [](std::string text) {
-        text.resize(vermilion::kLuksJsonBytes, '\0');
-        return vermilion::parse_luks_json(text) != nullptr;
+        text.resize(madder::kLuksJsonBytes, '\0');
+        return madder::parse_luks_json(text) != nullptr;
     };
     EXPECT_TRUE(parsed("{\"a\":[\"0\",{\"b\":2147483647}]}"));
     EXPECT_FALSE(parsed("{\"a\":1,\"a\":1}"));
@@ -313,28 +313,28 @@ TEST(LuksJsonText, ParsesOnlyTheTextCryptsetupWrites) {
           "{\"a\":}", "{\"a\":1,}", "{\"a\":[1,]}", "{\"a\":[,1]}", "{\"a\":1,,\"b\":2}", "{1:2}",
           "{\"a\":\"b}", "{\"a\":\"\"\"}", "{\"a\"::1}"}) {
         EXPECT_FALSE(parsed(bad)) << bad;
-        EXPECT_FALSE(vermilion::is_plain_luks_json(bad)) << bad;
+        EXPECT_FALSE(madder::is_plain_luks_json(bad)) << bad;
     }
     EXPECT_TRUE(parsed("{\"\":\"\",\"a\":[],\"b\":{},\"c\":0}"));
     // json-glib refuses these too, but it leaks what it read when it does, so it never sees them.
     for (const char* bad : {"[]", "\"a\"", "2", "{\"a\":1", "{\"a\":[1", "{\"a\":{}",
                             "{\"a\":\"b\"", "{\"a\":-1}", "{\"a\": 1}"}) {
-        EXPECT_FALSE(vermilion::is_plain_luks_json(bad)) << bad;
+        EXPECT_FALSE(madder::is_plain_luks_json(bad)) << bad;
     }
-    EXPECT_TRUE(vermilion::is_plain_luks_json("{\"a\":[\"0\",{\"b\":{}}],\"c\":0}"));
+    EXPECT_TRUE(madder::is_plain_luks_json("{\"a\":[\"0\",{\"b\":{}}],\"c\":0}"));
     EXPECT_FALSE(parsed("[]"));
     EXPECT_FALSE(parsed(""));
-    EXPECT_EQ(vermilion::parse_luks_json("{}"), nullptr);
+    EXPECT_EQ(madder::parse_luks_json("{}"), nullptr);
 }
 
 TEST(LuksJson, ChecksTheAreaOnItsOwn) {
     const std::string json = luks_fixture::json_text(honest({0}));
     std::string area = json;
-    area.resize(vermilion::kLuksJsonBytes, '\0');
-    const auto slots = vermilion::check_luks_json(area, kLuksFloor, LuksSlots::Password);
+    area.resize(madder::kLuksJsonBytes, '\0');
+    const auto slots = madder::check_luks_json(area, kLuksFloor, LuksSlots::Password);
     ASSERT_TRUE(slots) << slots.error().message;
     EXPECT_EQ(slots.value(), (std::vector<int>{0}));
-    EXPECT_FALSE(vermilion::check_luks_json(json, kLuksFloor, LuksSlots::Password));
+    EXPECT_FALSE(madder::check_luks_json(json, kLuksFloor, LuksSlots::Password));
 }
 
 } // namespace

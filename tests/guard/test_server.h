@@ -39,7 +39,7 @@ public:
     // `runtime_dir` as its XDG_RUNTIME_DIR; the absolute path of its socket once it has made it,
     // or empty when none came.
     std::string start_sway(const std::string& runtime_dir);
-    // Starts the tests' stand-in compositor (vermilion_guard_test_compositor) on the socket
+    // Starts the tests' stand-in compositor (madder_guard_test_compositor) on the socket
     // `socket`; true once it listens there.
     bool start_compositor(const std::string& socket);
     // Sends `signal` to the server: to the stand-in compositor, SIGUSR1 is input and SIGUSR2 takes

@@ -7,7 +7,7 @@
 
 #include <string>
 
-#include "apps/vermilion-guard/idle_source.h"
+#include "apps/madder-guard/idle_source.h"
 
 namespace guard_test {
 
@@ -19,9 +19,9 @@ struct Told {
 };
 
 // Events that write into `told`, which must outlive the source.
-inline vermilion::IdleSourceEvents events_into(Told& told) {
-    vermilion::IdleSourceEvents events;
-    events.started = [&told](const vermilion::Status& status) {
+inline madder::IdleSourceEvents events_into(Told& told) {
+    madder::IdleSourceEvents events;
+    events.started = [&told](const madder::Status& status) {
         told.answered = true;
         told.started = status.is_ok();
         told.refusal = status.is_ok() ? std::string() : status.error().message;

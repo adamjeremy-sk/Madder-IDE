@@ -17,7 +17,7 @@
 
 #include "guard_test_values.h"
 
-namespace vermilion {
+namespace madder {
 namespace {
 
 using guard_test::fd_list;
@@ -41,7 +41,7 @@ GuardSignal sample_signal(GuardSignalKind kind) {
     signal.serial = 9;
     signal.digits = "0f3a7c1e";
     signal.locked = true;
-    signal.message = "a program Vermilion cannot see is still using a file in it";
+    signal.message = "a program Madder cannot see is still using a file in it";
     return signal;
 }
 
@@ -122,7 +122,7 @@ TEST(GuardProtocolTest, RegisterTakesCopiesOfTheCrashPipeAndTheExecutable) {
     const int exe = register_fds.exe.get();
     const GuardFd file(::open("/proc/self/exe", O_RDONLY | O_CLOEXEC));
     // A named FIFO, as one inside a drive would be: fstat() calls it a FIFO, yet it is refused.
-    g_autofree char* folder = g_dir_make_tmp("vermilion-guard-XXXXXX", nullptr);
+    g_autofree char* folder = g_dir_make_tmp("madder-guard-XXXXXX", nullptr);
     ASSERT_NE(folder, nullptr);
     const std::string fifo = std::string(folder) + "/fifo";
     ASSERT_EQ(::mkfifo(fifo.c_str(), 0600), 0);
@@ -265,4 +265,4 @@ TEST(GuardProtocolTest, MakesTextValidUtf8OfAtMost256Bytes) {
 }
 
 } // namespace
-} // namespace vermilion
+} // namespace madder

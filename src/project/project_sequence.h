@@ -8,7 +8,7 @@
 #include "project/project_open.h"
 #include "project/user_store.h"
 
-namespace vermilion {
+namespace madder {
 
 // What the person asked for.
 enum class SequenceGoal {
@@ -71,4 +71,4 @@ private:
 // else Good.
 SequenceAnswer opened_answer(const OpenedProject& project);
 
-} // namespace vermilion
+} // namespace madder

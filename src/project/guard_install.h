@@ -10,21 +10,21 @@
 
 #include <string>
 
-#include "core/result.h"
 #include "project/guard_install_lock.h"
+#include "project/result.h"
 #include "project/system_bus.h"
 #include "project/systemd_user.h"
 
 typedef struct _GDBusConnection GDBusConnection;
 
-namespace vermilion {
+namespace madder {
 
 // The guard's unit, and where its package puts it (M3.12).
-inline constexpr const char* kGuardUnitName = "vermilion-guard.service";
-inline constexpr const char* kPackagedGuardUnit = "/usr/lib/systemd/user/vermilion-guard.service";
+inline constexpr const char* kGuardUnitName = "madder-guard.service";
+inline constexpr const char* kPackagedGuardUnit = "/usr/lib/systemd/user/madder-guard.service";
 
-// The record in state.ini that Vermilion turned linger on: [ide] guard_linger=ours. Without it,
-// linger is the person's own choice and Vermilion never turns it off.
+// The record in state.ini that Madder turned linger on: [ide] guard_linger=ours. Without it,
+// linger is the person's own choice and Madder never turns it off.
 inline constexpr const char* kGuardLingerGroup = "ide";
 inline constexpr const char* kGuardLingerKey = "guard_linger";
 inline constexpr const char* kGuardLingerOurs = "ours";
@@ -66,7 +66,7 @@ struct GuardInstallPlaces {
 };
 
 // The real places for `guard_program`, the guard beside the IDE: ~/.local/share/systemd/user,
-// which the user manager searches, $XDG_STATE_HOME/vermilion/state.ini, getuid() as the uid, and
+// which the user manager searches, $XDG_STATE_HOME/madder/state.ini, getuid() as the uid, and
 // guard_install_lock_path().
 GuardInstallPlaces guard_install_places(const std::string& guard_program);
 
@@ -114,11 +114,11 @@ GuardStart guard_start_after(const Status& ping);
 // `buses.guard_wait_ms`; else kGuardSilentReason), since StartUnit answers once the start is
 // queued. Then linger: when the person's logind User has Linger off (or logind has no User of
 // theirs, NoSuchUser: no session and no linger), state.ini records that
-// Vermilion turns it on, then SetUserLinger(uid, true, false) does (polkit lets one's own linger be
+// Madder turns it on, then SetUserLinger(uid, true, false) does (polkit lets one's own linger be
 // set without a password); a record that cannot be saved stops the install before linger changes, a
 // refused call clears the record again, and one logind did not answer in time keeps it (logind
 // may still turn linger on). When linger is already on, neither is touched. An error reads "Could
-// not start Vermilion's guard: REASON" and stops the install where it failed: calling it again
+// not start Madder's guard: REASON" and stops the install where it failed: calling it again
 // finishes it. Every call waits at most `buses.timeout_ms`: call it from a worker thread. It runs
 // holding the lock at `places.lock_path` (else kGuardInstallBusyReason), as uninstall_guard() does.
 Status install_guard(const GuardInstallBuses& buses, const GuardInstallPlaces& places,
@@ -126,9 +126,9 @@ Status install_guard(const GuardInstallBuses& buses, const GuardInstallPlaces& p
 
 // Undoes install_guard(): the unit stopped and disabled, the unit file in `places.unit_folder`
 // removed only when its text is one guard_unit_text() writes (a unit the person changed stays),
-// the manager reloaded; then linger turned off only when state.ini records that Vermilion turned
+// the manager reloaded; then linger turned off only when state.ini records that Madder turned
 // it on, and the record cleared. A unit that is not there counts as stopped and disabled. An
-// error reads "Could not stop Vermilion's guard: REASON" and stops it where it failed.
+// error reads "Could not stop Madder's guard: REASON" and stops it where it failed.
 Status uninstall_guard(const GuardInstallBuses& buses, const GuardInstallPlaces& places);
 
-} // namespace vermilion
+} // namespace madder

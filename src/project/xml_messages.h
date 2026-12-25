@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace vermilion {
+namespace madder {
 
 // "Could not read PATH: line LINE, column COLUMN: REASON"; line and column are counted from 1.
 std::string xml_read_message(const std::string& path, int line, int column,
@@ -93,4 +93,4 @@ std::string xml_cannot_hold_reason(const std::string& subject);
 // "<x> cannot be written as XML".
 std::string xml_cannot_write_reason(std::string_view element);
 
-} // namespace vermilion
+} // namespace madder

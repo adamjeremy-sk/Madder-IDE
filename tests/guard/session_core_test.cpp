@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the session's core: its programs by their comm, its leaders and user manager by pid.
 
-#include "apps/vermilion-guard/session_core.h"
+#include "apps/madder-guard/session_core.h"
 
 #include <gtest/gtest.h>
 
@@ -10,12 +10,12 @@
 
 namespace {
 
-using vermilion::DriveUser;
-using vermilion::is_session_core;
-using vermilion::SessionCore;
+using madder::DriveUser;
+using madder::is_session_core;
+using madder::SessionCore;
 
 TEST(SessionCore, NamesFitTheKernelsComm) {
-    for (const std::string_view name : vermilion::kSessionCoreNames) {
+    for (const std::string_view name : madder::kSessionCoreNames) {
         SCOPED_TRACE(std::string(name));
         EXPECT_FALSE(name.empty());
         EXPECT_LE(name.size(), 15u);
@@ -23,16 +23,15 @@ TEST(SessionCore, NamesFitTheKernelsComm) {
 }
 
 TEST(SessionCore, KnowsItsProgramsByTheirExactComm) {
-    for (const std::string_view name : vermilion::kSessionCoreNames) {
-        EXPECT_TRUE(is_session_core({1000, std::string(name), 1, vermilion::kHoldFile}, {}))
-            << name;
+    for (const std::string_view name : madder::kSessionCoreNames) {
+        EXPECT_TRUE(is_session_core({1000, std::string(name), 1, madder::kHoldFile}, {})) << name;
     }
     // File managers, their helpers and other programs are ended like any program.
     const char* others[] = {
         "nautilus",        "Thunar", "thunar", "gvfsd-fuse", "gvfsd-metadata",       "tumblerd",
         "tracker-miner-f", "bash",   "xorg",   "Xorg ",      "gnome-session-binary", ""};
     for (const char* name : others) {
-        EXPECT_FALSE(is_session_core({1000, name, 1, vermilion::kHoldFile}, {})) << name;
+        EXPECT_FALSE(is_session_core({1000, name, 1, madder::kHoldFile}, {})) << name;
     }
 }
 
@@ -51,7 +50,7 @@ TEST(SessionCore, NeverEndsTheScreenLockersIdleDaemonsAndSessionStarters) {
         "budgie-panel",    "lxqt-panel",      "cosmic-panel",    "i3",
         "waybar",          "at-spi2-registr"};
     for (const char* name : kept) {
-        EXPECT_TRUE(is_session_core({1000, name, 1, vermilion::kHoldFolder}, {})) << name;
+        EXPECT_TRUE(is_session_core({1000, name, 1, madder::kHoldFolder}, {})) << name;
     }
 }
 
@@ -65,11 +64,11 @@ TEST(SessionCore, KnowsItsLeadersAndUserManagerByPid) {
     };
     const Case cases[] = {{4242, true}, {5151, true}, {77, true}, {78, false}, {1, false}};
     for (const Case& one : cases) {
-        EXPECT_EQ(is_session_core({one.pid, "bash", 1, vermilion::kHoldFolder}, core), one.core)
+        EXPECT_EQ(is_session_core({one.pid, "bash", 1, madder::kHoldFolder}, core), one.core)
             << one.pid;
     }
     // A user manager not known (0) is no pid's.
-    EXPECT_FALSE(is_session_core({0, "bash", 1, vermilion::kHoldFolder}, SessionCore{}));
+    EXPECT_FALSE(is_session_core({0, "bash", 1, madder::kHoldFolder}, SessionCore{}));
 }
 
 } // namespace

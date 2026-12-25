@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -124,7 +124,7 @@ PlaceKind look_at_place(const std::string& project, const std::string& place) {
     return after(start, *real) ? PlaceKind::Inside : PlaceKind::Outside;
 }
 
-UserFile remember_places(const std::string& project, const LastTabs& tabs,
+UserFile remember_places(const std::string& project, const vermilion::LastTabs& tabs,
                          const std::vector<std::string>& folders, const std::string& token) {
     UserFile file;
     file.token = token;
@@ -147,8 +147,8 @@ UserFile remember_places(const std::string& project, const LastTabs& tabs,
     return file;
 }
 
-LastTabs remembered_tabs(const std::string& project, const UserFile& file) {
-    LastTabs tabs;
+vermilion::LastTabs remembered_tabs(const std::string& project, const UserFile& file) {
+    vermilion::LastTabs tabs;
     for (std::size_t i = 0; i < file.tabs.size(); ++i) {
         if (look_at_place(project, file.tabs[i]) == PlaceKind::Outside) {
             continue;
@@ -177,4 +177,4 @@ std::vector<std::string> remembered_folders(const std::string& project, const Us
     return folders;
 }
 
-} // namespace vermilion
+} // namespace madder

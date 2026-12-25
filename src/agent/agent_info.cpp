@@ -4,10 +4,10 @@
 
 #include "agent/agent_info.h"
 
-namespace vermilion {
+namespace madder {
 
 const char* agent_name() {
-    return "vermilion-agent";
+    return "madder-agent";
 }
 
-} // namespace vermilion
+} // namespace madder

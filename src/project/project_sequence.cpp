@@ -4,7 +4,7 @@
 
 #include "project/project_sequence.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -83,4 +83,4 @@ SequenceAnswer opened_answer(const OpenedProject& project) {
     return project.user.last_good.has_value() ? SequenceAnswer::Ask : SequenceAnswer::Good;
 }
 
-} // namespace vermilion
+} // namespace madder

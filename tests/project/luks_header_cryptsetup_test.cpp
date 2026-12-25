@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the LUKS2 header check against headers the real cryptsetup writes, at a cheap cost, with
-// Vermilion's command line: the check accepts them, and luks_fixture builds the same bytes. They
+// Madder's command line: the check accepts them, and luks_fixture builds the same bytes. They
 // fail, rather than skip, without cryptsetup.
 
 #include <fcntl.h>
@@ -24,10 +24,10 @@
 
 namespace {
 
-using vermilion::LuksFloor;
-using vermilion::LuksSlots;
+using madder::LuksFloor;
+using madder::LuksSlots;
 
-// The tests' cheap cost, named on every command as Vermilion names its own, and the floor that
+// The tests' cheap cost, named on every command as Madder names its own, and the floor that
 // matches it.
 const std::vector<std::string> kCheapCost = {
     "--pbkdf",          "argon2id", "--pbkdf-memory", "32", "--pbkdf-force-iterations", "4",
@@ -137,7 +137,7 @@ protected:
             << arguments.front() << ": " << (err != nullptr ? err : "");
     }
 
-    // Vermilion's command line (luks_commands, step 4), the password from a file.
+    // Madder's command line (luks_commands, step 4), the password from a file.
     void format() {
         run({"luksFormat",
              "--batch-mode",
@@ -154,7 +154,7 @@ protected:
              "--luks2-metadata-size",
              "16k",
              "--luks2-keyslots-size",
-             std::to_string(vermilion::kLuksKeyslotsBytes),
+             std::to_string(madder::kLuksKeyslotsBytes),
              "--uuid",
              uuid_,
              "--key-file=" + at("password"),
@@ -169,11 +169,11 @@ protected:
     }
 
     // What the check says of the file's header, read through a descriptor.
-    vermilion::Result<vermilion::LuksHeader> check(LuksSlots expect,
-                                                   const LuksFloor& floor = kCheapFloor) {
+    madder::Result<madder::LuksHeader> check(LuksSlots expect,
+                                             const LuksFloor& floor = kCheapFloor) {
         const int fd = ::open(at("c.madder").c_str(), O_RDONLY | O_CLOEXEC);
         EXPECT_GE(fd, 0);
-        auto header = vermilion::read_luks_header(fd, at("c.madder"), floor, expect);
+        auto header = madder::read_luks_header(fd, at("c.madder"), floor, expect);
         ::close(fd);
         return header;
     }
@@ -181,7 +181,7 @@ protected:
     // The first 32 KiB of the container, as the check reads them.
     std::string header_of_file() const {
         std::ifstream in(at("c.madder"), std::ios::binary);
-        std::string bytes(vermilion::kLuksHeaderBytes, '\0');
+        std::string bytes(madder::kLuksHeaderBytes, '\0');
         in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         bytes.resize(static_cast<std::size_t>(in.gcount()));
         return bytes;
@@ -207,17 +207,17 @@ TEST_F(LuksHeaderCryptsetup, AFormattedContainerHasTheShapeTheFixtureBuilds) {
     EXPECT_EQ(header.value().uuid, uuid_);
     EXPECT_EQ(header.value().digits, uuid_.substr(0, 8));
     EXPECT_EQ(header.value().slots, (std::vector<int>{0}));
-    EXPECT_EQ(header.value().fingerprint, vermilion::luks_fingerprint(header_of_file()));
+    EXPECT_EQ(header.value().fingerprint, madder::luks_fingerprint(header_of_file()));
     // --pbkdf-force-iterations makes cryptsetup skip its benchmark, so the digest always takes
     // PBKDF2's least number of iterations, which the check now requires exactly.
-    EXPECT_EQ(fixture_of(header_of_file()).digest_iterations, vermilion::kLuksDigestIterations);
-    EXPECT_EQ(vermilion::kLuksDigestIterations, 1000);
+    EXPECT_EQ(fixture_of(header_of_file()).digest_iterations, madder::kLuksDigestIterations);
+    EXPECT_EQ(madder::kLuksDigestIterations, 1000);
     expect_fixture_builds_it();
-    // At Vermilion's own floor the cheap cost is refused.
-    const auto own_floor = check(LuksSlots::Password, vermilion::kLuksFloor);
+    // At Madder's own floor the cheap cost is refused.
+    const auto own_floor = check(LuksSlots::Password, madder::kLuksFloor);
     ASSERT_FALSE(own_floor);
     EXPECT_EQ(own_floor.error().message,
-              "Could not open " + at("c.madder") + ": " + vermilion::luks_weaker_reason(0));
+              "Could not open " + at("c.madder") + ": " + madder::luks_weaker_reason(0));
 }
 
 TEST_F(LuksHeaderCryptsetup, TheRecoveryKeyMakesBothKeySlots) {

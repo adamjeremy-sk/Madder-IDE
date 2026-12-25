@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "apps/vermilion-guard/guard_service.h"
+#include "apps/madder-guard/guard_service.h"
 #include "fake_logind.h"
 #include "lock_fixture.h"
 #include "private_bus.h"
@@ -23,19 +23,19 @@ namespace guard_test {
 // minutes pass in 1.5 s, the countdown in 150 ms), the setting waited for 100 ms, answers waited
 // for 300 ms (200 ms at sleep), the login check after 200 ms, the store written at most every 50
 // ms, and kShortTimes.
-vermilion::GuardTimes short_guard_times();
+madder::GuardTimes short_guard_times();
 
 // An idle source the test makes for any kind: it starts at once and, as X11's does, gives the time
 // it started as its last input until the test moves it.
-class FakeIdleSource final : public vermilion::IdleSource {
+class FakeIdleSource final : public madder::IdleSource {
 public:
-    vermilion::IdleKind kind() const override { return vermilion::IdleKind::X11; }
-    void start(vermilion::IdleSourceEvents events) override;
+    madder::IdleKind kind() const override { return madder::IdleKind::X11; }
+    void start(madder::IdleSourceEvents events) override;
     bool working() const override { return working_; }
     std::int64_t last_input_us(std::int64_t) const override { return last_input_us_; }
 
 private:
-    vermilion::IdleSourceEvents events_;
+    madder::IdleSourceEvents events_;
     bool working_ = false;
     std::int64_t last_input_us_ = 0;
 };
@@ -54,7 +54,7 @@ protected:
     void start_service();
     // Makes the IDE of `ide` (its pid and folders are the client's own), and waits until the
     // guard has registered it.
-    void start_ide(vermilion::GuardIde ide = {});
+    void start_ide(madder::GuardIde ide = {});
     // Tells the guard that the fixture's container is open, and waits until it watches it.
     void open_container();
     // Waits until a line of log_ starts with `line`, at most `ms`.
@@ -77,9 +77,9 @@ protected:
     GDBusConnection* other_bus_ = nullptr; // another program's
     std::unique_ptr<fake_logind::FakeLogind> logind_;
     GDBusConnection* system_bus_ = nullptr; // to the fake logind
-    vermilion::GuardServiceSetup setup_;
-    std::unique_ptr<vermilion::GuardService> service_;
-    std::unique_ptr<vermilion::GuardClient> client_;
+    madder::GuardServiceSetup setup_;
+    std::unique_ptr<madder::GuardService> service_;
+    std::unique_ptr<madder::GuardClient> client_;
     bool answer_ = true;
     std::uint32_t last_serial_ = 0; // of the last LockNow
     std::vector<std::string> log_;

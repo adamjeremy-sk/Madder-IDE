@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for project.vpf: what it holds, its format versions, every refusal, a project's name, and
+// Tests for project.xml: what it holds, its format versions, every refusal, a project's name, and
 // the text of a new file.
 
 #include <gtest/gtest.h>
@@ -8,27 +8,27 @@
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
 #include "project/project_file.h"
+#include "project/result.h"
 
 namespace {
 
-using vermilion::ProjectFile;
-using vermilion::Result;
+using madder::ProjectFile;
+using madder::Result;
 
 const std::string kHead = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
 Result<ProjectFile> parse(const std::string& text) {
-    return vermilion::parse_project_file(text, "p.vpf");
+    return madder::parse_project_file(text, "p.xml");
 }
 
-// The message `text` is refused with, after "Could not read p.vpf: "; "read" when it is read.
+// The message `text` is refused with, after "Could not read p.xml: "; "read" when it is read.
 std::string refusal(const std::string& text) {
     const Result<ProjectFile> got = parse(text);
     if (got.is_ok()) {
         return "read";
     }
-    const std::string start = "Could not read p.vpf: ";
+    const std::string start = "Could not read p.xml: ";
     const std::string& message = got.error().message;
     EXPECT_EQ(message.substr(0, start.size()), start);
     return message.substr(start.size());
@@ -54,7 +54,7 @@ TEST(ProjectFileTest, ReadsTheName) {
 }
 
 TEST(ProjectFileTest, ANewFileIsTheOneShown) {
-    const Result<std::string> text = vermilion::project_file_text("WeatherAPP");
+    const Result<std::string> text = madder::project_file_text("WeatherAPP");
     ASSERT_TRUE(text.is_ok());
     EXPECT_EQ(text.value(),
               kHead + "<project format=\"1\">\n  <name>WeatherAPP</name>\n</project>\n");
@@ -63,13 +63,13 @@ TEST(ProjectFileTest, ANewFileIsTheOneShown) {
 TEST(ProjectFileTest, EveryNameReadsBack) {
     for (const std::string name :
          {"a", "A & B", "<x>", "caf\xc3\xa9 \"1\"", "\xe6\x97\xa5\xe6\x9c\xac", "]]>", "a  b"}) {
-        const Result<std::string> text = vermilion::project_file_text(name);
+        const Result<std::string> text = madder::project_file_text(name);
         ASSERT_TRUE(text.is_ok()) << name;
         const Result<ProjectFile> got = parse(text.value());
         ASSERT_TRUE(got.is_ok()) << name;
         EXPECT_EQ(got.value().name, name);
     }
-    const Result<std::string> bad = vermilion::project_file_text(" a");
+    const Result<std::string> bad = madder::project_file_text(" a");
     ASSERT_FALSE(bad.is_ok());
     EXPECT_EQ(bad.error().message, "not a project name");
 }
@@ -140,31 +140,30 @@ TEST(ProjectFileTest, ProjectNames) {
     for (int i = 0; i < 100; ++i) {
         hundred += "\xc3\xa9";
     }
-    EXPECT_TRUE(vermilion::is_project_name("a"));
-    EXPECT_TRUE(vermilion::is_project_name("a b"));
-    EXPECT_TRUE(vermilion::is_project_name(hundred));
-    EXPECT_FALSE(vermilion::is_project_name(hundred + "e"));
+    EXPECT_TRUE(madder::is_project_name("a"));
+    EXPECT_TRUE(madder::is_project_name("a b"));
+    EXPECT_TRUE(madder::is_project_name(hundred));
+    EXPECT_FALSE(madder::is_project_name(hundred + "e"));
     // A view is read to its own end, not to the end of the text it looks into.
     const std::string longer = hundred + "e";
-    EXPECT_TRUE(vermilion::is_project_name(std::string_view(longer).substr(0, hundred.size())));
+    EXPECT_TRUE(madder::is_project_name(std::string_view(longer).substr(0, hundred.size())));
     for (const char* bad : {"", " ", " a", "a ", "a\tb", "a\n", "\xff", "\xe2\x80\x8b"}) {
-        EXPECT_FALSE(vermilion::is_project_name(bad)) << bad;
+        EXPECT_FALSE(madder::is_project_name(bad)) << bad;
     }
 }
 
 TEST(ProjectFileTest, TheFirstNameIsTheFolders) {
-    EXPECT_EQ(vermilion::project_name_for("/home/ana/Projects/WeatherAPP"), "WeatherAPP");
-    EXPECT_EQ(vermilion::project_name_for("/home/ana/my app/"), "my app");
-    EXPECT_EQ(vermilion::project_name_for("/x/ \xe2\x80\xae"
-                                          "a\tb\n "),
+    EXPECT_EQ(madder::project_name_for("/home/ana/Projects/WeatherAPP"), "WeatherAPP");
+    EXPECT_EQ(madder::project_name_for("/home/ana/my app/"), "my app");
+    EXPECT_EQ(madder::project_name_for("/x/ \xe2\x80\xae"
+                                       "a\tb\n "),
               "ab");
-    EXPECT_EQ(vermilion::project_name_for("/"), "Project");
-    EXPECT_EQ(vermilion::project_name_for("/x/  "), "Project");
-    EXPECT_EQ(vermilion::project_name_for("/x/" + std::string(150, 'a')), std::string(100, 'a'));
-    EXPECT_EQ(vermilion::project_name_for("/x/" + std::string(99, 'a') + " b"),
-              std::string(99, 'a'));
-    EXPECT_TRUE(vermilion::is_project_name(vermilion::project_name_for("/x/a\xff\xfe"
-                                                                       "b")));
+    EXPECT_EQ(madder::project_name_for("/"), "Project");
+    EXPECT_EQ(madder::project_name_for("/x/  "), "Project");
+    EXPECT_EQ(madder::project_name_for("/x/" + std::string(150, 'a')), std::string(100, 'a'));
+    EXPECT_EQ(madder::project_name_for("/x/" + std::string(99, 'a') + " b"), std::string(99, 'a'));
+    EXPECT_TRUE(madder::is_project_name(madder::project_name_for("/x/a\xff\xfe"
+                                                                 "b")));
 }
 
 } // namespace

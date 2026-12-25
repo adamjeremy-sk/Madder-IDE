@@ -13,7 +13,7 @@
 #include <system_error>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 namespace {
 
@@ -83,4 +83,4 @@ std::optional<TokenReading> last_token(std::string_view text) {
     return matches.back().reading;
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

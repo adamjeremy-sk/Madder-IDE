@@ -4,7 +4,7 @@
 // they come and go, their LockedHint, the session of a pid with the display session in its place,
 // and a session's screen locked.
 
-#include "apps/vermilion-guard/logind_sessions.h"
+#include "apps/madder-guard/logind_sessions.h"
 
 #include <gio/gio.h>
 #include <gtest/gtest.h>
@@ -22,9 +22,9 @@ namespace {
 using fake_logind::FakeLogind;
 using guard_test::iterate_for;
 using guard_test::iterate_until;
-using vermilion::LogindSession;
-using vermilion::LogindSessions;
-using vermilion::Result;
+using madder::LogindSession;
+using madder::LogindSessions;
+using madder::Result;
 
 constexpr guint32 kPerson = 1000;
 constexpr guint32 kOther = 1001;
@@ -49,7 +49,7 @@ protected:
     void start() {
         sessions_ = std::make_unique<LogindSessions>(
             bus_, kPerson,
-            vermilion::LogindSessionsEvents{
+            madder::LogindSessionsEvents{
                 [this](const LogindSession& s) { told_.push_back("added " + s.id); },
                 [this](const std::string& id) { told_.push_back("removed " + id); },
                 [this](const std::string& id, bool locked) {
@@ -65,7 +65,7 @@ protected:
         std::optional<Result<LogindSession>> answer;
         sessions_->session_of(pid, [&](Result<LogindSession> found) { answer = found; });
         EXPECT_TRUE(iterate_until([&] { return answer.has_value(); }, 5000));
-        return answer.value_or(Result<LogindSession>::err(vermilion::Error{"no answer"}));
+        return answer.value_or(Result<LogindSession>::err(madder::Error{"no answer"}));
     }
 
     FakeLogind fake_;
@@ -169,7 +169,7 @@ TEST_F(LogindSessionsTest, ASessionThatEndsBeforeItsPropertiesComeIsNotTheDispla
 TEST_F(LogindSessionsTest, ListsAgainWhenTheFirstListFails) {
     fake_.leave();
     sessions_ =
-        std::make_unique<LogindSessions>(bus_, kPerson, vermilion::LogindSessionsEvents{}, 300);
+        std::make_unique<LogindSessions>(bus_, kPerson, madder::LogindSessionsEvents{}, 300);
     sessions_->start();
     iterate_for(200);
     EXPECT_TRUE(sessions_->sessions().empty());
@@ -194,15 +194,15 @@ TEST_F(LogindSessionsTest, FailsWhenThereIsNeitherALoginNorADisplaySession) {
 
 TEST_F(LogindSessionsTest, LocksTheScreenOfASession) {
     start();
-    std::optional<vermilion::Status> done;
+    std::optional<madder::Status> done;
     const LogindSession session = sessions_->sessions().at("2");
-    sessions_->lock(session, [&](vermilion::Status status) { done = status; });
+    sessions_->lock(session, [&](madder::Status status) { done = status; });
     ASSERT_TRUE(iterate_until([&] { return done.has_value(); }, 5000));
     EXPECT_TRUE(done->is_ok());
     EXPECT_EQ(fake_.locked(), std::vector<std::string>{"2"});
     fake_.remove_session("2");
     done.reset();
-    sessions_->lock(session, [&](vermilion::Status status) { done = status; });
+    sessions_->lock(session, [&](madder::Status status) { done = status; });
     ASSERT_TRUE(iterate_until([&] { return done.has_value(); }, 5000));
     ASSERT_FALSE(done->is_ok());
     EXPECT_EQ(done->error().message.rfind("logind's Lock failed: ", 0), 0u)
@@ -220,8 +220,7 @@ TEST_F(LogindSessionsTest, AnswersNothingOnceGoneEvenFromInsideItsOwnEvent) {
     EXPECT_FALSE(answered);
     sessions_ = std::make_unique<LogindSessions>(
         bus_, kPerson,
-        vermilion::LogindSessionsEvents{
-            [this](const LogindSession&) { sessions_.reset(); }, {}, {}},
+        madder::LogindSessionsEvents{[this](const LogindSession&) { sessions_.reset(); }, {}, {}},
         1000);
     sessions_->start();
     // Once the list has come, logind's name owner is known and SessionNew is followed (GDBus
@@ -251,7 +250,7 @@ TEST(ParseLogindSessionTest, TakesEveryInteractiveClassOfLogin) {
         g_autoptr(GVariant) properties =
             g_variant_parse(nullptr, text.c_str(), nullptr, nullptr, nullptr);
         ASSERT_NE(properties, nullptr) << text;
-        EXPECT_EQ(vermilion::parse_logind_session(properties, "/s/4", kPerson).has_value(), taken)
+        EXPECT_EQ(madder::parse_logind_session(properties, "/s/4", kPerson).has_value(), taken)
             << name;
     }
 }
@@ -286,7 +285,7 @@ TEST(ParseLogindSessionTest, TakesOnlyALoginOfThePersonWithEveryPropertyOfItsTyp
             g_variant_parse(nullptr, row.text.c_str(), nullptr, nullptr, nullptr);
         ASSERT_NE(properties, nullptr) << row.text;
         const std::optional<LogindSession> session =
-            vermilion::parse_logind_session(properties, "/s/4", row.uid);
+            madder::parse_logind_session(properties, "/s/4", row.uid);
         EXPECT_EQ(session.has_value(), row.taken) << row.text;
         if (session) {
             EXPECT_EQ(session->id, "4");
@@ -303,7 +302,7 @@ TEST(ParseLogindSessionTest, TakesOnlyALoginOfThePersonWithEveryPropertyOfItsTyp
         "<'x11'>, 'Leader': <uint32 7>, 'LockedHint': <false>, 'State': <'closing'>}",
         nullptr, nullptr, nullptr);
     ASSERT_NE(closing, nullptr);
-    EXPECT_EQ(vermilion::parse_logind_session(closing, "/s/4", kPerson)->state, "closing");
+    EXPECT_EQ(madder::parse_logind_session(closing, "/s/4", kPerson)->state, "closing");
 }
 
 } // namespace

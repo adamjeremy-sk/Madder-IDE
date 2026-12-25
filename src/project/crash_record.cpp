@@ -9,7 +9,7 @@
 #include <iterator>
 #include <string>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -43,4 +43,4 @@ Result<CrashRecord> parse_crash_record(std::string_view bytes) {
     return Result<CrashRecord>::ok(record);
 }
 
-} // namespace vermilion
+} // namespace madder

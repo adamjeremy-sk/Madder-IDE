@@ -15,7 +15,7 @@
 #include <optional>
 #include <vector>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -152,4 +152,4 @@ Result<std::string> elf_build_id(int fd) {
     return refused("it has no build ID");
 }
 
-} // namespace vermilion
+} // namespace madder

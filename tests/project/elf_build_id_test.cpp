@@ -88,11 +88,11 @@ constexpr std::size_t kNotes = kPhdr + sizeof(Elf64_Phdr);
 class ElfBuildIdTest : public project_test::FolderTest {
 protected:
     // The build ID of `image`, written as a file and opened.
-    vermilion::Result<std::string> id_of(const std::string& image) {
+    madder::Result<std::string> id_of(const std::string& image) {
         make_file("image", image);
         const int fd = ::open(at("image").c_str(), O_RDONLY | O_CLOEXEC);
         EXPECT_GE(fd, 0);
-        auto id = vermilion::elf_build_id(fd);
+        auto id = madder::elf_build_id(fd);
         ::close(fd);
         return id;
     }
@@ -119,7 +119,7 @@ TEST_F(ElfBuildIdTest, TheTestProgramsOwnIsReadelfs) {
     const int fd = ::open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
     ASSERT_GE(fd, 0);
     const off_t before = ::lseek(fd, 0, SEEK_CUR);
-    const auto id = vermilion::elf_build_id(fd);
+    const auto id = madder::elf_build_id(fd);
     EXPECT_EQ(::lseek(fd, 0, SEEK_CUR), before);
     ::close(fd);
     ASSERT_TRUE(id) << id.error().message;
@@ -219,7 +219,7 @@ TEST_F(ElfBuildIdTest, RefusesHostileAndTruncatedImages) {
 TEST_F(ElfBuildIdTest, RefusesAFolder) {
     const int fd = ::open(root_.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     ASSERT_GE(fd, 0);
-    const auto id = vermilion::elf_build_id(fd);
+    const auto id = madder::elf_build_id(fd);
     ::close(fd);
     ASSERT_FALSE(id);
     EXPECT_EQ(id.error().message, "it is not a regular file");

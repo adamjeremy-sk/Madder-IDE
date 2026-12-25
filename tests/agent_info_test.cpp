@@ -9,5 +9,5 @@
 #include "agent/agent_info.h"
 
 TEST(AgentInfo, ReturnsExpectedAgentName) {
-    EXPECT_EQ(std::string(vermilion::agent_name()), "vermilion-agent");
+    EXPECT_EQ(std::string(madder::agent_name()), "madder-agent");
 }

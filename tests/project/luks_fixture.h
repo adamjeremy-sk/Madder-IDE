@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // LUKS2 headers built in code for the header check's tests: the JSON text cryptsetup 2.7.0 writes
-// for Vermilion's command line, both copies around it with their checksums, and the edits that turn
+// for Madder's command line, both copies around it with their checksums, and the edits that turn
 // an honest header into the ones the check must refuse.
 
 #pragma once
@@ -34,7 +34,7 @@ inline constexpr std::size_t kPaddingAt = 264;
 inline constexpr std::size_t kChecksumAt = 448;
 inline constexpr std::size_t kJsonAt = 4096;
 
-// A key slot as Vermilion's command line makes it, at Vermilion's own cost.
+// A key slot as Madder's command line makes it, at Madder's own cost.
 struct Slot {
     int id = 0;
     std::uint64_t area_offset = 32768;

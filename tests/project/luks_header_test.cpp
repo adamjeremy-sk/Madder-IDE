@@ -22,12 +22,12 @@ using luks_fixture::big_endian;
 using luks_fixture::header_bytes;
 using luks_fixture::honest;
 using luks_fixture::with_field;
-using vermilion::check_luks_header;
-using vermilion::kLuksFloor;
-using vermilion::luks_not_ours_reason;
-using vermilion::LuksSlots;
+using madder::check_luks_header;
+using madder::kLuksFloor;
+using madder::luks_not_ours_reason;
+using madder::LuksSlots;
 
-// The reason `bytes` is refused with at Vermilion's floor, expecting both key slots; "accepted"
+// The reason `bytes` is refused with at Madder's floor, expecting both key slots; "accepted"
 // when it passes.
 std::string refusal(const std::string& bytes) {
     const auto checked = check_luks_header(bytes, kLuksFloor, LuksSlots::Both);
@@ -36,13 +36,13 @@ std::string refusal(const std::string& bytes) {
 
 const std::string kHonest = header_bytes(honest());
 
-TEST(LuksHeader, TheFixedValuesAreVermilionsOwn) {
+TEST(LuksHeader, TheFixedValuesAreMaddersOwn) {
     EXPECT_EQ(kLuksFloor.memory_kib, 1048576);
     EXPECT_EQ(kLuksFloor.time, 4);
-    EXPECT_EQ(vermilion::kLuksCopyBytes, 16384u);
-    EXPECT_EQ(vermilion::kLuksHeaderBytes, 32768u);
-    EXPECT_EQ(vermilion::kLuksDataOffset, 16777216u);
-    EXPECT_EQ(vermilion::kLuksKeyslotsBytes, 16744448u);
+    EXPECT_EQ(madder::kLuksCopyBytes, 16384u);
+    EXPECT_EQ(madder::kLuksHeaderBytes, 32768u);
+    EXPECT_EQ(madder::kLuksDataOffset, 16777216u);
+    EXPECT_EQ(madder::kLuksKeyslotsBytes, 16744448u);
 }
 
 TEST(LuksHeader, AcceptsAnHonestHeaderAndSaysWhatItHolds) {
@@ -51,7 +51,7 @@ TEST(LuksHeader, AcceptsAnHonestHeaderAndSaysWhatItHolds) {
     EXPECT_EQ(checked.value().uuid, luks_fixture::kUuid);
     EXPECT_EQ(checked.value().digits, "bd93179a");
     EXPECT_EQ(checked.value().slots, (std::vector<int>{0, 1}));
-    EXPECT_EQ(checked.value().fingerprint, vermilion::luks_fingerprint(kHonest));
+    EXPECT_EQ(checked.value().fingerprint, madder::luks_fingerprint(kHonest));
     EXPECT_EQ(checked.value().fingerprint.size(), 64u);
 }
 
@@ -90,14 +90,14 @@ TEST(LuksHeader, TheSequenceNumberAndWhatEachSoundCopyNames) {
         check_luks_header(kHonest, kLuksFloor, LuksSlots::Both).value().key_digest;
     const auto names = [](const std::string& bytes) {
         std::string listed;
-        for (const vermilion::LuksCopyNames& copy : vermilion::sound_luks_copies(bytes)) {
+        for (const madder::LuksCopyNames& copy : madder::sound_luks_copies(bytes)) {
             listed += copy.uuid + " " + copy.key_digest.substr(0, 8) + ";";
         }
         return listed;
     };
     const std::string honest_copy = luks_fixture::kUuid + " " + digest.substr(0, 8) + ";";
     EXPECT_EQ(names(kHonest), honest_copy + honest_copy);
-    EXPECT_EQ(vermilion::sound_luks_copies(header_bytes(newer))[1].sequence, 0x0102030405060708u);
+    EXPECT_EQ(madder::sound_luks_copies(header_bytes(newer))[1].sequence, 0x0102030405060708u);
     std::string damaged = kHonest;
     damaged[5000] ^= 1; // the first copy's JSON, its checksum not made again
     EXPECT_EQ(names(damaged), honest_copy);
@@ -132,8 +132,8 @@ TEST(LuksHeader, LooksOnlyAtTheFirst32KiB) {
 TEST(LuksHeader, TheFingerprintChangesWithAnyByte) {
     const std::string other = with_field(kHonest, luks_fixture::kSeqidAt, big_endian(5));
     EXPECT_EQ(refusal(other), "accepted");
-    EXPECT_NE(vermilion::luks_fingerprint(other), vermilion::luks_fingerprint(kHonest));
-    EXPECT_EQ(vermilion::luks_fingerprint(kHonest + "x"), vermilion::luks_fingerprint(kHonest));
+    EXPECT_NE(madder::luks_fingerprint(other), madder::luks_fingerprint(kHonest));
+    EXPECT_EQ(madder::luks_fingerprint(kHonest + "x"), madder::luks_fingerprint(kHonest));
 }
 
 TEST(LuksHeader, RefusesWhatIsNotLuks2) {
@@ -153,7 +153,7 @@ TEST(LuksHeader, RefusesAMissingSecondCopy) {
 }
 
 TEST(LuksHeader, RefusesAnotherLayout) {
-    const std::string layout = luks_not_ours_reason("a header layout Vermilion does not make");
+    const std::string layout = luks_not_ours_reason("a header layout Madder does not make");
     // A 64 KiB header (--luks2-metadata-size 64k) says so in both copies.
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kHeaderSizeAt, big_endian(65536))), layout);
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kHeaderOffsetAt, big_endian(16384), 0)),
@@ -194,16 +194,16 @@ TEST(LuksHeader, RefusesCopiesThatDiffer) {
         "\"encryption\":\"cipher_null-ecb\",\"sector_size\"");
     const std::string newer = with_field(luks_fixture::with_json(kHonest, null_cipher, 1),
                                          luks_fixture::kSeqidAt, big_endian(5), 1);
-    EXPECT_EQ(refusal(newer), vermilion::kLuksCopiesDifferReason);
+    EXPECT_EQ(refusal(newer), madder::kLuksCopiesDifferReason);
     // Each field alone: the sequence number, the label, the UUID, the JSON, the padding.
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kSeqidAt, big_endian(5), 1)),
-              vermilion::kLuksCopiesDifferReason);
+              madder::kLuksCopiesDifferReason);
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kLabelAt, "x", 0)),
-              vermilion::kLuksCopiesDifferReason);
+              madder::kLuksCopiesDifferReason);
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kUuidAt, "c", 1)),
-              vermilion::kLuksCopiesDifferReason);
-    EXPECT_EQ(refusal(with_field(kHonest, 16000, "}", 0)), vermilion::kLuksCopiesDifferReason);
-    EXPECT_EQ(refusal(with_field(kHonest, 600, "x", 1)), vermilion::kLuksCopiesDifferReason);
+              madder::kLuksCopiesDifferReason);
+    EXPECT_EQ(refusal(with_field(kHonest, 16000, "}", 0)), madder::kLuksCopiesDifferReason);
+    EXPECT_EQ(refusal(with_field(kHonest, 600, "x", 1)), madder::kLuksCopiesDifferReason);
 }
 
 TEST(LuksHeader, AllowsTheFieldsThatDifferByDesign) {
@@ -220,7 +220,7 @@ TEST(LuksHeader, RefusesALabelASubsystemAndPadding) {
               luks_not_ours_reason("a LUKS label"));
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kLabelAt + 47, "x")),
               luks_not_ours_reason("a LUKS label"));
-    EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kSubsystemAt, "vermilion")),
+    EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kSubsystemAt, "madder")),
               luks_not_ours_reason("a subsystem"));
     EXPECT_EQ(refusal(with_field(kHonest, luks_fixture::kPaddingAt, "x")),
               luks_not_ours_reason("data in its padding"));
@@ -228,7 +228,7 @@ TEST(LuksHeader, RefusesALabelASubsystemAndPadding) {
 }
 
 TEST(LuksHeader, RefusesAUuidThatIsNotOne) {
-    const std::string not_one = luks_not_ours_reason("a UUID Vermilion does not make");
+    const std::string not_one = luks_not_ours_reason("a UUID Madder does not make");
     const std::vector<std::string> bad = {
         std::string("x/../../etc\n", 12),
         "BD93179A-8CB3-4187-BF0B-6BDD37E38C85",
@@ -253,11 +253,11 @@ TEST_F(LuksHeaderFile, ReadsWithoutMovingTheOffset) {
     const int fd = ::open(at("a.madder").c_str(), O_RDONLY | O_CLOEXEC);
     ASSERT_GE(fd, 0);
     ASSERT_EQ(::lseek(fd, 123, SEEK_SET), 123);
-    const auto read = vermilion::read_luks_header(fd, at("a.madder"), kLuksFloor, LuksSlots::Both);
+    const auto read = madder::read_luks_header(fd, at("a.madder"), kLuksFloor, LuksSlots::Both);
     EXPECT_EQ(::lseek(fd, 0, SEEK_CUR), 123);
     ::close(fd);
     ASSERT_TRUE(read) << read.error().message;
-    EXPECT_EQ(read.value().fingerprint, vermilion::luks_fingerprint(kHonest));
+    EXPECT_EQ(read.value().fingerprint, madder::luks_fingerprint(kHonest));
 }
 
 TEST_F(LuksHeaderFile, NamesThePathInEveryRefusal) {
@@ -266,7 +266,7 @@ TEST_F(LuksHeaderFile, NamesThePathInEveryRefusal) {
     for (const char* name : {"short.madder", "label.madder"}) {
         const int fd = ::open(at(name).c_str(), O_RDONLY | O_CLOEXEC);
         ASSERT_GE(fd, 0);
-        const auto read = vermilion::read_luks_header(fd, at(name), kLuksFloor, LuksSlots::Both);
+        const auto read = madder::read_luks_header(fd, at(name), kLuksFloor, LuksSlots::Both);
         ::close(fd);
         ASSERT_FALSE(read);
         const std::string reason = std::string(name) == "short.madder"
@@ -279,7 +279,7 @@ TEST_F(LuksHeaderFile, NamesThePathInEveryRefusal) {
 TEST_F(LuksHeaderFile, GivesTheSystemsReasonWhenTheReadFails) {
     const int fd = ::open(root_.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     ASSERT_GE(fd, 0);
-    const auto read = vermilion::read_luks_header(fd, root_, kLuksFloor, LuksSlots::Both);
+    const auto read = madder::read_luks_header(fd, root_, kLuksFloor, LuksSlots::Both);
     ::close(fd);
     ASSERT_FALSE(read);
     EXPECT_EQ(read.error().message, "Could not read " + root_ + ": Is a directory");

@@ -22,7 +22,7 @@
 #include "project/guard_client.h"
 #include "project/guard_protocol.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -40,7 +40,7 @@ constexpr std::size_t kUnitFileLimit = 64 * 1024;
 // Restart=always, which looped every second (S3a-1). Its ":" switches variables off, so that a "$"
 // in the path is read there as it is in ExecStart's program.
 constexpr const char* kUnitBefore = "[Unit]\n"
-                                    "Description=Vermilion Editor's guard of encrypted projects\n"
+                                    "Description=Madder's guard of encrypted projects\n"
                                     "StartLimitIntervalSec=0\n"
                                     "\n"
                                     "[Service]\n"
@@ -55,7 +55,7 @@ constexpr const char* kUnitAfter = "\"\n"
                                    "WantedBy=default.target\n";
 
 Status failed(const char* what, const std::string& reason) {
-    return Status::err(Error{std::string("Could not ") + what + " Vermilion's guard: " + reason});
+    return Status::err(Error{std::string("Could not ") + what + " Madder's guard: " + reason});
 }
 
 // "Could not WHAT PATH: the system's reason" for the errno of a failed call.
@@ -126,14 +126,14 @@ Status set_linger(const GuardInstallBuses& buses, uid_t uid, bool linger) {
 }
 
 bool linger_is_ours(const std::string& state_path) {
-    SettingsFile state(state_path);
+    vermilion::SettingsFile state(state_path);
     state.load();
     return state.get_string(kGuardLingerGroup, kGuardLingerKey, "") == kGuardLingerOurs;
 }
 
 // SettingsFile cannot take a key out, so a cleared record is an empty value.
 Status record_linger(const std::string& state_path, bool ours) {
-    SettingsFile state(state_path);
+    vermilion::SettingsFile state(state_path);
     state.load();
     state.set_string(kGuardLingerGroup, kGuardLingerKey, ours ? kGuardLingerOurs : "");
     return state.save();
@@ -235,7 +235,7 @@ GuardInstallPlaces guard_install_places(const std::string& guard_program) {
     GuardInstallPlaces places;
     places.unit_folder = std::string(g_get_home_dir()) + "/.local/share/systemd/user";
     places.guard_program = guard_program;
-    places.state_path = default_state_path();
+    places.state_path = vermilion::default_state_path();
     places.uid = ::getuid();
     places.lock_path = guard_install_lock_path();
     return places;
@@ -386,4 +386,4 @@ Status uninstall_guard(const GuardInstallBuses& buses, const GuardInstallPlaces&
     return done ? ok_status() : failed("stop", done.error().message);
 }
 
-} // namespace vermilion
+} // namespace madder

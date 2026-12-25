@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the X11 idle source and its helper (the built vermilion-guard) on a private Xvfb of the
+// Tests of the X11 idle source and its helper (the built madder-guard) on a private Xvfb of the
 // test's own, never the shared display (skipped without Xvfb), with input made by XTest; on names
 // it refuses; on a server killed, held still or never answering, and a helper that ends.
 
@@ -19,8 +19,8 @@
 #include <string>
 #include <vector>
 
-#include "apps/vermilion-guard/idle_x11.h"
-#include "apps/vermilion-guard/x11_helper.h"
+#include "apps/madder-guard/idle_x11.h"
+#include "apps/madder-guard/x11_helper.h"
 #include "idle_told.h"
 #include "test_loop.h"
 #include "test_server.h"
@@ -36,17 +36,17 @@ using guard_test::events_into;
 using guard_test::iterate_for;
 using guard_test::iterate_until;
 using guard_test::Told;
-using vermilion::IdleSourceEvents;
-using vermilion::Status;
-using vermilion::X11IdleSource;
+using madder::IdleSourceEvents;
+using madder::Status;
+using madder::X11IdleSource;
 
 constexpr int kShortLimitMs = 300; // the time a display has to answer, in the tests that wait
 constexpr const char* kLost = "The X display closed its connection, or its helper ended";
 
 // A source on `display` with the built guard as its helper, started, and its answer waited for.
 std::unique_ptr<X11IdleSource> started_on(const std::string& display, Told& told,
-                                          int limit_ms = vermilion::kDisplayOpenMs,
-                                          const std::string& helper = VERMILION_GUARD_PROGRAM) {
+                                          int limit_ms = madder::kDisplayOpenMs,
+                                          const std::string& helper = MADDER_GUARD_PROGRAM) {
     auto source = std::make_unique<X11IdleSource>(display, limit_ms, helper);
     source->start(events_into(told));
     EXPECT_FALSE(told.answered); // the answer never comes from inside start()
@@ -71,7 +71,7 @@ std::vector<pid_t> helpers() {
         char state = 0;
         int parent = 0;
         if (std::sscanf(line.c_str() + close + 1, " %c %d", &state, &parent) == 2 &&
-            parent == ::getpid() && comm == "vermilion-guard") {
+            parent == ::getpid() && comm == "madder-guard") {
             found.push_back(std::atoi(name));
         }
     }
@@ -137,7 +137,7 @@ TEST_F(IdleX11Test, StartsOnTheIdesDisplayAtTheTimeItStarted) {
     const auto source = started_on(name_, told);
     ASSERT_TRUE(told.started) << told.refusal;
     EXPECT_TRUE(source->working());
-    EXPECT_EQ(source->kind(), vermilion::IdleKind::X11);
+    EXPECT_EQ(source->kind(), madder::IdleKind::X11);
     const gint64 now = g_get_monotonic_time();
     EXPECT_GE(source->last_input_us(now), before);
     EXPECT_LE(source->last_input_us(now), now);
@@ -189,7 +189,7 @@ TEST_F(IdleX11Test, TheLastInputMovesForwardWithEachKindOfInput) {
 // The display's server is killed: only the helper ends (Xlib's own handler), the guard goes on.
 TEST_F(IdleX11Test, StopsWhenItsDisplayGoesAndMayBeDestroyedThen) {
     auto source =
-        std::make_unique<X11IdleSource>(name_, vermilion::kDisplayOpenMs, VERMILION_GUARD_PROGRAM);
+        std::make_unique<X11IdleSource>(name_, madder::kDisplayOpenMs, MADDER_GUARD_PROGRAM);
     Told told;
     bool working_then = true;
     gint64 last_then = 0;
@@ -269,7 +269,7 @@ TEST(IdleX11EventTest, OnlyTheFourRawEventsOfXInputAreInputAndNeverASentOne) {
         {MotionNotify, false, 0, 0, false},
     };
     for (const Row& row : rows) {
-        EXPECT_EQ(vermilion::is_x11_raw_input(row.type, row.sent, row.extension, row.evtype, kXi),
+        EXPECT_EQ(madder::is_x11_raw_input(row.type, row.sent, row.extension, row.evtype, kXi),
                   row.input)
             << row.type << " " << row.sent << " " << row.extension << " " << row.evtype;
     }
@@ -296,7 +296,7 @@ TEST(IdleX11RefusalTest, RefusesADisplayItCannotUse) {
         EXPECT_FALSE(source->working()) << c.display;
     }
     Told told;
-    const auto source = started_on(":64999", told, kShortLimitMs, "/nonexistent/vermilion-guard");
+    const auto source = started_on(":64999", told, kShortLimitMs, "/nonexistent/madder-guard");
     EXPECT_EQ(told.refusal, "Could not start the guard's X11 helper");
     EXPECT_TRUE(no_helper_left());
 }
@@ -304,9 +304,9 @@ TEST(IdleX11RefusalTest, RefusesADisplayItCannotUse) {
 // The helper refuses to run without its pipe, and with a name it would not open.
 TEST(IdleX11RefusalTest, TheHelperRunsOnlyWithItsPipeAndALocalName) {
     for (const std::vector<std::string>& args :
-         {std::vector<std::string>{vermilion::kX11HelperOption, ":64999"},
-          std::vector<std::string>{vermilion::kX11HelperOption, "otherhost:0"}}) {
-        std::vector<char*> argv = {const_cast<char*>(VERMILION_GUARD_PROGRAM)};
+         {std::vector<std::string>{madder::kX11HelperOption, ":64999"},
+          std::vector<std::string>{madder::kX11HelperOption, "otherhost:0"}}) {
+        std::vector<char*> argv = {const_cast<char*>(MADDER_GUARD_PROGRAM)};
         for (const std::string& arg : args) {
             argv.push_back(const_cast<char*>(arg.c_str()));
         }

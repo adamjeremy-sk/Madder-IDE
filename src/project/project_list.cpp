@@ -15,7 +15,7 @@
 #include "project/project_file.h"
 #include "project/project_token.h"
 
-namespace vermilion {
+namespace madder {
 namespace {
 
 // The beginning of an encrypted project's line.
@@ -204,7 +204,7 @@ std::string list_date_today() {
     return date;
 }
 
-ProjectList load_projects(const SettingsFile& file, const char* group) {
+ProjectList load_projects(const vermilion::SettingsFile& file, const char* group) {
     const std::string text = file.get_string(group, kStateProjects, "");
     ProjectList list;
     std::vector<std::string> lines;
@@ -227,7 +227,7 @@ ProjectList load_projects(const SettingsFile& file, const char* group) {
     return list;
 }
 
-void store_projects(const ProjectList& list, SettingsFile& file, const char* group) {
+void store_projects(const ProjectList& list, vermilion::SettingsFile& file, const char* group) {
     std::string text;
     for (const KnownProject& entry : list.entries()) {
         const std::optional<std::string> line = project_line(entry);
@@ -242,4 +242,4 @@ void store_projects(const ProjectList& list, SettingsFile& file, const char* gro
     file.set_string(group, kStateProjects, text);
 }
 
-} // namespace vermilion
+} // namespace madder

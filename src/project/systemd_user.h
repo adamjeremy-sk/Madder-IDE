@@ -9,12 +9,12 @@
 #include <string>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 
 typedef struct _GDBusConnection GDBusConnection;
 typedef struct _GError GError;
 
-namespace vermilion {
+namespace madder {
 
 // The user manager's names on the user bus (the person's session bus).
 inline constexpr const char* kSystemdBusName = "org.freedesktop.systemd1";
@@ -24,7 +24,7 @@ inline constexpr const char* kSystemdUnit = "org.freedesktop.systemd1.Unit";
 // The error the user manager gives for a unit it has not loaded or a unit file it cannot find.
 inline constexpr const char* kSystemdNoSuchUnit = "org.freedesktop.systemd1.NoSuchUnit";
 
-// How long a call to the user manager may take before Vermilion stops waiting.
+// How long a call to the user manager may take before Madder stops waiting.
 inline constexpr int kSystemdTimeoutMs = 10 * 1000;
 
 // The REASON of a call that found no user manager on the bus, and of one it did not answer.
@@ -83,4 +83,4 @@ private:
     int timeout_ms_ = kSystemdTimeoutMs;
 };
 
-} // namespace vermilion
+} // namespace madder

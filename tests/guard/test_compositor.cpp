@@ -154,7 +154,7 @@ int listening(const std::string& path) {
 
 } // namespace
 
-// Usage: vermilion_guard_test_compositor SOCKET. Serves until the test that started it ends.
+// Usage: madder_guard_test_compositor SOCKET. Serves until the test that started it ends.
 int main(int argc, char** argv) {
     ::prctl(PR_SET_PDEATHSIG, SIGKILL);
     sigset_t handled;

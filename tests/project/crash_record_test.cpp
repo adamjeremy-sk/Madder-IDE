@@ -14,13 +14,13 @@
 
 namespace {
 
-using vermilion::CrashRecord;
+using madder::CrashRecord;
 
 // A record as the handler writes it: SIGSEGV at address 0x10, three frames.
 CrashRecord good_record() {
     CrashRecord record{};
-    std::memcpy(record.magic, vermilion::kCrashMagic, sizeof record.magic);
-    record.version = vermilion::kCrashVersion;
+    std::memcpy(record.magic, madder::kCrashMagic, sizeof record.magic);
+    record.version = madder::kCrashVersion;
     record.signal = SIGSEGV;
     record.code = SEGV_MAPERR;
     record.fault_address = 0x10;
@@ -36,7 +36,7 @@ std::string bytes_of(const CrashRecord& record) {
 }
 
 TEST(CrashRecord, TakesAWholeRecord) {
-    const auto parsed = vermilion::parse_crash_record(bytes_of(good_record()));
+    const auto parsed = madder::parse_crash_record(bytes_of(good_record()));
     ASSERT_TRUE(parsed) << parsed.error().message;
     const CrashRecord& record = parsed.value();
     EXPECT_EQ(record.signal, SIGSEGV);
@@ -47,12 +47,12 @@ TEST(CrashRecord, TakesAWholeRecord) {
 }
 
 TEST(CrashRecord, TakesEverySignalTheHandlerCatchesAndBothEndsOfTheFrameCount) {
-    for (const int signal : vermilion::kCrashSignals) {
+    for (const int signal : madder::kCrashSignals) {
         for (const std::uint32_t count : {0u, 1u, 64u}) {
             CrashRecord record = good_record();
             record.signal = signal;
             record.frame_count = count;
-            EXPECT_TRUE(vermilion::parse_crash_record(bytes_of(record)))
+            EXPECT_TRUE(madder::parse_crash_record(bytes_of(record)))
                 << "signal " << signal << ", " << count << " frames";
         }
     }
@@ -80,7 +80,7 @@ TEST(CrashRecord, RefusesEachFault) {
     for (const Case& c : cases) {
         CrashRecord record = good_record();
         c.change(record);
-        const auto parsed = vermilion::parse_crash_record(bytes_of(record));
+        const auto parsed = madder::parse_crash_record(bytes_of(record));
         ASSERT_FALSE(parsed) << c.what;
         EXPECT_EQ(parsed.error().message.rfind("Refused a crash record: ", 0), 0u) << c.what;
         EXPECT_NE(parsed.error().message.find(c.reason), std::string::npos)
@@ -94,7 +94,7 @@ TEST(CrashRecord, RefusesAnythingButOneRecordsSize) {
          {std::size_t{0}, std::size_t{8}, whole.size() - 1, whole.size() + 1, whole.size() * 2}) {
         std::string bytes = whole + whole;
         bytes.resize(size);
-        const auto parsed = vermilion::parse_crash_record(bytes);
+        const auto parsed = madder::parse_crash_record(bytes);
         ASSERT_FALSE(parsed) << size;
         EXPECT_EQ(parsed.error().message, "Refused a crash record: it is " + std::to_string(size) +
                                               " bytes, not " + std::to_string(whole.size()));

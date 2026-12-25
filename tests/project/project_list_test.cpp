@@ -15,8 +15,8 @@
 
 namespace {
 
-using vermilion::KnownProject;
-using vermilion::ProjectList;
+using madder::KnownProject;
+using madder::ProjectList;
 using vermilion::SettingsFile;
 
 // A token of 32 digits that ends in `n`.
@@ -116,16 +116,16 @@ TEST(ProjectListTest, AnEncryptedEntryIsKnownByItsUuidAndItsKeyDigest) {
     EXPECT_EQ(*list.with_uuid(uuid(2)), encrypted(2));
     EXPECT_EQ(*list.with_path("/c/0f3a7c13.madder"), encrypted(3));
     EXPECT_EQ(list.with_uuid(""), nullptr);
-    EXPECT_TRUE(vermilion::is_known_container(list, uuid(2), digest(2)));
-    EXPECT_FALSE(vermilion::is_known_container(list, uuid(4), digest(4)));
+    EXPECT_TRUE(madder::is_known_container(list, uuid(2), digest(2)));
+    EXPECT_FALSE(madder::is_known_container(list, uuid(4), digest(4)));
     // A copy of the UUID without the volume key: another digest.
-    EXPECT_FALSE(vermilion::is_known_container(list, uuid(2), digest(3)));
-    EXPECT_FALSE(vermilion::is_known_container(list, uuid(2), ""));
+    EXPECT_FALSE(madder::is_known_container(list, uuid(2), digest(3)));
+    EXPECT_FALSE(madder::is_known_container(list, uuid(2), ""));
     // An entry with its UUID takes its place, whatever else differs: the file renamed, then opened.
     KnownProject renamed = encrypted(2);
     renamed.path = "/c/copy.madder";
     renamed.token = token(7);
-    renamed.last_opened = vermilion::list_date_today();
+    renamed.last_opened = madder::list_date_today();
     ASSERT_TRUE(list.put_first(renamed));
     EXPECT_EQ(paths(list),
               (std::vector<std::string>{"/c/copy.madder", "/c/0f3a7c13.madder", "/p/1"}));
@@ -187,13 +187,13 @@ class ProjectListFile : public project_test::FolderTest {
 protected:
     // The list once it has been saved and loaded.
     ProjectList saved(const ProjectList& list) const {
-        SettingsFile file(at("state.ini"));
+        vermilion::SettingsFile file(at("state.ini"));
         file.load();
-        vermilion::store_projects(list, file, "ide");
+        madder::store_projects(list, file, "ide");
         EXPECT_TRUE(file.save().is_ok());
-        SettingsFile again(at("state.ini"));
+        vermilion::SettingsFile again(at("state.ini"));
         EXPECT_EQ(again.load(), vermilion::SettingsLoad::Loaded);
-        return vermilion::load_projects(again, "ide");
+        return madder::load_projects(again, "ide");
     }
 };
 
@@ -220,7 +220,7 @@ TEST_F(ProjectListFile, TheLongestPathsStayWithinTheirShare) {
     EXPECT_LT(list.entries().size(), 13u);
     EXPECT_EQ(list.entries().front().token, token(59));
     EXPECT_EQ(saved(list).entries(), list.entries());
-    EXPECT_LE(text_of("state.ini").size(), vermilion::kProjectListBytes + 64);
+    EXPECT_LE(text_of("state.ini").size(), madder::kProjectListBytes + 64);
 }
 
 // A backslash takes two bytes in state.ini, so names of them count double.
@@ -232,22 +232,22 @@ TEST_F(ProjectListFile, NamesOfBackslashesStayWithinTheirShare) {
     }
     EXPECT_GT(list.entries().size(), 170u);
     EXPECT_EQ(saved(list).entries(), list.entries());
-    EXPECT_LE(text_of("state.ini").size(), vermilion::kProjectListBytes + 64);
+    EXPECT_LE(text_of("state.ini").size(), madder::kProjectListBytes + 64);
 }
 
 TEST_F(ProjectListFile, ALineOfAnotherFormIsDropped) {
-    SettingsFile file(at("state.ini"));
+    vermilion::SettingsFile file(at("state.ini"));
     file.set_string("ide", "projects",
                     token(1) + " file:///p/1 One\n\nnonsense\n" + token(2) + " file:///p/2\n" +
                         token(2) + " file://host/p/2 Two\n" + token(2) + " /p/2 Two\n" +
                         "2 file:///p/2 Two\n" + token(2) + " file:///p/2  Two\n" + token(1) +
                         " file:///p/9 Same token\n" + token(8) + " file:///p/1 Same path\n" +
                         token(3) + " file:///p/3 Number Three");
-    const ProjectList list = vermilion::load_projects(file, "ide");
+    const ProjectList list = madder::load_projects(file, "ide");
     EXPECT_EQ(paths(list), (std::vector<std::string>{"/p/1", "/p/3"}));
     EXPECT_EQ(list.entries()[0].name, "One");
     EXPECT_EQ(list.entries()[1].name, "Number Three");
-    EXPECT_TRUE(vermilion::load_projects(file, "light").entries().empty());
+    EXPECT_TRUE(madder::load_projects(file, "light").entries().empty());
 }
 
 TEST_F(ProjectListFile, AnEncryptedEntryIsALineWithoutItsName) {
@@ -256,7 +256,7 @@ TEST_F(ProjectListFile, AnEncryptedEntryIsALineWithoutItsName) {
     list.put_first({"/c/a b\\c%20\n.madder", "", token(2), uuid(2), "2024-02-29", digest(2)});
     list.put_first(encrypted(3));
     EXPECT_EQ(saved(list).entries(), list.entries());
-    SettingsFile file(at("state.ini"));
+    vermilion::SettingsFile file(at("state.ini"));
     file.load();
     EXPECT_EQ(file.get_string("ide", "projects", ""),
               "pvp " + token(3) + " file:///c/0f3a7c13.madder " + uuid(3) + " " + digest(3) +
@@ -271,8 +271,8 @@ TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
     ProjectList honest;
     honest.put_first(encrypted(2));
     honest.put_first(project(1));
-    SettingsFile file(at("state.ini"));
-    vermilion::store_projects(honest, file, "ide");
+    vermilion::SettingsFile file(at("state.ini"));
+    madder::store_projects(honest, file, "ide");
     const std::string lines = file.get_string("ide", "projects", "");
     const std::string t = " " + token(1);
     const std::string d = " " + digest(2) + " ";
@@ -307,9 +307,9 @@ TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
     };
     for (const std::string& line : hostile) {
         file.set_string("ide", "projects", line + "\n" + lines);
-        EXPECT_EQ(vermilion::load_projects(file, "ide").entries(), honest.entries()) << line;
+        EXPECT_EQ(madder::load_projects(file, "ide").entries(), honest.entries()) << line;
         file.set_string("ide", "projects", lines + "\n" + line);
-        EXPECT_EQ(vermilion::load_projects(file, "ide").entries(), honest.entries()) << line;
+        EXPECT_EQ(madder::load_projects(file, "ide").entries(), honest.entries()) << line;
     }
     // After them, lines with their token, UUID or path are dropped; a renamed file and a regular
     // project named "pvp" are kept.
@@ -319,7 +319,7 @@ TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
                         uuid(5) + d + "2026-12-16\npvp " + token(6) +
                         " file:///c/deadbeef.madder " + uuid(6) + d + "2026-12-16\n" + token(7) +
                         " file:///p/7 pvp");
-    const ProjectList kept = vermilion::load_projects(file, "ide");
+    const ProjectList kept = madder::load_projects(file, "ide");
     ASSERT_EQ(paths(kept), (std::vector<std::string>{"/p/1", "/c/0f3a7c12.madder",
                                                      "/c/deadbeef.madder", "/p/7"}));
     EXPECT_EQ(kept.entries()[2].uuid, uuid(6));

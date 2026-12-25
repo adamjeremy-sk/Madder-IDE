@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string>
 
-namespace vermilion {
+namespace madder {
 
 // What read_folder_file() found at a name.
 enum class FolderRead {
@@ -39,4 +39,4 @@ inline constexpr const char* kLinkReason = "link not allowed";
 FolderBytes read_folder_file(int folder, const std::string& name, const std::string& path,
                              std::size_t max_bytes);
 
-} // namespace vermilion
+} // namespace madder

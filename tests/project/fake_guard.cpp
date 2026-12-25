@@ -16,9 +16,9 @@
 
 namespace fake_guard {
 
-using vermilion::GuardCall;
-using vermilion::GuardMethod;
-using vermilion::GuardVariant;
+using madder::GuardCall;
+using madder::GuardMethod;
+using madder::GuardVariant;
 
 FakeGuard::FakeGuard() {
     g_autofree char* daemon = g_find_program_in_path("dbus-daemon");
@@ -26,7 +26,7 @@ FakeGuard::FakeGuard() {
         ADD_FAILURE() << "the fake guard needs dbus-daemon";
         return;
     }
-    node_ = g_dbus_node_info_new_for_xml(vermilion::kGuardIntrospection, nullptr);
+    node_ = g_dbus_node_info_new_for_xml(madder::kGuardIntrospection, nullptr);
     vtable_.method_call = on_call;
     bus_ = test_bus::private_bus_up();
     address_ = test_bus::private_bus_address(bus_);
@@ -60,12 +60,12 @@ void FakeGuard::join() {
     connection_ = connect();
     ASSERT_NE(connection_, nullptr);
     object_ = g_dbus_connection_register_object(
-        connection_, vermilion::kGuardObjectPath,
-        g_dbus_node_info_lookup_interface(node_, vermilion::kGuardInterface), &vtable_, this,
-        nullptr, nullptr);
+        connection_, madder::kGuardObjectPath,
+        g_dbus_node_info_lookup_interface(node_, madder::kGuardInterface), &vtable_, this, nullptr,
+        nullptr);
     g_autoptr(GVariant) owned = g_dbus_connection_call_sync(
         connection_, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-        "RequestName", g_variant_new("(su)", vermilion::kGuardBusName, 4u), G_VARIANT_TYPE("(u)"),
+        "RequestName", g_variant_new("(su)", madder::kGuardBusName, 4u), G_VARIANT_TYPE("(u)"),
         G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr);
     ASSERT_NE(owned, nullptr);
 }
@@ -75,7 +75,7 @@ void FakeGuard::part() {
         return;
     }
     for (GDBusMethodInvocation* invocation : held_) {
-        g_dbus_method_invocation_return_dbus_error(invocation, vermilion::kGuardRefusedError,
+        g_dbus_method_invocation_return_dbus_error(invocation, madder::kGuardRefusedError,
                                                    "the guard has gone");
     }
     held_.clear();
@@ -138,7 +138,7 @@ void FakeGuard::hold_pings(bool hold) {
     on_service([&] {
         holding_ = hold;
         while (!hold && !held_.empty()) {
-            const GuardVariant answer = vermilion::guard_ping_answer();
+            const GuardVariant answer = madder::guard_ping_answer();
             g_dbus_method_invocation_return_value(held_.front(), answer.get());
             held_.pop_front();
         }
@@ -149,9 +149,9 @@ void FakeGuard::hold_registers() {
     on_service([this] { holding_registers_ = true; });
 }
 
-void FakeGuard::emit(const vermilion::GuardSignal& signal) {
-    const GuardVariant arguments = vermilion::guard_signal_arguments(signal);
-    broadcast(vermilion::guard_signal_name(signal.kind), arguments.get());
+void FakeGuard::emit(const madder::GuardSignal& signal) {
+    const GuardVariant arguments = madder::guard_signal_arguments(signal);
+    broadcast(madder::guard_signal_name(signal.kind), arguments.get());
 }
 
 void FakeGuard::emit_raw(const char* name, GVariant* arguments) {
@@ -161,8 +161,8 @@ void FakeGuard::emit_raw(const char* name, GVariant* arguments) {
 
 void FakeGuard::broadcast(const char* name, GVariant* arguments) {
     on_service([&] {
-        g_dbus_connection_emit_signal(connection_, nullptr, vermilion::kGuardObjectPath,
-                                      vermilion::kGuardInterface, name, arguments, nullptr);
+        g_dbus_connection_emit_signal(connection_, nullptr, madder::kGuardObjectPath,
+                                      madder::kGuardInterface, name, arguments, nullptr);
     });
 }
 
@@ -209,7 +209,7 @@ void FakeGuard::on_call(GDBusConnection*, const char*, const char*, const char*,
 void FakeGuard::answer(const char* method, GVariant* arguments, GDBusMethodInvocation* invocation) {
     GUnixFDList* fds =
         g_dbus_message_get_unix_fd_list(g_dbus_method_invocation_get_message(invocation));
-    vermilion::Result<GuardCall> parsed = vermilion::parse_guard_call(method, arguments, fds);
+    madder::Result<GuardCall> parsed = madder::parse_guard_call(method, arguments, fds);
     Call call{method, parsed ? parsed.value().id : "", "", parsed ? "" : parsed.error().message};
     if (call.method != "Register") {
         g_autofree char* printed = g_variant_print(arguments, FALSE);
@@ -225,7 +225,7 @@ void FakeGuard::answer(const char* method, GVariant* arguments, GDBusMethodInvoc
     }
     calls_.push_back(call);
     if (!call.refusal.empty()) {
-        g_dbus_method_invocation_return_dbus_error(invocation, vermilion::kGuardRefusedError,
+        g_dbus_method_invocation_return_dbus_error(invocation, madder::kGuardRefusedError,
                                                    call.refusal.c_str());
         return;
     }
@@ -237,13 +237,12 @@ void FakeGuard::answer(const char* method, GVariant* arguments, GDBusMethodInvoc
     }
     if (made.method == GuardMethod::Register) {
         const std::string id = "ide-" + std::to_string(next_id_++);
-        const vermilion::Result<std::string> build_id =
-            vermilion::elf_build_id(made.executable.get());
+        const madder::Result<std::string> build_id = madder::elf_build_id(made.executable.get());
         made.executable.reset();
         registrations_.push_back(
             {id, made.ide, build_id ? build_id.value() : build_id.error().message});
         pipes_[id] = std::move(made.crash_pipe);
-        reply = vermilion::guard_register_answer(id);
+        reply = madder::guard_register_answer(id);
     } else if (made.method == GuardMethod::Unregister) {
         pipes_.erase(made.id);
     } else if (made.method == GuardMethod::Ping) {
@@ -251,7 +250,7 @@ void FakeGuard::answer(const char* method, GVariant* arguments, GDBusMethodInvoc
             held_.push_back(invocation);
             return;
         }
-        reply = vermilion::guard_ping_answer();
+        reply = madder::guard_ping_answer();
     }
     g_dbus_method_invocation_return_value(invocation, reply.get());
 }

@@ -14,7 +14,7 @@
 
 namespace {
 
-using vermilion::MapsEntry;
+using madder::MapsEntry;
 
 // A program mapped at 0x5600..., a library whose path holds spaces, a deleted one, one file mapped
 // twice, anonymous maps (one with the trailing space the kernel writes) and named ones.
@@ -39,7 +39,7 @@ const char kMaps[] =
     "7ffc00010000-7ffc00011000 rw-p 00000000 00:00 0";
 
 std::vector<MapsEntry> parsed() {
-    const auto maps = vermilion::parse_process_maps(kMaps);
+    const auto maps = madder::parse_process_maps(kMaps);
     EXPECT_TRUE(maps) << maps.error().message;
     return maps ? maps.value() : std::vector<MapsEntry>{};
 }
@@ -73,7 +73,7 @@ TEST(ProcessMaps, KeepsSpacesAndMarksADeletedFile) {
 }
 
 TEST(ProcessMaps, ReadsNothingFromNothing) {
-    const auto maps = vermilion::parse_process_maps("");
+    const auto maps = madder::parse_process_maps("");
     ASSERT_TRUE(maps);
     EXPECT_TRUE(maps.value().empty());
 }
@@ -95,7 +95,7 @@ TEST(ProcessMaps, RefusesALineOutOfForm) {
              "11112222333344445-ffffffffffffffff r-xp 00000000 fe:00 59", // 17 digits
              "1000-2000  r-xp 00000000 fe:00 59",                         // two spaces
          }) {
-        const auto maps = vermilion::parse_process_maps(good + bad + "\n" + good);
+        const auto maps = madder::parse_process_maps(good + bad + "\n" + good);
         ASSERT_FALSE(maps) << bad;
         EXPECT_EQ(maps.error().message,
                   "Could not read the memory maps: line 2 is not in the kernel's form")
@@ -121,7 +121,7 @@ TEST(ProcessMaps, LocatesAnAddressFromItsFilesLoadBase) {
         {0x7f0000041800, "/lib/twice.so", 0x1800, false},
     };
     for (const Case& c : cases) {
-        const auto found = vermilion::locate(maps, c.address);
+        const auto found = madder::locate(maps, c.address);
         ASSERT_TRUE(found) << std::hex << c.address;
         EXPECT_EQ(found->path, c.path) << std::hex << c.address;
         EXPECT_EQ(found->offset, c.offset) << std::hex << c.address;
@@ -140,7 +140,7 @@ TEST(ProcessMaps, LocatesNothingOutsideAMappedFile) {
              std::uint64_t{0x7ffc00000100}, // the vdso
              std::uint64_t{0xffffffffffffffff},
          }) {
-        EXPECT_FALSE(vermilion::locate(maps, address)) << std::hex << address;
+        EXPECT_FALSE(madder::locate(maps, address)) << std::hex << address;
     }
 }
 

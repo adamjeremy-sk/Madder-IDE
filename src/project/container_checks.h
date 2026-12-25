@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The checks an encrypted project's container passes while it is opened: no other program with its
 // file open, its header and the start of its data the same as when they were checked, and its file
-// system mounted exactly where and how Vermilion expects.
+// system mounted exactly where and how Madder expects.
 
 #pragma once
 
@@ -14,10 +14,10 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
 #include "project/luks_header.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // Where an ext4 file system's superblock lies in the file when the data area is not encrypted.
 inline constexpr std::uint64_t kSuperblockOffset = kLuksDataOffset + 1024;
@@ -27,7 +27,7 @@ inline constexpr std::size_t kSuperblockBytes = 1024;
 inline constexpr const char* kOtherProgramReason =
     "another program has its file open; close that program, then try again";
 inline constexpr const char* kNoLeaseReason =
-    "the system gives Vermilion no lease on its file, so Vermilion cannot tell whether another "
+    "the system gives Madder no lease on its file, so Madder cannot tell whether another "
     "program opens it";
 inline constexpr const char* kOthersMayWriteReason =
     "other users may write to its file, and its permissions could not be made yours alone";
@@ -35,7 +35,7 @@ inline constexpr const char* kHeaderChangedReason = "its header changed while it
 inline constexpr const char* kPlainDataReason = "its data is not encrypted";
 inline constexpr const char* kNotExt4Reason = "it does not hold an ext4 file system";
 inline constexpr const char* kMountReason =
-    "it was not mounted as Vermilion asks: read-write, from its own drive, without set-user-ID "
+    "it was not mounted as Madder asks: read-write, from its own drive, without set-user-ID "
     "programs or device files";
 
 // Whether `superblock` (the kSuperblockBytes at kSuperblockOffset) reads as an ext4 superblock the
@@ -45,7 +45,7 @@ inline constexpr const char* kMountReason =
 bool looks_like_plain_ext4(std::string_view superblock);
 
 // A write lease on the container's own descriptor, held while it is opened, so that no other
-// program can open its file meanwhile without Vermilion seeing it (pass 3's R2). The kernel grants
+// program can open its file meanwhile without Madder seeing it (pass 3's R2). The kernel grants
 // it only while no other open file of it exists anywhere, for reading or writing, and breaks it as
 // soon as one is opened or truncated; that program's open waits until the lease is released. A
 // read lease cannot serve: the kernel refuses one while the container's own descriptor, which
@@ -114,4 +114,4 @@ Status check_mount(const std::string& mount_point, const std::string& digits, de
 // The text of /proc/self/mountinfo; an error with kMountTableReason when it cannot be read.
 Result<std::string> read_mount_table();
 
-} // namespace vermilion
+} // namespace madder

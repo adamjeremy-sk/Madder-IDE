@@ -4,7 +4,7 @@
 // every thumbnail folder, kept elsewhere, links never followed, FIFOs and huge files never read,
 // hostile PNGs kept, texts read anywhere in a thumbnail.
 
-#include "apps/vermilion-guard/thumbnail_clean.h"
+#include "apps/madder-guard/thumbnail_clean.h"
 
 #include <gtest/gtest.h>
 #include <sys/stat.h>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include "apps/vermilion-guard/trace_prefixes.h"
+#include "apps/madder-guard/trace_prefixes.h"
 #include "test_png.h"
 #include "trace_fixture.h"
 
@@ -27,7 +27,7 @@ using guard_test::png_image;
 using guard_test::text_chunk;
 using guard_test::thumbnail_of;
 using guard_test::zlib_of;
-using vermilion::clean_thumbnails;
+using madder::clean_thumbnails;
 
 const std::string kDrive = "file:///run/media/u/0f3a7c1e/";
 const std::vector<std::string> kPrefixes = {kDrive};
@@ -100,12 +100,12 @@ TEST_F(ThumbnailClean, CleansTheThumbnailsFlatpakProgramsKeepOfTheirOwn) {
               thumbnail_of("file:///home/u/b.png"));
     make_file("elsewhere/cache/thumbnails/normal/c.png", thumbnail_of(kDrive + "c.png"));
     ASSERT_EQ(::symlink(at("elsewhere").c_str(), at("home/.var/app/linked").c_str()), 0);
-    EXPECT_EQ(vermilion::clean_app_thumbnails(at("home"), kPrefixes), 1);
+    EXPECT_EQ(madder::clean_app_thumbnails(at("home"), kPrefixes), 1);
     EXPECT_FALSE(exists("home/.var/app/org.gnome.Loupe/cache/thumbnails/normal/a.png"));
     EXPECT_TRUE(exists("home/.var/app/org.gnome.Loupe/cache/thumbnails/large/b.png"));
     EXPECT_TRUE(exists("elsewhere/cache/thumbnails/normal/c.png")); // through a link: not followed
-    EXPECT_EQ(vermilion::clean_app_thumbnails("", kPrefixes), 0);
-    EXPECT_EQ(vermilion::clean_app_thumbnails(at("nothing"), kPrefixes), 0);
+    EXPECT_EQ(madder::clean_app_thumbnails("", kPrefixes), 0);
+    EXPECT_EQ(madder::clean_app_thumbnails(at("nothing"), kPrefixes), 0);
 }
 
 TEST_F(ThumbnailClean, TheLoginCheckCleansBothMountBases) {
@@ -113,8 +113,8 @@ TEST_F(ThumbnailClean, TheLoginCheckCleansBothMountBases) {
     make_file(thumb("large/b.png"), thumbnail_of("file:///run/media/u/0f3a7c1e/b"));
     make_file(thumb("large/c.png"), thumbnail_of("file:///run/media/u/9e8d7c6b/c"));
     std::vector<std::string> prefixes;
-    for (const std::string& point : vermilion::drive_mount_points("u", "0f3a7c1e")) {
-        prefixes.push_back(vermilion::drive_uri_prefix(point));
+    for (const std::string& point : madder::drive_mount_points("u", "0f3a7c1e")) {
+        prefixes.push_back(madder::drive_uri_prefix(point));
     }
     EXPECT_EQ(clean(prefixes), 2);
     EXPECT_TRUE(exists(thumb("large/c.png")));
@@ -159,10 +159,9 @@ TEST_F(ThumbnailClean, OnlyRegularFilesOfAThumbnailsSizeAreRead) {
     make_folder(thumb("normal"));
     ASSERT_EQ(::mkfifo(at(thumb("normal/fifo.png")).c_str(), 0600), 0);
     make_file(thumb("normal/huge.png"), drive);
-    ASSERT_EQ(::truncate(at(thumb("normal/huge.png")).c_str(), vermilion::kLargestThumbnail + 1),
-              0);
+    ASSERT_EQ(::truncate(at(thumb("normal/huge.png")).c_str(), madder::kLargestThumbnail + 1), 0);
     make_file(thumb("normal/largest.png"), drive);
-    ASSERT_EQ(::truncate(at(thumb("normal/largest.png")).c_str(), vermilion::kLargestThumbnail), 0);
+    ASSERT_EQ(::truncate(at(thumb("normal/largest.png")).c_str(), madder::kLargestThumbnail), 0);
     make_folder(thumb("normal/folder.png"));
     EXPECT_EQ(clean(), 1);
     EXPECT_TRUE(exists(thumb("normal/fifo.png")));

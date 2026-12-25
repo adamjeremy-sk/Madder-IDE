@@ -11,10 +11,10 @@
 #include <utility>
 #include <vector>
 
-#include "core/result.h"
 #include "project/luks_commands.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // Where cryptsetup is looked for, in order: Ubuntu's place, and the old one. Never on PATH.
 inline const std::vector<std::string> kCryptsetupPlaces = {"/usr/sbin/cryptsetup",
@@ -85,4 +85,4 @@ private:
     std::string program_;
 };
 
-} // namespace vermilion
+} // namespace madder

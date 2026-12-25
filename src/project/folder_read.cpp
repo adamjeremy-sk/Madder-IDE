@@ -19,7 +19,7 @@
 #include "core/translate.h"
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -42,7 +42,7 @@ std::optional<std::string> not_readable(mode_t mode) {
     if (S_ISDIR(mode)) {
         return std::string(g_strerror(EISDIR));
     }
-    return std::string(tr(RegularFile::kNotRegularReason));
+    return std::string(vermilion::tr(vermilion::RegularFile::kNotRegularReason));
 }
 
 // The open, made again on EINTR; the descriptor, or nothing when it fails.
@@ -134,4 +134,4 @@ FolderBytes read_folder_file(int folder, const std::string& name, const std::str
     return out;
 }
 
-} // namespace vermilion
+} // namespace madder

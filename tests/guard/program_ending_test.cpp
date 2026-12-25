@@ -4,7 +4,7 @@
 // SIGTERM, the stubborn by SIGKILL after the grace, a stopped one quits by itself, and a pid that
 // no longer names the process found is never signalled.
 
-#include "apps/vermilion-guard/program_ending.h"
+#include "apps/madder-guard/program_ending.h"
 
 #include <gtest/gtest.h>
 #include <sys/syscall.h>
@@ -22,8 +22,8 @@ namespace {
 using guard_test::ChildPlan;
 using guard_test::Hold;
 using guard_test::user_for;
-using vermilion::end_programs;
-using vermilion::EndReport;
+using madder::end_programs;
+using madder::EndReport;
 
 using Clock = std::chrono::steady_clock;
 
@@ -32,9 +32,9 @@ long long ms_since(Clock::time_point start) {
 }
 
 // The pids of `names`, in their order.
-std::vector<pid_t> pids_of(const std::vector<vermilion::ProgramName>& names) {
+std::vector<pid_t> pids_of(const std::vector<madder::ProgramName>& names) {
     std::vector<pid_t> pids;
-    for (const vermilion::ProgramName& name : names) {
+    for (const madder::ProgramName& name : names) {
         pids.push_back(name.pid);
     }
     return pids;
@@ -53,10 +53,10 @@ TEST_F(ProgramEndingTest, EndsThePoliteBySigtermAndTheStubbornBySigkill) {
     for (const pid_t pid : pids) {
         ASSERT_GT(pid, 0);
     }
-    const auto found = vermilion::find_drive_users(device_, ::getuid());
+    const auto found = madder::find_drive_users(device_, ::getuid());
     ASSERT_TRUE(found) << found.error().message;
     // Never the others found: only this test's children are ended.
-    const std::vector<vermilion::DriveUser> mine =
+    const std::vector<madder::DriveUser> mine =
         guard_test::only_these(found.value().users, children_.pids());
     ASSERT_EQ(mine.size(), 4u);
     const Clock::time_point start = Clock::now();
@@ -82,7 +82,7 @@ TEST_F(ProgramEndingTest, ReturnsAsSoonAsAllHaveGone) {
     ASSERT_GT(second, 0);
     const Clock::time_point start = Clock::now();
     const EndReport report = end_programs(
-        {user_for(first, vermilion::kHoldFolder), user_for(second, vermilion::kHoldFolder)}, 20000);
+        {user_for(first, madder::kHoldFolder), user_for(second, madder::kHoldFolder)}, 20000);
     EXPECT_LT(ms_since(start), 5000);
     EXPECT_EQ(pids_of(report.ended), (std::vector<pid_t>{first, second}));
     EXPECT_EQ(WTERMSIG(children_.wait_for(first)), SIGTERM);
@@ -95,7 +95,7 @@ TEST_F(ProgramEndingTest, AStoppedProgramGetsToQuitByItself) {
     const pid_t child = children_.start(plan);
     ASSERT_GT(child, 0);
     children_.stop(child);
-    const EndReport report = end_programs({user_for(child, vermilion::kHoldFolder)}, 5000);
+    const EndReport report = end_programs({user_for(child, madder::kHoldFolder)}, 5000);
     EXPECT_EQ(pids_of(report.ended), std::vector<pid_t>{child});
     const int status = children_.wait_for(child);
     ASSERT_TRUE(WIFEXITED(status));
@@ -114,12 +114,12 @@ TEST_F(ProgramEndingTest, EndsTheProcessOfAPidfdPolitelyOrByForce) {
     ASSERT_GE(polite_fd, 0);
     ASSERT_GE(hard_fd, 0);
     Clock::time_point start = Clock::now();
-    EXPECT_TRUE(vermilion::end_by_pidfd(polite_fd, 5000));
+    EXPECT_TRUE(madder::end_by_pidfd(polite_fd, 5000));
     EXPECT_LT(ms_since(start), 4000);
     EXPECT_EQ(WTERMSIG(children_.wait_for(polite)), SIGTERM);
-    EXPECT_TRUE(vermilion::end_by_pidfd(polite_fd, 5000)); // it had ended already
+    EXPECT_TRUE(madder::end_by_pidfd(polite_fd, 5000)); // it had ended already
     start = Clock::now();
-    EXPECT_TRUE(vermilion::end_by_pidfd(hard_fd, 200));
+    EXPECT_TRUE(madder::end_by_pidfd(hard_fd, 200));
     EXPECT_GE(ms_since(start), 200);
     EXPECT_EQ(WTERMSIG(children_.wait_for(hard)), SIGKILL);
     ::close(polite_fd);
@@ -129,7 +129,7 @@ TEST_F(ProgramEndingTest, EndsTheProcessOfAPidfdPolitelyOrByForce) {
 TEST_F(ProgramEndingTest, NeverSignalsAPidWhoseStartTimeDiffers) {
     const pid_t child = children_.start({Hold::Folder, root_});
     ASSERT_GT(child, 0);
-    vermilion::DriveUser stale = user_for(child, vermilion::kHoldFolder);
+    madder::DriveUser stale = user_for(child, madder::kHoldFolder);
     stale.start_time += 1; // the process found was another that had this pid
     const EndReport report = end_programs({stale}, 100);
     EXPECT_EQ(pids_of(report.ended), std::vector<pid_t>{child});
@@ -139,7 +139,7 @@ TEST_F(ProgramEndingTest, NeverSignalsAPidWhoseStartTimeDiffers) {
 TEST_F(ProgramEndingTest, AProgramThatHasEndedHasEnded) {
     const pid_t child = children_.start({Hold::Folder, root_});
     ASSERT_GT(child, 0);
-    const vermilion::DriveUser gone = user_for(child, vermilion::kHoldFolder);
+    const madder::DriveUser gone = user_for(child, madder::kHoldFolder);
     // Ended but not waited for: its pid is still its own, and a signal to it does nothing.
     children_.kill_unwaited(child);
     const Clock::time_point start = Clock::now();
@@ -151,7 +151,7 @@ TEST_F(ProgramEndingTest, AProgramThatHasEndedHasEnded) {
 
 TEST_F(ProgramEndingTest, APidWithNoProcessHasEnded) {
     // No process can have the pid INT_MAX: the kernel's pids stay below 4194304.
-    const EndReport report = end_programs({{INT_MAX, "gone", 1, vermilion::kHoldFolder}}, 100);
+    const EndReport report = end_programs({{INT_MAX, "gone", 1, madder::kHoldFolder}}, 100);
     EXPECT_EQ(pids_of(report.ended), std::vector<pid_t>{INT_MAX});
     EXPECT_TRUE(report.not_ended.empty());
 }

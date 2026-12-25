@@ -62,7 +62,7 @@ TEST_F(LoginCheckTest, AnotherOpeningWithTheNamesOfASuspectHasItsWholeTime) {
     setup_.times.login_recheck_ms = 1000;
     check_with_an_ide(); // the suspect
     iterate_for(700);
-    const vermilion::GuardContainer suspect = container_;
+    const madder::GuardContainer suspect = container_;
     ASSERT_TRUE(LockTest::client_->unmount(container_.cleartext).is_ok());
     ASSERT_TRUE(LockTest::client_->lock(container_.loop).is_ok());
     container_ = unlocked_again();

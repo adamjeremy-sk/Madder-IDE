@@ -14,7 +14,7 @@
 #include <optional>
 #include <string>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -201,4 +201,4 @@ Status move_aside(int folder, const std::string& name, const std::string& path,
     return Status::err(rename_error(path, g_strerror(error)));
 }
 
-} // namespace vermilion
+} // namespace madder

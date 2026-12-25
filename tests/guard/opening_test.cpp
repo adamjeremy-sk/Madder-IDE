@@ -9,15 +9,15 @@
 #include <string>
 #include <vector>
 
-#include "apps/vermilion-guard/opening.h"
+#include "apps/madder-guard/opening.h"
 #include "lock_fixture.h"
 
 namespace {
 
 using guard_test::LockTest;
-using vermilion::GuardContainer;
-using vermilion::is_claimed;
-using vermilion::is_still_open;
+using madder::GuardContainer;
+using madder::is_claimed;
+using madder::is_still_open;
 
 class OpeningTest : public LockTest {
 protected:
@@ -37,10 +37,10 @@ TEST_F(OpeningTest, ReadsTheKernelsNumbers) {
     make_file("sys/dev/block/252:3/diskseq", "41\n");
     make_file("sys/block/dm-3/diskseq", "41\n");
     make_file("sys/block/loop0/diskseq", "40\n");
-    EXPECT_EQ(vermilion::opening_number(makedev(252, 3), at("sys")), 41u);
-    EXPECT_EQ(vermilion::opening_number(makedev(252, 4), at("sys")), 0u);
-    EXPECT_EQ(vermilion::newest_opening_number(at("sys")), 41u);
-    EXPECT_EQ(vermilion::newest_opening_number(at("missing")), 0u);
+    EXPECT_EQ(madder::opening_number(makedev(252, 3), at("sys")), 41u);
+    EXPECT_EQ(madder::opening_number(makedev(252, 4), at("sys")), 0u);
+    EXPECT_EQ(madder::newest_opening_number(at("sys")), 41u);
+    EXPECT_EQ(madder::newest_opening_number(at("missing")), 0u);
 }
 
 // The number decides wherever both sides have it: the same names with another number are another

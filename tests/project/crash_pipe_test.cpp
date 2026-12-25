@@ -39,7 +39,7 @@ void expect_crash_record(const CrashedChild& child, int signal) {
     ASSERT_TRUE(WIFSIGNALED(child.status)) << "status " << child.status;
     EXPECT_EQ(WTERMSIG(child.status), signal);
     EXPECT_FALSE(WCOREDUMP(child.status));
-    EXPECT_EQ(child.second.size(), 2 * sizeof(vermilion::CrashRecord));
+    EXPECT_EQ(child.second.size(), 2 * sizeof(madder::CrashRecord));
     const auto records = project_test::records_of(child.second);
     ASSERT_EQ(records.size(), 2u);
     for (const auto& record : records) {
@@ -48,21 +48,21 @@ void expect_crash_record(const CrashedChild& child, int signal) {
     }
     EXPECT_EQ(records[0].value().frame_count, 0u);
     EXPECT_GE(records[1].value().frame_count, 1u);
-    EXPECT_LE(records[1].value().frame_count, vermilion::kCrashFrames);
+    EXPECT_LE(records[1].value().frame_count, madder::kCrashFrames);
 }
 
 // The last record of `child`, which must be whole.
-vermilion::CrashRecord last_record(const CrashedChild& child) {
+madder::CrashRecord last_record(const CrashedChild& child) {
     const auto records = project_test::records_of(child.second);
     EXPECT_FALSE(records.empty());
     EXPECT_TRUE(!records.empty() && records.back());
-    return !records.empty() && records.back() ? records.back().value() : vermilion::CrashRecord{};
+    return !records.empty() && records.back() ? records.back().value() : madder::CrashRecord{};
 }
 
 TEST(CrashPipe, BothEndsCloseOnExecAndCarryBytes) {
-    auto made = vermilion::make_crash_pipe();
+    auto made = madder::make_crash_pipe();
     ASSERT_TRUE(made) << made.error().message;
-    vermilion::CrashPipe pipe = std::move(made.value());
+    madder::CrashPipe pipe = std::move(made.value());
     EXPECT_TRUE(closes_on_exec(pipe.read_fd()));
     EXPECT_TRUE(closes_on_exec(pipe.write_fd()));
     ASSERT_EQ(::write(pipe.write_fd(), "abc", 3), 3);
@@ -72,25 +72,25 @@ TEST(CrashPipe, BothEndsCloseOnExecAndCarryBytes) {
 }
 
 TEST(CrashPipe, ClosesItsEndsWhenItGoesOrIsMovedOnto) {
-    auto made = vermilion::make_crash_pipe();
+    auto made = madder::make_crash_pipe();
     ASSERT_TRUE(made);
     const int read_fd = made.value().read_fd();
     const int write_fd = made.value().write_fd();
-    vermilion::CrashPipe moved = std::move(made.value());
+    madder::CrashPipe moved = std::move(made.value());
     EXPECT_EQ(made.value().read_fd(), -1);
     EXPECT_EQ(made.value().write_fd(), -1);
     moved.close_read();
     EXPECT_EQ(moved.read_fd(), -1);
     EXPECT_FALSE(is_open(read_fd));
     EXPECT_TRUE(is_open(write_fd));
-    moved = vermilion::CrashPipe(-1, -1);
+    moved = madder::CrashPipe(-1, -1);
     EXPECT_FALSE(is_open(write_fd));
 }
 
 TEST(CrashHandler, WritesOneRecordAndEndsByTheSegmentationFault) {
     const CrashedChild child = project_test::crash_child(CrashPlan{CrashHow::NullWrite});
     expect_crash_record(child, SIGSEGV);
-    const vermilion::CrashRecord record = last_record(child);
+    const madder::CrashRecord record = last_record(child);
     EXPECT_EQ(record.code, SEGV_MAPERR);
     EXPECT_EQ(record.fault_address, 0u);
 }
@@ -98,7 +98,7 @@ TEST(CrashHandler, WritesOneRecordAndEndsByTheSegmentationFault) {
 TEST(CrashHandler, WritesOneRecordAndEndsByAbort) {
     const CrashedChild child = project_test::crash_child(CrashPlan{CrashHow::Abort});
     expect_crash_record(child, SIGABRT);
-    const vermilion::CrashRecord record = last_record(child);
+    const madder::CrashRecord record = last_record(child);
     EXPECT_LE(record.code, 0); // sent by a call (SI_TKILL), not by the kernel
     EXPECT_EQ(record.fault_address, 0u);
 }
@@ -172,7 +172,7 @@ TEST(CrashHandler, AFullPipeNeverHoldsUpTheCrash) {
     ASSERT_TRUE(child.ended) << "the handler waited on the full pipe";
     ASSERT_TRUE(WIFSIGNALED(child.status));
     EXPECT_EQ(WTERMSIG(child.status), SIGSEGV);
-    EXPECT_EQ(child.second.find(std::string(vermilion::kCrashMagic, 7)), std::string::npos);
+    EXPECT_EQ(child.second.find(std::string(madder::kCrashMagic, 7)), std::string::npos);
 }
 
 TEST(CrashHandler, AGuardThatHasGoneDoesNotChangeHowTheProcessEnds) {

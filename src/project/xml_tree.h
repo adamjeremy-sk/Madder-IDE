@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace vermilion {
+namespace madder {
 
 // What a node of the tree is.
 enum class XmlKind {
@@ -75,4 +75,4 @@ bool xml_same(const XmlNode& a, const XmlNode& b);
 // compared as xml_same compares nodes.
 bool xml_same(const XmlDocument& a, const XmlDocument& b);
 
-} // namespace vermilion
+} // namespace madder

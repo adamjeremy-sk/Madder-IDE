@@ -12,17 +12,17 @@
 
 #include "ctxmon/core/server_state.h"
 
-using vermilion::ctxmon::Alert;
-using vermilion::ctxmon::count_kind_name;
-using vermilion::ctxmon::CountKind;
-using vermilion::ctxmon::LinkState;
-using vermilion::ctxmon::live_speed;
-using vermilion::ctxmon::Sample;
-using vermilion::ctxmon::ServerState;
-using vermilion::ctxmon::Snapshot;
-using vermilion::ctxmon::SnapshotRequest;
-using vermilion::ctxmon::StateView;
-using vermilion::ctxmon::TokenKind;
+using madder::ctxmon::Alert;
+using madder::ctxmon::count_kind_name;
+using madder::ctxmon::CountKind;
+using madder::ctxmon::LinkState;
+using madder::ctxmon::live_speed;
+using madder::ctxmon::Sample;
+using madder::ctxmon::ServerState;
+using madder::ctxmon::Snapshot;
+using madder::ctxmon::SnapshotRequest;
+using madder::ctxmon::StateView;
+using madder::ctxmon::TokenKind;
 
 namespace {
 

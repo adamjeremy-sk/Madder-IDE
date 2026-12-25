@@ -12,19 +12,19 @@
 #include <utility>
 #include <vector>
 
-#include "apps/vermilion-guard/drive_finder.h"
-#include "apps/vermilion-guard/secure_lock.h"
+#include "apps/madder-guard/drive_finder.h"
+#include "apps/madder-guard/secure_lock.h"
 #include "lock_fixture.h"
 #include "test_loop.h"
 
 namespace {
 
-using vermilion::DriveFinder;
-using vermilion::DriveFinderTimes;
-using vermilion::DriveScan;
-using vermilion::DriveUsers;
-using vermilion::LockReason;
-using vermilion::Result;
+using madder::DriveFinder;
+using madder::DriveFinderTimes;
+using madder::DriveScan;
+using madder::DriveUsers;
+using madder::LockReason;
+using madder::Result;
 
 constexpr DriveFinderTimes kShort{100, 50, 1000, 300};
 
@@ -53,8 +53,7 @@ struct Looks : std::enable_shared_from_this<Looks> {
                 if (pid <= self->others) {
                     return DriveUsers();
                 }
-                return DriveUsers{
-                    {{pid, "p" + std::to_string(pid), 1, vermilion::kHoldFile}}, 0, 0};
+                return DriveUsers{{{pid, "p" + std::to_string(pid), 1, madder::kHoldFile}}, 0, 0};
             };
             return Result<DriveScan>::ok(scan);
         };
@@ -77,7 +76,7 @@ struct Looks : std::enable_shared_from_this<Looks> {
 
 std::vector<pid_t> pids_of(const DriveUsers& found) {
     std::vector<pid_t> pids;
-    for (const vermilion::DriveUser& user : found.users) {
+    for (const madder::DriveUser& user : found.users) {
         pids.push_back(user.pid);
     }
     return pids;
@@ -115,7 +114,7 @@ TEST(DriveFinderTest, AScanWhereAllHangsEndsInItsTimeWithFewThreads) {
         EXPECT_GT(found.value().hidden, 0);
         EXPECT_LT(g_get_monotonic_time() - start, 10 * 1000 * 1000); // 1 s, and a loaded computer
     }
-    EXPECT_EQ(looks->out, static_cast<int>(vermilion::kMostHungLooks));
+    EXPECT_EQ(looks->out, static_cast<int>(madder::kMostHungLooks));
     looks->go();
 }
 
@@ -180,13 +179,13 @@ class HungScanTest : public guard_test::LockTest, public testing::WithParamInter
 TEST_P(HungScanTest, HoldsNoLock) {
     const auto looks = std::make_shared<Looks>(3, std::vector<pid_t>{1, 2, 3});
     const auto finder = std::make_shared<DriveFinder>(looks->start(), kShort);
-    vermilion::LockTools tools = tools_->tools();
+    madder::LockTools tools = tools_->tools();
     tools.find_users = [finder](const std::vector<dev_t>& devices, bool hurried) {
         return finder->find(devices, hurried);
     };
     fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.DeviceBusy", "busy");
-    vermilion::SecureLock lock(request(GetParam()), services(), tools, guard_test::kShortTimes);
-    lock.start([](const vermilion::SecureLockReport&) {});
+    madder::SecureLock lock(request(GetParam()), services(), tools, guard_test::kShortTimes);
+    lock.start([](const madder::SecureLockReport&) {});
     EXPECT_TRUE(guard_test::iterate_until([&lock] { return lock.report().locked; }, 8000));
     EXPECT_FALSE(fake_->has(container_.cleartext));
     looks->go();
@@ -201,14 +200,14 @@ TEST_P(HungScanTest, FindsTheHolderAtTheEndOfALongList) {
     looks->others = 59;
     const auto finder = std::make_shared<DriveFinder>(
         looks->start(), DriveFinderTimes{100, 100, 250, 250}); // each scan is cut short
-    vermilion::LockTools tools = tools_->tools();
+    madder::LockTools tools = tools_->tools();
     tools.find_users = [finder](const std::vector<dev_t>& devices, bool hurried) {
         return finder->find(devices, hurried);
     };
     std::atomic<bool> ended{false};
     tools.end_users = [&ended, looks, this, end = tools.end_users](
-                          const std::vector<vermilion::DriveUser>& users, int grace_ms) {
-        for (const vermilion::DriveUser& user : users) {
+                          const std::vector<madder::DriveUser>& users, int grace_ms) {
+        for (const madder::DriveUser& user : users) {
             if (user.pid == 60) {
                 ended = true;
                 looks->others = 60; // it has gone
@@ -217,10 +216,10 @@ TEST_P(HungScanTest, FindsTheHolderAtTheEndOfALongList) {
         return end(users, grace_ms);
     };
     fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.DeviceBusy", "busy");
-    vermilion::SecureLock lock(request(GetParam()), services(), tools, guard_test::kShortTimes);
+    madder::SecureLock lock(request(GetParam()), services(), tools, guard_test::kShortTimes);
     std::vector<unsigned> causes;
-    lock.start([&causes, &ended](const vermilion::SecureLockReport& report) {
-        if (report.stage == vermilion::SecureLockStage::Pending && !ended) {
+    lock.start([&causes, &ended](const madder::SecureLockReport& report) {
+        if (report.stage == madder::SecureLockStage::Pending && !ended) {
             causes.push_back(report.causes);
         }
     });
@@ -228,7 +227,7 @@ TEST_P(HungScanTest, FindsTheHolderAtTheEndOfALongList) {
     EXPECT_TRUE(ended);
     ASSERT_FALSE(causes.empty());
     for (const unsigned cause : causes) {
-        EXPECT_EQ(cause, vermilion::kStillLooking);
+        EXPECT_EQ(cause, madder::kStillLooking);
     }
     looks->go();
 }

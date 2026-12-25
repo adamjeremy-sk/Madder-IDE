@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// user.vpf: its list, its tabs and folders, and a text that always reads back.
+// user.xml: its list, its tabs and folders, and a text that always reads back.
 
 #include "project/user_file.h"
 
@@ -13,20 +13,20 @@
 #include <utility>
 #include <vector>
 
-#include "core/result.h"
 #include "project/project_format.h"
 #include "project/project_token.h"
+#include "project/result.h"
 #include "project/user_seal.h"
 #include "project/xml_allowlist.h"
 #include "project/xml_messages.h"
 #include "project/xml_tree.h"
 #include "project/xml_writer.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
-// The list of format 1: everything user.vpf may hold. A rule that does not say so is not required
+// The list of format 1: everything user.xml may hold. A rule that does not say so is not required
 // and may be missing, as XmlAttributeRule and XmlElementRule begin.
 XmlElementRule user_rule() {
     XmlElementRule user;
@@ -220,4 +220,4 @@ Result<std::string> user_file_text(const UserFile& file) {
     return Result<std::string>::ok(seal_text(std::move(text.value()), file.token));
 }
 
-} // namespace vermilion
+} // namespace madder

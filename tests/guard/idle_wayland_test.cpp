@@ -26,9 +26,9 @@
 
 #include <wayland-client.h>
 
-#include "apps/vermilion-guard/idle_wayland.h"
-#include "apps/vermilion-guard/wayland_limits.h"
-#include "apps/vermilion-guard/worker_task.h"
+#include "apps/madder-guard/idle_wayland.h"
+#include "apps/madder-guard/wayland_limits.h"
+#include "apps/madder-guard/worker_task.h"
 #include "idle_told.h"
 #include "test_loop.h"
 #include "test_server.h"
@@ -39,11 +39,11 @@ using guard_test::events_into;
 using guard_test::iterate_for;
 using guard_test::iterate_until;
 using guard_test::Told;
-using vermilion::IdleSourceEvents;
-using vermilion::Status;
-using vermilion::WaylandIdleSource;
-using vermilion::WaylandIdleState;
-using vermilion::WaylandNotice;
+using madder::IdleSourceEvents;
+using madder::Status;
+using madder::WaylandIdleSource;
+using madder::WaylandIdleState;
+using madder::WaylandNotice;
 
 constexpr std::int64_t kMs = 1000; // a millisecond in microseconds
 constexpr const char* kLostReason = "The Wayland display closed its connection";
@@ -67,14 +67,14 @@ struct StateCase {
 class WaylandStateTest : public ::testing::TestWithParam<StateCase> {};
 
 TEST_P(WaylandStateTest, FollowsTheNotices) {
-    WaylandIdleState state = vermilion::wayland_start_state(GetParam().asked_us);
+    WaylandIdleState state = madder::wayland_start_state(GetParam().asked_us);
     for (const Step& step : GetParam().steps) {
         if (step.kind != Step::Look) {
             const WaylandNotice notices[] = {WaylandNotice::Idled, WaylandNotice::Idled,
                                              WaylandNotice::Resumed, WaylandNotice::Answered};
-            state = vermilion::next_wayland_state(state, notices[step.kind], step.at_us);
+            state = madder::next_wayland_state(state, notices[step.kind], step.at_us);
         }
-        EXPECT_EQ(vermilion::wayland_last_input_us(state, step.at_us), step.last_input_us)
+        EXPECT_EQ(madder::wayland_last_input_us(state, step.at_us), step.last_input_us)
             << "at " << step.at_us;
         EXPECT_EQ(state.idle, step.idle) << "at " << step.at_us;
     }
@@ -141,7 +141,7 @@ class WaylandIdleSourceTest : public guard_test::ServerFolderTest {
 protected:
     // Starts a source on `display` in the runtime folder `runtime_dir` and waits for its answer.
     void start(const std::string& display, const std::string& runtime_dir,
-               int limit_ms = vermilion::kDisplayOpenMs) {
+               int limit_ms = madder::kDisplayOpenMs) {
         told_ = Told{};
         source_ = std::make_unique<WaylandIdleSource>(display, runtime_dir, limit_ms);
         source_->start(events_into(told_));
@@ -215,9 +215,9 @@ TEST_F(WaylandIdleSourceTest, OpensTheDisplayOnAThreadOfItsOwn) {
     WaylandIdleSource source("wayland-8", root_, 1000);
     Told told;
     source.start(events_into(told));
-    EXPECT_TRUE(iterate_until([] { return threads_named("vermilion-open") == 1; }, 500));
+    EXPECT_TRUE(iterate_until([] { return threads_named("madder-open") == 1; }, 500));
     EXPECT_TRUE(iterate_until([&told] { return told.answered; }, 5000));
-    EXPECT_TRUE(iterate_until([] { return threads_named("vermilion-open") == 0; }, 5000));
+    EXPECT_TRUE(iterate_until([] { return threads_named("madder-open") == 0; }, 5000));
 }
 
 // A socket that takes the connection and closes it before any answer: refused, not stopped.
@@ -284,7 +284,7 @@ protected:
     void start_on_compositor() {
         ASSERT_TRUE(compositor_.start_compositor(root_ + "/wayland-5"));
         told_ = Told{};
-        source_ = std::make_unique<WaylandIdleSource>("wayland-5", root_, vermilion::kDisplayOpenMs,
+        source_ = std::make_unique<WaylandIdleSource>("wayland-5", root_, madder::kDisplayOpenMs,
                                                       200, 150);
         source_->start(events_into(told_));
         ASSERT_TRUE(iterate_until([this] { return told_.answered; }, 10000));
@@ -342,16 +342,16 @@ int open_descriptors() {
 }
 
 TEST(WaylandLimits, AtMostTenLogLinesAMinute) {
-    vermilion::WaylandLogWindow window;
+    madder::WaylandLogWindow window;
     const std::int64_t minute = 60 * 1000 * kMs;
     int written = 0;
     for (int i = 0; i < 100; ++i) {
-        written += vermilion::wayland_log_allowed(window, 5 * kMs + i * kMs) ? 1 : 0;
+        written += madder::wayland_log_allowed(window, 5 * kMs + i * kMs) ? 1 : 0;
     }
-    EXPECT_EQ(written, vermilion::kWaylandLogLines);
-    EXPECT_FALSE(vermilion::wayland_log_allowed(window, 5 * kMs + minute - 1));
-    EXPECT_TRUE(vermilion::wayland_log_allowed(window, 5 * kMs + minute));
-    EXPECT_TRUE(vermilion::wayland_log_allowed(window, 0)); // a clock that went back starts again
+    EXPECT_EQ(written, madder::kWaylandLogLines);
+    EXPECT_FALSE(madder::wayland_log_allowed(window, 5 * kMs + minute - 1));
+    EXPECT_TRUE(madder::wayland_log_allowed(window, 5 * kMs + minute));
+    EXPECT_TRUE(madder::wayland_log_allowed(window, 0)); // a clock that went back starts again
 }
 
 // Sends `bytes` bytes to `socket`, with `count` descriptors of its own when that is not 0.
@@ -380,7 +380,7 @@ void send_bytes(int socket, std::size_t bytes, int count) {
 TEST(WaylandLimits, SeesADescriptorInAnyMessageThatWaits) {
     int ends[2];
     ASSERT_EQ(::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends), 0);
-    const auto waits = [&ends] { return vermilion::wayland_descriptor_waits(ends[0]); };
+    const auto waits = [&ends] { return madder::wayland_descriptor_waits(ends[0]); };
     char data[64];
     EXPECT_FALSE(waits());
     send_bytes(ends[1], 12, 0);
@@ -397,14 +397,14 @@ TEST(WaylandLimits, SeesADescriptorInAnyMessageThatWaits) {
 // A display that has sent more than one read takes: the read ends at its limit, whatever the
 // libwayland (a later one would go on while there is more).
 TEST(WaylandLimits, OneReadOfADisplayTakesNoMoreThanItsLimit) {
-    vermilion::quiet_wayland_log();
+    madder::quiet_wayland_log();
     int ends[2];
     ASSERT_EQ(::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends), 0);
     wl_display* display = wl_display_connect_to_fd(ends[0]); // owns ends[0]
     ASSERT_NE(display, nullptr);
-    vermilion::limit_wayland_reads(display);
+    madder::limit_wayland_reads(display);
     std::vector<std::uint32_t> events;
-    while (events.size() * sizeof(std::uint32_t) < 3 * vermilion::kWaylandReadBytes) {
+    while (events.size() * sizeof(std::uint32_t) < 3 * madder::kWaylandReadBytes) {
         events.insert(events.end(), {1, (12u << 16) | 1u, 0xff000000u}); // delete_id of no object
     }
     const int sent = static_cast<int>(events.size() * sizeof(std::uint32_t));
@@ -414,14 +414,14 @@ TEST(WaylandLimits, OneReadOfADisplayTakesNoMoreThanItsLimit) {
     int left = 0;
     ASSERT_EQ(::ioctl(ends[0], FIONREAD, &left), 0);
     EXPECT_LT(left, sent);
-    EXPECT_GE(left, sent - static_cast<int>(vermilion::kWaylandReadBytes));
+    EXPECT_GE(left, sent - static_cast<int>(madder::kWaylandReadBytes));
     wl_display_disconnect(display);
     ::close(ends[1]);
 }
 
 TEST_F(WaylandCompositorTest, StopsWhenTheDisplayPushesDescriptorsItNeverAskedFor) {
     bool ready = false; // GTask's pool (where the copies are closed) made before the count
-    vermilion::run_on_worker([] {}, [&ready] { ready = true; });
+    madder::run_on_worker([] {}, [&ready] { ready = true; });
     ASSERT_TRUE(iterate_until([&ready] { return ready; }, 2000));
     start_on_compositor();
     const int before = open_descriptors();

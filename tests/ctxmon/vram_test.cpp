@@ -18,13 +18,13 @@
 
 #include "ctxmon/core/vram.h"
 
-using vermilion::ctxmon::fmt_gib;
-using vermilion::ctxmon::GpuVendor;
-using vermilion::ctxmon::parse_nvidia_smi;
-using vermilion::ctxmon::read_vram_sysfs;
-using vermilion::ctxmon::vendor_key;
-using vermilion::ctxmon::vendor_label;
-using vermilion::ctxmon::VramInfo;
+using madder::ctxmon::fmt_gib;
+using madder::ctxmon::GpuVendor;
+using madder::ctxmon::parse_nvidia_smi;
+using madder::ctxmon::read_vram_sysfs;
+using madder::ctxmon::vendor_key;
+using madder::ctxmon::vendor_label;
+using madder::ctxmon::VramInfo;
 
 namespace {
 

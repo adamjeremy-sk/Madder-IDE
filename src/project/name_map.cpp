@@ -12,7 +12,7 @@
 #include "core/regular_file.h"
 #include "project/elf_build_id.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -134,7 +134,7 @@ Result<NameMap> parse_name_map(std::string_view text) {
 }
 
 Result<NameMap> read_name_map(const std::string& map_path, int program_fd) {
-    RegularFile file;
+    vermilion::RegularFile file;
     if (Status opened = file.open(map_path); !opened) {
         return unreadable(map_path, opened.error());
     }
@@ -169,4 +169,4 @@ Result<NameMap> read_name_map(const std::string& map_path, int program_fd) {
     return map;
 }
 
-} // namespace vermilion
+} // namespace madder

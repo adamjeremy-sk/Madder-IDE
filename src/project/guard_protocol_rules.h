@@ -16,7 +16,7 @@
 #include "project/container_name.h"
 #include "project/guard_protocol.h"
 
-namespace vermilion {
+namespace madder {
 
 // A method's or a signal's name and the type of its arguments.
 struct GuardMessageRule {
@@ -104,4 +104,4 @@ auto guard_ide_folders(Ide& ide) {
                                                         {"state_dir", &ide.state_dir}}};
 }
 
-} // namespace vermilion
+} // namespace madder

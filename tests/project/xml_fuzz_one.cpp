@@ -10,8 +10,8 @@
 #include <optional>
 #include <string_view>
 
-#include "core/result.h"
 #include "project/project_file.h"
+#include "project/result.h"
 #include "project/user_file.h"
 #include "project/user_seal.h"
 #include "project/xml_allowlist.h"
@@ -19,7 +19,7 @@
 #include "project/xml_tree.h"
 #include "project/xml_writer.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -57,23 +57,23 @@ bool fit_to_show(const std::string& message) {
     return true;
 }
 
-// The input as project.vpf.
+// The input as project.xml.
 std::string project_file_one(std::string_view bytes) {
-    const Result<ProjectFile> file = parse_project_file(bytes, "fuzz.vpf");
+    const Result<ProjectFile> file = parse_project_file(bytes, "fuzz.xml");
     if (!file.is_ok()) {
         return fit_to_show(file.error().message) ? std::string()
-                                                 : "a project.vpf refusal not fit to show";
+                                                 : "a project.xml refusal not fit to show";
     }
     if (!is_project_name(file.value().name)) {
-        return "project.vpf gave a name that is none";
+        return "project.xml gave a name that is none";
     }
     const Result<std::string> text = project_file_text(file.value().name);
     if (!text.is_ok()) {
-        return "project.vpf's name was not written: " + text.error().message;
+        return "project.xml's name was not written: " + text.error().message;
     }
-    const Result<ProjectFile> again = parse_project_file(text.value(), "fuzz.vpf");
+    const Result<ProjectFile> again = parse_project_file(text.value(), "fuzz.xml");
     if (!again.is_ok() || again.value().name != file.value().name) {
-        return "project.vpf's name did not come back";
+        return "project.xml's name did not come back";
     }
     return std::string();
 }
@@ -84,21 +84,21 @@ bool holds_own_seal(const std::string& text) {
     return seal.has_value() && is_sealed_by(*seal, kToken);
 }
 
-// The input as user.vpf.
+// The input as user.xml.
 std::string user_file_one(std::string_view bytes) {
     // Wherever a seal is found, one can be made that fits.
     if (find_seal(bytes).has_value() && !holds_own_seal(seal_text(std::string(bytes), kToken))) {
         return "a seal was not found where it was made";
     }
-    const Result<UserFile> file = parse_user_file(bytes, "fuzz.vpf");
+    const Result<UserFile> file = parse_user_file(bytes, "fuzz.xml");
     if (!file.is_ok()) {
         return fit_to_show(file.error().message) ? std::string()
-                                                 : "a user.vpf refusal not fit to show";
+                                                 : "a user.xml refusal not fit to show";
     }
     for (const auto* paths : {&file.value().tabs, &file.value().folders}) {
         for (const std::string& path : *paths) {
             if (!is_user_path(path)) {
-                return "user.vpf gave a path it cannot hold";
+                return "user.xml gave a path it cannot hold";
             }
         }
     }
@@ -106,19 +106,19 @@ std::string user_file_one(std::string_view bytes) {
     kept.token = kToken;
     const Result<std::string> text = user_file_text(kept);
     if (!text.is_ok()) {
-        return "user.vpf was not written: " + text.error().message;
+        return "user.xml was not written: " + text.error().message;
     }
     if (!holds_own_seal(text.value())) {
-        return "user.vpf was written without its seal";
+        return "user.xml was written without its seal";
     }
-    Result<UserFile> again = parse_user_file(text.value(), "fuzz.vpf");
+    Result<UserFile> again = parse_user_file(text.value(), "fuzz.xml");
     if (!again.is_ok()) {
-        return "user.vpf did not read back: " + again.error().message;
+        return "user.xml did not read back: " + again.error().message;
     }
     again.value().token = kToken;
     // Only a file near the limit loses paths when it is laid out anew.
     if (bytes.size() <= 256 * 1024 && again.value() != kept) {
-        return "user.vpf did not come back the same";
+        return "user.xml did not come back the same";
     }
     return std::string();
 }
@@ -133,12 +133,12 @@ std::string xml_fuzz_one(const std::uint8_t* data, std::size_t size) {
             return problem;
         }
     }
-    const Result<XmlDocument> read = read_xml(bytes, "fuzz.vpf", limits);
+    const Result<XmlDocument> read = read_xml(bytes, "fuzz.xml", limits);
     if (!read.is_ok()) {
         return fit_to_show(read.error().message) ? std::string() : "a refusal not fit to show";
     }
     for (XmlUnknown mode : {XmlUnknown::Refuse, XmlUnknown::Skip}) {
-        const Status checked = check_xml(read.value(), sample_rule(), mode, "fuzz.vpf");
+        const Status checked = check_xml(read.value(), sample_rule(), mode, "fuzz.xml");
         if (!checked.is_ok() && !fit_to_show(checked.error().message)) {
             return "an allowlist failure not fit to show";
         }
@@ -147,7 +147,7 @@ std::string xml_fuzz_one(const std::uint8_t* data, std::size_t size) {
     if (!first.is_ok()) {
         return "the writer refused a tree the reader made: " + first.error().message;
     }
-    const Result<XmlDocument> again = read_xml(first.value(), "fuzz.vpf", limits);
+    const Result<XmlDocument> again = read_xml(first.value(), "fuzz.xml", limits);
     if (!again.is_ok()) {
         return "the written text did not read back: " + again.error().message;
     }
@@ -161,4 +161,4 @@ std::string xml_fuzz_one(const std::uint8_t* data, std::size_t size) {
     return std::string();
 }
 
-} // namespace vermilion
+} // namespace madder

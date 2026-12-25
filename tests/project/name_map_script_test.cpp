@@ -37,8 +37,8 @@ __attribute__((noinline)) int take_backtrace_here(void** frames, int size) {
 
 namespace {
 
-using vermilion::MapsEntry;
-using vermilion::NameMap;
+using madder::MapsEntry;
+using madder::NameMap;
 
 class NameMapScriptTest : public project_test::FolderTest {
 protected:
@@ -65,7 +65,7 @@ protected:
 
     // Runs the script on `exe` into `out`: its exit status, or -1 when it could not be run.
     static int run_script(const std::string& exe, const std::string& out) {
-        const gchar* argv[] = {VERMILION_NAME_MAP_SCRIPT, exe.c_str(), out.c_str(), nullptr};
+        const gchar* argv[] = {MADDER_NAME_MAP_SCRIPT, exe.c_str(), out.c_str(), nullptr};
         gint status = 0;
         if (!g_spawn_sync(nullptr, const_cast<gchar**>(argv), nullptr, G_SPAWN_STDERR_TO_DEV_NULL,
                           nullptr, nullptr, nullptr, nullptr, &status, nullptr)) {
@@ -77,7 +77,7 @@ protected:
     // The map of the test program, made by the script and read back.
     std::optional<NameMap> own_map() {
         EXPECT_EQ(run_script(self_, at("self.names")), 0);
-        auto map = vermilion::read_name_map(at("self.names"), program_);
+        auto map = madder::read_name_map(at("self.names"), program_);
         EXPECT_TRUE(map) << map.error().message;
         if (!map) {
             return std::nullopt;
@@ -90,9 +90,9 @@ protected:
     std::string name_of(const NameMap& map, std::uint64_t address) {
         std::ifstream in("/proc/self/maps");
         const std::string text((std::istreambuf_iterator<char>(in)), {});
-        const auto maps = vermilion::parse_process_maps(text);
+        const auto maps = madder::parse_process_maps(text);
         EXPECT_TRUE(maps) << maps.error().message;
-        const auto place = maps ? vermilion::locate(maps.value(), address) : std::nullopt;
+        const auto place = maps ? madder::locate(maps.value(), address) : std::nullopt;
         if (!place || place->path != self_) {
             return "";
         }
@@ -107,7 +107,7 @@ protected:
 TEST_F(NameMapScriptTest, MapsTheTestProgramWithItsBuildId) {
     const std::optional<NameMap> map = own_map();
     ASSERT_TRUE(map);
-    const auto id = vermilion::elf_build_id(program_);
+    const auto id = madder::elf_build_id(program_);
     ASSERT_TRUE(id);
     EXPECT_EQ(map->build_id(), id.value());
     EXPECT_GT(map->size(), 1000u);
@@ -157,14 +157,14 @@ TEST_F(NameMapScriptTest, ShortensANameLongerThanTheGuardReads) {
     ASSERT_EQ(::chmod(at("nm").c_str(), 0755), 0);
     const std::string nm = "NM=" + at("nm");
     const std::string out = at("long.names");
-    const gchar* argv[] = {VERMILION_NAME_MAP_SCRIPT, self_.c_str(), out.c_str(), nullptr};
+    const gchar* argv[] = {MADDER_NAME_MAP_SCRIPT, self_.c_str(), out.c_str(), nullptr};
     const gchar* envp[] = {nm.c_str(), "PATH=/usr/bin:/bin", nullptr};
     gint status = -1;
     ASSERT_TRUE(g_spawn_sync(nullptr, const_cast<gchar**>(argv), const_cast<gchar**>(envp),
                              G_SPAWN_STDERR_TO_DEV_NULL, nullptr, nullptr, nullptr, nullptr,
                              &status, nullptr));
     ASSERT_TRUE(WIFEXITED(status) && WEXITSTATUS(status) == 0) << status;
-    const auto map = vermilion::read_name_map(out, program_);
+    const auto map = madder::read_name_map(out, program_);
     ASSERT_TRUE(map) << map.error().message;
     ASSERT_TRUE(map.value().lookup(0x1000));
     EXPECT_EQ(map.value().lookup(0x1000)->name, std::string(4092, 'f') + "...");

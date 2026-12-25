@@ -8,9 +8,9 @@
 #include <cstddef>
 #include <string>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The most program headers looked at, and the most bytes of notes read, in one file.
 inline constexpr std::size_t kElfMaxProgramHeaders = 128;
@@ -28,4 +28,4 @@ inline constexpr std::size_t kElfMaxBuildIdBytes = 64;
 // is not a 64-bit little-endian ELF file" or "it has no build ID", for the caller's message.
 Result<std::string> elf_build_id(int fd);
 
-} // namespace vermilion
+} // namespace madder

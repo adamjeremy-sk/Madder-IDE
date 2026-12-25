@@ -13,7 +13,7 @@
 #include "project/container_name.h"
 #include "project/header_backup.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -103,4 +103,4 @@ Result<HeaderSettled> settle_header(const ContainerFile& file, const LuksFloor& 
     return Result<HeaderSettled>::err({kHeaderBackupDiffersReason});
 }
 
-} // namespace vermilion
+} // namespace madder

@@ -7,7 +7,7 @@
 #include <optional>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 // One sample of a history: a time in seconds and a value, or no value for a gap in the line.
 struct GraphPoint {
@@ -40,4 +40,4 @@ double nice_max(double v, double minimum = 10.0);
 double graph_span(const std::vector<GraphPoint>& points, double now, double window,
                   double minimum = 60.0);
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

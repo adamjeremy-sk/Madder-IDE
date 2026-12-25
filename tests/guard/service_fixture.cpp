@@ -25,8 +25,8 @@ GDBusConnection* connect_to(const char* address) {
 
 } // namespace
 
-vermilion::GuardTimes short_guard_times() {
-    vermilion::GuardTimes times;
+madder::GuardTimes short_guard_times() {
+    madder::GuardTimes times;
     times.answer_ms = 300;
     times.sleep_answer_ms = 200;
     times.sleep_unknown_ms = 200;
@@ -39,7 +39,7 @@ vermilion::GuardTimes short_guard_times() {
     return times;
 }
 
-void FakeIdleSource::start(vermilion::IdleSourceEvents events) {
+void FakeIdleSource::start(madder::IdleSourceEvents events) {
     events_ = std::move(events);
     last_input_us_ = g_get_monotonic_time();
     g_idle_add(
@@ -47,7 +47,7 @@ void FakeIdleSource::start(vermilion::IdleSourceEvents events) {
             auto* source = static_cast<FakeIdleSource*>(self);
             source->working_ = true;
             if (source->events_.started) {
-                source->events_.started(vermilion::ok_status());
+                source->events_.started(madder::ok_status());
             }
             return G_SOURCE_REMOVE;
         },
@@ -73,8 +73,8 @@ void ServiceTest::SetUp() {
     setup_.runtime_dir = at("run");
     setup_.folders = folders();
     setup_.tools = tools_->tools();
-    setup_.idle = [](vermilion::IdleKind, const vermilion::GuardIde&) {
-        return std::unique_ptr<vermilion::IdleSource>(std::make_unique<FakeIdleSource>());
+    setup_.idle = [](madder::IdleKind, const madder::GuardIde&) {
+        return std::unique_ptr<madder::IdleSource>(std::make_unique<FakeIdleSource>());
     };
     setup_.times = short_guard_times();
     make_folder("run");
@@ -99,13 +99,13 @@ void ServiceTest::TearDown() {
 }
 
 void ServiceTest::start_service() {
-    service_ = std::make_unique<vermilion::GuardService>(setup_, services());
+    service_ = std::make_unique<madder::GuardService>(setup_, services());
     ASSERT_TRUE(service_->start());
 }
 
-void ServiceTest::start_ide(vermilion::GuardIde ide) {
+void ServiceTest::start_ide(madder::GuardIde ide) {
     ide.version = "9.9-test";
-    vermilion::GuardClientEvents on;
+    madder::GuardClientEvents on;
     on.refused = [this](const std::string& digits, const std::string& reason) {
         log_.push_back("refused " + digits + ": " + reason);
     };
@@ -117,8 +117,8 @@ void ServiceTest::start_ide(vermilion::GuardIde ide) {
         log_.push_back(line);
     };
     on.countdown_cancelled = [this] { log_.push_back("cancelled"); };
-    on.lock_now = [this](vermilion::GuardLockReason reason, std::uint32_t serial) {
-        log_.push_back(std::string("lock_now ") + vermilion::guard_lock_reason_name(reason));
+    on.lock_now = [this](madder::GuardLockReason reason, std::uint32_t serial) {
+        log_.push_back(std::string("lock_now ") + madder::guard_lock_reason_name(reason));
         last_serial_ = serial;
         if (answer_) {
             client_->answer(serial);
@@ -128,7 +128,7 @@ void ServiceTest::start_ide(vermilion::GuardIde ide) {
         log_.push_back("locked " + digits + (locked ? " yes " : " no ") + message);
     };
     on.cover = [this] { log_.push_back("cover"); };
-    client_ = std::make_unique<vermilion::GuardClient>(ide_bus_, ide, std::move(on));
+    client_ = std::make_unique<madder::GuardClient>(ide_bus_, ide, std::move(on));
     ASSERT_TRUE(iterate_until([this] { return client_->registered(); }, 10000));
 }
 
@@ -174,9 +174,8 @@ std::string ServiceTest::raw_call(const char* method, GVariant* arguments, GUnix
         std::string error;
     } outcome;
     g_dbus_connection_call_with_unix_fd_list(
-        other_bus_, vermilion::kGuardBusName, vermilion::kGuardObjectPath,
-        vermilion::kGuardInterface, method, arguments, nullptr, G_DBUS_CALL_FLAGS_NONE, 5000, fds,
-        nullptr,
+        other_bus_, madder::kGuardBusName, madder::kGuardObjectPath, madder::kGuardInterface,
+        method, arguments, nullptr, G_DBUS_CALL_FLAGS_NONE, 5000, fds, nullptr,
         [](GObject* source, GAsyncResult* result, gpointer data) {
             auto* outcome = static_cast<Outcome*>(data);
             g_autoptr(GError) error = nullptr;

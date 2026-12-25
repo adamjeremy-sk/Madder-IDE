@@ -4,8 +4,8 @@
 
 #pragma once
 
-namespace vermilion {
+namespace madder {
 
 const char* agent_name();
 
-} // namespace vermilion
+} // namespace madder

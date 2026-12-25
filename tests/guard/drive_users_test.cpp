@@ -4,7 +4,7 @@
 // test's folder, children of hidden or other accounts only counted, and a /proc built in the
 // test's folder for each kind of hold, exactly.
 
-#include "apps/vermilion-guard/drive_users.h"
+#include "apps/madder-guard/drive_users.h"
 
 #include <gtest/gtest.h>
 #include <sched.h>
@@ -23,8 +23,8 @@ namespace {
 using guard_test::ChildPlan;
 using guard_test::Hold;
 using guard_test::user_of;
-using vermilion::DriveUsers;
-using vermilion::find_drive_users;
+using madder::DriveUsers;
+using madder::find_drive_users;
 
 class DriveUsersTest : public guard_test::ChildrenTest {};
 
@@ -36,10 +36,10 @@ TEST_F(DriveUsersTest, FindsTheTestsChildrenByWhatHoldsTheFolder) {
         unsigned hold;
     };
     const Case cases[] = {
-        {{Hold::Folder, root_, "held (by) me"}, vermilion::kHoldFolder},
-        {{Hold::File, at("open")}, vermilion::kHoldFile},
-        {{Hold::Map, at("mapped")}, vermilion::kHoldMap},
-        {{Hold::Socket, at("socket")}, vermilion::kHoldSocket},
+        {{Hold::Folder, root_, "held (by) me"}, madder::kHoldFolder},
+        {{Hold::File, at("open")}, madder::kHoldFile},
+        {{Hold::Map, at("mapped")}, madder::kHoldMap},
+        {{Hold::Socket, at("socket")}, madder::kHoldSocket},
     };
     std::vector<pid_t> pids;
     for (const Case& one : cases) {
@@ -50,14 +50,14 @@ TEST_F(DriveUsersTest, FindsTheTestsChildrenByWhatHoldsTheFolder) {
     ASSERT_TRUE(found) << found.error().message;
     for (std::size_t i = 0; i < pids.size(); ++i) {
         SCOPED_TRACE(i);
-        const vermilion::DriveUser* user = user_of(found.value().users, pids[i]);
+        const madder::DriveUser* user = user_of(found.value().users, pids[i]);
         ASSERT_NE(user, nullptr);
         if (own_device_) {
             EXPECT_EQ(user->holds, cases[i].hold);
         } else { // the test's working folder or program may hold the device too
             EXPECT_NE(user->holds & cases[i].hold, 0u);
         }
-        EXPECT_EQ(user->start_time, vermilion::read_proc_stat("/proc", pids[i])->start_time);
+        EXPECT_EQ(user->start_time, madder::read_proc_stat("/proc", pids[i])->start_time);
     }
     EXPECT_EQ(user_of(found.value().users, pids[0])->comm, "held (by) me");
     EXPECT_EQ(user_of(found.value().users, ::getpid()), nullptr);
@@ -76,9 +76,9 @@ TEST_F(DriveUsersTest, FindsAChildWhoseHoldIsOnlyInASecondThread) {
         unsigned hold;
     };
     const Case cases[] = {
-        {{Hold::ThreadFolder, root_}, vermilion::kHoldFolder},
-        {{Hold::ThreadFile, at("open")}, vermilion::kHoldFile},
-        {{Hold::LeaderGone, at("open")}, vermilion::kHoldFile},
+        {{Hold::ThreadFolder, root_}, madder::kHoldFolder},
+        {{Hold::ThreadFile, at("open")}, madder::kHoldFile},
+        {{Hold::LeaderGone, at("open")}, madder::kHoldFile},
     };
     std::vector<pid_t> pids;
     for (const Case& one : cases) {
@@ -89,7 +89,7 @@ TEST_F(DriveUsersTest, FindsAChildWhoseHoldIsOnlyInASecondThread) {
     ASSERT_TRUE(found) << found.error().message;
     for (std::size_t i = 0; i < pids.size(); ++i) {
         SCOPED_TRACE(i);
-        const vermilion::DriveUser* user = user_of(found.value().users, pids[i]);
+        const madder::DriveUser* user = user_of(found.value().users, pids[i]);
         ASSERT_NE(user, nullptr);
         EXPECT_EQ(user->holds, cases[i].hold);
     }
@@ -127,7 +127,7 @@ TEST_F(DriveUsersTest, OnlyCountsTheHoldersOfAnotherAccount) {
 TEST_F(DriveUsersTest, RefusesTheDeviceZero) {
     // Every process has maps of no file, device 0:0: the device 0 would name them all.
     const std::string refused =
-        std::string("Could not look at the running programs: ") + vermilion::kNoDeviceReason;
+        std::string("Could not look at the running programs: ") + madder::kNoDeviceReason;
     const auto zero = find_drive_users(0, ::getuid());
     ASSERT_FALSE(zero);
     EXPECT_EQ(zero.error().message, refused);
@@ -194,10 +194,10 @@ protected:
 
 TEST_F(FakeProcTest, FindsEachKindOfHoldExactly) {
     make_file("held", "text");
-    using vermilion::kHoldFile;
-    using vermilion::kHoldFolder;
-    using vermilion::kHoldMap;
-    using vermilion::kHoldRoot;
+    using madder::kHoldFile;
+    using madder::kHoldFolder;
+    using madder::kHoldMap;
+    using madder::kHoldRoot;
     const FakeProcess processes[] = {
         {"101", "on", "off", {}, "off", true, kHoldFolder},
         {"102", "off", "on", {}, "off", true, kHoldRoot},
@@ -217,7 +217,7 @@ TEST_F(FakeProcTest, FindsEachKindOfHoldExactly) {
     const auto found = find_drive_users(device_, ::getuid(), at("proc"));
     ASSERT_TRUE(found) << found.error().message;
     std::map<pid_t, unsigned> seen;
-    for (const vermilion::DriveUser& user : found.value().users) {
+    for (const madder::DriveUser& user : found.value().users) {
         seen[user.pid] = user.holds;
         EXPECT_EQ(user.comm, "comm " + std::to_string(user.pid));
         EXPECT_EQ(user.start_time, static_cast<std::uint64_t>(user.pid) * 100);
@@ -247,10 +247,10 @@ struct FakeThread {
 
 TEST_F(FakeProcTest, FindsWhatEachThreadHolds) {
     make_file("held", "text");
-    using vermilion::kHoldFile;
-    using vermilion::kHoldFolder;
-    using vermilion::kHoldMap;
-    using vermilion::kHoldRoot;
+    using madder::kHoldFile;
+    using madder::kHoldFolder;
+    using madder::kHoldMap;
+    using madder::kHoldRoot;
     const FakeThread threads[] = {
         {"201", "on", "off", {}, "off", "off", kHoldFolder},
         {"202", "off", "on", {}, "off", "off", kHoldRoot},
@@ -273,7 +273,7 @@ TEST_F(FakeProcTest, FindsWhatEachThreadHolds) {
     const auto found = find_drive_users(device_, ::getuid(), at("proc"));
     ASSERT_TRUE(found) << found.error().message;
     std::map<pid_t, unsigned> seen;
-    for (const vermilion::DriveUser& user : found.value().users) {
+    for (const madder::DriveUser& user : found.value().users) {
         seen[user.pid] = user.holds;
     }
     EXPECT_EQ(seen, expected);
@@ -304,11 +304,11 @@ TEST_F(FakeProcTest, FindsTheProgramAndTheFileSystemsOwnDevice) {
     const auto programs = find_drive_users(device_, ::getuid(), at("proc"));
     ASSERT_TRUE(programs) << programs.error().message;
     std::map<pid_t, unsigned> seen;
-    for (const vermilion::DriveUser& user : programs.value().users) {
+    for (const madder::DriveUser& user : programs.value().users) {
         seen[user.pid] = user.holds;
     }
-    EXPECT_EQ(seen, (std::map<pid_t, unsigned>{{301, vermilion::kHoldProgram},
-                                               {303, vermilion::kHoldProgram}}));
+    EXPECT_EQ(seen, (std::map<pid_t, unsigned>{{301, madder::kHoldProgram},
+                                               {303, madder::kHoldProgram}}));
 
     // 304 has the block device of a file system open: the device itself holds it.
     const std::string block = a_block_device();
@@ -323,7 +323,7 @@ TEST_F(FakeProcTest, FindsTheProgramAndTheFileSystemsOwnDevice) {
     ASSERT_TRUE(opened) << opened.error().message;
     ASSERT_EQ(opened.value().users.size(), 1u);
     EXPECT_EQ(opened.value().users[0].pid, 304);
-    EXPECT_EQ(opened.value().users[0].holds, vermilion::kHoldFile);
+    EXPECT_EQ(opened.value().users[0].holds, madder::kHoldFile);
 }
 
 TEST_F(FakeProcTest, FindsTheHoldersOfAnyOfSeveralDevicesOnce) {
@@ -333,18 +333,18 @@ TEST_F(FakeProcTest, FindsTheHoldersOfAnyOfSeveralDevicesOnce) {
     make_process({"101", "on", "off", {"on"}, "off", true, 0});
     make_process({"102", "off", "off", {}, "off", true, 0});
     const auto pids_for = [&](const std::vector<dev_t>& devices) {
-        const auto found = vermilion::find_drive_users(devices, ::getuid(), at("proc"));
+        const auto found = madder::find_drive_users(devices, ::getuid(), at("proc"));
         EXPECT_TRUE(found) << found.error().message;
         std::map<pid_t, unsigned> seen;
-        for (const vermilion::DriveUser& user :
-             found ? found.value().users : std::vector<vermilion::DriveUser>()) {
+        for (const madder::DriveUser& user :
+             found ? found.value().users : std::vector<madder::DriveUser>()) {
             seen[user.pid] = user.holds;
         }
         return seen;
     };
-    using vermilion::kHoldFile;
-    using vermilion::kHoldFolder;
-    using vermilion::kHoldRoot;
+    using madder::kHoldFile;
+    using madder::kHoldFolder;
+    using madder::kHoldRoot;
     EXPECT_EQ(pids_for({makedev(0, 4095), device_}),
               (std::map<pid_t, unsigned>{{101, kHoldFolder | kHoldFile}}));
     EXPECT_EQ(pids_for({device_, proc.st_dev}),

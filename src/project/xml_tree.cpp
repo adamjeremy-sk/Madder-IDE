@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -98,4 +98,4 @@ bool xml_same(const XmlDocument& a, const XmlDocument& b) {
            same_children(a.after, b.after);
 }
 
-} // namespace vermilion
+} // namespace madder

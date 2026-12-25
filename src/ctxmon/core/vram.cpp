@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 namespace {
 
@@ -225,4 +225,4 @@ std::string fmt_gib(long long bytes) {
     return buffer;
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

@@ -9,7 +9,7 @@
 
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -61,4 +61,4 @@ Result<ProjectFormat> check_project_xml(const XmlDocument& document, const XmlEl
     return Result<ProjectFormat>::ok(ProjectFormat{});
 }
 
-} // namespace vermilion
+} // namespace madder

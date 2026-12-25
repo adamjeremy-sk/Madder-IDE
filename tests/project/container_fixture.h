@@ -29,11 +29,11 @@
 namespace container_test {
 
 using fake_udisks::kPassphrase;
-using vermilion::ChangeOutcome;
-using vermilion::ContainerFailure;
-using vermilion::ContainerKey;
-using vermilion::LuksSlots;
-using vermilion::MakeOutcome;
+using madder::ChangeOutcome;
+using madder::ContainerFailure;
+using madder::ContainerKey;
+using madder::LuksSlots;
+using madder::MakeOutcome;
 
 inline const std::string kName = "Plans for the harbour";
 inline const std::string kNewPassword = "another password of 15+";
@@ -54,8 +54,8 @@ inline bool same_bytes(unsigned char* out, std::size_t size) {
 
 // The file system the tests ask for: ext4, or FAT (vfat) by its statfs type.
 template <std::uint32_t kType>
-vermilion::Result<vermilion::FileSystemType> file_system_as(int) {
-    return vermilion::Result<vermilion::FileSystemType>::ok(
+madder::Result<madder::FileSystemType> file_system_as(int) {
+    return madder::Result<madder::FileSystemType>::ok(
         {kType, kType == MSDOS_SUPER_MAGIC ? "vfat" : "ext4"});
 }
 
@@ -63,7 +63,7 @@ class ContainerTest : public project_test::FolderTest {
 protected:
     void SetUp() override {
         FolderTest::SetUp();
-        ASSERT_TRUE(vermilion::LuksTool::find())
+        ASSERT_TRUE(madder::LuksTool::find())
             << "cryptsetup is not installed: these tests need it (the package cryptsetup-bin)";
         fake_ = std::make_unique<fake_udisks::FakeUdisks>();
         GDBusConnection* bus = fake_->connect();
@@ -71,8 +71,8 @@ protected:
         client_.emplace(bus);
         g_object_unref(bus);
         const vermilion::KeySources same{same_bytes, nullptr};
-        uuid_ = vermilion::make_container_uuid(same).value();
-        recovery_ = vermilion::make_recovery_key(same).value();
+        uuid_ = madder::make_container_uuid(same).value();
+        recovery_ = madder::make_recovery_key(same).value();
         digits_ = uuid_.substr(0, 8);
         file_ = at("made/" + digits_ + ".madder");
         mount_ = at("media/person/" + digits_);
@@ -83,7 +83,7 @@ protected:
         rules_.cost = {32, 4, 4};
         rules_.floor = {32, 4};
         rules_.places = {{at("media")}, "person"};
-        rules_.mount_table = [this] { return vermilion::Result<std::string>::ok(table_); };
+        rules_.mount_table = [this] { return madder::Result<std::string>::ok(table_); };
         rules_.file_system = file_system_as<EXT4_SUPER_MAGIC>;
         rules_.sources = same;
         rules_.least_bytes = kTestBytes;
@@ -105,15 +105,15 @@ protected:
         const auto told = [this](std::uint64_t done, std::uint64_t total) {
             cancel_ = cancel_ || (cancel_at_end_ && done == total);
         };
-        return vermilion::make_container(*client_, at("made"), size_, name_, password_, rules_,
-                                         told, &cancel_);
+        return madder::make_container(*client_, at("made"), size_, name_, password_, rules_, told,
+                                      &cancel_);
     }
     // A container as make() leaves it but sparse, its header made by cryptsetup, then opened, the
     // fake taking the times of `script` (its other fields are the fixture's).
-    vermilion::OpenOutcome open_sparse(fake_udisks::Script script = {}) {
+    madder::OpenOutcome open_sparse(fake_udisks::Script script = {}) {
         const int fd = ::open(file_.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
         EXPECT_EQ(::ftruncate(fd, kTestBytes), 0);
-        const vermilion::LuksTool tool = vermilion::LuksTool::find().value();
+        const madder::LuksTool tool = madder::LuksTool::find().value();
         EXPECT_EQ(tool.format(fd, uuid_, kPassphrase, rules_.cost).reason, "");
         EXPECT_EQ(tool.add_key(fd, 1, kPassphrase, recovery_, rules_.cost).reason, "");
         ::close(fd);
@@ -121,12 +121,11 @@ protected:
         script.mount_point = mount_;
         script.cleartext_type = "ext4";
         fake_->set_script(script);
-        return vermilion::open_container(*client_, file_, ContainerKey::Password, kPassphrase,
-                                         rules_);
+        return madder::open_container(*client_, file_, ContainerKey::Password, kPassphrase, rules_);
     }
     std::string file_header() const {
         const int fd = ::open(file_.c_str(), O_RDONLY | O_CLOEXEC);
-        std::string bytes = vermilion::read_header_bytes(fd).value();
+        std::string bytes = madder::read_header_bytes(fd).value();
         ::close(fd);
         return bytes;
     }
@@ -143,13 +142,13 @@ protected:
         EXPECT_FALSE(fake_->has(fake_udisks::kBlocks + "dm_2d0"));
         const auto loops = client_->loops_with_backing_file(file_);
         EXPECT_TRUE(loops ? loops.value().empty()
-                          : loops.error().failure == vermilion::UdisksFailure::NoUdisks);
+                          : loops.error().failure == madder::UdisksFailure::NoUdisks);
     }
     // A cryptsetup that writes the command it runs into the file "ran", then runs the real one,
     // and after luksAddKey also `after_add_key` (another command of the real one) on the container.
-    std::function<vermilion::Result<vermilion::LuksTool>()>
+    std::function<madder::Result<madder::LuksTool>()>
     logging_tool(const std::string& after_add_key = "") const {
-        const std::string real = "'" + vermilion::LuksTool::find().value().program() + "' ";
+        const std::string real = "'" + madder::LuksTool::find().value().program() + "' ";
         make_file("cryptsetup", "#!/bin/sh\necho \"$1\" >> '" + at("ran") + "'\n" + real +
                                     "\"$@\" || exit $?\n" +
                                     (after_add_key.empty() ? ""
@@ -157,9 +156,8 @@ protected:
                                                                  after_add_key + " /dev/fd/3\n"));
         std::filesystem::permissions(at("cryptsetup"), std::filesystem::perms::owner_all);
         const std::string program = at("cryptsetup");
-        return [program] {
-            return vermilion::Result<vermilion::LuksTool>::ok(vermilion::LuksTool(program));
-        };
+        return
+            [program] { return madder::Result<madder::LuksTool>::ok(madder::LuksTool(program)); };
     }
     // The commands the logging_tool() ran, joined by spaces.
     std::string ran() const {
@@ -172,15 +170,15 @@ protected:
     // Whether leases work where the tests run (not on every file system).
     bool leases_work() const {
         const int fd = ::open(at("lease").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
-        const auto lease = vermilion::FileLease::take(fd);
+        const auto lease = madder::FileLease::take(fd);
         const bool held = lease && lease.value().held();
         ::close(fd);
         return held;
     }
 
     std::unique_ptr<fake_udisks::FakeUdisks> fake_;
-    std::optional<vermilion::UdisksClient> client_;
-    vermilion::KeyRules rules_;
+    std::optional<madder::UdisksClient> client_;
+    madder::KeyRules rules_;
     std::atomic<bool> cancel_{false};
     bool cancel_at_end_ = false;
     std::uint64_t size_ = kTestBytes;

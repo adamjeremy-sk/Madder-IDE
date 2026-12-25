@@ -16,30 +16,30 @@
 namespace guard_test {
 namespace {
 
-using vermilion::GuardCall;
-using vermilion::GuardMethod;
+using madder::GuardCall;
+using madder::GuardMethod;
 
 TEST(GuardTimesTest, TheDefaultsAreTheRealTimes) {
-    const vermilion::GuardTimes times;
+    const madder::GuardTimes times;
     EXPECT_EQ(times.answer_ms, 5000);
     EXPECT_EQ(times.sleep_answer_ms, 1500);
     EXPECT_EQ(times.sleep_unknown_ms, 4500);
-    EXPECT_EQ(vermilion::DriveFinderTimes{}.sleep_scan_ms, 2500);
+    EXPECT_EQ(madder::DriveFinderTimes{}.sleep_scan_ms, 2500);
     EXPECT_EQ(times.login_grace_ms, 10000);
     EXPECT_EQ(times.login_recheck_ms, 10000);
     EXPECT_EQ(times.input_store_ms, 10000);
     EXPECT_EQ(times.schedule_speed, 1);
     EXPECT_EQ(times.countdown_look_ms, 1000);
     EXPECT_EQ(times.setting_wait_ms, 2000);
-    EXPECT_EQ(times.lock.lock_retry_ms, vermilion::SecureLockTimes{}.lock_retry_ms);
+    EXPECT_EQ(times.lock.lock_retry_ms, madder::SecureLockTimes{}.lock_retry_ms);
 }
 
 TEST(RegistrationRoomTest, TakesEightIdesAndOneOfEachProcess) {
-    EXPECT_TRUE(vermilion::check_registration_room({}, 10));
-    EXPECT_TRUE(vermilion::check_registration_room({1, 2, 3, 4, 5, 6, 7}, 10));
-    EXPECT_EQ(vermilion::check_registration_room({1, 2, 3, 4, 5, 6, 7, 8}, 10).error().message,
+    EXPECT_TRUE(madder::check_registration_room({}, 10));
+    EXPECT_TRUE(madder::check_registration_room({1, 2, 3, 4, 5, 6, 7}, 10));
+    EXPECT_EQ(madder::check_registration_room({1, 2, 3, 4, 5, 6, 7, 8}, 10).error().message,
               "Refused the guard's call Register: 8 IDEs are registered, the most there may be");
-    EXPECT_EQ(vermilion::check_registration_room({3, 10}, 10).error().message,
+    EXPECT_EQ(madder::check_registration_room({3, 10}, 10).error().message,
               "Refused the guard's call Register: this program is registered already");
 }
 
@@ -81,14 +81,14 @@ TEST_F(ServiceTest, RefusesACallerThatIsNotTheProgramItNames) {
     const RegisterFds fds;
     const RegisterFds other;
     {
-        const vermilion::GuardVariant arguments = guard_call_arguments(call);
+        const madder::GuardVariant arguments = guard_call_arguments(call);
         g_autoptr(GUnixFDList) list = fds.list();
         EXPECT_EQ(raw_call("Register", arguments.get(), list),
                   "Refused the guard's call Register: it does not come from the program it names");
     }
     // Register with an executable that is not a regular file.
     call.ide.pid = static_cast<std::uint32_t>(::getpid());
-    const vermilion::GuardVariant arguments = guard_call_arguments(call);
+    const madder::GuardVariant arguments = guard_call_arguments(call);
     {
         g_autoptr(GUnixFDList) list = fd_list({fds.read_end.get(), other.read_end.get()});
         EXPECT_EQ(raw_call("Register", arguments.get(), list),
@@ -131,7 +131,7 @@ TEST_F(ServiceTest, ClosesTheIdesExecutableOnceItHasReadIt) {
 TEST_F(ServiceTest, RefusesAContainerThatUdisksDoesNotShowAsGiven) {
     start_service();
     start_ide();
-    vermilion::GuardContainer wrong = container_;
+    madder::GuardContainer wrong = container_;
     wrong.inode += 1;
     ASSERT_TRUE(client_->container_opened(wrong));
     ASSERT_TRUE(wait_for("refused 0f3a7c1e: Refused the guard's call ContainerOpened: its loop "

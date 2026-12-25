@@ -1,44 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for the round trip of the project files' XML: read, write, read again. A file Vermilion
+// Tests for the round trip of the project files' XML: read, write, read again. A file Madder
 // wrote comes back byte for byte; a file laid out elsewhere keeps its content and takes
-// Vermilion's layout.
+// Madder's layout.
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_reader.h"
 #include "project/xml_tree.h"
 #include "project/xml_writer.h"
 
 namespace {
 
-using vermilion::Result;
-using vermilion::XmlDocument;
-using vermilion::XmlLimits;
+using madder::Result;
+using madder::XmlDocument;
+using madder::XmlLimits;
 
 const XmlLimits kRoomy{1024 * 1024, 32, 50000};
 const std::string kDeclaration = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
 XmlDocument read(const std::string& text) {
-    Result<XmlDocument> got = vermilion::read_xml(text, "test.vpf", kRoomy);
+    Result<XmlDocument> got = madder::read_xml(text, "test.xml", kRoomy);
     EXPECT_TRUE(got.is_ok()) << (got.is_ok() ? std::string() : got.error().message);
     return got.is_ok() ? std::move(got).value() : XmlDocument{};
 }
 
 std::string write(const XmlDocument& doc) {
-    const Result<std::string> got = vermilion::write_xml(doc);
+    const Result<std::string> got = madder::write_xml(doc);
     EXPECT_TRUE(got.is_ok()) << (got.is_ok() ? std::string() : got.error().message);
     return got.is_ok() ? got.value() : std::string();
 }
 
-// Files in Vermilion's layout: each reads and writes back byte for byte.
+// Files in Madder's layout: each reads and writes back byte for byte.
 const char* const kOurs[] = {
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<a/>\n",
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-    "<!-- Vermilion project -->\n"
+    "<!-- Madder project -->\n"
     "<project format=\"1\">\n"
     "  <name>WeatherAPP</name>\n"
     "  <!-- the build, from M4 -->\n"
@@ -46,7 +46,7 @@ const char* const kOurs[] = {
     "    <command>cmake --build build &amp;&amp; ctest</command>\n"
     "    <future x=\"1\" y=\"a &quot;b&quot;\"/>\n"
     "  </build>\n"
-    "  <?vermilion keep?>\n"
+    "  <?madder keep?>\n"
     "</project>\n"
     "<!-- end -->\n",
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -57,7 +57,7 @@ const char* const kOurs[] = {
     "</doc>\n",
 };
 
-TEST(XmlRoundTrip, AFileVermilionWroteComesBackByteForByte) {
+TEST(XmlRoundTrip, AFileMadderWroteComesBackByteForByte) {
     for (const char* text : kOurs) {
         EXPECT_EQ(write(read(text)), std::string(text));
     }
@@ -81,7 +81,7 @@ TEST(XmlRoundTrip, AFileLaidOutElsewhereKeepsItsContentInOurLayout) {
                                    "  </build>\n"
                                    "  <empty/>\n"
                                    "</project>\n");
-    EXPECT_TRUE(vermilion::xml_same(read(ours), doc));
+    EXPECT_TRUE(madder::xml_same(read(ours), doc));
     EXPECT_EQ(write(read(ours)), ours);
 }
 
@@ -103,16 +103,16 @@ TEST(XmlRoundTrip, TheDeclarationIsAlwaysOurs) {
 TEST(XmlRoundTrip, ValuesWithLineBreaksAndTabsSurvive) {
     const XmlDocument doc = read("<a v=\"x&#10;y&#9;z&#13;\">p&#13;q</a>");
     const XmlDocument again = read(write(doc));
-    EXPECT_TRUE(vermilion::xml_same(again, doc));
+    EXPECT_TRUE(madder::xml_same(again, doc));
     EXPECT_EQ(again.root.attributes[0].value, std::string("x\ny\tz\r"));
-    EXPECT_EQ(vermilion::xml_text_of(again.root), std::string("p\rq"));
+    EXPECT_EQ(madder::xml_text_of(again.root), std::string("p\rq"));
 }
 
 TEST(XmlRoundTrip, MixedTextSurvivesEveryPiece) {
     const std::string text = "<p>  a <b>\n  <c/>\n</b> b <!--n--> c  </p>";
     const XmlDocument doc = read(text);
     const XmlDocument again = read(write(doc));
-    EXPECT_TRUE(vermilion::xml_same(again, doc));
+    EXPECT_TRUE(madder::xml_same(again, doc));
     EXPECT_EQ(write(again), kDeclaration + "<p>  a <b><c/></b> b <!--n--> c  </p>\n");
 }
 
@@ -122,7 +122,7 @@ TEST(XmlRoundTrip, AFileOfEveryKindOfNodeSurvivesTwice) {
     const XmlDocument first = read(text);
     const std::string once = write(first);
     const XmlDocument second = read(once);
-    EXPECT_TRUE(vermilion::xml_same(second, first));
+    EXPECT_TRUE(madder::xml_same(second, first));
     EXPECT_EQ(write(second), once);
 }
 

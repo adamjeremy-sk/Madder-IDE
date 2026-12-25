@@ -17,7 +17,7 @@ namespace {
 
 constexpr const char* kPrefix = "org.freedesktop.UDisks2.";
 
-// udisks' interfaces as far as Vermilion uses them, with their real signatures, so GDBus refuses
+// udisks' interfaces as far as Madder uses them, with their real signatures, so GDBus refuses
 // a call made with any other.
 constexpr const char* kInterfaces = R"xml(<node>
 <interface name='org.freedesktop.DBus.ObjectManager'>

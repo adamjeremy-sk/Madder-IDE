@@ -14,10 +14,10 @@
 
 #include "ctxmon/core/timing.h"
 
-using vermilion::ctxmon::FinishedRequest;
-using vermilion::ctxmon::last_speeds;
-using vermilion::ctxmon::LastSpeeds;
-using vermilion::ctxmon::parse_requests;
+using madder::ctxmon::FinishedRequest;
+using madder::ctxmon::last_speeds;
+using madder::ctxmon::LastSpeeds;
+using madder::ctxmon::parse_requests;
 
 namespace {
 

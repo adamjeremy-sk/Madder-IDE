@@ -77,9 +77,9 @@ void* raise_when_both_ready(void*) {
 
 // A copy of the read end for the test, which then closes its CrashPipe: the child then holds the
 // only write end, so reading ends when the child has gone. -1 when the read end was closed.
-int take_reader(vermilion::CrashPipe& pipe) {
+int take_reader(madder::CrashPipe& pipe) {
     const int reader = pipe.read_fd() < 0 ? -1 : ::fcntl(pipe.read_fd(), F_DUPFD_CLOEXEC, 0);
-    pipe = vermilion::CrashPipe(-1, -1);
+    pipe = madder::CrashPipe(-1, -1);
     return reader;
 }
 
@@ -137,24 +137,24 @@ std::string read_all(int fd) {
     return bytes;
 }
 
-[[noreturn]] void run_child(vermilion::CrashPipe& first, vermilion::CrashPipe& second,
+[[noreturn]] void run_child(madder::CrashPipe& first, madder::CrashPipe& second,
                             const CrashPlan& plan) {
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     first.close_read();
     second.close_read();
-    if (plan.install_twice && !vermilion::install_crash_handler(first.write_fd())) {
+    if (plan.install_twice && !madder::install_crash_handler(first.write_fd())) {
         ::_exit(90);
     }
-    if (!vermilion::install_crash_handler(second.write_fd())) {
+    if (!madder::install_crash_handler(second.write_fd())) {
         ::_exit(91);
     }
     if (plan.uninstall) {
-        vermilion::uninstall_crash_handler();
+        madder::uninstall_crash_handler();
     }
     if (!plan.file_after.empty()) { // the new file takes the old write end's number
         const int old = second.write_fd();
-        first = vermilion::CrashPipe(-1, -1);
-        second = vermilion::CrashPipe(-1, -1);
+        first = madder::CrashPipe(-1, -1);
+        second = madder::CrashPipe(-1, -1);
         const int file = ::open(plan.file_after.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
         if (file < 0 || (file != old && ::dup2(file, old) != old) ||
             ::write(old, "text\n", 5) != 5) {
@@ -179,8 +179,8 @@ CrashedChild crash_child(const CrashPlan& plan) {
     // The handler's first backtrace() loads libgcc; done here, the forked child never has to.
     void* warm[1];
     backtrace(warm, 1);
-    auto first = vermilion::make_crash_pipe();
-    auto second = vermilion::make_crash_pipe();
+    auto first = madder::make_crash_pipe();
+    auto second = madder::make_crash_pipe();
     CrashedChild child;
     if (!first || !second) {
         return child;
@@ -214,11 +214,11 @@ CrashedChild crash_child(const CrashPlan& plan) {
     return child;
 }
 
-std::vector<vermilion::Result<vermilion::CrashRecord>> records_of(const std::string& bytes) {
-    std::vector<vermilion::Result<vermilion::CrashRecord>> records;
-    constexpr std::size_t kSize = sizeof(vermilion::CrashRecord);
+std::vector<madder::Result<madder::CrashRecord>> records_of(const std::string& bytes) {
+    std::vector<madder::Result<madder::CrashRecord>> records;
+    constexpr std::size_t kSize = sizeof(madder::CrashRecord);
     for (std::size_t at = 0; at + kSize <= bytes.size(); at += kSize) {
-        records.push_back(vermilion::parse_crash_record(bytes.substr(at, kSize)));
+        records.push_back(madder::parse_crash_record(bytes.substr(at, kSize)));
     }
     return records;
 }

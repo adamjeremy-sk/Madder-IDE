@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# The project library vermilion_project: the project files' XML, the .vermilion folder, the
-# project files themselves, and the encrypted projects' LUKS2 header check, names,
+# The project library madder_project: Madder's own names, folders and version; the project files'
+# XML, the .madder folder, the project files themselves, and the encrypted projects' LUKS2 header
+# check, names,
 # cryptsetup's commands, run through GIO, the recovery key, the container's file, made, filled and
 # grown, the udisks calls on a D-Bus connection (with the guard's own: the forced unmount and the
 # person's loops), the container opened, checked and locked, containers made and grown, and their
@@ -11,9 +12,8 @@
 # with the lock time of encrypted projects, read from settings.ini; and the messages of the guard
 # on the session bus with the IDE's client of it; and the guard's install: the person's systemd
 # user manager, the system bus at its fixed socket, and the guard's unit with logind's linger.
-# Only vermilion-ide (from M3.3) and the guard link it. It reads with expat, which
-# LinkCheck.Vermilion checks the light editor never links.
-add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cpp xml_writer.cpp
+# madder and its guard link it. It reads with expat, which Vermilion Editor never links.
+add_library(madder_project STATIC madder_program.cpp xml_tree.cpp xml_messages.cpp xml_reader.cpp xml_writer.cpp
     xml_allowlist.cpp folder_read.cpp folder_write.cpp project_folder.cpp project_format.cpp
     project_file.cpp project_token.cpp user_seal.cpp user_file.cpp project_list.cpp
     project_places.cpp user_store.cpp project_open.cpp project_sequence.cpp luks_header.cpp
@@ -24,8 +24,11 @@ add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cp
     container_backup.cpp crash_record.cpp crash_pipe.cpp process_maps.cpp elf_build_id.cpp
     name_map.cpp guard_settings.cpp guard_protocol.cpp guard_protocol_parse.cpp guard_client.cpp
     systemd_user.cpp system_bus.cpp guard_install.cpp guard_install_lock.cpp project_dictionary.cpp)
-target_include_directories(vermilion_project PUBLIC ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(vermilion_project
+target_include_directories(madder_project PUBLIC ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(madder_project
     PUBLIC vermilion_core
     PRIVATE vermilion_warnings vermilion_noexc PkgConfig::GLIB2 PkgConfig::GIO2 PkgConfig::JSONGLIB
     PkgConfig::EXPAT)
+# Madder's version (the top CMakeLists.txt), for this one file, so a new version recompiles only it.
+set_source_files_properties(madder_program.cpp PROPERTIES
+    COMPILE_DEFINITIONS "MADDER_VERSION=\"${MADDER_VERSION}\"")

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for user.vpf: its tabs and folders read and written, every refusal, its seal, and a text
+// Tests for user.xml: its tabs and folders read and written, every refusal, its seal, and a text
 // that always reads back, whatever it is given.
 
 #include <gtest/gtest.h>
@@ -9,41 +9,41 @@
 #include <string>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/user_file.h"
 #include "project/user_seal.h"
 
 namespace {
 
-using vermilion::Result;
-using vermilion::UserFile;
+using madder::Result;
+using madder::UserFile;
 
 const std::string kHead = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 const std::string kToken = "9f2c61d0a7b84e53c1f09d2e7a6b3c48";
 // The seal of the file shown, worked out with another program (Python's hashlib and hmac).
 const std::string kSeal = "9c050a168b0a249dcaa0e4efb31b7cc149468fb25dfc33c4c6121cde7578b4ff";
 
-// The message `text` is refused with, after "Could not read u.vpf: "; "read" when it is read.
+// The message `text` is refused with, after "Could not read u.xml: "; "read" when it is read.
 std::string refusal(const std::string& text) {
-    const Result<UserFile> got = vermilion::parse_user_file(text, "u.vpf");
+    const Result<UserFile> got = madder::parse_user_file(text, "u.xml");
     if (got.is_ok()) {
         return "read";
     }
-    const std::string start = "Could not read u.vpf: ";
+    const std::string start = "Could not read u.xml: ";
     const std::string& message = got.error().message;
     EXPECT_EQ(message.substr(0, start.size()), start);
     return message.substr(start.size());
 }
 
 std::string text_of(const UserFile& file) {
-    const Result<std::string> text = vermilion::user_file_text(file);
+    const Result<std::string> text = madder::user_file_text(file);
     EXPECT_TRUE(text.is_ok()) << (text.is_ok() ? std::string() : text.error().message);
     return text.value_or(std::string());
 }
 
 // What `file` is once it has been written and read.
 UserFile round_trip(const UserFile& file) {
-    const Result<UserFile> got = vermilion::parse_user_file(text_of(file), "u.vpf");
+    const Result<UserFile> got = madder::parse_user_file(text_of(file), "u.xml");
     EXPECT_TRUE(got.is_ok()) << (got.is_ok() ? std::string() : got.error().message);
     UserFile back = got.value_or(UserFile{});
     EXPECT_EQ(back.token, "");
@@ -79,7 +79,7 @@ const std::string kShown = kHead + "<user format=\"1\" seal=\"" + kSeal +
 TEST(UserFileTest, TheFileShownIsReadAndWritten) {
     const UserFile file = user({"src/main.cpp", "src/util.h"}, 1, {"src"});
     EXPECT_EQ(text_of(file), kShown);
-    const Result<UserFile> got = vermilion::parse_user_file(kShown, "u.vpf");
+    const Result<UserFile> got = madder::parse_user_file(kShown, "u.xml");
     ASSERT_TRUE(got.is_ok());
     EXPECT_EQ(round_trip(file), file);
     EXPECT_EQ(got.value().tabs, file.tabs);
@@ -106,7 +106,7 @@ TEST(UserFileTest, AnEmptyFileHasNoLists) {
 TEST(UserFileTest, TheNumberIsNeverInTheText) {
     const std::string text = text_of(user({"a"}, 0, {"b"}));
     EXPECT_EQ(text.find(kToken), std::string::npos);
-    EXPECT_TRUE(vermilion::is_sealed_by(vermilion::find_seal(text).value(), kToken));
+    EXPECT_TRUE(madder::is_sealed_by(madder::find_seal(text).value(), kToken));
 }
 
 TEST(UserFileTest, OnlyAProjectsNumberSeals) {
@@ -114,26 +114,26 @@ TEST(UserFileTest, OnlyAProjectsNumberSeals) {
                                      std::string(32, 'A'), std::string("\xe2\x80\x8b")}) {
         UserFile file;
         file.token = token;
-        const Result<std::string> text = vermilion::user_file_text(file);
+        const Result<std::string> text = madder::user_file_text(file);
         ASSERT_FALSE(text.is_ok()) << token;
         EXPECT_EQ(text.error().message, "not a project's number");
     }
 }
 
 TEST(UserFileTest, CommentsAreNotTabs) {
-    const Result<UserFile> got = vermilion::parse_user_file(
-        with_tabs("<!--a--><tab>a</tab><!--b--><tab active=\"yes\">b</tab>"), "u.vpf");
+    const Result<UserFile> got = madder::parse_user_file(
+        with_tabs("<!--a--><tab>a</tab><!--b--><tab active=\"yes\">b</tab>"), "u.xml");
     ASSERT_TRUE(got.is_ok());
     EXPECT_EQ(got.value().tabs, (std::vector<std::string>{"a", "b"}));
     EXPECT_EQ(got.value().active, std::optional<std::size_t>(1));
 }
 
 TEST(UserFileTest, ANewerFileIsReadForWhatIsKnown) {
-    const Result<UserFile> got = vermilion::parse_user_file(
+    const Result<UserFile> got = madder::parse_user_file(
         "<user format=\"7\" seal=\"s\" x=\"y\"><breakpoints><tab>../x</tab></breakpoints>"
         "<tabs><pin>p</pin><tab line=\"4\">a</tab></tabs>"
         "<folders><link>l</link><folder>b</folder></folders></user>",
-        "u.vpf");
+        "u.xml");
     ASSERT_TRUE(got.is_ok());
     EXPECT_TRUE(got.value().newer);
     EXPECT_EQ(got.value().tabs, std::vector<std::string>{"a"});
@@ -212,11 +212,11 @@ TEST(UserFileTest, TheTextNeverPassesItsLimit) {
 }
 
 TEST(UserFileTest, UserPaths) {
-    for (const char* good : {"a", "src/main.cpp", "./a", "a//b", ".vermilion/project.vpf"}) {
-        EXPECT_TRUE(vermilion::is_user_path(good)) << good;
+    for (const char* good : {"a", "src/main.cpp", "./a", "a//b", ".madder/project.xml"}) {
+        EXPECT_TRUE(madder::is_user_path(good)) << good;
     }
     for (const char* bad : {"", "/a", "..", "a/..", "a\tb", "\xc0\xaf"}) {
-        EXPECT_FALSE(vermilion::is_user_path(bad)) << bad;
+        EXPECT_FALSE(madder::is_user_path(bad)) << bad;
     }
 }
 

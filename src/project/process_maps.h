@@ -11,9 +11,9 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // One line of /proc/PID/maps.
 struct MapsEntry {
@@ -50,4 +50,4 @@ Result<std::vector<MapsEntry>> parse_process_maps(std::string_view text);
 // 0 below it.
 std::optional<MapsLocation> locate(const std::vector<MapsEntry>& maps, std::uint64_t address);
 
-} // namespace vermilion
+} // namespace madder

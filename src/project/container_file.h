@@ -13,10 +13,10 @@
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
 #include "project/container_file_system.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // Sizes are counted in units of this many bytes and shown as "GB".
 inline constexpr std::uint64_t kContainerGigabyte = 1073741824;
@@ -103,7 +103,7 @@ public:
     // opened (kLinkReason for a link, else the system's reason), a `file_system` that is not
     // local (kNotLocalReason, as for make()), anything but an ordinary file
     // (kNotPlainFileReason), a file that is not this user's (getuid(); kOtherOwnerReason), and a
-    // size Vermilion never makes: under `least` or not a whole number of
+    // size Madder never makes: under `least` or not a whole number of
     // kContainerBlockBytes (luks_not_ours_reason).
     static Result<ContainerFile> open(const std::string& path,
                                       FileSystemCall file_system = file_system_of,
@@ -142,4 +142,4 @@ private:
     std::uint64_t size_ = 0;
 };
 
-} // namespace vermilion
+} // namespace madder

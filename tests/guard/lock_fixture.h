@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-#include "apps/vermilion-guard/secure_lock.h"
+#include "apps/madder-guard/secure_lock.h"
 #include "fake_udisks.h"
 #include "trace_fixture.h"
 
@@ -30,16 +30,15 @@ inline const std::string kFsUuid = "0f3a7c1e-5b2d-4c8e-9a1f-3d6b8e2c4a70";
 // Short times for the tests (the real ones are checked apart): Lock again after 50 ms, a look
 // every 50 ms, unseen holders retried only when one ends, the second cleaning after 50 ms, gvfs's
 // daemon waited for 300 ms, 3 rounds.
-inline constexpr vermilion::SecureLockTimes kShortTimes{50, 50, 600000, 50, 300, 3};
+inline constexpr madder::SecureLockTimes kShortTimes{50, 50, 600000, 50, 300, 3};
 
 // A program as the fake finder gives it: a pid no real process is asked about, holding a file on
 // `device` (the drive's, 252:0, unless told): a scan that is not asked about that device does not
 // find it.
-vermilion::DriveUser fake_user(pid_t pid, const std::string& comm, dev_t device = makedev(252, 0));
+madder::DriveUser fake_user(pid_t pid, const std::string& comm, dev_t device = makedev(252, 0));
 
 // The scans that find `users`, `others` and `hidden`.
-vermilion::DriveUsers fake_scan(std::vector<vermilion::DriveUser> users, int others = 0,
-                                int hidden = 0);
+madder::DriveUsers fake_scan(std::vector<madder::DriveUser> users, int others = 0, int hidden = 0);
 
 // The fake parts of a lock: the scans the test gives, the endings and unmounts written down; the
 // login check's find and the cleanings are the real ones, unless the test holds them. Its tools
@@ -48,7 +47,7 @@ vermilion::DriveUsers fake_scan(std::vector<vermilion::DriveUser> users, int oth
 class FakeLockTools : public std::enable_shared_from_this<FakeLockTools> {
 public:
     // What the scans give, in turn; the last of them again and again (none: nothing).
-    void set_scans(std::vector<vermilion::DriveUsers> scans);
+    void set_scans(std::vector<madder::DriveUsers> scans);
     // Every scan fails, as when /proc cannot be listed.
     void set_scan_fails(bool fails);
     void set_table(std::vector<vermilion::MountEntry> table);
@@ -81,11 +80,11 @@ public:
     std::vector<int> ide_endings() const;            // the grace of each ending of the IDE
     std::vector<std::string> fuse_calls() const;     // "PLACE" or "PLACE lazy"
 
-    vermilion::LockTools tools();
+    madder::LockTools tools();
 
 private:
     mutable std::mutex mutex_;
-    std::vector<vermilion::DriveUsers> scans_;
+    std::vector<madder::DriveUsers> scans_;
     std::size_t next_scan_ = 0;
     bool scan_fails_ = false;
     std::vector<vermilion::MountEntry> table_;
@@ -110,32 +109,31 @@ private:
 
 // Each test gets a temporary home (TraceTest), a fake udisks, and the container
 // root_/0f3a7c1e.madder attached, unlocked, formatted with kFsUuid and mounted at mount_
-// (root_/mount, a folder with .vermilion in it standing in for the mount).
+// (root_/mount, a folder with .madder in it standing in for the mount).
 class LockTest : public TraceTest {
 protected:
     void SetUp() override;
     void TearDown() override;
 
     // The person's folders in the test's home: cache, data, state and run.
-    vermilion::TraceFolders folders() const;
+    madder::TraceFolders folders() const;
     // A lock of the container for `reason`, by this person, with no IDE.
-    vermilion::LockRequest
-    request(vermilion::LockReason reason = vermilion::LockReason::Idle) const;
+    madder::LockRequest request(madder::LockReason reason = madder::LockReason::Idle) const;
     // An IDE's process with the pid `pid`, `pidfd` standing in for its own, that answered LockNow
     // or did not.
-    static std::shared_ptr<vermilion::IdeProcess> ide_process(pid_t pid, int pidfd, bool answered);
+    static std::shared_ptr<madder::IdeProcess> ide_process(pid_t pid, int pidfd, bool answered);
     // udisks (another client on the fake's bus) and no user manager.
-    vermilion::SecureLockServices services() const;
+    madder::SecureLockServices services() const;
     // A lock of `request` with the fake tools and kShortTimes.
-    std::unique_ptr<vermilion::SecureLock> lock_of(const vermilion::LockRequest& request) const;
+    std::unique_ptr<madder::SecureLock> lock_of(const madder::LockRequest& request) const;
     // Starts `lock` and runs the main loop until a report is done, or `until` (kept by the lock)
     // holds for one, at most 10 s: every report so far. Later reports go on into reports_.
-    std::vector<vermilion::SecureLockReport>
-    run(vermilion::SecureLock& lock,
-        const std::function<bool(const vermilion::SecureLockReport&)>& until = nullptr);
+    std::vector<madder::SecureLockReport>
+    run(madder::SecureLock& lock,
+        const std::function<bool(const madder::SecureLockReport&)>& until = nullptr);
     // The container attached, unlocked, formatted and mounted once more after a lock, as an IDE
     // that opens it again does: its facts now (udisks gives it another loop and cleartext device).
-    vermilion::GuardContainer unlocked_again();
+    madder::GuardContainer unlocked_again();
     // From now on calls_on() counts only the calls udisks gets after this.
     void mark_calls();
     // The calls udisks got for `object` since the last mark (the end of SetUp() at first), in
@@ -149,13 +147,13 @@ protected:
     void release_udisks();
 
     std::unique_ptr<fake_udisks::FakeUdisks> fake_;
-    std::optional<vermilion::UdisksClient> client_;
+    std::optional<madder::UdisksClient> client_;
     std::shared_ptr<FakeLockTools> tools_ = std::make_shared<FakeLockTools>();
-    vermilion::GuardContainer container_;
+    madder::GuardContainer container_;
     std::string mount_;
     int fd_ = -1;
     std::size_t calls_mark_ = 0;
-    std::vector<vermilion::SecureLockReport> reports_; // every report of the lock run() started
+    std::vector<madder::SecureLockReport> reports_; // every report of the lock run() started
     bool stop_ = false;
     std::thread udisks_holder_;
     std::shared_ptr<std::atomic<bool>> udisks_go_;

@@ -24,12 +24,12 @@
 
 namespace {
 
+using madder::check_mount;
+using madder::FileLease;
+using madder::kSuperblockBytes;
+using madder::looks_like_plain_ext4;
 using project_test::plain_ext4_superblock;
 using project_test::put_le;
-using vermilion::check_mount;
-using vermilion::FileLease;
-using vermilion::kSuperblockBytes;
-using vermilion::looks_like_plain_ext4;
 
 TEST(ContainerChecks, APlainExt4SuperblockIsToldFromEncryptedBytes) {
     struct Case {
@@ -55,8 +55,7 @@ protected:
     void SetUp() override {
         FolderTest::SetUp();
         make_file("c.madder", "");
-        std::filesystem::resize_file(at("c.madder"),
-                                     vermilion::kSuperblockOffset + kSuperblockBytes);
+        std::filesystem::resize_file(at("c.madder"), madder::kSuperblockOffset + kSuperblockBytes);
         fd_ = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
         ASSERT_GE(fd_, 0);
     }
@@ -71,7 +70,7 @@ TEST_F(ContainerFileChecks, TheLeaseIsRefusedBrokenAndReleasedWithoutASignal) {
     const int other = ::open(at("c.madder").c_str(), O_RDONLY | O_CLOEXEC);
     const auto refused = FileLease::take(fd_);
     ASSERT_FALSE(refused);
-    EXPECT_EQ(refused.error().message, vermilion::kOtherProgramReason);
+    EXPECT_EQ(refused.error().message, madder::kOtherProgramReason);
     ::close(other);
     {
         auto lease = FileLease::take(fd_);
@@ -93,7 +92,7 @@ TEST_F(ContainerFileChecks, TheLeaseIsRefusedBrokenAndReleasedWithoutASignal) {
     const int folder = ::open(at("folder").c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     const auto none = FileLease::take(folder);
     ASSERT_FALSE(none);
-    EXPECT_EQ(none.error().message, vermilion::kNoLeaseReason);
+    EXPECT_EQ(none.error().message, madder::kNoLeaseReason);
     ::close(folder);
 }
 
@@ -126,22 +125,21 @@ TEST_F(ContainerFileChecks, BeforeTheLeaseTheFileIsMadeItsOwnersAlone) {
 }
 
 TEST_F(ContainerFileChecks, TheHeaderAndTheDataStartAreReadAgain) {
-    const std::string header(vermilion::kLuksHeaderBytes, '\x42');
+    const std::string header(madder::kLuksHeaderBytes, '\x42');
     ASSERT_EQ(::pwrite(fd_, header.data(), header.size(), 0), static_cast<ssize_t>(header.size()));
-    const auto read = vermilion::read_header_bytes(fd_);
+    const auto read = madder::read_header_bytes(fd_);
     ASSERT_TRUE(read);
     EXPECT_EQ(read.value(), header);
-    EXPECT_TRUE(vermilion::check_unchanged(fd_, header));
+    EXPECT_TRUE(madder::check_unchanged(fd_, header));
     ASSERT_EQ(::pwrite(fd_, "\x43", 1, 20000), 1);
-    EXPECT_EQ(vermilion::check_unchanged(fd_, header).error().message,
-              vermilion::kHeaderChangedReason);
+    EXPECT_EQ(madder::check_unchanged(fd_, header).error().message, madder::kHeaderChangedReason);
     ASSERT_EQ(::pwrite(fd_, "\x42", 1, 20000), 1);
     const std::string plain = plain_ext4_superblock();
     ASSERT_EQ(::pwrite(fd_, plain.data(), plain.size(), 16777216 + 1024),
               static_cast<ssize_t>(plain.size()));
-    EXPECT_EQ(vermilion::check_unchanged(fd_, header).error().message, vermilion::kPlainDataReason);
+    EXPECT_EQ(madder::check_unchanged(fd_, header).error().message, madder::kPlainDataReason);
     ASSERT_EQ(::ftruncate(fd_, 1000), 0);
-    EXPECT_FALSE(vermilion::read_header_bytes(fd_));
+    EXPECT_FALSE(madder::read_header_bytes(fd_));
 }
 
 class MountCheck : public project_test::FolderTest {
@@ -155,7 +153,7 @@ protected:
         return "54 29 " + device + " " + root + " " + point + " " + options + " shared:137 - " +
                type + " /dev/mapper/luks-0f3a7c1e " + super + "\n";
     }
-    vermilion::Status check(const std::string& point, const std::string& table) {
+    madder::Status check(const std::string& point, const std::string& table) {
         return check_mount(point, "0f3a7c1e", makedev(252, 0), {{at("media"), at("run")}, "tester"},
                            table);
     }
@@ -170,7 +168,7 @@ TEST_F(MountCheck, OnlyItsOwnPlaceDeviceAndOptionsPass) {
     struct Case {
         std::string point, table, reason;
     };
-    const std::string options = vermilion::kMountReason;
+    const std::string options = madder::kMountReason;
     const std::vector<Case> cases = {
         {at("media/tester/f00d1234"), line(at("media/tester/f00d1234")), "it was mounted at"},
         {at("media/tester/0f3a7c1e1"), line(at("media/tester/0f3a7c1e1")), "it was mounted at"},
@@ -183,11 +181,11 @@ TEST_F(MountCheck, OnlyItsOwnPlaceDeviceAndOptionsPass) {
         {media, line(media, "252:0", "ro,nosuid,nodev,relatime"), options},
         {media, line(media, "252:0", "rw,nosuid,nodev", "ext4", "ro,errors=remount-ro"), options},
         {media, line(media, "252:0", "rw,relatime", "ext4", "rw,nosuid,nodev"), options},
-        {media, line(media, "252:0", "rw,nosuid,nodev", "ext2"), vermilion::kNotExt4Reason},
+        {media, line(media, "252:0", "rw,nosuid,nodev", "ext2"), madder::kNotExt4Reason},
         {media, line(media) + "garbage\n", vermilion::kMountTableReason},
     };
     for (const Case& c : cases) {
-        const vermilion::Status status = check(c.point, c.table);
+        const madder::Status status = check(c.point, c.table);
         ASSERT_FALSE(status) << c.point << " " << c.table;
         EXPECT_NE(status.error().message.find(c.reason), std::string::npos)
             << status.error().message;
@@ -198,7 +196,7 @@ TEST_F(MountCheck, AFolderLeftInItsPlaceGivesTheCommandThatRemovesIt) {
     const std::string left = at("media/tester/0f3a7c1e");
     const std::string point = left + "1";
     make_folder("media/tester/0f3a7c1e");
-    const vermilion::Status status = check(point, home_ + line(point));
+    const madder::Status status = check(point, home_ + line(point));
     ASSERT_FALSE(status);
     EXPECT_NE(status.error().message.find("an empty folder left by an earlier session"),
               std::string::npos);
@@ -206,9 +204,9 @@ TEST_F(MountCheck, AFolderLeftInItsPlaceGivesTheCommandThatRemovesIt) {
     // Another drive mounted at the place is not a leftover folder.
     EXPECT_EQ(check(point, line(left, "252:7") + line(point)).error().message.find("empty folder"),
               std::string::npos);
-    EXPECT_EQ(vermilion::leftover_folder_command("/media/tester/0f3a7c1e"),
+    EXPECT_EQ(madder::leftover_folder_command("/media/tester/0f3a7c1e"),
               "sudo rmdir /media/tester/0f3a7c1e");
-    EXPECT_EQ(vermilion::leftover_folder_command("/media/an o'neil/0f3a7c1e"),
+    EXPECT_EQ(madder::leftover_folder_command("/media/an o'neil/0f3a7c1e"),
               "sudo rmdir '/media/an o'\\''neil/0f3a7c1e'");
 }
 

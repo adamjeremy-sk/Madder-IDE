@@ -16,7 +16,7 @@
 
 #include "ctxmon/core/log_tokens.h"
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 namespace {
 
@@ -147,4 +147,4 @@ std::vector<FinishedRequest> parse_requests(std::string_view text) {
     return out;
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

@@ -25,8 +25,8 @@
 
 namespace {
 
-using vermilion::ContainerFile;
-using vermilion::kContainerLeastBytes;
+using madder::ContainerFile;
+using madder::kContainerLeastBytes;
 
 constexpr std::uint64_t kMiB = 1048576;
 constexpr std::uint64_t kLeast = kContainerLeastBytes;
@@ -35,17 +35,13 @@ const std::string kPart = ".0f3a7c1e.madder.part"; // its name until give_name()
 
 // File systems as statfs() and the mount table name them: a local disk, network shares, and a 9p
 // share whose server passes its host's ext4 type on to statfs().
-using Answer = vermilion::Result<vermilion::FileSystemType>;
-constexpr vermilion::FileSystemCall ext4 = [](int) {
-    return Answer::ok({EXT4_SUPER_MAGIC, "ext4"});
-};
-constexpr vermilion::FileSystemCall nfs = [](int) { return Answer::ok({NFS_SUPER_MAGIC, "nfs4"}); };
-constexpr vermilion::FileSystemCall fuse = [](int) {
+using Answer = madder::Result<madder::FileSystemType>;
+constexpr madder::FileSystemCall ext4 = [](int) { return Answer::ok({EXT4_SUPER_MAGIC, "ext4"}); };
+constexpr madder::FileSystemCall nfs = [](int) { return Answer::ok({NFS_SUPER_MAGIC, "nfs4"}); };
+constexpr madder::FileSystemCall fuse = [](int) {
     return Answer::ok({FUSE_SUPER_MAGIC, "fuse.sshfs"});
 };
-constexpr vermilion::FileSystemCall nine_p = [](int) {
-    return Answer::ok({EXT4_SUPER_MAGIC, "9p"});
-};
+constexpr madder::FileSystemCall nine_p = [](int) { return Answer::ok({EXT4_SUPER_MAGIC, "9p"}); };
 
 using Reports = std::vector<std::pair<std::uint64_t, std::uint64_t>>;
 
@@ -55,7 +51,7 @@ struct Watch {
     std::atomic<bool> cancel{false};
     std::size_t cancel_at = 0;
 
-    vermilion::ContainerProgress progress() {
+    madder::ContainerProgress progress() {
         return [this](std::uint64_t done, std::uint64_t total) {
             reports.emplace_back(done, total);
             if (reports.size() == cancel_at) {
@@ -68,9 +64,9 @@ struct Watch {
 class ContainerFileTest : public project_test::FolderTest {
 protected:
     // Makes `name` of `size` bytes in `folder` (the test's folder when empty), with `watch`.
-    vermilion::Result<std::optional<ContainerFile>> make(Watch& watch, std::uint64_t size = kLeast,
-                                                         const std::string& name = kName,
-                                                         const std::string& folder = "") {
+    madder::Result<std::optional<ContainerFile>> make(Watch& watch, std::uint64_t size = kLeast,
+                                                      const std::string& name = kName,
+                                                      const std::string& folder = "") {
         return ContainerFile::make(folder.empty() ? root_ : at(folder), name, size,
                                    watch.progress(), &watch.cancel, ext4);
     }
@@ -111,36 +107,36 @@ protected:
 };
 
 TEST(ContainerFileRules, TheFixedValues) {
-    EXPECT_EQ(vermilion::kContainerGigabyte, 1073741824u);
+    EXPECT_EQ(madder::kContainerGigabyte, 1073741824u);
     EXPECT_EQ(kLeast, 256 * kMiB);
-    EXPECT_EQ(vermilion::kContainerSuggestedBytes, 5 * 1073741824ull);
-    EXPECT_EQ(vermilion::kContainerBlockBytes, 4096u);
-    EXPECT_EQ(vermilion::kContainerFillBytes, kMiB);
-    EXPECT_EQ(vermilion::kContainerReportBytes, 64 * kMiB);
+    EXPECT_EQ(madder::kContainerSuggestedBytes, 5 * 1073741824ull);
+    EXPECT_EQ(madder::kContainerBlockBytes, 4096u);
+    EXPECT_EQ(madder::kContainerFillBytes, kMiB);
+    EXPECT_EQ(madder::kContainerReportBytes, 64 * kMiB);
 }
 
 TEST(ContainerFileRules, OnlyFileSystemsOnThisComputersOwnDisk) {
     // ext2/3/4, XFS, Btrfs, F2FS, ZFS, FAT, exFAT, ntfs3.
     for (std::uint32_t local : {0xef53u, 0x58465342u, 0x9123683eu, 0xf2f52010u, 0x2fc12fc1u,
                                 0x4d44u, 0x2011bab0u, 0x7366746eu}) {
-        EXPECT_TRUE(vermilion::is_local_file_system(local)) << std::hex << local;
+        EXPECT_TRUE(madder::is_local_file_system(local)) << std::hex << local;
     }
     // FUSE, NFS, SMB, CIFS, SMB2, 9p, Ceph, tmpfs, overlay, eCryptfs, /proc, the old ntfs, none.
     for (std::uint32_t other :
          {0x65735546u, 0x6969u, 0x517bu, 0xff534d42u, 0xfe534d42u, 0x01021997u, 0x00c36400u,
           0x01021994u, 0x794c7630u, 0xf15fu, 0x9fa0u, 0x5346544eu, 0u}) {
-        EXPECT_FALSE(vermilion::is_local_file_system(other)) << std::hex << other;
+        EXPECT_FALSE(madder::is_local_file_system(other)) << std::hex << other;
     }
 }
 
 TEST(ContainerFileRules, OnlyMountsOfTheseTypes) {
     for (const char* local : {"ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs", "zfs", "vfat",
                               "msdos", "exfat", "ntfs3"}) {
-        EXPECT_TRUE(vermilion::is_local_file_system_name(local)) << local;
+        EXPECT_TRUE(madder::is_local_file_system_name(local)) << local;
     }
     for (const char* other : {"9p", "fuse", "fuse.sshfs", "fuseblk", "nfs", "nfs4", "cifs", "smb3",
                               "ceph", "tmpfs", "overlay", "ecryptfs", "proc", "ntfs", "EXT4", ""}) {
-        EXPECT_FALSE(vermilion::is_local_file_system_name(other)) << other;
+        EXPECT_FALSE(madder::is_local_file_system_name(other)) << other;
     }
 }
 
@@ -159,7 +155,7 @@ TEST(ContainerFileRules, RoomForTheNewBytesAndOnePercentOfTheSize) {
                                            {UINT64_MAX, kMost, kMost, true},
                                            {5, 10, 0, false},
                                            {0, UINT64_MAX, UINT64_MAX, false}}) {
-        EXPECT_EQ(vermilion::disk_has_room(c.free_bytes, c.new_bytes, c.size), c.room)
+        EXPECT_EQ(madder::disk_has_room(c.free_bytes, c.new_bytes, c.size), c.room)
             << c.free_bytes << " " << c.new_bytes << " " << c.size;
     }
 }
@@ -216,8 +212,7 @@ TEST_F(ContainerFileTest, CancelOrAFailedWriteRemovesTheFile) {
     for (Watch* watch : {&at_once, &midway}) {
         auto made = make(*watch);
         ASSERT_FALSE(made);
-        EXPECT_EQ(made.error().message,
-                  message("make", kName, vermilion::kContainerCancelledReason));
+        EXPECT_EQ(made.error().message, message("make", kName, madder::kContainerCancelledReason));
         EXPECT_TRUE(names_in("").empty());
     }
     EXPECT_EQ(midway.reports.size(), 1u);
@@ -248,13 +243,13 @@ TEST_F(ContainerFileTest, MakingIsRefusedBeforeAnythingIsMade) {
         std::string reason;
     };
     for (const Case& c :
-         std::vector<Case>{{kName, 0, vermilion::kContainerSizeReason},
-                           {kName, kLeast - 4096, vermilion::kContainerSizeReason},
-                           {kName, kLeast + 1, vermilion::kContainerSizeReason},
-                           {kName, 1ull << 63, vermilion::kContainerSizeReason},
-                           {kName, too_large(), vermilion::kNoRoomReason},
-                           {"0F3A7C1E.madder", kLeast, vermilion::kNotContainerNameReason},
-                           {"../" + kName, kLeast, vermilion::kNotContainerNameReason}}) {
+         std::vector<Case>{{kName, 0, madder::kContainerSizeReason},
+                           {kName, kLeast - 4096, madder::kContainerSizeReason},
+                           {kName, kLeast + 1, madder::kContainerSizeReason},
+                           {kName, 1ull << 63, madder::kContainerSizeReason},
+                           {kName, too_large(), madder::kNoRoomReason},
+                           {"0F3A7C1E.madder", kLeast, madder::kNotContainerNameReason},
+                           {"../" + kName, kLeast, madder::kNotContainerNameReason}}) {
         Watch watch;
         auto made = make(watch, c.size, c.name);
         ASSERT_FALSE(made) << c.name << " " << c.size;
@@ -275,30 +270,30 @@ TEST_F(ContainerFileTest, OnlyOnThisComputersOwnDisk) {
     make_folder("new");
     auto made = ContainerFile::make(at("new"), kName, kLeast, {}, nullptr, nfs);
     ASSERT_FALSE(made);
-    EXPECT_EQ(made.error().message, message("make", "new/" + kName, vermilion::kNotLocalReason));
+    EXPECT_EQ(made.error().message, message("make", "new/" + kName, madder::kNotLocalReason));
     EXPECT_TRUE(names_in("new").empty());
     sparse(kName, kLeast);
     auto opened = ContainerFile::open(at(kName), fuse);
     ASSERT_FALSE(opened);
-    EXPECT_EQ(opened.error().message, message("open", kName, vermilion::kNotLocalReason));
+    EXPECT_EQ(opened.error().message, message("open", kName, madder::kNotLocalReason));
     auto file = ContainerFile::open(at(kName), ext4);
     ASSERT_TRUE(file) << file.error().message;
     const auto grown = file.value().grow(kLeast + kMiB, {}, nullptr, nfs);
     ASSERT_FALSE(grown);
-    EXPECT_EQ(grown.error().message, message("grow", kName, vermilion::kNotLocalReason));
+    EXPECT_EQ(grown.error().message, message("grow", kName, madder::kNotLocalReason));
     EXPECT_EQ(std::filesystem::file_size(at(kName)), kLeast);
     // A 9p share whose statfs() says ext4: its mount's type in the kernel's table says 9p.
     made = ContainerFile::make(at("new"), kName, kLeast, {}, nullptr, nine_p);
     ASSERT_FALSE(made);
-    EXPECT_EQ(made.error().message, message("make", "new/" + kName, vermilion::kNotLocalReason));
+    EXPECT_EQ(made.error().message, message("make", "new/" + kName, madder::kNotLocalReason));
     opened = ContainerFile::open(at(kName), nine_p);
     ASSERT_FALSE(opened);
-    EXPECT_EQ(opened.error().message, message("open", kName, vermilion::kNotLocalReason));
+    EXPECT_EQ(opened.error().message, message("open", kName, madder::kNotLocalReason));
     // The real fstatfs() and mount table: /proc is on no disk.
     made = ContainerFile::make("/proc", kName, kLeast, {}, nullptr);
     ASSERT_FALSE(made);
     EXPECT_EQ(made.error().message,
-              "Could not make /proc/" + kName + ": " + vermilion::kNotLocalReason);
+              "Could not make /proc/" + kName + ": " + madder::kNotLocalReason);
 }
 
 TEST_F(ContainerFileTest, OpenedForUseThroughItsRealFolder) {
@@ -330,20 +325,20 @@ TEST_F(ContainerFileTest, OpeningIsRefusedForAnythingButItsOwnersContainer) {
     make_link("link.madder", at("target.madder"));
     make_folder("folder.madder");
     ASSERT_EQ(::mkfifo(at("fifo.madder").c_str(), 0600), 0);
-    const std::string not_ours = vermilion::luks_not_ours_reason("a size Vermilion does not make");
+    const std::string not_ours = madder::luks_not_ours_reason("a size Madder does not make");
     std::vector<std::pair<std::string, std::string>> cases = {
         {"small.madder", not_ours},
         {"odd.madder", not_ours},
-        {"named.img", vermilion::kNotPvpReason},
-        {"link.madder", vermilion::kLinkReason},
+        {"named.img", madder::kNotPvpReason},
+        {"link.madder", madder::kLinkReason},
         {"folder.madder", g_strerror(EISDIR)},
-        {"fifo.madder", vermilion::kNotPlainFileReason},
+        {"fifo.madder", madder::kNotPlainFileReason},
         {"missing.madder", g_strerror(ENOENT)},
         {"missing/" + kName, g_strerror(ENOENT)}};
     if (::geteuid() == 0) {
         sparse("other.madder", kLeast);
         ASSERT_EQ(::chown(at("other.madder").c_str(), 65534, 65534), 0);
-        cases.emplace_back("other.madder", vermilion::kOtherOwnerReason);
+        cases.emplace_back("other.madder", madder::kOtherOwnerReason);
     }
     for (const auto& [name, reason] : cases) {
         auto file = ContainerFile::open(at(name), ext4);
@@ -375,7 +370,7 @@ TEST_F(ContainerFileTest, CancelOrAFailedWriteCutsTheFileBack) {
     midway.cancel_at = 1;
     auto grown = file.value().grow(kLeast + 128 * kMiB, midway.progress(), &midway.cancel, ext4);
     ASSERT_FALSE(grown);
-    EXPECT_EQ(grown.error().message, message("grow", kName, vermilion::kContainerCancelledReason));
+    EXPECT_EQ(grown.error().message, message("grow", kName, madder::kContainerCancelledReason));
     EXPECT_EQ(std::filesystem::file_size(at(kName)), kLeast);
     Watch full;
     grown = with_small_files(kLeast + 8 * kMiB, [&] {
@@ -392,10 +387,10 @@ TEST_F(ContainerFileTest, GrowingIsRefusedBeforeAnythingChanges) {
     auto file = ContainerFile::open(at(kName), ext4);
     ASSERT_TRUE(file) << file.error().message;
     for (const auto& [size, reason] : std::vector<std::pair<std::uint64_t, std::string>>{
-             {kLeast, vermilion::kNotLargerReason},
-             {kLeast + kMiB, vermilion::kNotLargerReason},
-             {kLeast + kMiB + 1, vermilion::kContainerSizeReason},
-             {too_large(), vermilion::kNoRoomReason}}) {
+             {kLeast, madder::kNotLargerReason},
+             {kLeast + kMiB, madder::kNotLargerReason},
+             {kLeast + kMiB + 1, madder::kContainerSizeReason},
+             {too_large(), madder::kNoRoomReason}}) {
         Watch watch;
         const auto grown = file.value().grow(size, watch.progress(), &watch.cancel, ext4);
         ASSERT_FALSE(grown) << size;

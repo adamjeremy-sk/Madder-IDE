@@ -16,11 +16,11 @@
 
 namespace {
 
-using vermilion::OpenedProject;
-using vermilion::Result;
+using madder::OpenedProject;
+using madder::Result;
 
 // `Fixture` with a home kept by systemd-homed: LUKS2 on a loop device over /home/tester.home, which
-// is none of Vermilion's containers (R3-15).
+// is none of Madder's containers (R3-15).
 template <typename Fixture>
 class WithHomedHome : public Fixture {
 protected:
@@ -62,29 +62,29 @@ protected:
 };
 
 TEST_F(PlainRoutes, RefuseAFolderInsideAnOpenContainer) {
-    const vermilion::Status made = vermilion::create_project(at("mount"), "Secret", kernel());
+    const madder::Status made = madder::create_project(at("mount"), "Secret", kernel());
     ASSERT_FALSE(made.is_ok());
     EXPECT_EQ(made.error().message,
-              "Could not write " + at("mount") + ": " + vermilion::kInsideEncryptedReason);
+              "Could not write " + at("mount") + ": " + madder::kInsideEncryptedReason);
     EXPECT_TRUE(names_in("mount").empty());
-    ASSERT_TRUE(vermilion::create_project(at("mount"), "Secret").is_ok()); // as if made inside
-    vermilion::ProjectList list;
+    ASSERT_TRUE(madder::create_project(at("mount"), "Secret").is_ok()); // as if made inside
+    madder::ProjectList list;
     const Result<OpenedProject> opened =
-        vermilion::open_project(at("mount"), list, vermilion::system_key_sources(), kernel());
+        madder::open_project(at("mount"), list, vermilion::system_key_sources(), kernel());
     ASSERT_FALSE(opened.is_ok());
     EXPECT_EQ(opened.error().message,
-              "Could not open " + at("mount") + ": " + vermilion::kInsideEncryptedReason);
+              "Could not open " + at("mount") + ": " + madder::kInsideEncryptedReason);
     EXPECT_TRUE(list.entries().empty());
-    EXPECT_TRUE(vermilion::open_project(at("mount"), list, vermilion::system_key_sources()));
+    EXPECT_TRUE(madder::open_project(at("mount"), list, vermilion::system_key_sources()));
 }
 
 TEST_F(PlainRoutes, TakeAFolderInAHomeThatAnotherToolEncrypted) {
     const vermilion::KernelView kernel = homed_home("home");
     make_folder("home/plain");
-    ASSERT_TRUE(vermilion::create_project(at("home/plain"), "Plain", kernel).is_ok());
-    vermilion::ProjectList list;
+    ASSERT_TRUE(madder::create_project(at("home/plain"), "Plain", kernel).is_ok());
+    madder::ProjectList list;
     const Result<OpenedProject> opened =
-        vermilion::open_project(at("home/plain"), list, vermilion::system_key_sources(), kernel);
+        madder::open_project(at("home/plain"), list, vermilion::system_key_sources(), kernel);
     ASSERT_TRUE(opened.is_ok()) << opened.error().message;
     EXPECT_EQ(opened.value().file.name, "Plain");
 }
@@ -92,17 +92,17 @@ TEST_F(PlainRoutes, TakeAFolderInAHomeThatAnotherToolEncrypted) {
 class EncryptedEntries : public WithHomedHome<container_test::ContainerTest> {};
 
 TEST_F(EncryptedEntries, MakeAndOpenTheProjectInTheMountPointWithoutTheList) {
-    vermilion::OpenOutcome outcome = open_sparse();
+    madder::OpenOutcome outcome = open_sparse();
     ASSERT_TRUE(outcome) << outcome.message;
-    const vermilion::ContainerSession& session = *outcome.session;
-    ASSERT_TRUE(vermilion::create_encrypted_project(session, container_test::kName).is_ok());
-    const Result<OpenedProject> opened = vermilion::open_encrypted_project(session, "a token");
+    const madder::ContainerSession& session = *outcome.session;
+    ASSERT_TRUE(madder::create_encrypted_project(session, container_test::kName).is_ok());
+    const Result<OpenedProject> opened = madder::open_encrypted_project(session, "a token");
     ASSERT_TRUE(opened.is_ok()) << opened.error().message;
     EXPECT_EQ(opened.value().path, mount_);
     EXPECT_EQ(opened.value().file.name, container_test::kName);
     EXPECT_EQ(opened.value().token, "a token");
     EXPECT_TRUE(opened.value().keeps);
-    EXPECT_FALSE(vermilion::open_encrypted_project(session, "").value().keeps);
+    EXPECT_FALSE(madder::open_encrypted_project(session, "").value().keeps);
 }
 
 // A container file kept inside an open encrypted container is neither made nor opened: a project
@@ -114,16 +114,15 @@ TEST_F(EncryptedEntries, RefuseAContainerFileInsideAnOpenContainer) {
     make_file("sys/dev/block/252:0/dm/uuid", "CRYPT-LUKS2-1a2b3c4d5b2d4e8f9a6c1d2e3f405162-x\n");
     make_file("mountinfo", "60 29 252:0 / " + at("made") + " rw - ext4 /dev/dm-0 rw\n");
     rules_.kernel = {at("sys"), at("mountinfo")};
-    const vermilion::MakeOutcome made = make();
+    const madder::MakeOutcome made = make();
     ASSERT_FALSE(made);
-    EXPECT_EQ(made.message,
-              "Could not make " + at("made") + ": " + vermilion::kInsideEncryptedReason);
+    EXPECT_EQ(made.message, "Could not make " + at("made") + ": " + madder::kInsideEncryptedReason);
     EXPECT_TRUE(names_in("made").empty());
     make_file("made/" + digits_ + ".madder", "refused before a byte of it is read");
-    const vermilion::OpenOutcome opened = vermilion::open_container(
-        *client_, file_, vermilion::ContainerKey::Password, container_test::kPassphrase, rules_);
+    const madder::OpenOutcome opened = madder::open_container(
+        *client_, file_, madder::ContainerKey::Password, container_test::kPassphrase, rules_);
     ASSERT_FALSE(opened);
-    EXPECT_EQ(opened.message, "Could not open " + file_ + ": " + vermilion::kInsideEncryptedReason);
+    EXPECT_EQ(opened.message, "Could not open " + file_ + ": " + madder::kInsideEncryptedReason);
     EXPECT_EQ(methods(), "");
 }
 
@@ -131,14 +130,14 @@ TEST_F(EncryptedEntries, RefuseAContainerFileInsideAnOpenContainer) {
 // in it (R3-15, Adam's decision of 2026-12-21).
 TEST_F(EncryptedEntries, MakeAndOpenAContainerInAHomeThatAnotherToolEncrypted) {
     rules_.kernel = homed_home("made");
-    std::optional<vermilion::MakeOutcome> made(make());
+    std::optional<madder::MakeOutcome> made(make());
     ASSERT_TRUE(*made) << made->message;
-    ASSERT_TRUE(vermilion::lock_container(*made->session).locked);
+    ASSERT_TRUE(madder::lock_container(*made->session).locked);
     made.reset();
     fake_->set_script({{container_test::kPassphrase}, mount_, "ext4"});
     mounted_at(1);
-    const vermilion::OpenOutcome opened = vermilion::open_container(
-        *client_, file_, vermilion::ContainerKey::Password, container_test::kPassphrase, rules_);
+    const madder::OpenOutcome opened = madder::open_container(
+        *client_, file_, madder::ContainerKey::Password, container_test::kPassphrase, rules_);
     EXPECT_TRUE(opened) << opened.message;
 }
 

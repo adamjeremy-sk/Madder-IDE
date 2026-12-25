@@ -45,15 +45,15 @@ constexpr const char* kInterfaces = R"xml(<node>
   <interface name="org.freedesktop.login1.User">
     <property name="Linger" type="b" access="read"/>
   </interface>
-  <interface name="io.github.adamjeremy_sk.VermilionGuard1">
+  <interface name="io.github.adamjeremy_sk.MadderGuard1">
     <method name="Ping"><arg type="u" direction="out"/></method>
   </interface>
 </node>)xml";
 
-constexpr const char* kGuardUnit = "vermilion-guard.service";
-constexpr const char* kGuardName = "io.github.adamjeremy_sk.VermilionGuard";
-constexpr const char* kGuardObject = "/io/github/adamjeremy_sk/VermilionGuard";
-constexpr const char* kGuardInterface = "io.github.adamjeremy_sk.VermilionGuard1";
+constexpr const char* kGuardUnit = "madder-guard.service";
+constexpr const char* kGuardName = "io.github.adamjeremy_sk.MadderGuard";
+constexpr const char* kGuardObject = "/io/github/adamjeremy_sk/MadderGuard";
+constexpr const char* kGuardInterface = "io.github.adamjeremy_sk.MadderGuard1";
 
 GDBusConnection* connect_to(const std::string& address) {
     if (address.empty()) {

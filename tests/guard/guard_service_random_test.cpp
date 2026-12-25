@@ -6,7 +6,7 @@
 // before. What must hold in every order is checked all the way and at the end.
 //
 // The suite plays the runs of a fixed list, to stay steady. New ones are for a person to play:
-// VERMILION_RANDOM_RUNS=2000 plays that many, from a new seed, or from VERMILION_RANDOM_SEED=N when
+// MADDER_RANDOM_RUNS=2000 plays that many, from a new seed, or from MADDER_RANDOM_SEED=N when
 // that is given; the seed alone plays one run again. A failure prints its seed and what was done.
 // It may be the fault of the test's own model rather than the guard's: the trace tells. The time is
 // real, so a seed gives the same acts but not always the same end: play it several times.
@@ -78,8 +78,8 @@ void RandomTest::tell_open(Project& each) {
 void RandomTest::sync() {
     g_autoptr(GAsyncResult) result = nullptr;
     g_dbus_connection_call(
-        ide_bus_, vermilion::kGuardBusName, vermilion::kGuardObjectPath, vermilion::kGuardInterface,
-        "Ping", nullptr, nullptr, G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, nullptr,
+        ide_bus_, madder::kGuardBusName, madder::kGuardObjectPath, madder::kGuardInterface, "Ping",
+        nullptr, nullptr, G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, nullptr,
         [](GObject*, GAsyncResult* answer, gpointer data) {
             *static_cast<GAsyncResult**>(data) = G_ASYNC_RESULT(g_object_ref(answer));
         },
@@ -125,7 +125,7 @@ void RandomTest::one_more(Project& each) {
         sync(); // not while the guard checks an opening told before, which this one could stand for
         if (service_->opening() == 0 && open_by_hand(each)) {
             did("the IDE opens " + digits + " with a wrong inode");
-            vermilion::GuardContainer wrong = each.container;
+            madder::GuardContainer wrong = each.container;
             wrong.inode += 1;
             client_->container_opened(wrong);
             sync();
@@ -250,9 +250,9 @@ void RandomTest::the_world() {
         const std::string name = names[pick(3)];
         did("programs that hold the drives: " + (name.empty() ? "none" : name));
         shared_->hangs = shared_->hangs || name == names[3];
-        std::vector<vermilion::DriveUser> users;
+        std::vector<madder::DriveUser> users;
         if (!name.empty() && name != names[3]) {
-            users.push_back({7001, name, 1, vermilion::kHoldFile});
+            users.push_back({7001, name, 1, madder::kHoldFile});
         }
         tools_->set_scans({fake_scan(users)});
         break;
@@ -280,7 +280,7 @@ void RandomTest::an_order(Project& each) {
     case 0: // its failed lock waits while the project is opened once more (R4-1)
         did("an order: a refused lock, locked elsewhere, opened again");
         fake_->forget();
-        for (int i = 0; i < vermilion::kLockStarts; ++i) {
+        for (int i = 0; i < madder::kLockStarts; ++i) {
             fake_->fail_next(kUnmount, kNotAuthorized, "no");
         }
         leave();
@@ -312,7 +312,7 @@ void RandomTest::an_order(Project& each) {
     default: // it opens the project again while the old lock ends programs (R4-8)
         did("an order: the IDE opens the project again while its lock ends programs");
         shared_->slow = true;
-        tools_->set_scans({fake_scan({{7001, "stubborn", 1, vermilion::kHoldFile}})});
+        tools_->set_scans({fake_scan({{7001, "stubborn", 1, madder::kHoldFile}})});
         leave();
         wait([this] { return shared_->endings > 0; }, 200);
         register_mine();
@@ -406,17 +406,17 @@ bool RandomTest::play(unsigned seed) {
     clean_up();
     g_log_set_default_handler(before, nullptr);
     if (!wrong_.empty()) {
-        ADD_FAILURE() << "VERMILION_RANDOM_SEED=" << seed << ": " << wrong_ << "\n" << trace_;
+        ADD_FAILURE() << "MADDER_RANDOM_SEED=" << seed << ": " << wrong_ << "\n" << trace_;
     }
-    if (g_getenv("VERMILION_RANDOM_SHOW") != nullptr) {
+    if (g_getenv("MADDER_RANDOM_SHOW") != nullptr) {
         std::printf("%s", trace_.c_str());
     }
     return wrong_.empty();
 }
 
 TEST_F(RandomTest, KeepsItsPromisesInAnyOrder) {
-    const char* one = g_getenv("VERMILION_RANDOM_SEED");
-    const char* many = g_getenv("VERMILION_RANDOM_RUNS");
+    const char* one = g_getenv("MADDER_RANDOM_SEED");
+    const char* many = g_getenv("MADDER_RANDOM_RUNS");
     std::vector<unsigned> seeds(std::begin(kSuiteSeeds), std::end(kSuiteSeeds));
     if (one != nullptr || many != nullptr) {
         seeds.resize(many != nullptr ? static_cast<std::size_t>(std::strtoul(many, nullptr, 10))

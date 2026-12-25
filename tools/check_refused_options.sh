@@ -18,14 +18,14 @@ root=$(mktemp -d) || exit 2
 trap 'rm -rf "$root"' EXIT
 
 # A home of its own with no display, holding the user's default programs and the record of
-# earlier ones, which the light editor's options would change.
+# earlier ones, which Vermilion Editor's options would change.
 export HOME="$root/home" XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data"
 export XDG_STATE_HOME="$root/state" XDG_CACHE_HOME="$root/cache"
 unset DISPLAY WAYLAND_DISPLAY
-mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME/vermilion" "$XDG_CACHE_HOME"
+mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME/madder" "$XDG_CACHE_HOME"
 printf '[Default Applications]\ntext/plain=gedit.desktop\n' >"$XDG_CONFIG_HOME/mimeapps.list"
 printf '[light]\nprevious_defaults=text/plain gedit.desktop\n' \
-  >"$XDG_STATE_HOME/vermilion/state.ini"
+  >"$XDG_STATE_HOME/madder/state.ini"
 
 # Every file and folder of the home, with its type, size and time.
 listing() {

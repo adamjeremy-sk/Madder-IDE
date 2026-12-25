@@ -12,7 +12,7 @@
 #include <mutex>
 #include <thread>
 
-namespace vermilion {
+namespace madder {
 
 void SystemBusUnref::operator()(GDBusConnection* connection) const {
     g_object_unref(connection);
@@ -53,4 +53,4 @@ SystemBus connect_system_bus(const std::vector<std::string>& sockets, int timeou
     return SystemBus(connection);
 }
 
-} // namespace vermilion
+} // namespace madder

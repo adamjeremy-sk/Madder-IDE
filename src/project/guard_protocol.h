@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// What the IDE and Vermilion's guard of encrypted projects say to each other on the session bus:
+// What the IDE and Madder's guard of encrypted projects say to each other on the session bus:
 // the names, the interface, and each message built and checked as it arrives.
 
 #pragma once
@@ -13,21 +13,21 @@
 #include <utility>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 
 typedef struct _GVariant GVariant;
 typedef struct _GUnixFDList GUnixFDList;
 
-namespace vermilion {
+namespace madder {
 
 // The guard's bus name, its object and its interface on the person's session bus.
-inline constexpr const char* kGuardBusName = "io.github.adamjeremy_sk.VermilionGuard";
-inline constexpr const char* kGuardObjectPath = "/io/github/adamjeremy_sk/VermilionGuard";
-inline constexpr const char* kGuardInterface = "io.github.adamjeremy_sk.VermilionGuard1";
+inline constexpr const char* kGuardBusName = "io.github.adamjeremy_sk.MadderGuard";
+inline constexpr const char* kGuardObjectPath = "/io/github/adamjeremy_sk/MadderGuard";
+inline constexpr const char* kGuardInterface = "io.github.adamjeremy_sk.MadderGuard1";
 
 // The D-Bus error the guard answers a call with when it refuses it; its message says why.
 inline constexpr const char* kGuardRefusedError =
-    "io.github.adamjeremy_sk.VermilionGuard1.Error.Refused";
+    "io.github.adamjeremy_sk.MadderGuard1.Error.Refused";
 
 // The version of these messages, which Ping answers. The IDE works only with a guard of its own.
 inline constexpr std::uint32_t kGuardProtocolVersion = 1;
@@ -76,7 +76,7 @@ private:
 // holds (empty when unset), made fit by guard_text() when the message is built.
 struct GuardIde {
     std::uint32_t pid = 0;       // not 0
-    std::string version;         // the IDE's own version, core's version()
+    std::string version;         // the IDE's own version (core/version.h)
     std::string display;         // DISPLAY
     std::string wayland_display; // WAYLAND_DISPLAY
     std::string session_type;    // XDG_SESSION_TYPE
@@ -226,4 +226,4 @@ Result<GuardSignal> parse_guard_signal(std::string_view name, GVariant* argument
 Result<std::string> parse_register_answer(GVariant* answer);
 Result<std::uint32_t> parse_ping_answer(GVariant* answer);
 
-} // namespace vermilion
+} // namespace madder

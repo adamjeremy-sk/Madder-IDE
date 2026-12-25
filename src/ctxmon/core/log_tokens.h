@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 // How much of the log's end is scanned per poll (TAIL_BYTES in the Python original).
 constexpr std::size_t kTailBytes = 512 * 1024;
@@ -45,4 +45,4 @@ std::vector<TokenMatch> token_matches(std::string_view text);
 // The last token line in text, or nothing if there is none (same rules as token_matches).
 std::optional<TokenReading> last_token(std::string_view text);
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

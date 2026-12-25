@@ -17,7 +17,7 @@
 #include "core/version.h"
 #include "project/guard_settings.h"
 
-namespace vermilion {
+namespace madder {
 
 struct GuardClient::Link {
     GuardClient* client = nullptr;
@@ -173,7 +173,7 @@ GuardIde guard_ide_from_environment(const GuardLookup& lookup) {
     };
     GuardIde ide;
     add_own_facts(ide);
-    ide.version = version();
+    ide.version = vermilion::program_version();
     ide.display = variable("DISPLAY");
     ide.wayland_display = variable("WAYLAND_DISPLAY");
     ide.session_type = variable("XDG_SESSION_TYPE");
@@ -425,4 +425,4 @@ void GuardClient::unregister() {
     ++generation_;
 }
 
-} // namespace vermilion
+} // namespace madder

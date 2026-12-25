@@ -17,7 +17,7 @@
 
 #include "core/mount_table.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -62,7 +62,7 @@ Result<FileSystemType> file_system_of(int fd) {
     if (::fstatfs(fd, &fs) != 0) {
         return Result<FileSystemType>::err({g_strerror(errno)});
     }
-    Result<std::string> name = mount_type_of(fd);
+    Result<std::string> name = vermilion::mount_type_of(fd);
     if (!name) {
         return Result<FileSystemType>::err(name.error());
     }
@@ -118,4 +118,4 @@ std::string write_in_place(int fd, FileSystemCall file_system) {
     return {};
 }
 
-} // namespace vermilion
+} // namespace madder

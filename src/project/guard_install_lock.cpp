@@ -11,7 +11,9 @@
 
 #include <string>
 
-namespace vermilion {
+#include "project/madder_program.h"
+
+namespace madder {
 
 std::string guard_install_lock_path() {
     // Unset, empty or not absolute is as unset (the XDG Base Directory specification); then GLib's
@@ -20,7 +22,7 @@ std::string guard_install_lock_path() {
     const char* runtime = g_getenv("XDG_RUNTIME_DIR");
     const std::string folder =
         runtime != nullptr && runtime[0] == '/' ? runtime : g_get_user_cache_dir();
-    return folder + "/vermilion/guard-install.lock";
+    return folder + "/" + kMadderFolder + "/guard-install.lock";
 }
 
 GuardInstallLock::GuardInstallLock(const std::string& path, int wait_ms) {
@@ -49,4 +51,4 @@ GuardInstallLock::~GuardInstallLock() {
     }
 }
 
-} // namespace vermilion
+} // namespace madder

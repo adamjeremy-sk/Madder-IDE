@@ -14,13 +14,13 @@
 #include "project/container_file.h"
 #include "project/udisks_client.h"
 
-namespace vermilion {
+namespace madder {
 
 // How an operation on a container failed, as the IDE tells the cases apart.
 enum class ContainerFailure {
     Refused,         // a check refused it, or anything else failed: the message says what
     WrongKey,        // the password or recovery key is wrong
-    AlreadyUnlocked, // it was unlocked outside Vermilion: lock_outside() locks it
+    AlreadyUnlocked, // it was unlocked outside Madder: lock_outside() locks it
     NotAuthorized,   // no session at this computer's screen
     NoUdisks,        // udisks is not running
     Busy,            // a program still uses a file in it
@@ -149,10 +149,10 @@ LockReport lock_container(ContainerSession& session);
 UdisksResult<std::vector<std::string>> loops_of_container(const UdisksClient& client,
                                                           const std::string& file);
 
-// Locks the container file `path` found already unlocked outside Vermilion (open_container()'s
+// Locks the container file `path` found already unlocked outside Madder (open_container()'s
 // AlreadyUnlocked): for each loop device of that file (links above its name resolved), its file
 // system unmounted if mounted (not forced), the cleartext device locked and the loop detached, as
 // lock_container() does. `locked` with nothing done when loops_of_container() gives none.
 LockReport lock_outside(const UdisksClient& client, const std::string& path);
 
-} // namespace vermilion
+} // namespace madder

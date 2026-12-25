@@ -3,7 +3,7 @@
 // Tests of the XFCE screensaver's watch against a fake xfce4-screensaver on a private bus: its
 // state asked when it appears, followed while it runs, and not active once it has gone.
 
-#include "apps/vermilion-guard/xfce_screensaver.h"
+#include "apps/madder-guard/xfce_screensaver.h"
 #include "private_bus.h"
 
 #include <gio/gio.h>
@@ -19,7 +19,7 @@ namespace {
 
 using guard_test::iterate_for;
 using guard_test::iterate_until;
-using vermilion::XfceScreenSaverWatch;
+using madder::XfceScreenSaverWatch;
 
 constexpr const char* kInterface = R"xml(<node>
   <interface name="org.xfce.ScreenSaver">
@@ -91,15 +91,15 @@ public:
         lock_ = lock;
         connection_ = connect();
         ASSERT_NE(connection_, nullptr);
-        registration_ = g_dbus_connection_register_object(
-            connection_, vermilion::kXfceScreenSaverPath, node_->interfaces[0], &vtable_, this,
-            nullptr, nullptr);
-        take(vermilion::kXfceScreenSaverName);
+        registration_ = g_dbus_connection_register_object(connection_, madder::kXfceScreenSaverPath,
+                                                          node_->interfaces[0], &vtable_, this,
+                                                          nullptr, nullptr);
+        take(madder::kXfceScreenSaverName);
         if (lock != LockSetting::NoXfconf) {
-            xfconf_ = g_dbus_connection_register_object(connection_, vermilion::kXfconfPath,
+            xfconf_ = g_dbus_connection_register_object(connection_, madder::kXfconfPath,
                                                         node_->interfaces[1], &xfconf_vtable_, this,
                                                         nullptr, nullptr);
-            take(vermilion::kXfconfName);
+            take(madder::kXfconfName);
         }
     }
 
@@ -114,8 +114,8 @@ public:
     // Becomes active or not, and says so as xfce4-screensaver does.
     void set_active(bool active) {
         active_ = active;
-        g_dbus_connection_emit_signal(connection_, nullptr, vermilion::kXfceScreenSaverPath,
-                                      vermilion::kXfceScreenSaverInterface, "ActiveChanged",
+        g_dbus_connection_emit_signal(connection_, nullptr, madder::kXfceScreenSaverPath,
+                                      madder::kXfceScreenSaverInterface, "ActiveChanged",
                                       g_variant_new("(b)", active), nullptr);
     }
 
@@ -231,8 +231,8 @@ TEST_F(XfceScreenSaverTest, HearsOnlyTheScreensaver) {
     iterate_for(100);
     GDBusConnection* stranger = fake_.connect();
     ASSERT_NE(stranger, nullptr);
-    g_dbus_connection_emit_signal(stranger, nullptr, vermilion::kXfceScreenSaverPath,
-                                  vermilion::kXfceScreenSaverInterface, "ActiveChanged",
+    g_dbus_connection_emit_signal(stranger, nullptr, madder::kXfceScreenSaverPath,
+                                  madder::kXfceScreenSaverInterface, "ActiveChanged",
                                   g_variant_new("(b)", TRUE), nullptr);
     g_dbus_connection_flush_sync(stranger, nullptr, nullptr);
     iterate_for(200);

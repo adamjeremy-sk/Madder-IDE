@@ -5,22 +5,22 @@
 
 #pragma once
 
-#include "core/result.h"
 #include "project/container_file.h"
 #include "project/container_session.h"
 #include "project/luks_header.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The REASON of "Could not open PATH: REASON" when the container's header and its backup both
 // pass and are as new as each other, but their headers differ: one was written by neither
-// Vermilion nor cryptsetup, and nothing tells which is the container's.
+// Madder nor cryptsetup, and nothing tells which is the container's.
 inline constexpr const char* kHeaderBackupDiffersReason =
     "its header differs from the copy kept in the hidden .header file beside it, and neither is "
     "newer; a backup of the file is the way back";
 
 // The REASON when the container's header fails the check but a copy of it that is still readable
-// is newer than the backup: a change made outside Vermilion that did not finish. The older backup
+// is newer than the backup: a change made outside Madder that did not finish. The older backup
 // is never written over it.
 inline constexpr const char* kHeaderNewerThanBackupReason =
     "its header was changed after the copy kept in the hidden .header file beside it, and the "
@@ -55,4 +55,4 @@ struct HeaderSettled {
 // (or kHeaderChangedReason) when A cannot be read or B cannot be written into it.
 Result<HeaderSettled> settle_header(const ContainerFile& file, const LuksFloor& floor);
 
-} // namespace vermilion
+} // namespace madder

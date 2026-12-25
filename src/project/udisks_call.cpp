@@ -12,7 +12,7 @@
 
 #include "project/luks_tool.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -153,4 +153,4 @@ std::optional<std::string> udisks_path(GVariant* bytes) {
     return std::string(data, size - 1);
 }
 
-} // namespace vermilion
+} // namespace madder

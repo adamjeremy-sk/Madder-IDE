@@ -14,14 +14,14 @@
 #include <thread>
 #include <vector>
 
-#include "core/result.h"
 #include "project/folder_write.h"
+#include "project/result.h"
 #include "project_test_util.h"
 
 namespace {
 
-using vermilion::FolderWrite;
-using vermilion::Status;
+using madder::FolderWrite;
+using madder::Status;
 
 using Names = std::vector<std::string>;
 
@@ -42,19 +42,19 @@ protected:
     // The message write_folder_file() fails with, or an empty string.
     std::string write(const std::string& name, const std::string& bytes,
                       FolderWrite how = FolderWrite::Shared) const {
-        const Status got = vermilion::write_folder_file(folder_, name, "PATH", bytes, how);
+        const Status got = madder::write_folder_file(folder_, name, "PATH", bytes, how);
         return got.is_ok() ? std::string() : got.error().message;
     }
 
     // The message replace_folder_file() fails with, or an empty string; the old one goes to "old".
     std::string replace(const std::string& name, const std::string& bytes) const {
-        const Status got = vermilion::replace_folder_file(folder_, name, "PATH", bytes, "old");
+        const Status got = madder::replace_folder_file(folder_, name, "PATH", bytes, "old");
         return got.is_ok() ? std::string() : got.error().message;
     }
 
     // The message move_aside() fails with, or an empty string.
     std::string aside(const std::string& name, const std::string& to) const {
-        const Status got = vermilion::move_aside(folder_, name, "PATH", to);
+        const Status got = madder::move_aside(folder_, name, "PATH", to);
         return got.is_ok() ? std::string() : got.error().message;
     }
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // cryptsetup's command lines for an encrypted project's container: made, its recovery key added,
 // its password changed, and its password reset with the recovery key. Each names the cost and acts
-// on the descriptor Vermilion checked, never on a path, and none ever holds a key.
+// on the descriptor Madder checked, never on a path, and none ever holds a key.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace vermilion {
+namespace madder {
 
 // The cost of a key slot: argon2id with this much memory, in KiB, this many passes and lanes.
 struct ContainerCost {
@@ -19,7 +19,7 @@ struct ContainerCost {
     std::int64_t parallel = 0;
 };
 
-// Vermilion's own cost, 1 GiB, 4 passes and 4 lanes, the same as the header check's floor
+// Madder's own cost, 1 GiB, 4 passes and 4 lanes, the same as the header check's floor
 // (kLuksFloor). Only the tests pass a cheaper one, with a floor to match.
 inline constexpr ContainerCost kContainerCost{1048576, 4, 4};
 
@@ -37,7 +37,7 @@ inline constexpr int kLuksNewKeyFd = 5;
 
 // The arguments after the program's name; the same text for the same values, with no shell.
 
-// luksFormat of the container as Vermilion makes it (LUKS2, aes-xts-plain64 with a 512-bit key,
+// luksFormat of the container as Madder makes it (LUKS2, aes-xts-plain64 with a 512-bit key,
 // SHA-256, 4096-byte sectors, 16 KiB of metadata per copy, the data at 16 MiB), with `uuid` and no
 // label, the password in slot 0 at `cost`, read from kLuksKeyFd.
 std::vector<std::string> luks_format_arguments(const std::string& uuid, const ContainerCost& cost);
@@ -55,4 +55,4 @@ std::vector<std::string> luks_change_password_arguments(const ContainerCost& cos
 // kLuksKeyFd: the first half of a reset.
 std::vector<std::string> luks_kill_password_arguments();
 
-} // namespace vermilion
+} // namespace madder

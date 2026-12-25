@@ -73,7 +73,7 @@ TEST_F(SleepTest, LocksWhatAnIdeThatWentHadNotToldOf) {
 // An opening that the guard refused, its IDE still there.
 TEST_F(SleepTest, LocksAProjectWhoseOpeningWasRefused) {
     start_all();
-    vermilion::GuardContainer wrong = container_;
+    madder::GuardContainer wrong = container_;
     wrong.inode += 1;
     ASSERT_TRUE(client_->container_opened(wrong));
     ASSERT_TRUE(wait_for("refused 0f3a7c1e", 5000));
@@ -90,12 +90,12 @@ TEST_F(SleepTest, LocksAProjectWhoseOpeningIsRefusedMeanwhile) {
         while (!*go) {
             g_usleep(1000);
         }
-        return vermilion::Status::err({"no"});
+        return madder::Status::err({"no"});
     };
-    using Found = vermilion::UdisksResult<std::vector<vermilion::GuardContainer>>;
+    using Found = madder::UdisksResult<std::vector<madder::GuardContainer>>;
     setup_.tools.find_unlocked =
-        [go, find = setup_.tools.find_unlocked](const vermilion::UdisksClient& udisks, uid_t uid) {
-            return *go ? find(udisks, uid) : Found(std::vector<vermilion::GuardContainer>());
+        [go, find = setup_.tools.find_unlocked](const madder::UdisksClient& udisks, uid_t uid) {
+            return *go ? find(udisks, uid) : Found(std::vector<madder::GuardContainer>());
         };
     start_all();
     ASSERT_TRUE(client_->container_opened(container_));
@@ -250,7 +250,7 @@ TEST_F(SleepTest, ALockThatStartsThenIsHurriedFromItsStart) {
     client_->unregister();
     ASSERT_TRUE(delay_lock_gone());
     EXPECT_TRUE(locked_by_udisks());
-    EXPECT_EQ(tools_->graces(), std::vector<int>{vermilion::kSleepEndGraceMs});
+    EXPECT_EQ(tools_->graces(), std::vector<int>{madder::kSleepEndGraceMs});
 }
 
 // A lock whose step does not answer has told the IDE so, but unmounted nothing yet: sleep waits for
@@ -273,23 +273,23 @@ TEST_F(SleepTest, WaitsForALockThatWasToldAsNotAnswering) {
 // project is locked (S3d-1).
 TEST_F(SleepTest, WaitsWhileTheScanForTheHoldersGoesOn) {
     const auto ended = std::make_shared<std::atomic<bool>>(false);
-    const auto finder = std::make_shared<vermilion::DriveFinder>(
+    const auto finder = std::make_shared<madder::DriveFinder>(
         [ended](const std::vector<dev_t>&) {
-            vermilion::DriveScan scan;
+            madder::DriveScan scan;
             for (pid_t pid = 1; pid <= 100; ++pid) {
                 scan.pids.push_back(pid);
             }
             scan.look = [ended](pid_t pid, const auto&) {
                 g_usleep(10 * 1000); // answers, slowly
-                vermilion::DriveUsers found;
+                madder::DriveUsers found;
                 if (pid == 100 && !*ended) {
-                    found.users.push_back({pid, "vhold", 1, vermilion::kHoldFile});
+                    found.users.push_back({pid, "vhold", 1, madder::kHoldFile});
                 }
                 return found;
             };
-            return vermilion::Result<vermilion::DriveScan>::ok(scan);
+            return madder::Result<madder::DriveScan>::ok(scan);
         },
-        vermilion::DriveFinderTimes{500, 500, 200, 200});
+        madder::DriveFinderTimes{500, 500, 200, 200});
     setup_.tools.find_users = [finder](const auto& devices, bool hurried) {
         return finder->find(devices, hurried);
     };
@@ -316,7 +316,7 @@ TEST_F(SleepTest, AFrozenIdeThatHoldsTheDriveIsEnded) {
     logind_->prepare("PrepareForSleep", true);
     ASSERT_TRUE(delay_lock_gone());
     EXPECT_TRUE(locked_by_udisks());
-    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{vermilion::kSleepEndGraceMs});
+    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{madder::kSleepEndGraceMs});
 }
 
 // Its answer comes after its time, while the lock still waits for another program: it is spared

@@ -24,7 +24,7 @@ namespace fake_systemd {
 struct Call {
     std::string bus;       // "user" or "system"
     std::string method;    // "StartUnit"
-    std::string arguments; // as GLib prints them: "('vermilion-guard.service', 'replace')"
+    std::string arguments; // as GLib prints them: "('madder-guard.service', 'replace')"
 };
 
 // The fake. The user manager finds unit files in the folders it is given, as systemd searches its
@@ -53,7 +53,7 @@ public:
     void hold_next(const std::string& method);
     // The user manager leaves the bus, as when it is not running.
     void leave_user_bus();
-    // Whether starting vermilion-guard.service starts a stand-in guard (true at first): a
+    // Whether starting madder-guard.service starts a stand-in guard (true at first): a
     // connection of its own on the user bus that owns the guard's name and answers Ping.
     void set_guard_starts(bool starts);
     // Gives the unit `name` the ActiveState `state`, as if it had been loaded.

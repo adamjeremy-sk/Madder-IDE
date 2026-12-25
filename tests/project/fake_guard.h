@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// A fake guard for the tests of the IDE's client: Vermilion's guard of encrypted projects on a
+// A fake guard for the tests of the IDE's client: Madder's guard of encrypted projects on a
 // private bus, served from a thread and main context of its own, checking each call
 // with the protocol's parser and writing it down, reading what arrives on the crash pipes,
 // emitting signals when a test asks, and leaving the bus and coming back as a restarted guard does.
@@ -33,7 +33,7 @@ struct Call {
 // What a Register the fake accepted brought.
 struct Registration {
     std::string id; // what the fake answered: "ide-1", "ide-2", ... in order
-    vermilion::GuardIde ide;
+    madder::GuardIde ide;
     // The build ID read from the executable's descriptor, which is then closed at once, as the
     // guard does; or why it could not be read.
     std::string build_id;
@@ -66,7 +66,7 @@ public:
     void hold_registers();
 
     // Emits `signal`, its arguments built by guard_signal_arguments().
-    void emit(const vermilion::GuardSignal& signal);
+    void emit(const madder::GuardSignal& signal);
     // Emits the signal `name` with `arguments` (floating; taken) as they are.
     void emit_raw(const char* name, GVariant* arguments);
 
@@ -99,8 +99,8 @@ private:
     unsigned object_ = 0;
     std::vector<Call> calls_;
     std::vector<Registration> registrations_;
-    std::map<std::string, vermilion::GuardFd> pipes_; // by id: the registered ones
-    std::map<std::string, std::string> refusals_;     // by method
+    std::map<std::string, madder::GuardFd> pipes_; // by id: the registered ones
+    std::map<std::string, std::string> refusals_;  // by method
     bool holding_ = false;
     std::deque<GDBusMethodInvocation*> held_;
     bool holding_registers_ = false;

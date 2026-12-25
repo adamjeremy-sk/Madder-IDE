@@ -22,7 +22,7 @@
 #include "project/project_open.h"
 #include "project/recovery_key.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -183,7 +183,8 @@ MakeOutcome make_container(const UdisksClient& client, const std::string& folder
     if (dbus_debug_prints_messages(g_getenv("G_DBUS_DEBUG"))) {
         return stopped(folder, ContainerFailure::Refused, kDbusDebugReason);
     }
-    if (encrypted_place(folder, rules.kernel)) { // a project inside another: refused (R1f-4 (c))
+    if (vermilion::encrypted_place(folder,
+                                   rules.kernel)) { // a project inside another: refused (R1f-4 (c))
         return stopped(folder, ContainerFailure::Refused, kInsideEncryptedReason);
     }
     if (!is_password_allowed(password)) {
@@ -297,4 +298,4 @@ bool should_offer_to_grow(std::uint64_t free_bytes, std::uint64_t size_bytes) {
     return free_bytes < size_bytes / 10;
 }
 
-} // namespace vermilion
+} // namespace madder

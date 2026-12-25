@@ -6,7 +6,7 @@
 
 #include <glib.h>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -148,4 +148,4 @@ std::string xml_cannot_write_reason(std::string_view element) {
     return element_text(element) + " cannot be written as XML";
 }
 
-} // namespace vermilion
+} // namespace madder

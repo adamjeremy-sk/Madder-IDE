@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include "apps/vermilion-guard/drive_users.h"
+#include "apps/madder-guard/drive_users.h"
 
 namespace guard_test {
 
@@ -72,14 +72,14 @@ private:
 };
 
 // The users of `users` whose pid is one of `pids`: a test never ends a process it did not start.
-std::vector<vermilion::DriveUser> only_these(const std::vector<vermilion::DriveUser>& users,
-                                             const std::vector<pid_t>& pids);
+std::vector<madder::DriveUser> only_these(const std::vector<madder::DriveUser>& users,
+                                          const std::vector<pid_t>& pids);
 
 // The user of `users` with the pid `pid`; null when none.
-const vermilion::DriveUser* user_of(const std::vector<vermilion::DriveUser>& users, pid_t pid);
+const madder::DriveUser* user_of(const std::vector<madder::DriveUser>& users, pid_t pid);
 
 // The child `pid` as find_drive_users() would give it, from its /proc/PID/stat, holding `holds`.
-vermilion::DriveUser user_for(pid_t pid, unsigned holds);
+madder::DriveUser user_for(pid_t pid, unsigned holds);
 
 // Each test gets a folder of its own, root_ (its real path) on the device device_, removed
 // afterwards, and its children, ended before the folder goes. own_device_: the folder is on a

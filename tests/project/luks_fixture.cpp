@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// LUKS2 headers built in code: the JSON template of Vermilion's command line, the binary fields of
+// LUKS2 headers built in code: the JSON template of Madder's command line, the binary fields of
 // both copies and their SHA-256 checksums.
 
 #include "luks_fixture.h"
@@ -19,7 +19,7 @@ namespace luks_fixture {
 
 namespace {
 
-constexpr std::size_t kCopy = vermilion::kLuksCopyBytes;
+constexpr std::size_t kCopy = madder::kLuksCopyBytes;
 constexpr std::uint64_t kAreaBytes = 258048;
 
 std::string quoted(const std::string& text) {
@@ -28,7 +28,7 @@ std::string quoted(const std::string& text) {
 
 // The binary fields of one copy at `offset` (0 or 16384), its checksum not yet made.
 std::string binary_copy(const Header& header, std::uint64_t offset) {
-    std::string copy(vermilion::kLuksBinaryBytes, '\0');
+    std::string copy(madder::kLuksBinaryBytes, '\0');
     copy.replace(0, 6,
                  offset == 0 ? std::string("LUKS\xba\xbe", 6) : std::string("SKUL\xba\xbe", 6));
     copy.replace(kVersionAt, 2, std::string("\x00\x02", 2));
@@ -68,8 +68,7 @@ Header honest(const std::vector<int>& ids) {
     for (const int id : ids) {
         Slot slot;
         slot.id = id;
-        slot.area_offset =
-            vermilion::kLuksHeaderBytes + static_cast<std::uint64_t>(id) * kAreaBytes;
+        slot.area_offset = madder::kLuksHeaderBytes + static_cast<std::uint64_t>(id) * kAreaBytes;
         slot.salt = id == 0 ? kSlotSalt0 : kSlotSalt1;
         header.slots.push_back(slot);
         header.digest_slots.push_back(id);
@@ -119,8 +118,8 @@ std::string json_text(const Header& header) {
 
 std::string header_bytes(const Header& header, const std::string& json) {
     std::string bytes =
-        binary_copy(header, 0) + std::string(kCopy - vermilion::kLuksBinaryBytes, '\0') +
-        binary_copy(header, kCopy) + std::string(kCopy - vermilion::kLuksBinaryBytes, '\0');
+        binary_copy(header, 0) + std::string(kCopy - madder::kLuksBinaryBytes, '\0') +
+        binary_copy(header, kCopy) + std::string(kCopy - madder::kLuksBinaryBytes, '\0');
     return with_json(bytes, json);
 }
 

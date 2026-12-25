@@ -7,23 +7,23 @@
 
 #include <string>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_reader.h"
 #include "project/xml_tree.h"
 
 namespace {
 
-using vermilion::Result;
-using vermilion::XmlDocument;
-using vermilion::XmlKind;
-using vermilion::XmlLimits;
-using vermilion::XmlNode;
+using madder::Result;
+using madder::XmlDocument;
+using madder::XmlKind;
+using madder::XmlLimits;
+using madder::XmlNode;
 
 const XmlLimits kRoomy{1024 * 1024, 32, 50000};
 
 // The tree of `text`, read with kRoomy; the test fails when it is refused.
 XmlDocument read(const std::string& text) {
-    Result<XmlDocument> got = vermilion::read_xml(text, "test.vpf", kRoomy);
+    Result<XmlDocument> got = madder::read_xml(text, "test.xml", kRoomy);
     EXPECT_TRUE(got.is_ok()) << (got.is_ok() ? std::string() : got.error().message);
     return got.is_ok() ? std::move(got).value() : XmlDocument{};
 }
@@ -102,7 +102,7 @@ TEST(XmlReader, EntitiesReferencesAndCdataBecomeOneText) {
 TEST(XmlReader, LineEndsAndAttributeValuesAreNormalisedAsXmlSays) {
     const XmlDocument doc = read("<a x=\"1\t2\n3&#10;4&#9;5\">p\r\nq\rr</a>");
     EXPECT_EQ(doc.root.attributes[0].value, std::string("1 2 3\n4\t5"));
-    EXPECT_EQ(vermilion::xml_text_of(doc.root), std::string("p\nq\nr"));
+    EXPECT_EQ(madder::xml_text_of(doc.root), std::string("p\nq\nr"));
 }
 
 TEST(XmlReader, TheLayoutBetweenElementsIsDropped) {
@@ -118,9 +118,9 @@ TEST(XmlReader, TheLayoutBetweenElementsIsDropped) {
 TEST(XmlReader, TheTextOfATextElementIsKeptExactly) {
     const XmlDocument doc = read("<a><n>  two  words </n><s> </s><m>\n  Weather\n</m><e></e></a>");
     ASSERT_EQ(doc.root.children.size(), 4u);
-    EXPECT_EQ(vermilion::xml_text_of(doc.root.children[0]), std::string("  two  words "));
-    EXPECT_EQ(vermilion::xml_text_of(doc.root.children[1]), std::string(" "));
-    EXPECT_EQ(vermilion::xml_text_of(doc.root.children[2]), std::string("\n  Weather\n"));
+    EXPECT_EQ(madder::xml_text_of(doc.root.children[0]), std::string("  two  words "));
+    EXPECT_EQ(madder::xml_text_of(doc.root.children[1]), std::string(" "));
+    EXPECT_EQ(madder::xml_text_of(doc.root.children[2]), std::string("\n  Weather\n"));
     EXPECT_TRUE(doc.root.children[3].children.empty());
 }
 
@@ -181,7 +181,7 @@ TEST(XmlReader, NonAsciiTextAndNamesAreKept) {
     EXPECT_EQ(doc.root.name, std::string("n\xc3\xa9"));
     EXPECT_EQ(doc.root.attributes[0].name, std::string("\xc3\xa9"));
     EXPECT_EQ(doc.root.attributes[0].value, std::string("\xc3\xb6"));
-    EXPECT_EQ(vermilion::xml_text_of(doc.root), std::string("\xe6\x97\xa5\xe6\x9c\xac"));
+    EXPECT_EQ(madder::xml_text_of(doc.root), std::string("\xe6\x97\xa5\xe6\x9c\xac"));
 }
 
 TEST(XmlReader, DeclaredUtf8AndAsciiAreReadInAnyCase) {

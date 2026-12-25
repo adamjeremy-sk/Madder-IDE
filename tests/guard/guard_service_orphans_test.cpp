@@ -25,13 +25,13 @@ class OrphanTest : public ServiceTest {
 protected:
     // udisks refuses the Unmounts of a lock's first kLockStarts starts: it ends Failed.
     void refuse_one_lock() {
-        for (int i = 0; i < vermilion::kLockStarts; ++i) {
+        for (int i = 0; i < madder::kLockStarts; ++i) {
             fake_->fail_next("Filesystem.Unmount", kNotAuthorized, "no");
         }
     }
     // Waits until udisks has refused them all.
     bool refused_once() {
-        return iterate_until([this] { return unmounts() == vermilion::kLockStarts; }, 10000);
+        return iterate_until([this] { return unmounts() == madder::kLockStarts; }, 10000);
     }
     void meet_another_opening(bool same_devices);
 };
@@ -43,7 +43,7 @@ TEST_F(OrphanTest, AFailedLockWithNoIdeIsTriedAgainUntilTheDriveIsLocked) {
     refuse_one_lock();
     start_service();
     EXPECT_TRUE(iterate_until([this] { return locked_by_udisks(); }, 10000));
-    EXPECT_EQ(unmounts(), vermilion::kLockStarts + 1);
+    EXPECT_EQ(unmounts(), madder::kLockStarts + 1);
     EXPECT_TRUE(iterate_until([this] { return service_->lock_jobs() == 0; }, 10000));
 }
 
@@ -134,7 +134,7 @@ void OrphanTest::meet_another_opening(bool same_devices) {
     script.mount_point = mount_;
     script.reuse_numbers = same_devices;
     fake_->set_script(script);
-    const vermilion::GuardContainer old = container_;
+    const madder::GuardContainer old = container_;
     setup_.times.lock.unseen_retry_ms = 1000;
     refuse_one_lock();
     start_service();
@@ -165,14 +165,14 @@ TEST_F(OrphanTest, AFailedLocksNextStartLeavesAnotherOpeningOnTheSameDevicesAlon
 // up to the IDE, whose own is waited for then and no other (R4-7).
 TEST_F(OrphanTest, ALockGivenUpToAnIdeHoldsNoDelayLock) {
     const auto go = std::make_shared<std::atomic<bool>>(false);
-    setup_.tools.check_container = [go, check = setup_.tools.check_container](
-                                       const vermilion::GuardContainer& container,
-                                       const vermilion::UdisksClient& udisks, uid_t uid) {
-        while (!*go) {
-            g_usleep(1000);
-        }
-        return check(container, udisks, uid);
-    };
+    setup_.tools.check_container =
+        [go, check = setup_.tools.check_container](const madder::GuardContainer& container,
+                                                   const madder::UdisksClient& udisks, uid_t uid) {
+            while (!*go) {
+                g_usleep(1000);
+            }
+            return check(container, udisks, uid);
+        };
     setup_.times.schedule_speed = 10;
     setup_.times.lock.watch_ms = 600; // between the starts, and before the lock is made again
     refuse_one_lock();
@@ -237,7 +237,7 @@ TEST_F(OrphanTest, AProjectWhoseOpeningWasRefusedIsLockedWhenItsIdeDoesNot) {
     setup_.times.login_recheck_ms = 100;
     start_service();
     start_ide();
-    vermilion::GuardContainer wrong = container_;
+    madder::GuardContainer wrong = container_;
     wrong.inode += 1;
     ASSERT_TRUE(client_->container_opened(wrong));
     ASSERT_TRUE(wait_for("refused 0f3a7c1e", 5000));
@@ -253,7 +253,7 @@ TEST_F(OrphanTest, ACheckThatHangsHoldsTheNextOnlyForAWhile) {
     tools_->hold_checks(1);
     start_service();
     start_ide();
-    vermilion::GuardContainer hung = container_;
+    madder::GuardContainer hung = container_;
     hung.digits = "2b3c4d5e";
     hung.file = at("2b3c4d5e.madder");
     ASSERT_TRUE(client_->container_opened(hung));

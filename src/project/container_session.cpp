@@ -12,7 +12,7 @@
 
 #include "project/container_name.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -101,7 +101,7 @@ LockReport lock_each(const UdisksClient& client, const std::vector<std::string>&
 // finished it. udisks runs a Lock of a device only once an Unlock of it has ended (both take the
 // device's cleanup lock: 2.10.1, 2.10.91 and 2.11.2), and drops it if its caller has left the bus
 // meanwhile; so a Lock of `loop` (empty when LoopSetup timed out) is asked first, and its answer
-// waited for with no timeout of Vermilion's own, whatever it says (pass 3, R-1). Then every loop
+// waited for with no timeout of Madder's own, whatever it says (pass 3, R-1). Then every loop
 // of the file, found by its BackingFile, and `loop`, are locked and detached.
 LockReport lock_late(const UdisksClient& client, const std::string& loop, const std::string& path) {
     if (!loop.empty()) {
@@ -264,4 +264,4 @@ LockReport lock_outside(const UdisksClient& client, const std::string& path) {
     return lock_each(client, loops.value(), file);
 }
 
-} // namespace vermilion
+} // namespace madder

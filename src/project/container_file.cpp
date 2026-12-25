@@ -23,7 +23,7 @@
 #include "project/folder_read.h"
 #include "project/luks_header.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -77,7 +77,7 @@ std::string use_fault(int fd, FileSystemCall file_system, std::uint64_t least, s
         return kOtherOwnerReason;
     }
     if (!size_allowed(static_cast<std::uint64_t>(st.st_size), least)) {
-        return luks_not_ours_reason("a size Vermilion does not make");
+        return luks_not_ours_reason("a size Madder does not make");
     }
     return {};
 }
@@ -105,7 +105,7 @@ bool write_at(int fd, const unsigned char* data, std::size_t size, std::uint64_t
 std::string fill(int fd, std::uint64_t from, std::uint64_t to, const ContainerProgress& progress,
                  const std::atomic<bool>* cancel) {
     std::vector<unsigned char> block(kContainerFillBytes);
-    const KeySource from_kernel = system_key_sources().kernel; // getrandom()
+    const vermilion::KeySource from_kernel = vermilion::system_key_sources().kernel; // getrandom()
     const std::uint64_t total = to - from;
     std::uint64_t done = 0;
     std::uint64_t told = 0;
@@ -262,4 +262,4 @@ Status ContainerFile::grow(std::uint64_t size, const ContainerProgress& progress
     return ok_status();
 }
 
-} // namespace vermilion
+} // namespace madder

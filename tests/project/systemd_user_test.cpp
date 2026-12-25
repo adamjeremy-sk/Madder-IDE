@@ -16,9 +16,9 @@
 
 namespace {
 
-using vermilion::Result;
-using vermilion::Status;
-using vermilion::SystemdUser;
+using madder::Result;
+using madder::Status;
+using madder::SystemdUser;
 
 class SystemdUserTest : public project_test::FolderTest {
 protected:
@@ -111,7 +111,7 @@ TEST_F(SystemdUserTest, AFailedCallGivesTheManagersWordsMadePrintable) {
         {"GetUnit",
          [](const SystemdUser& s) {
              const Result<std::string> state = s.active_state("a");
-             return state ? vermilion::ok_status() : Status::err(state.error());
+             return state ? madder::ok_status() : Status::err(state.error());
          }},
     };
     const SystemdUser systemd(bus_);
@@ -136,13 +136,13 @@ TEST_F(SystemdUserTest, SaysWhenNoManagerIsThereOrItDoesNotAnswer) {
     const Status late = quick.start_unit("a.service");
     const gint64 waited_ms = (g_get_monotonic_time() - before) / 1000;
     ASSERT_FALSE(late.is_ok());
-    EXPECT_EQ(late.error().message, vermilion::kSystemdTimedOutReason);
+    EXPECT_EQ(late.error().message, madder::kSystemdTimedOutReason);
     EXPECT_GE(waited_ms, 150);
     EXPECT_LT(waited_ms, 3000);
     fake_->leave_user_bus();
     const Status absent = quick.reload();
     ASSERT_FALSE(absent.is_ok());
-    EXPECT_EQ(absent.error().message, vermilion::kNoSystemdReason);
+    EXPECT_EQ(absent.error().message, madder::kNoSystemdReason);
 }
 
 // A GError of the D-Bus error `name`, as GDBus makes it from a remote error.
@@ -169,7 +169,7 @@ TEST(BusFailureReasonTest, SortsTheErrorsOfAService) {
          "logind's GetUser failed: local?trouble"},
     };
     for (const Row& row : table) {
-        EXPECT_EQ(vermilion::bus_failure_reason(row.error, "logind", "GetUser", "gone", "late"),
+        EXPECT_EQ(madder::bus_failure_reason(row.error, "logind", "GetUser", "gone", "late"),
                   row.expected);
         g_error_free(row.error);
     }

@@ -3,7 +3,7 @@
 // Tests of a registered IDE's schedule on its timer: a read of the lock minutes that does not
 // answer (a home on a network mount that is gone) never holds the idle lock back.
 
-#include "apps/vermilion-guard/guard_ide.h"
+#include "apps/madder-guard/guard_ide.h"
 
 #include <fcntl.h>
 #include <gtest/gtest.h>
@@ -20,29 +20,28 @@
 
 namespace {
 
-using Kind = vermilion::ScheduleAct::Kind;
+using Kind = madder::ScheduleAct::Kind;
 
 // A WatchedIde of this process at the service tests' speed (5 lock minutes in 1.5 s), whose
 // settings are read by `read`; the acts it asks for go into `acts`.
-std::unique_ptr<vermilion::WatchedIde>
-watched_ide(std::vector<Kind>& acts, vermilion::MinutesReader read,
-            const vermilion::GuardTimes& times = guard_test::short_guard_times(),
+std::unique_ptr<madder::WatchedIde>
+watched_ide(std::vector<Kind>& acts, madder::MinutesReader read,
+            const madder::GuardTimes& times = guard_test::short_guard_times(),
             std::function<void(std::int64_t)> checked = nullptr) {
     int ends[2] = {-1, -1};
     EXPECT_EQ(::pipe2(ends, O_CLOEXEC), 0);
     ::close(ends[1]); // no crash record comes
-    vermilion::GuardIde ide;
+    madder::GuardIde ide;
     ide.pid = static_cast<std::uint32_t>(::getpid());
     ide.config_dir = "/nowhere"; // the reader is the test's
-    vermilion::WatchedIdeEvents on;
-    on.act = [&acts](const vermilion::ScheduleAct& act) { acts.push_back(act.kind); };
+    madder::WatchedIdeEvents on;
+    on.act = [&acts](const madder::ScheduleAct& act) { acts.push_back(act.kind); };
     on.input = std::move(checked);
-    const vermilion::IdleMaker maker = [](vermilion::IdleKind, const vermilion::GuardIde&) {
-        return std::unique_ptr<vermilion::IdleSource>(
-            std::make_unique<guard_test::FakeIdleSource>());
+    const madder::IdleMaker maker = [](madder::IdleKind, const madder::GuardIde&) {
+        return std::unique_ptr<madder::IdleSource>(std::make_unique<guard_test::FakeIdleSource>());
     };
-    auto watched = std::make_unique<vermilion::WatchedIde>(
-        "ide-1", ":1.1", ide, vermilion::GuardFd(ends[0]), maker, times, on, std::move(read));
+    auto watched = std::make_unique<madder::WatchedIde>(
+        "ide-1", ":1.1", ide, madder::GuardFd(ends[0]), maker, times, on, std::move(read));
     watched->start();
     watched->watch_idle(true);
     return watched;
@@ -69,7 +68,7 @@ TEST(WatchedIdeTest, ASettingThatIsNeverReadHoldsNoLockBack) {
 TEST(WatchedIdeTest, TheFirstCheckComesWhenTheWaitForTheSettingEnds) {
     std::vector<Kind> acts;
     int checks = 0;
-    vermilion::GuardTimes times = guard_test::short_guard_times();
+    madder::GuardTimes times = guard_test::short_guard_times();
     times.schedule_speed = 1;
     const auto ide = watched_ide(
         acts, [](const std::string&, std::function<void(int)>) {}, times,
@@ -93,6 +92,21 @@ TEST(WatchedIdeTest, ALateReadCountsTheSoonerOfTheLastValueAndTheDefault) {
     EXPECT_TRUE(guard_test::iterate_until([&acts] { return has(acts, Kind::Lock); }, 6000));
     EXPECT_TRUE(has(acts, Kind::Countdown));
     EXPECT_EQ(reads, 2);
+}
+
+// The lock time is the IDE's own: below the settings folder it named, in Madder's folder, where the
+// IDE writes it (tests/project/madder_program_test.cpp holds the IDE's side).
+TEST(WatchedIdeTest, ReadsTheSettingsTheIdeWrites) {
+    std::vector<Kind> acts;
+    std::string asked;
+    const auto ide =
+        watched_ide(acts, [&asked](const std::string& path, std::function<void(int)> answer) {
+            asked = path;
+            answer(5);
+        });
+    ide->activity();
+    EXPECT_TRUE(guard_test::iterate_until([&asked] { return !asked.empty(); }, 10000));
+    EXPECT_EQ(asked, "/nowhere/madder/settings.ini");
 }
 
 // 1 minute set (300 ms here), and input just after the project opened: the setting is known before

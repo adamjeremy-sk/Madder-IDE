@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The seal of user.vpf: a code made from the file's whole text and the project's secret number.
+// The seal of user.xml: a code made from the file's whole text and the project's secret number.
 // Only who has the number can make it, and the file never holds the number itself.
 
 #pragma once
@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace vermilion {
+namespace madder {
 
 // A seal is 64 hexadecimal digits in lower case, the value of the attribute "seal" on the root.
 inline constexpr std::size_t kSealDigits = 64;
@@ -36,4 +36,4 @@ bool is_sealed_by(const FileSeal& seal, const std::string& token);
 // `text` with the seal of `token` in the place find_seal() finds; unchanged when it finds none.
 std::string seal_text(std::string text, const std::string& token);
 
-} // namespace vermilion
+} // namespace madder

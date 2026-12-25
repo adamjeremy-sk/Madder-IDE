@@ -12,7 +12,7 @@
 
 #include "project/container_name.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -33,7 +33,7 @@ char typed_symbol(char c) {
 
 } // namespace
 
-Result<std::string> make_recovery_key(const KeySources& sources) {
+Result<std::string> make_recovery_key(const vermilion::KeySources& sources) {
     std::array<unsigned char, kRecoveryKeyBytes> bytes{};
     const bool got = (sources.kernel != nullptr && sources.kernel(bytes.data(), bytes.size())) ||
                      (sources.device != nullptr && sources.device(bytes.data(), bytes.size()));
@@ -100,4 +100,4 @@ bool is_password_allowed(std::string_view password) {
                kPasswordLeastCharacters;
 }
 
-} // namespace vermilion
+} // namespace madder

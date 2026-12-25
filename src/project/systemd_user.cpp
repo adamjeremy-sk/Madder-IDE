@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -160,4 +160,4 @@ Result<std::string> SystemdUser::active_state(const std::string& name) const {
     return Result<std::string>::ok(g_variant_get_string(value.get(), nullptr));
 }
 
-} // namespace vermilion
+} // namespace madder

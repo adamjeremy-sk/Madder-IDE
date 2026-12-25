@@ -23,7 +23,7 @@ inline void put_le(std::string& bytes, std::size_t at, std::uint32_t value, std:
 // The superblock mkfs.ext4 writes, in the fields the kernel checks: magic, 4 KiB blocks, revision
 // 1, 8192 inodes and 32768 blocks per group; the rest filler.
 inline std::string plain_ext4_superblock() {
-    std::string bytes(vermilion::kSuperblockBytes, '\x5a');
+    std::string bytes(madder::kSuperblockBytes, '\x5a');
     put_le(bytes, 56, 0xEF53, 2);
     put_le(bytes, 24, 2, 4);
     put_le(bytes, 76, 1, 4);

@@ -13,7 +13,7 @@
 #include "project/header_backup.h"
 #include "project/recovery_key.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -125,7 +125,7 @@ Result<std::string> read_checked_header(int fd, const LuksFloor& floor, LuksSlot
         return Result<std::string>::err(checked.error());
     }
     if (checked.value().uuid != uuid) {
-        return Result<std::string>::err({luks_not_ours_reason("a UUID Vermilion does not make")});
+        return Result<std::string>::err({luks_not_ours_reason("a UUID Madder does not make")});
     }
     return bytes;
 }
@@ -182,4 +182,4 @@ ChangeOutcome reset_password(ContainerSession& session, std::string_view recover
     return added;
 }
 
-} // namespace vermilion
+} // namespace madder

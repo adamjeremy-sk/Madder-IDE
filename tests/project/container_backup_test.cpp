@@ -31,9 +31,9 @@ using container_test::ContainerKey;
 using container_test::kNewPassword;
 using container_test::kPassphrase;
 using container_test::kTestBytes;
-using vermilion::ChangeOutcome;
-using vermilion::HeaderBackup;
-using vermilion::KeyStage;
+using madder::ChangeOutcome;
+using madder::HeaderBackup;
+using madder::KeyStage;
 
 class ContainerBackupTest : public BackupTest {
 protected:
@@ -44,7 +44,7 @@ protected:
         for (const std::string& left : {file_, at(backup_name()), at(backup_name() + ".part")}) {
             std::filesystem::remove(left);
         }
-        std::optional<vermilion::OpenOutcome> opened;
+        std::optional<madder::OpenOutcome> opened;
         mounted_at(unlocked_);
         opened.emplace(open_sparse());
         EXPECT_TRUE(*opened) << opened->message;
@@ -57,7 +57,7 @@ protected:
             return now == stage && in == written;
         };
         ChangeOutcome changed =
-            vermilion::change_password(*opened->session, kPassphrase, kNewPassword, rules_);
+            madder::change_password(*opened->session, kPassphrase, kNewPassword, rules_);
         rules_.cut = {};
         return changed;
     }
@@ -69,7 +69,7 @@ protected:
 TEST_F(ContainerBackupTest, AContainerWithoutABackupGetsOneFromAHeaderThatPasses) {
     make_areas();
     {
-        const vermilion::OpenOutcome opened = open();
+        const madder::OpenOutcome opened = open();
         ASSERT_TRUE(opened) << opened.message;
         EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Written);
         EXPECT_FALSE(opened.session->facts().header_restored);
@@ -77,7 +77,7 @@ TEST_F(ContainerBackupTest, AContainerWithoutABackupGetsOneFromAHeaderThatPasses
         EXPECT_EQ(mode_of(backup_name()), 0600u);
     }
     const ino_t written = backup_inode();
-    const vermilion::OpenOutcome opened = open();
+    const madder::OpenOutcome opened = open();
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Kept);
     EXPECT_FALSE(opened.session->facts().header_restored);
@@ -88,7 +88,7 @@ TEST_F(ContainerBackupTest, AContainerWithoutABackupGetsOneFromAHeaderThatPasses
 TEST_F(ContainerBackupTest, ABackupThatCannotBeWrittenIsMissingAndTheOpenGoesOn) {
     make_areas();
     make_folder(backup_name());
-    const vermilion::OpenOutcome opened = open();
+    const madder::OpenOutcome opened = open();
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Missing);
     EXPECT_TRUE(std::filesystem::is_directory(at(backup_name())));
@@ -99,8 +99,7 @@ TEST_F(ContainerBackupTest, AHeaderThatFailsWithoutABackupOfItsOwnIsRefusedAsBef
     make_areas();
     const std::string torn = changed_.substr(0, kCopyBytes) + made_.substr(kCopyBytes);
     put_area(torn);
-    const std::string refused =
-        "Could not open " + file_ + ": " + vermilion::kLuksCopiesDifferReason;
+    const std::string refused = "Could not open " + file_ + ": " + madder::kLuksCopiesDifferReason;
     EXPECT_EQ(open().message, refused);
     EXPECT_FALSE(std::filesystem::exists(at(backup_name())));
     // 4c: a backup that fails its own check is never written in.
@@ -110,7 +109,7 @@ TEST_F(ContainerBackupTest, AHeaderThatFailsWithoutABackupOfItsOwnIsRefusedAsBef
     EXPECT_EQ(methods(), "");
     // With a header that passes, such a backup is replaced from it.
     put_area(changed_);
-    const vermilion::OpenOutcome opened = open();
+    const madder::OpenOutcome opened = open();
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Written);
     EXPECT_TRUE(backup() == changed_);
@@ -119,7 +118,7 @@ TEST_F(ContainerBackupTest, AHeaderThatFailsWithoutABackupOfItsOwnIsRefusedAsBef
 // 4b: a change cut short in cryptsetup's writes, or a header wiped: the backup is written in.
 TEST_F(ContainerBackupTest, ADamagedHeaderIsPutRightFromItsBackup) {
     make_areas();
-    const std::string zeros(vermilion::kLuksHeaderBytes, '\0');
+    const std::string zeros(madder::kLuksHeaderBytes, '\0');
     for (const std::string& damaged :
          {changed_.substr(0, kCopyBytes) + made_.substr(kCopyBytes),
           made_.substr(0, kCopyBytes) + changed_.substr(kCopyBytes, kCopyBytes) +
@@ -128,7 +127,7 @@ TEST_F(ContainerBackupTest, ADamagedHeaderIsPutRightFromItsBackup) {
         put_area(damaged);
         put_backup(changed_);
         {
-            const vermilion::OpenOutcome opened = open();
+            const madder::OpenOutcome opened = open();
             ASSERT_TRUE(opened) << opened.message;
             EXPECT_TRUE(opened.session->facts().header_restored);
             EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Kept);
@@ -146,7 +145,7 @@ TEST_F(ContainerBackupTest, AnOlderHeaderIsPutRightFromANewerBackup) {
     put_area(made_);
     put_backup(changed_);
     {
-        const vermilion::OpenOutcome opened = open();
+        const madder::OpenOutcome opened = open();
         ASSERT_TRUE(opened) << opened.message;
         EXPECT_TRUE(opened.session->facts().header_restored);
     }
@@ -154,15 +153,15 @@ TEST_F(ContainerBackupTest, AnOlderHeaderIsPutRightFromANewerBackup) {
     EXPECT_TRUE(opens(kNewPassword));
     // A backup holding the recovery key's slot alone counts too: a reset cut short.
     const int fd = ::open(file_.c_str(), O_RDWR | O_CLOEXEC);
-    ASSERT_EQ(vermilion::LuksTool::find().value().kill_password(fd, recovery_).reason, "");
+    ASSERT_EQ(madder::LuksTool::find().value().kill_password(fd, recovery_).reason, "");
     ::close(fd);
     const std::string killed = area();
     put_area(changed_);
     put_backup(killed);
-    EXPECT_EQ(open().message, "Could not open " + file_ + ": " + vermilion::kResetCutShortReason);
+    EXPECT_EQ(open().message, "Could not open " + file_ + ": " + madder::kResetCutShortReason);
     EXPECT_TRUE(area() == killed);
-    const vermilion::OpenOutcome opened =
-        open(vermilion::show_recovery_key(recovery_), ContainerKey::RecoveryKey);
+    const madder::OpenOutcome opened =
+        open(madder::show_recovery_key(recovery_), ContainerKey::RecoveryKey);
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_TRUE(opened.session->facts().needs_new_password);
     EXPECT_FALSE(opened.session->facts().header_restored); // put right by the open before
@@ -173,7 +172,7 @@ TEST_F(ContainerBackupTest, ANewerHeaderIsKeptAndBackedUp) {
     make_areas();
     put_area(changed_);
     put_backup(made_);
-    const vermilion::OpenOutcome opened = open();
+    const madder::OpenOutcome opened = open();
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_FALSE(opened.session->facts().header_restored);
     EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Written);
@@ -189,7 +188,7 @@ TEST_F(ContainerBackupTest, AnOlderBackupIsNeverWrittenOverAHeaderNewerInOneCopy
     put_area(cut);
     put_backup(made_);
     EXPECT_EQ(open().message,
-              "Could not open " + file_ + ": " + vermilion::kHeaderNewerThanBackupReason);
+              "Could not open " + file_ + ": " + madder::kHeaderNewerThanBackupReason);
     EXPECT_TRUE(area() == cut);
     EXPECT_TRUE(backup() == made_);
 }
@@ -202,7 +201,7 @@ TEST_F(ContainerBackupTest, TheSameHeaderOverOtherKeySlotBytesIsPutRight) {
     torn.replace(2 * kCopyBytes, 4096, std::string(4096, '\x5a'));
     put_area(torn);
     put_backup(changed_);
-    const vermilion::OpenOutcome opened = open();
+    const madder::OpenOutcome opened = open();
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_TRUE(opened.session->facts().header_restored);
     EXPECT_TRUE(area() == changed_);
@@ -213,11 +212,11 @@ TEST_F(ContainerBackupTest, HeadersAsNewAsEachOtherThatDifferAreRefused) {
     make_areas();
     const std::string other_salt =
         luks_fixture::with_field(changed_, luks_fixture::kSaltAt, std::string(64, '\x33'), 0);
-    ASSERT_TRUE(vermilion::check_luks_header(other_salt, rules_.floor, vermilion::LuksSlots::Both));
+    ASSERT_TRUE(madder::check_luks_header(other_salt, rules_.floor, madder::LuksSlots::Both));
     put_backup(other_salt);
     const ino_t kept = backup_inode();
     EXPECT_EQ(open().message,
-              "Could not open " + file_ + ": " + vermilion::kHeaderBackupDiffersReason);
+              "Could not open " + file_ + ": " + madder::kHeaderBackupDiffersReason);
     EXPECT_TRUE(area() == changed_);
     EXPECT_EQ(backup_inode(), kept);
     EXPECT_TRUE(backup() == other_salt);
@@ -229,7 +228,7 @@ TEST_F(ContainerBackupTest, HeadersAsNewAsEachOtherThatDifferAreRefused) {
 // name, is never written in, however new; a header that passes replaces it.
 TEST_F(ContainerBackupTest, OnlyTheContainersOwnBackupIsWrittenIn) {
     make_areas();
-    const vermilion::LuksTool tool = vermilion::LuksTool::find().value();
+    const madder::LuksTool tool = madder::LuksTool::find().value();
     const auto newest = [](const std::string& bytes) {
         return luks_fixture::with_field(bytes, luks_fixture::kSeqidAt,
                                         luks_fixture::big_endian(99));
@@ -245,18 +244,18 @@ TEST_F(ContainerBackupTest, OnlyTheContainersOwnBackupIsWrittenIn) {
             EXPECT_EQ(tool.format(fd, uuid, kNewPassword, rules_.cost).reason, "");
             EXPECT_EQ(tool.add_key(fd, 1, kNewPassword, recovery_, rules_.cost).reason, "");
         }
-        std::string bytes = vermilion::read_header_area(fd).value();
+        std::string bytes = madder::read_header_area(fd).value();
         ::close(fd);
         return newest(bytes);
     };
     const std::string torn = changed_.substr(0, kCopyBytes) + made_.substr(kCopyBytes);
     const auto refused = [this] {
-        return "Could not open " + file_ + ": " + vermilion::kLuksCopiesDifferReason;
+        return "Could not open " + file_ + ": " + madder::kLuksCopiesDifferReason;
     };
     for (const std::string& uuid :
          {std::string("0f3a7c1e-5b2d-4e8f-9a6c-1d2e3f405162"), uuid_, std::string()}) {
         const std::string other = made_with(uuid);
-        ASSERT_TRUE(vermilion::check_luks_header(other, rules_.floor, vermilion::LuksSlots::Both));
+        ASSERT_TRUE(madder::check_luks_header(other, rules_.floor, madder::LuksSlots::Both));
         put_area(torn);
         put_backup(other);
         EXPECT_EQ(open().message, refused()) << uuid;
@@ -264,7 +263,7 @@ TEST_F(ContainerBackupTest, OnlyTheContainersOwnBackupIsWrittenIn) {
         EXPECT_TRUE(backup() == other);
         put_area(changed_);
         {
-            const vermilion::OpenOutcome opened = open();
+            const madder::OpenOutcome opened = open();
             ASSERT_TRUE(opened) << opened.message;
             EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Written);
         }
@@ -286,12 +285,12 @@ TEST_F(ContainerBackupTest, OnlyTheContainersOwnBackupIsWrittenIn) {
 TEST_F(ContainerBackupTest, AChangeCutBeforeTheRenameLeavesTheOldPassword) {
     for (const KeyStage stage : {KeyStage::PartWritten, KeyStage::CommandDone}) {
         const ChangeOutcome changed = change_cut_at(stage);
-        EXPECT_EQ(changed.message, changing() + vermilion::kStoppedAtCutReason);
+        EXPECT_EQ(changed.message, changing() + madder::kStoppedAtCutReason);
         EXPECT_TRUE(std::filesystem::exists(at(backup_name() + ".part")));
         EXPECT_TRUE(area() == old_);
         EXPECT_TRUE(backup() == old_);
         {
-            const vermilion::OpenOutcome opened = open(kPassphrase);
+            const madder::OpenOutcome opened = open(kPassphrase);
             ASSERT_TRUE(opened) << opened.message;
             EXPECT_FALSE(opened.session->facts().header_restored);
             EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Kept);
@@ -299,14 +298,14 @@ TEST_F(ContainerBackupTest, AChangeCutBeforeTheRenameLeavesTheOldPassword) {
         EXPECT_TRUE(opens(kPassphrase));
         EXPECT_FALSE(opens(kNewPassword));
     }
-    vermilion::OpenOutcome opened = open(kPassphrase);
+    madder::OpenOutcome opened = open(kPassphrase);
     ASSERT_TRUE(opened) << opened.message;
     const ChangeOutcome changed =
-        vermilion::change_password(*opened.session, kPassphrase, kNewPassword, rules_);
+        madder::change_password(*opened.session, kPassphrase, kNewPassword, rules_);
     ASSERT_TRUE(changed) << changed.message;
     EXPECT_EQ(opened.session->facts().header_backup, HeaderBackup::Written);
     EXPECT_TRUE(backup() == area());
-    EXPECT_TRUE(opened.session->facts().header == area().substr(0, vermilion::kLuksHeaderBytes));
+    EXPECT_TRUE(opened.session->facts().header == area().substr(0, madder::kLuksHeaderBytes));
     EXPECT_EQ(names_in("made"),
               (std::vector<std::string>{"." + digits_ + ".madder.header", digits_ + ".madder"}));
 }
@@ -318,13 +317,13 @@ TEST_F(ContainerBackupTest, AChangeCutAfterTheRenameEndsWithTheNewPassword) {
         const bool renamed = stage == KeyStage::Renamed;
         const ChangeOutcome changed = change_cut_at(stage, renamed ? 0 : kAreaBytes / 2);
         EXPECT_EQ(changed.message,
-                  changing() + vermilion::kStoppedAtCutReason +
-                      (renamed ? "" : std::string("; ") + vermilion::kFinishedAtOpenReason));
+                  changing() + madder::kStoppedAtCutReason +
+                      (renamed ? "" : std::string("; ") + madder::kFinishedAtOpenReason));
         EXPECT_FALSE(std::filesystem::exists(at(backup_name() + ".part")));
         EXPECT_FALSE(backup() == old_);
         EXPECT_EQ(area() == old_, renamed);
         {
-            const vermilion::OpenOutcome opened = open(kNewPassword);
+            const madder::OpenOutcome opened = open(kNewPassword);
             ASSERT_TRUE(opened) << opened.message;
             // Halfway, every byte that differs is in: the key slots lie in the area's first MiB.
             EXPECT_EQ(opened.session->facts().header_restored, renamed);
@@ -338,27 +337,27 @@ TEST_F(ContainerBackupTest, AChangeCutAfterTheRenameEndsWithTheNewPassword) {
 // A reset cut after its first command took the backup's place: the next open leaves the recovery
 // key's slot alone, which then finishes the reset.
 TEST_F(ContainerBackupTest, AResetCutAfterItsFirstRenameIsFinishedWithTheRecoveryKey) {
-    const std::string typed = vermilion::show_recovery_key(recovery_);
+    const std::string typed = madder::show_recovery_key(recovery_);
     {
-        std::optional<vermilion::OpenOutcome> opened;
+        std::optional<madder::OpenOutcome> opened;
         opened.emplace(open_sparse());
         ASSERT_TRUE(*opened) << opened->message;
         ++unlocked_;
         rules_.cut = [](KeyStage stage, std::uint64_t) { return stage == KeyStage::Renamed; };
         const ChangeOutcome reset =
-            vermilion::reset_password(*opened->session, typed, kNewPassword, rules_);
-        EXPECT_EQ(reset.message, "Could not reset the password of " + file_ + ": " +
-                                     vermilion::kStoppedAtCutReason);
+            madder::reset_password(*opened->session, typed, kNewPassword, rules_);
+        EXPECT_EQ(reset.message,
+                  "Could not reset the password of " + file_ + ": " + madder::kStoppedAtCutReason);
         rules_.cut = {};
     }
     EXPECT_EQ(open(kPassphrase).message,
-              "Could not open " + file_ + ": " + vermilion::kResetCutShortReason);
+              "Could not open " + file_ + ": " + madder::kResetCutShortReason);
     EXPECT_TRUE(area() == backup());
-    vermilion::OpenOutcome opened = open(typed, ContainerKey::RecoveryKey);
+    madder::OpenOutcome opened = open(typed, ContainerKey::RecoveryKey);
     ASSERT_TRUE(opened) << opened.message;
     EXPECT_TRUE(opened.session->facts().needs_new_password);
     const ChangeOutcome reset =
-        vermilion::reset_password(*opened.session, typed, kNewPassword, rules_);
+        madder::reset_password(*opened.session, typed, kNewPassword, rules_);
     ASSERT_TRUE(reset) << reset.message;
     EXPECT_TRUE(opens(kNewPassword));
     EXPECT_TRUE(area() == backup());
@@ -368,32 +367,31 @@ TEST_F(ContainerBackupTest, AResetCutAfterItsFirstRenameIsFinishedWithTheRecover
 // were: a part file that cannot be made, a wrong password, a copy the check refuses.
 TEST_F(ContainerBackupTest, AChangeThatFailsBeforeTheRenameLeavesNothingChanged) {
     rules_.find_tool = logging_tool("luksUUID --uuid 0f3a7c1e-5b2d-4e8f-9a6c-1d2e3f405162");
-    std::optional<vermilion::OpenOutcome> opened;
+    std::optional<madder::OpenOutcome> opened;
     opened.emplace(open_sparse());
     ASSERT_TRUE(*opened) << opened->message;
-    vermilion::ContainerSession& session = *opened->session;
+    madder::ContainerSession& session = *opened->session;
     const std::string before = area();
     make_folder(backup_name() + ".part");
-    EXPECT_EQ(vermilion::change_password(session, kPassphrase, kNewPassword, rules_).message,
-              changing() + vermilion::kBackupNotWrittenReason + ": " + g_strerror(EEXIST));
+    EXPECT_EQ(madder::change_password(session, kPassphrase, kNewPassword, rules_).message,
+              changing() + madder::kBackupNotWrittenReason + ": " + g_strerror(EEXIST));
     std::filesystem::remove(at(backup_name() + ".part"));
     const ChangeOutcome wrong =
-        vermilion::change_password(session, "a wrong password, 15+", kNewPassword, rules_);
+        madder::change_password(session, "a wrong password, 15+", kNewPassword, rules_);
     EXPECT_EQ(wrong.failure, ContainerFailure::WrongKey);
     EXPECT_TRUE(area() == before);
     EXPECT_TRUE(backup() == before);
     EXPECT_EQ(names_in("made"),
               (std::vector<std::string>{"." + digits_ + ".madder.header", digits_ + ".madder"}));
     // The reset's second command leaves another UUID in the copy: refused, the first one kept.
-    const ChangeOutcome reset = vermilion::reset_password(
-        session, vermilion::show_recovery_key(recovery_), kNewPassword, rules_);
+    const ChangeOutcome reset =
+        madder::reset_password(session, madder::show_recovery_key(recovery_), kNewPassword, rules_);
     EXPECT_EQ(reset.message, "Could not reset the password of " + file_ + ": " +
-                                 vermilion::luks_not_ours_reason("a UUID Vermilion does not make"));
+                                 madder::luks_not_ours_reason("a UUID Madder does not make"));
     EXPECT_EQ(ran(), "luksChangeKey luksKillSlot luksAddKey");
     EXPECT_TRUE(session.facts().needs_new_password);
     EXPECT_TRUE(area() == backup());
-    EXPECT_TRUE(
-        vermilion::check_luks_header(area(), rules_.floor, vermilion::LuksSlots::RecoveryOnly));
+    EXPECT_TRUE(madder::check_luks_header(area(), rules_.floor, madder::LuksSlots::RecoveryOnly));
     EXPECT_FALSE(std::filesystem::exists(at(backup_name() + ".part")));
 }
 

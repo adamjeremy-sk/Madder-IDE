@@ -20,14 +20,14 @@
 
 namespace {
 
-using vermilion::LastGoodAnswer;
-using vermilion::OpenedProject;
-using vermilion::ProjectFolder;
-using vermilion::ProjectSequence;
-using vermilion::Status;
-using A = vermilion::SequenceAnswer;
-using Goal = vermilion::SequenceGoal;
-using Step = vermilion::SequenceStep;
+using madder::LastGoodAnswer;
+using madder::OpenedProject;
+using madder::ProjectFolder;
+using madder::ProjectSequence;
+using madder::Status;
+using A = madder::SequenceAnswer;
+using Goal = madder::SequenceGoal;
+using Step = madder::SequenceStep;
 using Steps = std::vector<Step>;
 
 const std::vector<A> kAnswers = {A::Good,        A::Failed,  A::Cancel,     A::TryAgain,
@@ -237,7 +237,7 @@ protected:
     void make_project(const std::string& name) const {
         make_file(name + "/a.cpp", "x");
         make_file(name + "/src/b.cpp", "x");
-        ASSERT_TRUE(vermilion::create_project(at(name), name).is_ok());
+        ASSERT_TRUE(madder::create_project(at(name), name).is_ok());
     }
 
     // Runs `goal`, opening the project `target`; `copy` is the answer about the last good copy.
@@ -252,11 +252,11 @@ protected:
     A carry_out(const ProjectSequence& sequence, const std::string& target, A copy) {
         switch (sequence.step()) {
         case Step::CheckTarget:
-            return vermilion::check_project(target).is_ok() ? A::Good : A::Failed;
+            return madder::check_project(target).is_ok() ? A::Good : A::Failed;
         case Step::SaveUser: {
-            const Status saved = vermilion::save_user(
+            const Status saved = madder::save_user(
                 std::move(ProjectFolder::open(open_.path)).value(),
-                vermilion::remember_places(open_.path, tabs_, folders_, open_.token));
+                madder::remember_places(open_.path, tabs_, folders_, open_.token));
             return saved.is_ok() ? A::Good : A::Failed;
         }
         case Step::AskSaveFailed:
@@ -267,22 +267,22 @@ protected:
             folders_ = {};
             return A::Good;
         case Step::OpenTarget: {
-            auto opened = vermilion::open_project(target, list_, vermilion::system_key_sources());
+            auto opened = madder::open_project(target, list_, vermilion::system_key_sources());
             if (!opened.is_ok()) {
                 return A::Failed;
             }
             open_ = std::move(opened).value();
-            return vermilion::opened_answer(open_);
+            return madder::opened_answer(open_);
         }
         case Step::AskLastGood:
             return copy;
         case Step::SettleUser: {
             const auto settled =
-                vermilion::settle_user(std::move(ProjectFolder::open(open_.path)).value(),
-                                       open_.user, sequence.last_good(), open_.token);
+                madder::settle_user(std::move(ProjectFolder::open(open_.path)).value(), open_.user,
+                                    sequence.last_good(), open_.token);
             EXPECT_EQ(settled.problem, "");
-            tabs_ = vermilion::remembered_tabs(open_.path, settled.file);
-            folders_ = vermilion::remembered_folders(open_.path, settled.file);
+            tabs_ = madder::remembered_tabs(open_.path, settled.file);
+            folders_ = madder::remembered_folders(open_.path, settled.file);
             return A::Good;
         }
         default:
@@ -290,7 +290,7 @@ protected:
         }
     }
 
-    vermilion::ProjectList list_;
+    madder::ProjectList list_;
     OpenedProject open_;
     vermilion::LastTabs tabs_;
     std::vector<std::string> folders_;
@@ -320,13 +320,13 @@ TEST_F(ProjectLife, ADamagedFileGivesTheLastGoodTabs) {
     ASSERT_EQ(run(Goal::Open, "p"), Step::Done);
     tabs_ = {{at("p/a.cpp")}, 0};
     ASSERT_EQ(run(Goal::Close), Step::Done);
-    make_file("p/.vermilion/user.vpf", "damaged");
+    make_file("p/.madder/user.xml", "damaged");
     ASSERT_EQ(run(Goal::Open, "p", A::UseCopy), Step::Done);
     EXPECT_EQ(tabs_.paths, std::vector<std::string>{at("p/a.cpp")});
-    EXPECT_EQ(text_of("p/.vermilion/user.vpf.bad"), "damaged");
+    EXPECT_EQ(text_of("p/.madder/user.xml.bad"), "damaged");
 
     ASSERT_EQ(run(Goal::Close), Step::Done);
-    make_file("p/.vermilion/user.vpf", "damaged again");
+    make_file("p/.madder/user.xml", "damaged again");
     ASSERT_EQ(run(Goal::Open, "p", A::StartFresh), Step::Done);
     EXPECT_TRUE(tabs_.paths.empty());
 }

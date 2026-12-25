@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // A container's header area read and written whole, and its backup in a hidden file beside the
-// container: read only when it is exactly what Vermilion writes, written only through a part file
+// container: read only when it is exactly what Madder writes, written only through a part file
 // renamed over it.
 
 #pragma once
@@ -14,10 +14,10 @@
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
 #include "project/luks_header.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The header area: both header copies and the key slots' area, everything before the data, which
 // the header check pins at 16 MiB. A change of the keys rewrites only bytes in it; a grow none.
@@ -37,7 +37,7 @@ std::string header_backup_part_name(std::string_view container_name);
 Result<std::string> read_header_area(int fd);
 
 // Told how many bytes of the area a write has put in so far; true stops it there, as a crash
-// would, with nothing synced (the tests' cut points; empty in Vermilion).
+// would, with nothing synced (the tests' cut points; empty in Madder).
 using AreaCut = std::function<bool(std::uint64_t written)>;
 
 // The REASON of a write or a change stopped at a test's cut point.
@@ -49,7 +49,7 @@ inline constexpr const char* kStoppedAtCutReason = "it was stopped at a test's c
 Status write_header_area(int fd, std::string_view area, const AreaCut& cut = {});
 
 // The backup of the container `container_name` in the open folder `folder`, read whole; nothing
-// when there is none that Vermilion would have written: only a regular file of exactly
+// when there is none that Madder would have written: only a regular file of exactly
 // kHeaderAreaBytes, mode 0600, owned by `owner` (the real user) is read. A link is never followed
 // and a FIFO or a device never opened; the name is looked at before the open and again once open.
 // A read that fails is no backup either.
@@ -70,7 +70,7 @@ public:
 
     // Makes the part file of the container `container_name` in the open folder `folder`, holding
     // `area` (kHeaderAreaBytes, else "the header area is cut short"): whatever has the part name
-    // is removed first (only a crash leaves one: one Vermilion at a time has the container), then
+    // is removed first (only a crash leaves one: one Madder at a time has the container), then
     // the file is made with O_CREAT | O_EXCL | O_NOFOLLOW, mode 0600 whatever the umask, and
     // `area` written. Errors carry the system's reason, and nothing is left behind.
     static Result<HeaderBackupPart> make(int folder, std::string_view container_name,
@@ -99,4 +99,4 @@ private:
 // HeaderBackupPart::make(), then commit(). Errors as theirs.
 Status write_header_backup(int folder, std::string_view container_name, std::string_view area);
 
-} // namespace vermilion
+} // namespace madder

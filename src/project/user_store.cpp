@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// user.vpf, its last good copy and a damaged one set aside: the order the files are written in, and
+// user.xml, its last good copy and a damaged one set aside: the order the files are written in, and
 // whose file is used.
 
 #include "project/user_store.h"
@@ -10,7 +10,7 @@
 
 #include "project/user_seal.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -20,7 +20,7 @@ bool is_own(const std::string& bytes, const std::string& token) {
     return seal && is_sealed_by(*seal, token);
 }
 
-// Offers the last good copy in `load`: .user.vpf.bak, when it is sealed with `token` and passes its
+// Offers the last good copy in `load`: .user.xml.bak, when it is sealed with `token` and passes its
 // list.
 void offer_last_good(const ProjectFolder& folder, const std::string& token, UserLoad& load) {
     const FolderBytes copy = folder.read(kUserBackupName, kUserLimits.max_bytes);
@@ -36,7 +36,7 @@ void offer_last_good(const ProjectFolder& folder, const std::string& token, User
     load.last_good_us = copy.mtime_us;
 }
 
-// Writes the personal file `name`: .gitignore first, then the old one kept as user.vpf.bad, or a
+// Writes the personal file `name`: .gitignore first, then the old one kept as user.xml.bad, or a
 // folder that has the name moved aside.
 Status write_personal_file(const ProjectFolder& folder, const char* name, const std::string& text,
                            bool keep_old) {
@@ -68,7 +68,7 @@ Status keep_copy(const ProjectFolder& folder, const std::string& bytes) {
     return write_personal_file(folder, kUserBackupName, bytes, false);
 }
 
-// Makes the text of a file, writes it as user.vpf, reads it back, and gives the text written.
+// Makes the text of a file, writes it as user.xml, reads it back, and gives the text written.
 Result<std::string> write_user_file(const ProjectFolder& folder, const UserFile& file,
                                     bool keep_old) {
     const std::string path = folder.path_of(kUserFileName);
@@ -160,4 +160,4 @@ Status save_user(const ProjectFolder& folder, const UserFile& file) {
     return write_personal_file(folder, kUserBackupName, text.value(), false);
 }
 
-} // namespace vermilion
+} // namespace madder

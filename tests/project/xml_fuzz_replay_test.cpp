@@ -25,14 +25,13 @@ std::string bytes_of(const fs::path& path) {
 }
 
 std::string check(const std::string& bytes) {
-    return vermilion::xml_fuzz_one(reinterpret_cast<const std::uint8_t*>(bytes.data()),
-                                   bytes.size());
+    return madder::xml_fuzz_one(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
 
 TEST(XmlFuzzReplay, EverySeedAndFoundInputHolds) {
     std::size_t seeds = 0;
     for (const char* folder : {"seeds", "found"}) {
-        const fs::path dir = fs::path(VERMILION_FUZZ_DIR) / folder;
+        const fs::path dir = fs::path(MADDER_FUZZ_DIR) / folder;
         std::error_code ec;
         if (!fs::is_directory(dir, ec)) {
             continue;

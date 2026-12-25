@@ -9,7 +9,7 @@
 
 #include "ctxmon/core/format.h"
 
-using vermilion::ctxmon::fmt_duration;
+using madder::ctxmon::fmt_duration;
 
 TEST(CtxmonFormat, FmtDurationMatchesOracle) {
     const std::string path = std::string(CTXMON_FIXTURE_DIR) + "/expected/fmt_duration.json";

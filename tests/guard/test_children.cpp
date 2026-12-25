@@ -221,10 +221,10 @@ bool Children::running(pid_t pid) const {
            info.si_pid == 0;
 }
 
-std::vector<vermilion::DriveUser> only_these(const std::vector<vermilion::DriveUser>& users,
-                                             const std::vector<pid_t>& pids) {
-    std::vector<vermilion::DriveUser> mine;
-    for (const vermilion::DriveUser& user : users) {
+std::vector<madder::DriveUser> only_these(const std::vector<madder::DriveUser>& users,
+                                          const std::vector<pid_t>& pids) {
+    std::vector<madder::DriveUser> mine;
+    for (const madder::DriveUser& user : users) {
         if (std::find(pids.begin(), pids.end(), user.pid) != pids.end()) {
             mine.push_back(user);
         }
@@ -232,8 +232,8 @@ std::vector<vermilion::DriveUser> only_these(const std::vector<vermilion::DriveU
     return mine;
 }
 
-const vermilion::DriveUser* user_of(const std::vector<vermilion::DriveUser>& users, pid_t pid) {
-    for (const vermilion::DriveUser& user : users) {
+const madder::DriveUser* user_of(const std::vector<madder::DriveUser>& users, pid_t pid) {
+    for (const madder::DriveUser& user : users) {
         if (user.pid == pid) {
             return &user;
         }
@@ -241,8 +241,8 @@ const vermilion::DriveUser* user_of(const std::vector<vermilion::DriveUser>& use
     return nullptr;
 }
 
-vermilion::DriveUser user_for(pid_t pid, unsigned holds) {
-    const std::optional<vermilion::ProcStat> stat = vermilion::read_proc_stat("/proc", pid);
+madder::DriveUser user_for(pid_t pid, unsigned holds) {
+    const std::optional<madder::ProcStat> stat = madder::read_proc_stat("/proc", pid);
     EXPECT_TRUE(stat.has_value());
     return {pid, stat ? stat->comm : "", stat ? stat->start_time : 0, holds};
 }
@@ -256,7 +256,7 @@ void ChildrenTest::SetUp() {
                   ::stat(".", &here) == 0 && ::stat("/proc/self/exe", &program) == 0 &&
                   shm.st_dev != here.st_dev && shm.st_dev != program.st_dev;
     std::string made =
-        std::string(own_device_ ? "/dev/shm" : g_get_tmp_dir()) + "/vermilion-guard-XXXXXX";
+        std::string(own_device_ ? "/dev/shm" : g_get_tmp_dir()) + "/madder-guard-XXXXXX";
     ASSERT_NE(g_mkdtemp(made.data()), nullptr);
     root_ = std::filesystem::canonical(made).string();
     struct stat info {};

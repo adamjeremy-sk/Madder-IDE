@@ -10,10 +10,10 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_tree.h"
 
-namespace vermilion {
+namespace madder {
 
 // What a value may hold.
 enum class XmlValue {
@@ -43,7 +43,7 @@ struct XmlElementRule {
 
 // What the checker does with an element or attribute that is not on the list.
 enum class XmlUnknown {
-    Refuse, // a file of a format version this Vermilion knows: it refuses the file
+    Refuse, // a file of a format version this Madder knows: it refuses the file
     Skip,   // a file of a newer version: it is passed over, and nothing inside it is looked at
 };
 
@@ -86,4 +86,4 @@ bool xml_is_printable_text(std::string_view text);
 // not.
 bool xml_is_relative_path(std::string_view path);
 
-} // namespace vermilion
+} // namespace madder

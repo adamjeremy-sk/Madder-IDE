@@ -24,12 +24,12 @@
 
 namespace {
 
-using vermilion::LuksOutcome;
-using vermilion::LuksRun;
-using vermilion::LuksSlots;
+using madder::LuksOutcome;
+using madder::LuksRun;
+using madder::LuksSlots;
 
-const vermilion::ContainerCost kCheapCost{32, 4, 4};
-constexpr vermilion::LuksFloor kCheapFloor{32, 4};
+const madder::ContainerCost kCheapCost{32, 4, 4};
+constexpr madder::LuksFloor kCheapFloor{32, 4};
 const std::string kPassword = "correct horse battery staple";
 const std::string kNewPassword = "a new password, long enough";
 const std::string kRecoveryKey = "0123456789ABCDEFGHJKMNPQRSTVWXYZ01234567";
@@ -38,7 +38,7 @@ class LuksToolCryptsetup : public project_test::FolderTest {
 protected:
     void SetUp() override {
         FolderTest::SetUp();
-        auto found = vermilion::LuksTool::find();
+        auto found = madder::LuksTool::find();
         ASSERT_TRUE(found)
             << "cryptsetup is not installed: these tests need it (the package cryptsetup-bin)";
         tool_.emplace(std::move(found).value());
@@ -46,7 +46,7 @@ protected:
         std::filesystem::resize_file(at("c.madder"), 17 * 1024 * 1024);
         fd_ = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
         ASSERT_GE(fd_, 0);
-        const auto uuid = vermilion::make_container_uuid(vermilion::system_key_sources());
+        const auto uuid = madder::make_container_uuid(vermilion::system_key_sources());
         ASSERT_TRUE(uuid);
         uuid_ = uuid.value();
     }
@@ -58,7 +58,7 @@ protected:
 
     // The first 32 KiB of the container, read through its descriptor.
     std::string header() const {
-        std::string bytes(vermilion::kLuksHeaderBytes, '\0');
+        std::string bytes(madder::kLuksHeaderBytes, '\0');
         EXPECT_EQ(::pread(fd_, bytes.data(), bytes.size(), 0), static_cast<ssize_t>(bytes.size()));
         return bytes;
     }
@@ -76,14 +76,14 @@ protected:
     // The offset of key slot `slot`'s area: the first "offset" after its name in the JSON text,
     // whose order and form the header check holds to.
     std::uint64_t area_offset(int slot) const {
-        const std::string json = header().substr(vermilion::kLuksBinaryBytes).c_str();
+        const std::string json = header().substr(madder::kLuksBinaryBytes).c_str();
         const std::size_t name = json.find("\"" + std::to_string(slot) + "\":{\"type\":\"luks2\"");
         const std::size_t offset = json.find("\"offset\":\"", name);
         return name == std::string::npos ? 0 : std::strtoull(&json[offset + 10], nullptr, 10);
     }
 
-    vermilion::Result<vermilion::LuksHeader> check(LuksSlots expect) const {
-        return vermilion::read_luks_header(fd_, at("c.madder"), kCheapFloor, expect);
+    madder::Result<madder::LuksHeader> check(LuksSlots expect) const {
+        return madder::read_luks_header(fd_, at("c.madder"), kCheapFloor, expect);
     }
 
     // `run` is Done, the header check passes with `expect`, and the sequence number went up.
@@ -100,11 +100,11 @@ protected:
         ASSERT_NO_FATAL_FAILURE(
             expect_done(tool_->format(fd_, uuid_, kPassword, kCheapCost), LuksSlots::Password));
         ASSERT_NO_FATAL_FAILURE(expect_done(
-            tool_->add_key(fd_, vermilion::kRecoverySlot, kPassword, kRecoveryKey, kCheapCost),
+            tool_->add_key(fd_, madder::kRecoverySlot, kPassword, kRecoveryKey, kCheapCost),
             LuksSlots::Both));
     }
 
-    std::optional<vermilion::LuksTool> tool_;
+    std::optional<madder::LuksTool> tool_;
     int fd_ = -1;
     std::string uuid_;
     std::uint64_t seqid_ = 0;
@@ -124,9 +124,9 @@ TEST_F(LuksToolCryptsetup, EveryStepOfAContainersLifePassesTheHeaderCheck) {
     // A reset: slot 0 removed with the recovery key's proof, then made anew from it.
     ASSERT_NO_FATAL_FAILURE(
         expect_done(tool_->kill_password(fd_, kRecoveryKey), LuksSlots::RecoveryOnly));
-    ASSERT_NO_FATAL_FAILURE(expect_done(
-        tool_->add_key(fd_, vermilion::kPasswordSlot, kRecoveryKey, kPassword, kCheapCost),
-        LuksSlots::Both));
+    ASSERT_NO_FATAL_FAILURE(
+        expect_done(tool_->add_key(fd_, madder::kPasswordSlot, kRecoveryKey, kPassword, kCheapCost),
+                    LuksSlots::Both));
     EXPECT_EQ(area_offset(0), 32768u);
     // The password set by the reset opens slot 0; the one before it no longer does.
     EXPECT_EQ(tool_->change_password(fd_, kNewPassword, kPassword, kCheapCost).outcome,
@@ -152,7 +152,7 @@ TEST_F(LuksToolCryptsetup, WrongKeysAreToldApartAndChangeNothing) {
         {tool_->kill_password(fd_, kPassword), LuksOutcome::WrongKey},
         {tool_->kill_password(fd_, kNewPassword), LuksOutcome::WrongKey},
         {tool_->kill_password(fd_, ""), LuksOutcome::Failed},
-        {tool_->add_key(fd_, vermilion::kRecoverySlot, kPassword, kNewPassword, kCheapCost),
+        {tool_->add_key(fd_, madder::kRecoverySlot, kPassword, kNewPassword, kCheapCost),
          LuksOutcome::Failed},
     };
     for (std::size_t i = 0; i < cases.size(); ++i) {

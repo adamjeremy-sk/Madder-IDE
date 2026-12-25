@@ -25,7 +25,7 @@ namespace project_test {
 class FolderTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        gchar* made = g_dir_make_tmp("vermilion-project-XXXXXX", nullptr);
+        gchar* made = g_dir_make_tmp("madder-project-XXXXXX", nullptr);
         ASSERT_NE(made, nullptr);
         root_ = std::filesystem::canonical(made).string();
         g_free(made);

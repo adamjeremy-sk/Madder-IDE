@@ -12,7 +12,7 @@
 #include "core/last_tabs.h"
 #include "project/user_file.h"
 
-namespace vermilion {
+namespace madder {
 
 // In every function `project` is the project's folder where it really is
 // (ProjectFolder::project()), and a place is a path relative to it.
@@ -34,18 +34,18 @@ enum class PlaceKind {
 
 PlaceKind look_at_place(const std::string& project, const std::string& place);
 
-// What user.vpf keeps at a close: `tabs` and the open `folders` (absolute paths) that are in the
+// What user.xml keeps at a close: `tabs` and the open `folders` (absolute paths) that are in the
 // project, by their places and in their order, with the project's `token`. Tabs of files outside
 // the project are not kept; the active tab is none when it was one of them.
-UserFile remember_places(const std::string& project, const LastTabs& tabs,
+UserFile remember_places(const std::string& project, const vermilion::LastTabs& tabs,
                          const std::vector<std::string>& folders, const std::string& token);
 
 // The tabs of `file` as absolute paths, for plan_reopen() (core/reopen_plan.h): those that lead
 // outside the project are left out, and those that are missing stay, so that they are named. With
 // no active tab left, the first one is active.
-LastTabs remembered_tabs(const std::string& project, const UserFile& file);
+vermilion::LastTabs remembered_tabs(const std::string& project, const UserFile& file);
 
 // The folders of `file` that are folders in the project, as absolute paths.
 std::vector<std::string> remembered_folders(const std::string& project, const UserFile& file);
 
-} // namespace vermilion
+} // namespace madder

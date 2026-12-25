@@ -27,9 +27,9 @@
 
 namespace {
 
-using vermilion::GuardInstallBuses;
-using vermilion::GuardInstallPlaces;
-using vermilion::Status;
+using madder::GuardInstallBuses;
+using madder::GuardInstallPlaces;
+using madder::Status;
 
 const std::string kUid = std::to_string(::getuid());
 
@@ -37,12 +37,12 @@ class GuardInstallTest : public project_test::FolderTest {
 protected:
     void SetUp() override {
         FolderTest::SetUp();
-        places_.packaged_unit = at("usr/vermilion-guard.service");
+        places_.packaged_unit = at("usr/madder-guard.service");
         places_.unit_folder = at("home/.local/share/systemd/user");
-        places_.guard_program = program("bin/vermilion-guard");
-        places_.state_path = at("state/vermilion/state.ini");
+        places_.guard_program = program("bin/madder-guard");
+        places_.state_path = at("state/madder/state.ini");
         places_.uid = ::getuid();
-        places_.lock_path = at("run/vermilion/guard-install.lock");
+        places_.lock_path = at("run/madder/guard-install.lock");
         fake_ = std::make_unique<fake_systemd::FakeSystemd>(
             std::vector<std::string>{places_.unit_folder, at("usr")}, ::getuid());
         buses_.user = fake_->connect_user();
@@ -78,10 +78,10 @@ protected:
     std::string record() const {
         vermilion::SettingsFile state(places_.state_path);
         state.load();
-        return state.get_string(vermilion::kGuardLingerGroup, vermilion::kGuardLingerKey, "<none>");
+        return state.get_string(madder::kGuardLingerGroup, madder::kGuardLingerKey, "<none>");
     }
 
-    const std::string unit_ = "home/.local/share/systemd/user/vermilion-guard.service";
+    const std::string unit_ = "home/.local/share/systemd/user/madder-guard.service";
     GuardInstallPlaces places_;
     GuardInstallBuses buses_;
     std::unique_ptr<fake_systemd::FakeSystemd> fake_;
@@ -89,31 +89,31 @@ protected:
 
 const std::vector<std::string> kInstallCalls = {
     "user Reload ()",
-    "user EnableUnitFiles (['vermilion-guard.service'], false, false)",
+    "user EnableUnitFiles (['madder-guard.service'], false, false)",
     "user Reload ()",
-    "user StartUnit ('vermilion-guard.service', 'replace')",
+    "user StartUnit ('madder-guard.service', 'replace')",
     "system GetUser (" + kUid + ",)",
 };
 
 TEST_F(GuardInstallTest, WritesEnablesAndStartsTheUnitThenTurnsLingerOnAndRecordsIt) {
-    const Status installed = vermilion::install_guard(buses_, places_);
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_TRUE(installed.is_ok()) << installed.error().message;
-    EXPECT_EQ(text_of(unit_), vermilion::guard_unit_text(places_.guard_program).value());
+    EXPECT_EQ(text_of(unit_), madder::guard_unit_text(places_.guard_program).value());
     EXPECT_EQ(mode_of(unit_), 0644u);
     EXPECT_EQ(names_in("home/.local/share/systemd/user"),
-              std::vector<std::string>{"vermilion-guard.service"});
+              std::vector<std::string>{"madder-guard.service"});
     std::vector<std::string> expected = kInstallCalls;
     expected.push_back("system SetUserLinger (" + kUid + ", true, false)");
     EXPECT_EQ(calls(), expected);
-    EXPECT_TRUE(fake_->enabled(vermilion::kGuardUnitName));
-    EXPECT_EQ(fake_->active_state(vermilion::kGuardUnitName), "active");
+    EXPECT_TRUE(fake_->enabled(madder::kGuardUnitName));
+    EXPECT_EQ(fake_->active_state(madder::kGuardUnitName), "active");
     EXPECT_TRUE(fake_->linger());
     EXPECT_EQ(record(), "ours");
 }
 
 // systemd needs neither ~/.local nor ~/.local/share readable by others; only the unit's own folder.
 TEST_F(GuardInstallTest, MakesTheUnitFoldersParentsForThePersonAlone) {
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     for (const char* parent :
          {"home", "home/.local", "home/.local/share", "home/.local/share/systemd"}) {
         EXPECT_EQ(mode_of(parent) & 077, 0u) << parent;
@@ -126,7 +126,7 @@ TEST_F(GuardInstallTest, MakesTheUnitFoldersParentsForThePersonAlone) {
 // su, some containers): GetUser says NoSuchUser, which is linger off.
 TEST_F(GuardInstallTest, ANoSuchUserIsLingerOff) {
     places_.uid = ::getuid() + 1; // the fake knows only getuid()
-    const Status installed = vermilion::install_guard(buses_, places_);
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_TRUE(installed.is_ok()) << installed.error().message;
     EXPECT_EQ(calls().back(),
               "system SetUserLinger (" + std::to_string(::getuid() + 1) + ", true, false)");
@@ -137,42 +137,42 @@ TEST_F(GuardInstallTest, ANoSuchUserIsLingerOff) {
 TEST_F(GuardInstallTest, RefusesAGuardProgramOnADriveThatUdisksMounted) {
     const std::string user = g_get_user_name();
     for (const std::string& path :
-         {"/media/" + user + "/0f3a7c1e/vermilion-guard", "/run/media/" + user + "/d/bin/g",
-          "/media/" + user + "/../" + user + "/x/vermilion-guard"}) {
-        EXPECT_TRUE(vermilion::is_on_a_mounted_drive(path, user)) << path;
+         {"/media/" + user + "/0f3a7c1e/madder-guard", "/run/media/" + user + "/d/bin/g",
+          "/media/" + user + "/../" + user + "/x/madder-guard"}) {
+        EXPECT_TRUE(madder::is_on_a_mounted_drive(path, user)) << path;
     }
-    for (const std::string& path : {std::string("/usr/bin/vermilion-guard"),
+    for (const std::string& path : {std::string("/usr/bin/madder-guard"),
                                     "/media/" + user + "x/d/g", "/home/" + user + "/g"}) {
-        EXPECT_FALSE(vermilion::is_on_a_mounted_drive(path, user)) << path;
+        EXPECT_FALSE(madder::is_on_a_mounted_drive(path, user)) << path;
     }
 }
 
 TEST_F(GuardInstallTest, UsesThePackagedUnitWhenThereIsOne) {
-    make_file("usr/vermilion-guard.service", "the package's unit");
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    make_file("usr/madder-guard.service", "the package's unit");
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     EXPECT_FALSE(std::filesystem::exists(at("home")));
-    EXPECT_EQ(text_of("usr/vermilion-guard.service"), "the package's unit");
+    EXPECT_EQ(text_of("usr/madder-guard.service"), "the package's unit");
     std::vector<std::string> expected = kInstallCalls;
     expected.push_back("system SetUserLinger (" + kUid + ", true, false)");
     EXPECT_EQ(calls(), expected);
-    EXPECT_EQ(fake_->active_state(vermilion::kGuardUnitName), "active");
+    EXPECT_EQ(fake_->active_state(madder::kGuardUnitName), "active");
 }
 
 // A unit of ours left in ~/.local/share/systemd/user would shadow the packaged one: removed when
 // its text is exactly ours (step 7's builder), kept when the person changed it.
 TEST_F(GuardInstallTest, RemovesAStaleUnitOfOursWhenThePackagedOneIsThere) {
-    make_file(unit_, vermilion::guard_unit_text(places_.guard_program).value());
-    make_file("usr/vermilion-guard.service", "the package's unit");
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    make_file(unit_, madder::guard_unit_text(places_.guard_program).value());
+    make_file("usr/madder-guard.service", "the package's unit");
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     EXPECT_FALSE(std::filesystem::exists(at(unit_)));
     make_file(unit_, "a unit the person wrote");
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     EXPECT_EQ(text_of(unit_), "a unit the person wrote");
 }
 
 TEST_F(GuardInstallTest, LeavesLingerTheyTurnedOnThemselvesAlone) {
     fake_->set_linger(true);
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     EXPECT_EQ(calls(), kInstallCalls);
     EXPECT_TRUE(fake_->linger());
     EXPECT_FALSE(std::filesystem::exists(places_.state_path));
@@ -181,47 +181,46 @@ TEST_F(GuardInstallTest, LeavesLingerTheyTurnedOnThemselvesAlone) {
 TEST_F(GuardInstallTest, ReplacesALinkAndAnOlderUnitWithoutWritingThroughTheLink) {
     make_file("elsewhere.service", "not to be touched");
     make_link(unit_, at("elsewhere.service"));
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     EXPECT_FALSE(is_link(unit_));
-    EXPECT_TRUE(vermilion::is_guard_unit_text(text_of(unit_)));
+    EXPECT_TRUE(madder::is_guard_unit_text(text_of(unit_)));
     EXPECT_EQ(text_of("elsewhere.service"), "not to be touched");
-    places_.guard_program = program("moved/vermilion-guard");
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
-    EXPECT_EQ(text_of(unit_), vermilion::guard_unit_text(at("moved/vermilion-guard")).value());
+    places_.guard_program = program("moved/madder-guard");
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
+    EXPECT_EQ(text_of(unit_), madder::guard_unit_text(at("moved/madder-guard")).value());
 }
 
 // An update that moved the guard's program: the guard running the old one is replaced.
 TEST_F(GuardInstallTest, RestartsTheGuardWhenItRewritesTheUnitWithAnotherProgram) {
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     const std::size_t before = calls().size();
-    places_.guard_program = program("new/vermilion-guard");
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    places_.guard_program = program("new/madder-guard");
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     const std::vector<std::string> all = calls();
     std::vector<std::string> expected = kInstallCalls;
-    expected[3] = "user RestartUnit ('vermilion-guard.service', 'replace')";
+    expected[3] = "user RestartUnit ('madder-guard.service', 'replace')";
     EXPECT_EQ(std::vector<std::string>(all.begin() + static_cast<long>(before), all.end()),
               expected);
-    EXPECT_EQ(fake_->active_state(vermilion::kGuardUnitName), "active");
+    EXPECT_EQ(fake_->active_state(madder::kGuardUnitName), "active");
     EXPECT_EQ(std::count(all.begin(), all.end(), kInstallCalls[3]), 2);
 }
 
 // A ping that found a guard of another protocol version: the IDE installs again with a restart.
 TEST_F(GuardInstallTest, RestartsTheGuardWhenAPingFoundAnotherVersion) {
-    using vermilion::GuardStart;
-    EXPECT_EQ(
-        vermilion::guard_start_after(Status::err(vermilion::Error{vermilion::kGuardVersionReason})),
-        GuardStart::Restart);
-    EXPECT_EQ(vermilion::guard_start_after(vermilion::ok_status()), GuardStart::IfStopped);
-    EXPECT_EQ(vermilion::guard_start_after(Status::err(vermilion::Error{"no guard"})),
+    using madder::GuardStart;
+    EXPECT_EQ(madder::guard_start_after(Status::err(madder::Error{madder::kGuardVersionReason})),
+              GuardStart::Restart);
+    EXPECT_EQ(madder::guard_start_after(madder::ok_status()), GuardStart::IfStopped);
+    EXPECT_EQ(madder::guard_start_after(Status::err(madder::Error{"no guard"})),
               GuardStart::IfStopped);
-    make_file("usr/vermilion-guard.service", "the package's unit");
+    make_file("usr/madder-guard.service", "the package's unit");
     fake_->set_linger(true);
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_, GuardStart::Restart).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_, GuardStart::Restart).is_ok());
     std::vector<std::string> expected = kInstallCalls;
     expected.insert(expected.end(), kInstallCalls.begin(), kInstallCalls.end());
-    expected[kInstallCalls.size() + 3] = "user RestartUnit ('vermilion-guard.service', 'replace')";
+    expected[kInstallCalls.size() + 3] = "user RestartUnit ('madder-guard.service', 'replace')";
     EXPECT_EQ(calls(), expected);
 }
 
@@ -231,10 +230,10 @@ TEST_F(GuardInstallTest, RefusesAGuardProgramThatIsMissingOrCannotRunBeforeAnyCa
     for (const std::string& path :
          {at("bin/missing"), at("bin/not-executable"), at("bin/a-folder")}) {
         places_.guard_program = path;
-        const Status installed = vermilion::install_guard(buses_, places_);
+        const Status installed = madder::install_guard(buses_, places_);
         ASSERT_FALSE(installed.is_ok()) << path;
-        EXPECT_EQ(installed.error().message, std::string("Could not start Vermilion's guard: ") +
-                                                 vermilion::kGuardProgramReason)
+        EXPECT_EQ(installed.error().message,
+                  std::string("Could not start Madder's guard: ") + madder::kGuardProgramReason)
             << path;
     }
     EXPECT_FALSE(std::filesystem::exists(at(unit_)));
@@ -245,21 +244,21 @@ TEST_F(GuardInstallTest, RefusesAGuardProgramThatIsMissingOrCannotRunBeforeAnyCa
 TEST_F(GuardInstallTest, WaitsForTheStartedGuardToAnswerAndSaysWhenItDoesNot) {
     buses_.guard_wait_ms = 300;
     fake_->set_guard_starts(false);
-    const Status installed = vermilion::install_guard(buses_, places_);
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_FALSE(installed.is_ok());
     EXPECT_EQ(installed.error().message,
-              std::string("Could not start Vermilion's guard: ") + vermilion::kGuardSilentReason);
+              std::string("Could not start Madder's guard: ") + madder::kGuardSilentReason);
     EXPECT_EQ(calls(), std::vector<std::string>(kInstallCalls.begin(), kInstallCalls.end() - 1));
     fake_->set_guard_starts(true);
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
 }
 
 TEST_F(GuardInstallTest, RefusesAGuardPathThatAUnitCannotNameBeforeAnyCall) {
-    places_.guard_program = at("a\"b/vermilion-guard");
-    const Status installed = vermilion::install_guard(buses_, places_);
+    places_.guard_program = at("a\"b/madder-guard");
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_FALSE(installed.is_ok());
     EXPECT_EQ(installed.error().message,
-              std::string("Could not start Vermilion's guard: ") + vermilion::kGuardPathReason);
+              std::string("Could not start Madder's guard: ") + madder::kGuardPathReason);
     EXPECT_FALSE(std::filesystem::exists(at("home")));
     EXPECT_TRUE(calls().empty());
 }
@@ -275,9 +274,9 @@ TEST_F(GuardInstallTest, StopsAtTheFirstCallThatFailsAndSaysWhich) {
          {Row{"Reload", "systemd"}, Row{"EnableUnitFiles", "systemd"}, Row{"StartUnit", "systemd"},
           Row{"GetUser", "logind"}, Row{"SetUserLinger", "logind"}}) {
         fake_->fail_next(row.method, "org.freedesktop.DBus.Error.AccessDenied", "Access denied");
-        const Status installed = vermilion::install_guard(buses_, places_);
+        const Status installed = madder::install_guard(buses_, places_);
         ASSERT_FALSE(installed.is_ok()) << row.method;
-        EXPECT_EQ(installed.error().message, std::string("Could not start Vermilion's guard: ") +
+        EXPECT_EQ(installed.error().message, std::string("Could not start Madder's guard: ") +
                                                  row.who + "'s " + row.method +
                                                  " failed: Access denied");
         const std::vector<fake_systemd::Call> made = fake_->calls();
@@ -289,8 +288,8 @@ TEST_F(GuardInstallTest, StopsAtTheFirstCallThatFailsAndSaysWhich) {
 }
 
 TEST_F(GuardInstallTest, LingerIsNotTurnedOnWhenItsRecordCannotBeSaved) {
-    make_file("state/vermilion", "a file where state.ini's folder should be");
-    const Status installed = vermilion::install_guard(buses_, places_);
+    make_file("state/madder", "a file where state.ini's folder should be");
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_FALSE(installed.is_ok());
     EXPECT_EQ(calls(), kInstallCalls);
     EXPECT_FALSE(fake_->linger());
@@ -299,82 +298,82 @@ TEST_F(GuardInstallTest, LingerIsNotTurnedOnWhenItsRecordCannotBeSaved) {
 TEST_F(GuardInstallTest, ALateSetUserLingerKeepsItsRecordSoUninstallTurnsLingerOff) {
     buses_.timeout_ms = 300;
     fake_->hold_next("SetUserLinger");
-    const Status installed = vermilion::install_guard(buses_, places_);
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_FALSE(installed.is_ok());
-    EXPECT_EQ(installed.error().message, std::string("Could not start Vermilion's guard: ") +
-                                             vermilion::kLogindTimedOutReason);
+    EXPECT_EQ(installed.error().message,
+              std::string("Could not start Madder's guard: ") + madder::kLogindTimedOutReason);
     EXPECT_EQ(record(), "ours");
     fake_->set_linger(true); // logind turned it on after the IDE stopped waiting
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
-    ASSERT_TRUE(vermilion::uninstall_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::uninstall_guard(buses_, places_).is_ok());
     EXPECT_FALSE(fake_->linger());
     EXPECT_EQ(record(), "");
 }
 
 TEST_F(GuardInstallTest, SaysWhenThereIsNoUserManager) {
     fake_->leave_user_bus();
-    const Status installed = vermilion::install_guard(buses_, places_);
+    const Status installed = madder::install_guard(buses_, places_);
     ASSERT_FALSE(installed.is_ok());
     EXPECT_EQ(installed.error().message,
-              std::string("Could not start Vermilion's guard: ") + vermilion::kNoSystemdReason);
+              std::string("Could not start Madder's guard: ") + madder::kNoSystemdReason);
 }
 
 // Two IDEs: one adds a first encrypted project while another removes the last.
 TEST_F(GuardInstallTest, RunsOneInstallOrUninstallAtATime) {
     places_.lock_wait_ms = 200;
     {
-        const vermilion::GuardInstallLock other(places_.lock_path, 0); // another IDE's
+        const madder::GuardInstallLock other(places_.lock_path, 0); // another IDE's
         ASSERT_TRUE(other.held());
-        EXPECT_EQ(mode_of("run/vermilion") & 077, 0u);
-        const Status installed = vermilion::install_guard(buses_, places_);
+        EXPECT_EQ(mode_of("run/madder") & 077, 0u);
+        const Status installed = madder::install_guard(buses_, places_);
         ASSERT_FALSE(installed.is_ok());
-        EXPECT_EQ(installed.error().message, std::string("Could not start Vermilion's guard: ") +
-                                                 vermilion::kGuardInstallBusyReason);
-        const Status removed = vermilion::uninstall_guard(buses_, places_);
+        EXPECT_EQ(installed.error().message, std::string("Could not start Madder's guard: ") +
+                                                 madder::kGuardInstallBusyReason);
+        const Status removed = madder::uninstall_guard(buses_, places_);
         ASSERT_FALSE(removed.is_ok());
-        EXPECT_EQ(removed.error().message, std::string("Could not stop Vermilion's guard: ") +
-                                               vermilion::kGuardInstallBusyReason);
+        EXPECT_EQ(removed.error().message,
+                  std::string("Could not stop Madder's guard: ") + madder::kGuardInstallBusyReason);
         EXPECT_TRUE(calls().empty());
     }
     places_.lock_wait_ms = 5000;
-    auto other = std::make_unique<vermilion::GuardInstallLock>(places_.lock_path, 0);
+    auto other = std::make_unique<madder::GuardInstallLock>(places_.lock_path, 0);
     std::thread later([&other] {
         g_usleep(300 * 1000);
         other.reset(); // the other IDE is done
     });
     const gint64 before = g_get_monotonic_time();
-    const Status installed = vermilion::install_guard(buses_, places_);
+    const Status installed = madder::install_guard(buses_, places_);
     later.join();
     EXPECT_TRUE(installed.is_ok()) << installed.error().message;
     EXPECT_GE(g_get_monotonic_time() - before, 250 * 1000);
 }
 
 TEST_F(GuardInstallTest, UninstallUndoesItAll) {
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     const std::size_t before = calls().size();
-    const Status removed = vermilion::uninstall_guard(buses_, places_);
+    const Status removed = madder::uninstall_guard(buses_, places_);
     ASSERT_TRUE(removed.is_ok()) << removed.error().message;
     const std::vector<std::string> all = calls();
     EXPECT_EQ(std::vector<std::string>(all.begin() + static_cast<long>(before), all.end()),
               (std::vector<std::string>{
-                  "user StopUnit ('vermilion-guard.service', 'replace')",
-                  "user DisableUnitFiles (['vermilion-guard.service'], false)",
+                  "user StopUnit ('madder-guard.service', 'replace')",
+                  "user DisableUnitFiles (['madder-guard.service'], false)",
                   "user Reload ()",
                   "system SetUserLinger (" + kUid + ", false, false)",
               }));
     EXPECT_FALSE(std::filesystem::exists(at(unit_)));
-    EXPECT_FALSE(fake_->enabled(vermilion::kGuardUnitName));
-    EXPECT_EQ(fake_->active_state(vermilion::kGuardUnitName), "inactive");
+    EXPECT_FALSE(fake_->enabled(madder::kGuardUnitName));
+    EXPECT_EQ(fake_->active_state(madder::kGuardUnitName), "inactive");
     EXPECT_FALSE(fake_->linger());
     EXPECT_EQ(record(), "");
 }
 
-TEST_F(GuardInstallTest, UninstallKeepsWhatIsNotVermilions) {
+TEST_F(GuardInstallTest, UninstallKeepsWhatIsNotMadders) {
     fake_->set_linger(true);
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     const std::string theirs = text_of(unit_) + "Environment=MINE=1\n";
     make_file(unit_, theirs);
-    ASSERT_TRUE(vermilion::uninstall_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::uninstall_guard(buses_, places_).is_ok());
     EXPECT_EQ(text_of(unit_), theirs);
     EXPECT_TRUE(fake_->linger());
     for (const std::string& call : calls()) {
@@ -383,58 +382,57 @@ TEST_F(GuardInstallTest, UninstallKeepsWhatIsNotVermilions) {
 }
 
 TEST_F(GuardInstallTest, UninstallKeepsALinkEvenToTheUnitItWrites) {
-    make_file("elsewhere.service", vermilion::guard_unit_text(places_.guard_program).value());
+    make_file("elsewhere.service", madder::guard_unit_text(places_.guard_program).value());
     make_link(unit_, at("elsewhere.service"));
-    ASSERT_TRUE(vermilion::uninstall_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::uninstall_guard(buses_, places_).is_ok());
     EXPECT_TRUE(is_link(unit_));
     EXPECT_TRUE(std::filesystem::exists(at("elsewhere.service")));
 }
 
 TEST_F(GuardInstallTest, UninstallOfNothingInstalledSucceeds) {
-    const Status removed = vermilion::uninstall_guard(buses_, places_);
+    const Status removed = madder::uninstall_guard(buses_, places_);
     ASSERT_TRUE(removed.is_ok()) << removed.error().message;
     EXPECT_EQ(calls(), (std::vector<std::string>{
-                           "user StopUnit ('vermilion-guard.service', 'replace')",
-                           "user DisableUnitFiles (['vermilion-guard.service'], false)",
+                           "user StopUnit ('madder-guard.service', 'replace')",
+                           "user DisableUnitFiles (['madder-guard.service'], false)",
                            "user Reload ()",
                        }));
 }
 
 TEST_F(GuardInstallTest, UninstallStopsAtAFailureAndKeepsTheRecord) {
-    ASSERT_TRUE(vermilion::install_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses_, places_).is_ok());
     fake_->fail_next("DisableUnitFiles", "org.freedesktop.DBus.Error.Failed", "No.");
-    const Status removed = vermilion::uninstall_guard(buses_, places_);
+    const Status removed = madder::uninstall_guard(buses_, places_);
     ASSERT_FALSE(removed.is_ok());
     EXPECT_EQ(removed.error().message,
-              "Could not stop Vermilion's guard: systemd's DisableUnitFiles failed: No.");
+              "Could not stop Madder's guard: systemd's DisableUnitFiles failed: No.");
     EXPECT_TRUE(std::filesystem::exists(at(unit_)));
     EXPECT_TRUE(fake_->linger());
     EXPECT_EQ(record(), "ours");
-    ASSERT_TRUE(vermilion::uninstall_guard(buses_, places_).is_ok());
+    ASSERT_TRUE(madder::uninstall_guard(buses_, places_).is_ok());
     EXPECT_FALSE(fake_->linger());
 }
 
 // connect_system_bus() gives null when no socket answers, and a session may have no user bus.
 TEST_F(GuardInstallTest, ABusThatIsNotThereIsAPlainReasonNeverACrash) {
     GuardInstallBuses none;
-    const Status installed = vermilion::install_guard(none, places_);
+    const Status installed = madder::install_guard(none, places_);
     ASSERT_FALSE(installed.is_ok());
     EXPECT_EQ(installed.error().message,
-              std::string("Could not start Vermilion's guard: ") + vermilion::kNoSystemdReason);
-    const Status removed = vermilion::uninstall_guard(none, places_);
+              std::string("Could not start Madder's guard: ") + madder::kNoSystemdReason);
+    const Status removed = madder::uninstall_guard(none, places_);
     ASSERT_FALSE(removed.is_ok());
     EXPECT_EQ(removed.error().message,
-              std::string("Could not stop Vermilion's guard: ") + vermilion::kNoSystemdReason);
+              std::string("Could not stop Madder's guard: ") + madder::kNoSystemdReason);
     GuardInstallBuses no_system = buses_;
     no_system.system = nullptr;
-    const Status started = vermilion::install_guard(no_system, places_);
+    const Status started = madder::install_guard(no_system, places_);
     ASSERT_FALSE(started.is_ok());
     EXPECT_EQ(started.error().message,
-              std::string("Could not start Vermilion's guard: ") + vermilion::kNoLogindReason);
+              std::string("Could not start Madder's guard: ") + madder::kNoLogindReason);
     EXPECT_EQ(calls(), std::vector<std::string>(kInstallCalls.begin(), kInstallCalls.end() - 1));
-    EXPECT_EQ(vermilion::SystemdUser(nullptr).reload().error().message,
-              vermilion::kNoSystemdReason);
-    EXPECT_EQ(vermilion::bus_failure_reason(nullptr, "logind", "GetUser", "absent", "late"),
+    EXPECT_EQ(madder::SystemdUser(nullptr).reload().error().message, madder::kNoSystemdReason);
+    EXPECT_EQ(madder::bus_failure_reason(nullptr, "logind", "GetUser", "absent", "late"),
               "logind's GetUser failed");
 }
 
@@ -449,7 +447,7 @@ TEST_F(GuardInstallTest, GivesUpOnASystemBusThatNeverAnswers) {
     ASSERT_EQ(::bind(listening, reinterpret_cast<const sockaddr*>(&address), sizeof address), 0);
     ASSERT_EQ(::listen(listening, 4), 0);
     const gint64 before = g_get_monotonic_time();
-    EXPECT_EQ(vermilion::connect_system_bus({socket}, 300), nullptr);
+    EXPECT_EQ(madder::connect_system_bus({socket}, 300), nullptr);
     const gint64 waited_ms = (g_get_monotonic_time() - before) / 1000;
     EXPECT_GE(waited_ms, 250);
     EXPECT_LT(waited_ms, 3000);
@@ -489,13 +487,13 @@ TEST_F(GuardInstallTest, ReachesTheSystemBusOnlyAtItsFixedSocket) {
     const std::string socket = text.substr(10, text.find(',') - 10);
     // Neither socket is there: nothing else is tried (the environment is not changed to show
     // that DBUS_SYSTEM_BUS_ADDRESS is never read: GLib's threads run).
-    EXPECT_EQ(vermilion::connect_system_bus({at("run"), at("var/run")}), nullptr);
-    const vermilion::SystemBus bus = vermilion::connect_system_bus({at("run"), socket});
+    EXPECT_EQ(madder::connect_system_bus({at("run"), at("var/run")}), nullptr);
+    const madder::SystemBus bus = madder::connect_system_bus({at("run"), socket});
     ASSERT_NE(bus, nullptr);
     GuardInstallBuses buses = buses_;
     buses.system = bus.get();
     fake_->set_linger(true);
-    ASSERT_TRUE(vermilion::install_guard(buses, places_).is_ok());
+    ASSERT_TRUE(madder::install_guard(buses, places_).is_ok());
     EXPECT_EQ(calls().back(), "system GetUser (" + kUid + ",)");
 }
 

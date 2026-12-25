@@ -31,7 +31,7 @@ protected:
 TEST_F(AnswersTest, ALateAnswerHoldsForALockStartedAgain) {
     setup_.times.lock.watch_ms = 300; // between the starts: room for the answer
     setup_.times.lock.unseen_retry_ms = 300;
-    for (int i = 0; i < vermilion::kLockStarts; ++i) {
+    for (int i = 0; i < madder::kLockStarts; ++i) {
         fake_->fail_next("Filesystem.Unmount", kNotAuthorized, "no");
     }
     fake_->fail_next("Filesystem.Unmount", kBusy, "busy");
@@ -43,7 +43,7 @@ TEST_F(AnswersTest, ALateAnswerHoldsForALockStartedAgain) {
     client_->answer(last_serial_);
     client_->container_closed(container_.digits);
     EXPECT_TRUE(iterate_until([this] { return locked_by_udisks(); }, 10000));
-    EXPECT_GT(unmounts(), vermilion::kLockStarts);
+    EXPECT_GT(unmounts(), madder::kLockStarts);
     EXPECT_TRUE(tools_->ide_endings().empty());
     EXPECT_EQ(service_->registrations(), 1u);
 }

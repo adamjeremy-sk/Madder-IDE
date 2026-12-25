@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Writes a document tree as the project files' XML, in Vermilion's own layout.
+// Writes a document tree as the project files' XML, in Madder's own layout.
 
 #pragma once
 
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_tree.h"
 
-namespace vermilion {
+namespace madder {
 
-// The text of `document` in Vermilion's layout, the same bytes for the same tree on every machine:
+// The text of `document` in Madder's layout, the same bytes for the same tree on every machine:
 // - the first line is <?xml version="1.0" encoding="UTF-8"?>, and every line ends with a line feed,
 //   the last one included;
 // - the nodes before the root, the root and the nodes after it each begin a line of their own;
@@ -53,4 +53,4 @@ bool xml_is_xml_char(char32_t c);
 // to U+2040.
 bool xml_is_xml_name(std::string_view name);
 
-} // namespace vermilion
+} // namespace madder

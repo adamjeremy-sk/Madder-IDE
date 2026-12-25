@@ -18,7 +18,7 @@
 
 #include "core/mount_table.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -63,14 +63,15 @@ std::string account_name() {
 // Whether udisks mounted at `mount_point` = WANT followed by a number because WANT is a folder
 // that nothing is mounted on: one left behind by a power cut (24.04).
 bool is_leftover(const std::string& mount_point, const std::string& want,
-                 const std::vector<MountEntry>& table) {
+                 const std::vector<vermilion::MountEntry>& table) {
     if (mount_point.size() <= want.size() || mount_point.compare(0, want.size(), want) != 0) {
         return false;
     }
     const std::string number = mount_point.substr(want.size());
     struct stat info {};
     return std::all_of(number.begin(), number.end(), [](char c) { return g_ascii_isdigit(c); }) &&
-           ::lstat(want.c_str(), &info) == 0 && S_ISDIR(info.st_mode) && !mount_at(table, want);
+           ::lstat(want.c_str(), &info) == 0 && S_ISDIR(info.st_mode) &&
+           !vermilion::mount_at(table, want);
 }
 
 Status refuse(std::string reason) {
@@ -162,7 +163,7 @@ std::string leftover_folder_command(const std::string& folder) {
 
 Status check_mount(const std::string& mount_point, const std::string& digits, dev_t device,
                    const MountPlaces& places, std::string_view table) {
-    const Result<std::vector<MountEntry>> mounts = parse_mount_table(table);
+    const Result<std::vector<vermilion::MountEntry>> mounts = vermilion::parse_mount_table(table);
     if (!mounts) {
         return Status::err(mounts.error());
     }
@@ -178,9 +179,10 @@ Status check_mount(const std::string& mount_point, const std::string& digits, de
         }
     }
     if (!expected) {
-        return refuse("it was mounted at " + mount_point + ", not where Vermilion expects it");
+        return refuse("it was mounted at " + mount_point + ", not where Madder expects it");
     }
-    const std::optional<MountEntry> entry = mount_at(mounts.value(), mount_point);
+    const std::optional<vermilion::MountEntry> entry =
+        vermilion::mount_at(mounts.value(), mount_point);
     if (!entry || makedev(entry->dev_major, entry->dev_minor) != device || entry->root != "/") {
         return refuse(kMountReason);
     }
@@ -188,7 +190,7 @@ Status check_mount(const std::string& mount_point, const std::string& digits, de
         return refuse(kNotExt4Reason);
     }
     const auto& super = entry->super_options;
-    if (!has_mount_options(*entry, {"rw", "nosuid", "nodev"}) ||
+    if (!vermilion::has_mount_options(*entry, {"rw", "nosuid", "nodev"}) ||
         std::find(super.begin(), super.end(), "rw") == super.end()) {
         return refuse(kMountReason);
     }
@@ -199,9 +201,9 @@ Result<std::string> read_mount_table() {
     g_autofree char* text = nullptr;
     gsize length = 0;
     if (!g_file_get_contents("/proc/self/mountinfo", &text, &length, nullptr)) {
-        return Result<std::string>::err({kMountTableReason});
+        return Result<std::string>::err({vermilion::kMountTableReason});
     }
     return Result<std::string>::ok(std::string(text, length));
 }
 
-} // namespace vermilion
+} // namespace madder

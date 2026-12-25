@@ -16,7 +16,7 @@
 #include "project/elf_build_id.h"
 #include "project/process_maps.h"
 
-namespace vermilion {
+namespace madder {
 namespace {
 
 using fake_guard::iterate_for;
@@ -326,4 +326,4 @@ TEST_F(GuardClientTest, PingAnswersOrFailsWithinItsTime) {
 }
 
 } // namespace
-} // namespace vermilion
+} // namespace madder

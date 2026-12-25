@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
+<!-- The icons compiled into madder: the icons rendered for Vermilion Editor -->
+<!-- (VERMILION_ICON_BUILD_DIR), each under the IDE's own application ID. -->
+<gresources>
+  <gresource prefix="/io/github/adamjeremy_sk/Madder">
+    <file alias="icons/16x16/apps/io.github.adamjeremy_sk.Madder.png">icons/16x16/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+    <file alias="icons/24x24/apps/io.github.adamjeremy_sk.Madder.png">icons/24x24/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+    <file alias="icons/32x32/apps/io.github.adamjeremy_sk.Madder.png">icons/32x32/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+    <file alias="icons/48x48/apps/io.github.adamjeremy_sk.Madder.png">icons/48x48/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+    <file alias="icons/64x64/apps/io.github.adamjeremy_sk.Madder.png">icons/64x64/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+    <file alias="icons/128x128/apps/io.github.adamjeremy_sk.Madder.png">icons/128x128/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+    <file alias="icons/256x256/apps/io.github.adamjeremy_sk.Madder.png">icons/256x256/apps/io.github.adamjeremy_sk.Vermilion.png</file>
+  </gresource>
+</gresources>

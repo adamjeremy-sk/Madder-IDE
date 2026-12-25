@@ -156,7 +156,7 @@ std::string TestServer::start_sway(const std::string& runtime_dir) {
 
 bool TestServer::start_compositor(const std::string& socket) {
     g_auto(GStrv) environment = g_get_environ();
-    if (!spawn({VERMILION_GUARD_TEST_COMPOSITOR, socket}, environment, -1)) {
+    if (!spawn({MADDER_GUARD_TEST_COMPOSITOR, socket}, environment, -1)) {
         return false;
     }
     const gint64 end = g_get_monotonic_time() + gint64{kServerStartMs} * 1000;
@@ -216,7 +216,7 @@ void SilentSocket::close() {
 }
 
 void ServerFolderTest::SetUp() {
-    std::string made = std::string(g_get_tmp_dir()) + "/vermilion-idle-XXXXXX";
+    std::string made = std::string(g_get_tmp_dir()) + "/madder-idle-XXXXXX";
     ASSERT_NE(g_mkdtemp(made.data()), nullptr); // mode 0700
     root_ = std::filesystem::canonical(made).string();
 }

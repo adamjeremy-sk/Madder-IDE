@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 // Speeds of the last timing lines in a piece of log text, in tokens per second.
 struct LastSpeeds {
@@ -33,4 +33,4 @@ LastSpeeds last_speeds(std::string_view text);
 // numbers do not parse are skipped, as in last_speeds.
 std::vector<FinishedRequest> parse_requests(std::string_view text);
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

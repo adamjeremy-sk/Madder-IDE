@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 enum class GpuVendor { Amd, Nvidia, Intel, Other };
 
@@ -51,4 +51,4 @@ std::optional<VramInfo> parse_nvidia_smi(std::string_view output);
 // is always a point.
 std::string fmt_gib(long long bytes);
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

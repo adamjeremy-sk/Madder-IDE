@@ -43,7 +43,7 @@ void RandomTest::SetUp() {
     projects_[1].fd = ::open(at(kSecondDigits + ".madder").c_str(), O_RDWR | O_CLOEXEC);
     struct stat info {};
     ASSERT_EQ(::fstat(projects_[1].fd, &info), 0);
-    vermilion::GuardContainer& second = projects_[1].container;
+    madder::GuardContainer& second = projects_[1].container;
     second = container_;
     second.file = at(kSecondDigits + ".madder");
     second.device = info.st_dev;
@@ -172,7 +172,7 @@ void RandomTest::pass(int ms) {
 }
 
 bool RandomTest::is_unlocked(const Project& each) const { // not another by its device's name
-    const vermilion::GuardContainer& container = each.container;
+    const madder::GuardContainer& container = each.container;
     if (each.number == 0 || !fake_->has(container.cleartext)) {
         return false;
     }
@@ -204,7 +204,7 @@ bool RandomTest::open_by_hand(Project& each) {
     if (away_) {
         return false;
     }
-    vermilion::GuardContainer& container = each.container;
+    madder::GuardContainer& container = each.container;
     if (is_unlocked(each)) {
         if (!is_mounted(each)) {
             LockTest::client_->mount(container.cleartext);
@@ -213,7 +213,7 @@ bool RandomTest::open_by_hand(Project& each) {
     }
     const auto loop = LockTest::client_->loop_setup(each.fd);
     const auto clear = loop ? LockTest::client_->unlock(loop.value(), fake_udisks::kPassphrase)
-                            : vermilion::UdisksResult<std::string>(loop.error());
+                            : madder::UdisksResult<std::string>(loop.error());
     if (!clear) { // the guard may be detaching the loop's number from the opening before
         return false;
     }
@@ -234,7 +234,7 @@ void RandomTest::serve_session() {
 }
 
 void RandomTest::start_guard() {
-    service_ = std::make_unique<vermilion::GuardService>(setup_, services());
+    service_ = std::make_unique<madder::GuardService>(setup_, services());
     if (!service_->start()) {
         violation("no start");
     }
@@ -261,17 +261,17 @@ void RandomTest::set_up_run() {
     setup_.tools = tools_->tools();
     // The scan as the guard makes it: of two programs, one whose look hangs now and then.
     const auto start = [shared = shared_, find = setup_.tools.find_users](const auto& devices) {
-        vermilion::DriveScan scan{{1, 2}, [shared, find, devices](pid_t pid, const auto&) {
-                                      while (pid == 1 && shared->hangs) {
-                                          g_usleep(1000);
-                                      }
-                                      return pid == 1 ? vermilion::DriveUsers()
-                                                      : find(devices, false).value();
-                                  }};
-        return vermilion::Result<vermilion::DriveScan>::ok(scan);
+        madder::DriveScan scan{{1, 2}, [shared, find, devices](pid_t pid, const auto&) {
+                                   while (pid == 1 && shared->hangs) {
+                                       g_usleep(1000);
+                                   }
+                                   return pid == 1 ? madder::DriveUsers()
+                                                   : find(devices, false).value();
+                               }};
+        return madder::Result<madder::DriveScan>::ok(scan);
     };
-    setup_.tools.find_users = [finder = std::make_shared<vermilion::DriveFinder>(
-                                   start, vermilion::DriveFinderTimes{40, 20, 400, 200})](
+    setup_.tools.find_users = [finder = std::make_shared<madder::DriveFinder>(
+                                   start, madder::DriveFinderTimes{40, 20, 400, 200})](
                                   const auto& devices, bool hurried) {
         return finder->find(devices, hurried);
     };
@@ -287,7 +287,7 @@ void RandomTest::set_up_run() {
         shared->wrongly_ended += pid_of(pidfd) == ::getpid() && !shared->may_end ? 1 : 0;
         return true;
     };
-    vermilion::GuardTimes times;
+    madder::GuardTimes times;
     times.answer_ms = 40;
     times.sleep_answer_ms = prompt_ ? 2000 : 40;
     times.sleep_unknown_ms = times.sleep_answer_ms;

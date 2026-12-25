@@ -3,7 +3,7 @@
 // Tests of the guard's sleep and shutdown watch against the fake logind: one delay lock per
 // operation, held until released, taken again after the operation, and signals only from logind.
 
-#include "apps/vermilion-guard/logind_watch.h"
+#include "apps/madder-guard/logind_watch.h"
 
 #include <gio/gio.h>
 #include <gtest/gtest.h>
@@ -21,8 +21,8 @@ namespace {
 
 using guard_test::iterate_for;
 using guard_test::iterate_until;
-using vermilion::LogindOperation;
-using vermilion::LogindWatch;
+using madder::LogindOperation;
+using madder::LogindWatch;
 
 class LogindWatchTest : public ::testing::Test {
 protected:
@@ -40,18 +40,18 @@ protected:
     void start(bool wait = true) {
         watch_ = std::make_unique<LogindWatch>(
             bus_,
-            vermilion::LogindWatchEvents{
-                [this](LogindOperation operation) {
-                    told_.push_back(std::string("preparing ") +
-                                    vermilion::logind_operation_word(operation));
-                },
-                [this](LogindOperation operation, const std::string& reason) {
-                    told_.push_back(std::string("not held ") +
-                                    vermilion::logind_operation_word(operation) + ": " + reason);
-                },
-                [this](LogindOperation operation) {
-                    over_.push_back(vermilion::logind_operation_word(operation));
-                }},
+            madder::LogindWatchEvents{[this](LogindOperation operation) {
+                                          told_.push_back(std::string("preparing ") +
+                                                          madder::logind_operation_word(operation));
+                                      },
+                                      [this](LogindOperation operation, const std::string& reason) {
+                                          told_.push_back(std::string("not held ") +
+                                                          madder::logind_operation_word(operation) +
+                                                          ": " + reason);
+                                      },
+                                      [this](LogindOperation operation) {
+                                          over_.push_back(madder::logind_operation_word(operation));
+                                      }},
             1000, retry_ms_);
         watch_->start();
         if (wait) {
@@ -73,7 +73,7 @@ protected:
             [this] {
                 g_autoptr(GVariant) owned = g_dbus_connection_call_sync(
                     bus_, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-                    "NameHasOwner", g_variant_new("(s)", vermilion::kLogindBusName),
+                    "NameHasOwner", g_variant_new("(s)", madder::kLogindBusName),
                     G_VARIANT_TYPE("(b)"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr);
                 gboolean has = TRUE;
                 if (owned != nullptr) {
@@ -100,7 +100,7 @@ protected:
 
     fake_logind::FakeLogind fake_;
     GDBusConnection* bus_ = nullptr;
-    int retry_ms_ = vermilion::kLogindRetryMs;
+    int retry_ms_ = madder::kLogindRetryMs;
     std::unique_ptr<LogindWatch> watch_;
     std::vector<std::string> told_;
     std::vector<std::string> over_; // the operations told as over
@@ -113,7 +113,7 @@ TEST_F(LogindWatchTest, TakesOneDelayLockPerOperationNeverOneOfBoth) {
     ASSERT_EQ(fake_.inhibits().size(), 2u);
     for (const fake_logind::Inhibit& inhibit : fake_.inhibits()) {
         EXPECT_TRUE(inhibit.what == "sleep" || inhibit.what == "shutdown") << inhibit.what;
-        EXPECT_EQ(inhibit.who, "Vermilion Editor");
+        EXPECT_EQ(inhibit.who, "Madder IDE");
         EXPECT_EQ(inhibit.why, "Locking encrypted projects");
         EXPECT_EQ(inhibit.mode, "delay");
     }
@@ -223,8 +223,8 @@ TEST_F(LogindWatchTest, TellsOfBothLocksWhenLogindIsNotThere) {
     ASSERT_TRUE(iterate_until([this] { return told_.size() == 2; }, 5000));
     std::sort(told_.begin(), told_.end());
     EXPECT_EQ(told_, (std::vector<std::string>{
-                         std::string("not held shutdown: ") + vermilion::kNoLogindReason,
-                         std::string("not held sleep: ") + vermilion::kNoLogindReason}));
+                         std::string("not held shutdown: ") + madder::kNoLogindReason,
+                         std::string("not held sleep: ") + madder::kNoLogindReason}));
 }
 
 TEST_F(LogindWatchTest, AsksAgainForARefusedLockUntilItIsHeldAndTellsOfItOnce) {
@@ -293,12 +293,10 @@ TEST_F(LogindWatchTest, HearsPrepareOnlyFromLogind) {
     start();
     GDBusConnection* stranger = fake_.connect();
     ASSERT_NE(stranger, nullptr);
-    g_dbus_connection_emit_signal(stranger, nullptr, vermilion::kLogindPath,
-                                  vermilion::kLogindManager, "PrepareForSleep",
-                                  g_variant_new("(b)", TRUE), nullptr);
-    g_dbus_connection_emit_signal(stranger, nullptr, vermilion::kLogindPath,
-                                  vermilion::kLogindManager, "PrepareForSleep",
-                                  g_variant_new("(b)", FALSE), nullptr);
+    g_dbus_connection_emit_signal(stranger, nullptr, madder::kLogindPath, madder::kLogindManager,
+                                  "PrepareForSleep", g_variant_new("(b)", TRUE), nullptr);
+    g_dbus_connection_emit_signal(stranger, nullptr, madder::kLogindPath, madder::kLogindManager,
+                                  "PrepareForSleep", g_variant_new("(b)", FALSE), nullptr);
     g_dbus_connection_flush_sync(stranger, nullptr, nullptr);
     iterate_for(200);
     EXPECT_TRUE(told_.empty());
@@ -313,8 +311,7 @@ TEST_F(LogindWatchTest, ItsLocksGoWithItEvenFromInsideItsOwnEvent) {
         [this] { return fake_.open_locks("sleep") == 0 && fake_.open_locks("shutdown") == 0; },
         5000));
     watch_ = std::make_unique<LogindWatch>(
-        bus_, vermilion::LogindWatchEvents{[this](LogindOperation) { watch_.reset(); }, {}, {}},
-        1000);
+        bus_, madder::LogindWatchEvents{[this](LogindOperation) { watch_.reset(); }, {}, {}}, 1000);
     watch_->start();
     ASSERT_TRUE(iterate_until([this] { return fake_.open_locks("sleep") == 1; }, 5000));
     fake_.prepare("PrepareForSleep", true);

@@ -11,7 +11,7 @@
 #include <string>
 #include <string_view>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 namespace {
 
@@ -170,4 +170,4 @@ std::optional<std::string> model_from_models(std::string_view body) {
     return string_member(model, "id");
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

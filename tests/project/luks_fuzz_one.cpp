@@ -10,12 +10,12 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
 #include "luks_fixture.h"
 #include "project/container_name.h"
 #include "project/luks_header.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -26,22 +26,22 @@ constexpr LuksFloor kCheapFloor{32, 4};
 const char* const kNotOurs[] = {"a header cut short",
                                 "not LUKS2",
                                 "no second header copy",
-                                "a header layout Vermilion does not make",
+                                "a header layout Madder does not make",
                                 "a checksum other than SHA-256",
                                 "a damaged header copy",
                                 "a LUKS label",
                                 "a subsystem",
-                                "a UUID Vermilion does not make",
+                                "a UUID Madder does not make",
                                 "data in its padding",
                                 "a JSON area that is not plain JSON",
-                                "metadata Vermilion does not make",
+                                "metadata Madder does not make",
                                 "a token",
                                 "a requirement, such as an unfinished reencryption",
-                                "a config Vermilion does not make",
-                                "a data segment Vermilion does not make",
-                                "key slots other than Vermilion's",
-                                "a key slot Vermilion does not make",
-                                "a digest Vermilion does not make"};
+                                "a config Madder does not make",
+                                "a data segment Madder does not make",
+                                "key slots other than Madder's",
+                                "a key slot Madder does not make",
+                                "a digest Madder does not make"};
 
 bool is_weaker(const Result<LuksHeader>& checked) {
     return !checked && (checked.error().message == luks_weaker_reason(0) ||
@@ -158,4 +158,4 @@ std::string luks_fuzz_one(const std::uint8_t* data, std::size_t size) {
     return problem;
 }
 
-} // namespace vermilion
+} // namespace madder

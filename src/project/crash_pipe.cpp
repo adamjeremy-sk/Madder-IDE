@@ -19,7 +19,7 @@
 
 #include "project/crash_record.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -178,4 +178,4 @@ void uninstall_crash_handler() {
     take_fd(-1);
 }
 
-} // namespace vermilion
+} // namespace madder

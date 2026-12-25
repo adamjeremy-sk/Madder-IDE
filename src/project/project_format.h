@@ -7,11 +7,11 @@
 
 #include <string>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_allowlist.h"
 #include "project/xml_tree.h"
 
-namespace vermilion {
+namespace madder {
 
 // The attribute of the root element that names the file's format version (a name never changes).
 inline constexpr const char* kFormatAttribute = "format";
@@ -19,7 +19,7 @@ inline constexpr const char* kFormatAttribute = "format";
 // The format a checked file has.
 struct ProjectFormat {
     int version = 0;
-    // The file is of a newer version than this Vermilion knows: what is not on the list was passed
+    // The file is of a newer version than this Madder knows: what is not on the list was passed
     // over, and the file is never written, since only part of it is understood.
     bool newer = false;
 };
@@ -33,4 +33,4 @@ struct ProjectFormat {
 Result<ProjectFormat> check_project_xml(const XmlDocument& document, const XmlElementRule& root,
                                         int known, const std::string& path);
 
-} // namespace vermilion
+} // namespace madder

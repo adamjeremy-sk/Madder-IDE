@@ -17,15 +17,15 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "apps/vermilion-guard/container_check.h"
-#include "apps/vermilion-guard/login_sweep.h"
-#include "apps/vermilion-guard/trace_prefixes.h"
+#include "apps/madder-guard/container_check.h"
+#include "apps/madder-guard/login_sweep.h"
+#include "apps/madder-guard/trace_prefixes.h"
 #include "test_loop.h"
 
 namespace guard_test {
 
-using vermilion::DriveUsers;
-using vermilion::LockTools;
+using madder::DriveUsers;
+using madder::LockTools;
 
 namespace {
 
@@ -39,13 +39,13 @@ std::map<pid_t, dev_t>& user_devices() {
 
 } // namespace
 
-vermilion::DriveUser fake_user(pid_t pid, const std::string& comm, dev_t device) {
+madder::DriveUser fake_user(pid_t pid, const std::string& comm, dev_t device) {
     const std::lock_guard<std::mutex> held(g_devices_mutex);
     user_devices()[pid] = device;
-    return {pid, comm, 1, vermilion::kHoldFile};
+    return {pid, comm, 1, madder::kHoldFile};
 }
 
-DriveUsers fake_scan(std::vector<vermilion::DriveUser> users, int others, int hidden) {
+DriveUsers fake_scan(std::vector<madder::DriveUser> users, int others, int hidden) {
     return {std::move(users), others, hidden};
 }
 
@@ -151,7 +151,7 @@ LockTools FakeLockTools::tools() {
         const std::lock_guard<std::mutex> held(self->mutex_);
         self->scanned_.push_back(devices);
         if (self->scan_fails_) {
-            return vermilion::Result<DriveUsers>::err({"Could not look at the running programs"});
+            return madder::Result<DriveUsers>::err({"Could not look at the running programs"});
         }
         DriveUsers found;
         if (!self->scans_.empty()) {
@@ -160,16 +160,16 @@ LockTools FakeLockTools::tools() {
         }
         const std::lock_guard<std::mutex> devices_held(g_devices_mutex);
         found.users.erase(std::remove_if(found.users.begin(), found.users.end(),
-                                         [&devices](const vermilion::DriveUser& user) {
+                                         [&devices](const madder::DriveUser& user) {
                                              const auto held = user_devices().find(user.pid);
                                              return held != user_devices().end() &&
                                                     std::find(devices.begin(), devices.end(),
                                                               held->second) == devices.end();
                                          }),
                           found.users.end()); // only the users of a device it was asked about
-        return vermilion::Result<DriveUsers>::ok(found);
+        return madder::Result<DriveUsers>::ok(found);
     };
-    tools.end_users = [self](const std::vector<vermilion::DriveUser>& to_end, int grace_ms) {
+    tools.end_users = [self](const std::vector<madder::DriveUser>& to_end, int grace_ms) {
         std::function<void()> started;
         bool slow = false;
         {
@@ -185,9 +185,9 @@ LockTools FakeLockTools::tools() {
             g_usleep(static_cast<gulong>(grace_ms) * 1000);
         }
         const std::lock_guard<std::mutex> held(self->mutex_);
-        vermilion::EndReport report;
+        madder::EndReport report;
         std::vector<pid_t> pids;
-        for (const vermilion::DriveUser& user : to_end) {
+        for (const madder::DriveUser& user : to_end) {
             pids.push_back(user.pid);
             report.ended.push_back({user.pid, user.comm});
         }
@@ -202,57 +202,57 @@ LockTools FakeLockTools::tools() {
     };
     tools.read_mounts = [self] {
         const std::lock_guard<std::mutex> held(self->mutex_);
-        return vermilion::Result<std::vector<vermilion::MountEntry>>::ok(self->table_);
+        return madder::Result<std::vector<vermilion::MountEntry>>::ok(self->table_);
     };
     tools.fuse_unmount = [self](const std::string& point, bool lazy) {
         const std::lock_guard<std::mutex> held(self->mutex_);
         self->fuse_calls_.push_back(point + (lazy ? " lazy" : ""));
         return lazy || self->fuse_polite_;
     };
-    tools.find_unlocked = [self](const vermilion::UdisksClient& udisks, uid_t uid) {
+    tools.find_unlocked = [self](const madder::UdisksClient& udisks, uid_t uid) {
         {
             std::unique_lock<std::mutex> held(self->mutex_);
             ++self->finds_;
             if (self->finds_to_hold_ > 0) {
                 --self->finds_to_hold_;
                 self->release_.wait(held, [&self] { return self->released_; });
-                return vermilion::UdisksResult<std::vector<vermilion::GuardContainer>>(
-                    vermilion::UdisksError{vermilion::UdisksFailure::NoUdisks, "held"});
+                return madder::UdisksResult<std::vector<madder::GuardContainer>>(
+                    madder::UdisksError{madder::UdisksFailure::NoUdisks, "held"});
             }
         }
-        return vermilion::find_unlocked_containers(udisks, uid);
+        return madder::find_unlocked_containers(udisks, uid);
     };
-    tools.check_container = [self](const vermilion::GuardContainer& container,
-                                   const vermilion::UdisksClient& udisks, uid_t uid) {
+    tools.check_container = [self](const madder::GuardContainer& container,
+                                   const madder::UdisksClient& udisks, uid_t uid) {
         {
             std::unique_lock<std::mutex> held(self->mutex_);
             if (self->checks_to_hold_ > 0) {
                 --self->checks_to_hold_;
                 self->release_.wait(held, [&self] { return self->released_; });
-                return vermilion::Status::err({"held"});
+                return madder::Status::err({"held"});
             }
         }
-        return vermilion::check_container_with_udisks(container, udisks, uid);
+        return madder::check_container_with_udisks(container, udisks, uid);
     };
     // The fake's device numbers are never given twice, as the kernel's numbers of its disks.
-    tools.opening_number = [](const vermilion::UdisksClient& udisks, const std::string& cleartext) {
-        const vermilion::UdisksResult<dev_t> device = udisks.device_number(cleartext);
+    tools.opening_number = [](const madder::UdisksClient& udisks, const std::string& cleartext) {
+        const madder::UdisksResult<dev_t> device = udisks.device_number(cleartext);
         return device ? static_cast<std::uint64_t>(device.value()) + 1 : 0;
     };
-    tools.clean = [self](const vermilion::TraceWork& work, const vermilion::SystemdUser* systemd,
+    tools.clean = [self](const madder::TraceWork& work, const madder::SystemdUser* systemd,
                          int stop_wait_ms) {
         {
             std::unique_lock<std::mutex> held(self->mutex_);
             ++self->cleanings_;
             if (self->hold_cleanings_ && !self->released_) {
                 self->release_.wait(held, [&self] { return self->released_; });
-                return vermilion::TraceReport{}; // the test's folders may be gone by now
+                return madder::TraceReport{}; // the test's folders may be gone by now
             }
             if (self->clean_message_) {
-                return vermilion::TraceReport{0, *self->clean_message_};
+                return madder::TraceReport{0, *self->clean_message_};
             }
         }
-        return vermilion::clean_traces(work, systemd, stop_wait_ms);
+        return madder::clean_traces(work, systemd, stop_wait_ms);
     };
     return tools;
 }
@@ -265,7 +265,7 @@ void LockTest::SetUp() {
     client_.emplace(bus);
     g_object_unref(bus);
     mount_ = at("mount");
-    make_folder("mount/.vermilion");
+    make_folder("mount/.madder");
     make_file("0f3a7c1e.madder", "a container");
     fd_ = ::open(at("0f3a7c1e.madder").c_str(), O_RDWR | O_CLOEXEC);
     ASSERT_GE(fd_, 0);
@@ -304,12 +304,12 @@ void LockTest::TearDown() {
     TraceTest::TearDown();
 }
 
-vermilion::TraceFolders LockTest::folders() const {
+madder::TraceFolders LockTest::folders() const {
     return {at("cache"), at("data"), at("state"), at("run"), at("home")};
 }
 
-vermilion::LockRequest LockTest::request(vermilion::LockReason reason) const {
-    vermilion::LockRequest request;
+madder::LockRequest LockTest::request(madder::LockReason reason) const {
+    madder::LockRequest request;
     request.container = container_;
     request.reason = reason;
     request.uid = ::getuid();
@@ -317,29 +317,27 @@ vermilion::LockRequest LockTest::request(vermilion::LockReason reason) const {
     return request;
 }
 
-std::shared_ptr<vermilion::IdeProcess> LockTest::ide_process(pid_t pid, int pidfd, bool answered) {
-    const auto process = std::make_shared<vermilion::IdeProcess>(pid, pidfd, 500);
+std::shared_ptr<madder::IdeProcess> LockTest::ide_process(pid_t pid, int pidfd, bool answered) {
+    const auto process = std::make_shared<madder::IdeProcess>(pid, pidfd, 500);
     answered ? process->spoke() : process->silent();
     return process;
 }
 
-vermilion::SecureLockServices LockTest::services() const {
+madder::SecureLockServices LockTest::services() const {
     return {client_->with_timeout(client_->timeout_ms()), nullptr};
 }
 
-std::unique_ptr<vermilion::SecureLock>
-LockTest::lock_of(const vermilion::LockRequest& request) const {
-    return std::make_unique<vermilion::SecureLock>(request, services(), tools_->tools(),
-                                                   kShortTimes);
+std::unique_ptr<madder::SecureLock> LockTest::lock_of(const madder::LockRequest& request) const {
+    return std::make_unique<madder::SecureLock>(request, services(), tools_->tools(), kShortTimes);
 }
 
-std::vector<vermilion::SecureLockReport>
-LockTest::run(vermilion::SecureLock& lock,
-              const std::function<bool(const vermilion::SecureLockReport&)>& until) {
+std::vector<madder::SecureLockReport>
+LockTest::run(madder::SecureLock& lock,
+              const std::function<bool(const madder::SecureLockReport&)>& until) {
     reports_.clear();
     stop_ = false;
     // The lock may tell more after this returns (a lock that waits): only members are touched.
-    lock.start([this, until](const vermilion::SecureLockReport& report) {
+    lock.start([this, until](const madder::SecureLockReport& report) {
         reports_.push_back(report);
         stop_ = stop_ || report.done || (until && until(report));
     });
@@ -347,8 +345,8 @@ LockTest::run(vermilion::SecureLock& lock,
     return reports_;
 }
 
-vermilion::GuardContainer LockTest::unlocked_again() {
-    vermilion::GuardContainer again = container_;
+madder::GuardContainer LockTest::unlocked_again() {
+    madder::GuardContainer again = container_;
     const auto loop = client_->loop_setup(fd_);
     EXPECT_TRUE(loop.is_ok());
     const auto clear = client_->unlock(loop.value(), fake_udisks::kPassphrase);
@@ -379,7 +377,7 @@ std::vector<std::string> LockTest::calls_on(const std::string& object) const {
 }
 
 std::string LockTest::uri_of(const std::string& name) const {
-    return vermilion::drive_uri_prefix(mount_) + name;
+    return madder::drive_uri_prefix(mount_) + name;
 }
 
 void LockTest::hold_udisks() {

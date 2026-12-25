@@ -41,8 +41,8 @@ public:
         }
     }
     // The same, on `bus`, with `container` open.
-    ChildIde(const std::string& bus, const vermilion::GuardContainer& container)
-        : ChildIde({VERMILION_GUARD_TEST_IDE, bus, container.file, std::to_string(container.device),
+    ChildIde(const std::string& bus, const madder::GuardContainer& container)
+        : ChildIde({MADDER_GUARD_TEST_IDE, bus, container.file, std::to_string(container.device),
                     std::to_string(container.inode), container.loop, container.cleartext,
                     container.mount, container.digits, container.fs_uuid}) {}
     ~ChildIde() {

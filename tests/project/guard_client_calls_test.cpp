@@ -16,7 +16,7 @@
 #include "guard_client_fixture.h"
 #include "project/guard_settings.h"
 
-namespace vermilion {
+namespace madder {
 namespace {
 
 using fake_guard::iterate_for;
@@ -153,7 +153,7 @@ TEST(GuardIdeTest, TakesItsFactsFromTheEnvironment) {
         return found != environment.end() ? found->second.c_str() : nullptr;
     });
     EXPECT_EQ(ide.pid, static_cast<std::uint32_t>(::getpid()));
-    EXPECT_EQ(ide.version, version());
+    EXPECT_EQ(ide.version, vermilion::program_version());
     EXPECT_EQ(ide.display, ":1");
     EXPECT_EQ(ide.wayland_display, "");
     EXPECT_EQ(ide.session_type, "x11");
@@ -165,4 +165,4 @@ TEST(GuardIdeTest, TakesItsFactsFromTheEnvironment) {
 }
 
 } // namespace
-} // namespace vermilion
+} // namespace madder

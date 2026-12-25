@@ -9,10 +9,10 @@
 
 #include "project/guard_protocol_rules.h"
 
-namespace vermilion {
+namespace madder {
 
 const char* const kGuardIntrospection = R"xml(<node>
- <interface name='io.github.adamjeremy_sk.VermilionGuard1'>
+ <interface name='io.github.adamjeremy_sk.MadderGuard1'>
   <method name='Register'>
    <arg name='ide' type='a{sv}' direction='in'/>
    <arg name='id' type='s' direction='out'/>
@@ -265,4 +265,4 @@ GuardVariant guard_ping_answer() {
     return owned(g_variant_new("(u)", kGuardProtocolVersion));
 }
 
-} // namespace vermilion
+} // namespace madder

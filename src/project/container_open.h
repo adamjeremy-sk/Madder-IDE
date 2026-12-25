@@ -16,17 +16,17 @@
 #include <string_view>
 
 #include "core/encrypted_place.h"
-#include "core/result.h"
 #include "project/container_checks.h"
 #include "project/container_file.h"
 #include "project/container_session.h"
 #include "project/luks_header.h"
+#include "project/result.h"
 #include "project/udisks_client.h"
 
-namespace vermilion {
+namespace madder {
 
 // REASONs of "Could not open PATH: REASON".
-inline constexpr const char* kAlreadyUnlockedReason = "it is already unlocked outside Vermilion";
+inline constexpr const char* kAlreadyUnlockedReason = "it is already unlocked outside Madder";
 inline constexpr const char* kResetCutShortReason =
     "a change of its password with the recovery key was cut short; open it with the recovery key, "
     "then set a new password";
@@ -37,7 +37,7 @@ enum class ContainerKey {
     RecoveryKey, // as typed: read_recovery_key() makes it plain
 };
 
-// What an open needs beyond the container. The defaults are Vermilion's own; the tests give a
+// What an open needs beyond the container. The defaults are Madder's own; the tests give a
 // cheap floor, their own places and mount table, a file system answer, a smaller least size, and
 // their own view of the kernel.
 struct OpenRules {
@@ -46,8 +46,8 @@ struct OpenRules {
     std::function<Result<std::string>()> mount_table = read_mount_table;
     FileSystemCall file_system = file_system_of;
     std::uint64_t least_bytes = kContainerLeastBytes; // the smallest container made or opened
-    uid_t owner = ::getuid(); // the user whose project root opens read-write: the real user
-    KernelView kernel;        // where encrypted_place() looks
+    uid_t owner = ::getuid();     // the user whose project root opens read-write: the real user
+    vermilion::KernelView kernel; // where encrypted_place() looks
 };
 
 // Why a step stopped: its kind and its REASON.
@@ -113,4 +113,4 @@ OpenOutcome open_container(const UdisksClient& client, const std::string& path, 
 std::optional<ContainerError> mount_container(ContainerSession& session, const OpenRules& rules,
                                               const std::atomic<bool>* cancel);
 
-} // namespace vermilion
+} // namespace madder

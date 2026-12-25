@@ -14,9 +14,9 @@
 
 namespace {
 
+using madder::make_recovery_key;
+using madder::read_recovery_key;
 using vermilion::KeySources;
-using vermilion::make_recovery_key;
-using vermilion::read_recovery_key;
 
 // The bytes 0, 1, 2 and so on, encoded by Python's base64.b32encode, its alphabet then made
 // Crockford's.
@@ -43,18 +43,18 @@ bool fails(unsigned char*, std::size_t) {
 }
 
 TEST(RecoveryKey, TheAlphabetIsCrockfordsBase32) {
-    EXPECT_EQ(vermilion::kRecoveryKeyAlphabet.size(), 32u);
-    EXPECT_EQ(vermilion::kRecoveryKeyAlphabet.find_first_of("ILOU"), std::string_view::npos);
-    EXPECT_EQ(vermilion::kRecoveryKeyBytes * 8, vermilion::kRecoveryKeySymbols * 5);
+    EXPECT_EQ(madder::kRecoveryKeyAlphabet.size(), 32u);
+    EXPECT_EQ(madder::kRecoveryKeyAlphabet.find_first_of("ILOU"), std::string_view::npos);
+    EXPECT_EQ(madder::kRecoveryKeyBytes * 8, madder::kRecoveryKeySymbols * 5);
 }
 
 TEST(RecoveryKey, IsMadeFromTheFirstSourceThatGivesBytes) {
-    EXPECT_EQ(make_recovery_key(KeySources{counting, ends}).value(), kCounted);
-    EXPECT_EQ(make_recovery_key(KeySources{fails, ends}).value(),
+    EXPECT_EQ(make_recovery_key(vermilion::KeySources{counting, ends}).value(), kCounted);
+    EXPECT_EQ(make_recovery_key(vermilion::KeySources{fails, ends}).value(),
               "G000000000000000000000000000000000000001");
-    const auto none = make_recovery_key(KeySources{fails, nullptr});
+    const auto none = make_recovery_key(vermilion::KeySources{fails, nullptr});
     ASSERT_FALSE(none);
-    EXPECT_STREQ(none.error().message.c_str(), vermilion::kNoRandomReason);
+    EXPECT_STREQ(none.error().message.c_str(), madder::kNoRandomReason);
 }
 
 TEST(RecoveryKey, MadeFromTheSystemItIsShownAndReadBack) {
@@ -62,10 +62,9 @@ TEST(RecoveryKey, MadeFromTheSystemItIsShownAndReadBack) {
     const auto second = make_recovery_key(vermilion::system_key_sources());
     ASSERT_TRUE(first && second);
     EXPECT_NE(first.value(), second.value());
-    EXPECT_EQ(first.value().size(), vermilion::kRecoveryKeySymbols);
-    EXPECT_EQ(read_recovery_key(vermilion::show_recovery_key(first.value())).value(),
-              first.value());
-    EXPECT_EQ(vermilion::show_recovery_key(kCounted), kCountedShown);
+    EXPECT_EQ(first.value().size(), madder::kRecoveryKeySymbols);
+    EXPECT_EQ(read_recovery_key(madder::show_recovery_key(first.value())).value(), first.value());
+    EXPECT_EQ(madder::show_recovery_key(kCounted), kCountedShown);
 }
 
 TEST(RecoveryKey, IsReadAsTyped) {
@@ -96,7 +95,7 @@ TEST(RecoveryKey, IsReadAsTyped) {
     for (const std::string& typed : refused) {
         const auto key = read_recovery_key(typed);
         ASSERT_FALSE(key) << typed;
-        EXPECT_STREQ(key.error().message.c_str(), vermilion::kNotRecoveryKeyMessage);
+        EXPECT_STREQ(key.error().message.c_str(), madder::kNotRecoveryKeyMessage);
     }
 }
 
@@ -123,7 +122,7 @@ TEST(Password, NeedsFifteenCharactersAndAtMost512BytesOfText) {
         {times("a", 20) + "\xed\xa0\x80", false}, // a UTF-16 surrogate
     };
     for (std::size_t i = 0; i < cases.size(); ++i) {
-        EXPECT_EQ(vermilion::is_password_allowed(cases[i].first), cases[i].second) << i;
+        EXPECT_EQ(madder::is_password_allowed(cases[i].first), cases[i].second) << i;
     }
 }
 

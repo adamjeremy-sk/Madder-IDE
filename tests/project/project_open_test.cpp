@@ -12,23 +12,23 @@
 #include <utility>
 #include <vector>
 
-#include "core/result.h"
 #include "project/project_folder.h"
 #include "project/project_list.h"
 #include "project/project_open.h"
 #include "project/project_token.h"
+#include "project/result.h"
 #include "project_test_util.h"
 
 namespace {
 
-using vermilion::OpenedProject;
-using vermilion::ProjectFile;
-using vermilion::ProjectFolder;
-using vermilion::ProjectList;
-using vermilion::Result;
-using vermilion::Status;
-using vermilion::UserFile;
-using vermilion::UserState;
+using madder::OpenedProject;
+using madder::ProjectFile;
+using madder::ProjectFolder;
+using madder::ProjectList;
+using madder::Result;
+using madder::Status;
+using madder::UserFile;
+using madder::UserState;
 
 using Names = std::vector<std::string>;
 
@@ -41,14 +41,14 @@ protected:
     // Makes the folder `name` a project called after it.
     void make_project(const std::string& name) const {
         make_folder(name);
-        const Status made = vermilion::create_project(at(name), "The " + name);
+        const Status made = madder::create_project(at(name), "The " + name);
         ASSERT_TRUE(made.is_ok()) << made.error().message;
     }
 
     // Opens the project in `name`, which must open.
     OpenedProject open(const std::string& name) {
         Result<OpenedProject> got =
-            vermilion::open_project(at(name), list_, vermilion::system_key_sources());
+            madder::open_project(at(name), list_, vermilion::system_key_sources());
         EXPECT_TRUE(got.is_ok()) << (got.is_ok() ? std::string() : got.error().message);
         return got.is_ok() ? std::move(got).value() : OpenedProject{};
     }
@@ -56,7 +56,7 @@ protected:
     // The message the project in `name` fails to open with.
     std::string failure(const std::string& name) {
         const Result<OpenedProject> got =
-            vermilion::open_project(at(name), list_, vermilion::system_key_sources());
+            madder::open_project(at(name), list_, vermilion::system_key_sources());
         return got.is_ok() ? std::string("opened") : got.error().message;
     }
 
@@ -67,7 +67,7 @@ protected:
         file.token = project.token;
         file.tabs = {tab};
         ASSERT_TRUE(
-            vermilion::save_user(std::move(ProjectFolder::open(at(name))).value(), file).is_ok());
+            madder::save_user(std::move(ProjectFolder::open(at(name))).value(), file).is_ok());
     }
 
     void rename(const std::string& from, const std::string& to) const {
@@ -89,45 +89,45 @@ protected:
 TEST_F(ProjectOpen, CreateMakesTheTwoSharedFiles) {
     make_file("p/main.cpp", "x");
     const mode_t before = ::umask(022);
-    const Status made = vermilion::create_project(at("p"), "WeatherAPP");
+    const Status made = madder::create_project(at("p"), "WeatherAPP");
     ::umask(before);
     ASSERT_TRUE(made.is_ok());
-    EXPECT_EQ(mode_of("p/.vermilion/.gitignore"), 0644u);
-    EXPECT_EQ(mode_of("p/.vermilion/project.vpf"), 0644u);
-    EXPECT_EQ(names_in("p/.vermilion"), (Names{".gitignore", "project.vpf"}));
-    EXPECT_EQ(text_of("p/.vermilion/.gitignore"),
-              "/*\n!/.gitignore\n!/project.vpf\n!/dictionary.txt\n");
-    EXPECT_EQ(vermilion::check_project(at("p")).value().name, "WeatherAPP");
+    EXPECT_EQ(mode_of("p/.madder/.gitignore"), 0644u);
+    EXPECT_EQ(mode_of("p/.madder/project.xml"), 0644u);
+    EXPECT_EQ(names_in("p/.madder"), (Names{".gitignore", "project.xml"}));
+    EXPECT_EQ(text_of("p/.madder/.gitignore"),
+              "/*\n!/.gitignore\n!/project.xml\n!/dictionary.txt\n");
+    EXPECT_EQ(madder::check_project(at("p")).value().name, "WeatherAPP");
     EXPECT_EQ(text_of("p/main.cpp"), "x");
 }
 
 TEST_F(ProjectOpen, CreateNeverReplacesAProject) {
     make_project("p");
-    const std::string before = text_of("p/.vermilion/project.vpf");
-    std::filesystem::remove(at("p/.vermilion/.gitignore"));
-    const Status again = vermilion::create_project(at("p"), "Other");
+    const std::string before = text_of("p/.madder/project.xml");
+    std::filesystem::remove(at("p/.madder/.gitignore"));
+    const Status again = madder::create_project(at("p"), "Other");
     ASSERT_FALSE(again.is_ok());
     EXPECT_EQ(again.error().message,
-              "Could not write " + at("p/.vermilion/project.vpf") + ": File exists");
-    EXPECT_EQ(text_of("p/.vermilion/project.vpf"), before);
-    EXPECT_EQ(names_in("p/.vermilion"), Names{"project.vpf"});
+              "Could not write " + at("p/.madder/project.xml") + ": File exists");
+    EXPECT_EQ(text_of("p/.madder/project.xml"), before);
+    EXPECT_EQ(names_in("p/.madder"), Names{"project.xml"});
 }
 
 // A folder is a project only once its .gitignore is there.
 TEST_F(ProjectOpen, CreateWritesProjectVpfLast) {
     make_folder("p");
     const Status made =
-        with_small_files(8, [this] { return vermilion::create_project(at("p"), "A"); });
+        with_small_files(8, [this] { return madder::create_project(at("p"), "A"); });
     ASSERT_FALSE(made.is_ok());
     EXPECT_EQ(made.error().message,
-              "Could not write " + at("p/.vermilion/.gitignore") + ": File too large");
-    EXPECT_TRUE(names_in("p/.vermilion").empty());
+              "Could not write " + at("p/.madder/.gitignore") + ": File too large");
+    EXPECT_TRUE(names_in("p/.madder").empty());
 }
 
 TEST_F(ProjectOpen, CreateRefusesABadNameAndWritesNothing) {
     make_folder("p");
     for (const char* name : {"", " a", "a\nb"}) {
-        const Status made = vermilion::create_project(at("p"), name);
+        const Status made = madder::create_project(at("p"), name);
         ASSERT_FALSE(made.is_ok());
         EXPECT_EQ(made.error().message, "not a project name");
     }
@@ -140,33 +140,32 @@ TEST_F(ProjectOpen, CreateInAFolderThatCannotBeWritten) {
     }
     make_folder("p");
     ASSERT_EQ(::chmod(at("p").c_str(), 0500), 0);
-    const Status made = vermilion::create_project(at("p"), "A");
+    const Status made = madder::create_project(at("p"), "A");
     ASSERT_EQ(::chmod(at("p").c_str(), 0700), 0);
     ASSERT_FALSE(made.is_ok());
-    EXPECT_EQ(made.error().message,
-              "Could not write " + at("p/.vermilion") + ": Permission denied");
+    EXPECT_EQ(made.error().message, "Could not write " + at("p/.madder") + ": Permission denied");
 }
 
 TEST_F(ProjectOpen, CheckNamesWhatIsWrong) {
     make_folder("none");
-    make_folder("empty/.vermilion");
-    make_file("bad/.vermilion/project.vpf", "<project format=\"1\">\n<<<<<<< HEAD");
+    make_folder("empty/.madder");
+    make_file("bad/.madder/project.xml", "<project format=\"1\">\n<<<<<<< HEAD");
     make_file("secret", "PRIVATE KEY");
-    make_folder("linked/.vermilion");
-    make_link("linked/.vermilion/project.vpf", at("secret"));
+    make_folder("linked/.madder");
+    make_link("linked/.madder/project.xml", at("secret"));
     const auto message = [this](const std::string& name) {
-        const Result<ProjectFile> got = vermilion::check_project(at(name));
+        const Result<ProjectFile> got = madder::check_project(at(name));
         EXPECT_EQ(failure(name), got.error().message);
         return got.error().message;
     };
     EXPECT_EQ(message("none"),
-              "Could not read " + at("none/.vermilion") + ": No such file or directory");
-    EXPECT_EQ(message("empty"), "Could not read " + at("empty/.vermilion/project.vpf") +
-                                    ": No such file or directory");
-    EXPECT_EQ(message("bad"), "Could not read " + at("bad/.vermilion/project.vpf") +
+              "Could not read " + at("none/.madder") + ": No such file or directory");
+    EXPECT_EQ(message("empty"),
+              "Could not read " + at("empty/.madder/project.xml") + ": No such file or directory");
+    EXPECT_EQ(message("bad"), "Could not read " + at("bad/.madder/project.xml") +
                                   ": line 2, column 2: not well-formed (invalid token)");
     EXPECT_EQ(message("linked"),
-              "Could not read " + at("linked/.vermilion/project.vpf") + ": link not allowed");
+              "Could not read " + at("linked/.madder/project.xml") + ": link not allowed");
     EXPECT_TRUE(list_.entries().empty());
 }
 
@@ -176,10 +175,10 @@ TEST_F(ProjectOpen, AProjectComesBackAsItWasClosed) {
     const OpenedProject first = open("p");
     EXPECT_EQ(first.path, at("p"));
     EXPECT_EQ(first.file.name, "The p");
-    EXPECT_TRUE(vermilion::is_project_token(first.token));
+    EXPECT_TRUE(madder::is_project_token(first.token));
     EXPECT_TRUE(first.keeps);
     EXPECT_EQ(first.user.state, UserState::Fresh);
-    EXPECT_EQ(names_in("p/.vermilion"), (Names{".gitignore", "project.vpf"}));
+    EXPECT_EQ(names_in("p/.madder"), (Names{".gitignore", "project.xml"}));
     close("p", first, "a.cpp");
 
     EXPECT_NE(open("q").token, first.token);
@@ -195,7 +194,7 @@ TEST_F(ProjectOpen, AProjectComesBackAsItWasClosed) {
 TEST_F(ProjectOpen, TheListTakesTheNameOfTheLastOpening) {
     make_project("p");
     open("p");
-    make_file("p/.vermilion/project.vpf", "<project format=\"3\"><name>New</name><x/></project>");
+    make_file("p/.madder/project.xml", "<project format=\"3\"><name>New</name><x/></project>");
     const OpenedProject got = open("p");
     EXPECT_TRUE(got.file.newer);
     EXPECT_EQ(list_.entries()[0].name, "New");
@@ -216,7 +215,7 @@ TEST_F(ProjectOpen, AMovedProjectKeepsItsTabs) {
     EXPECT_EQ(listed(), (Names{at("moved"), at("q")}));
 }
 
-// A checkout of the same repository can have its user.vpf put into this one by git, and be deleted
+// A checkout of the same repository can have its user.xml put into this one by git, and be deleted
 // afterwards: that is no move, and this project's own tabs are offered.
 TEST_F(ProjectOpen, AnotherProjectsFileNeverTakesThisOneOver) {
     make_project("p");
@@ -224,7 +223,7 @@ TEST_F(ProjectOpen, AnotherProjectsFileNeverTakesThisOneOver) {
     const OpenedProject p = open("p");
     close("p", p, "p.cpp");
     close("q", open("q"), "q.cpp");
-    std::filesystem::rename(at("q/.vermilion/user.vpf"), at("p/.vermilion/user.vpf"));
+    std::filesystem::rename(at("q/.madder/user.xml"), at("p/.madder/user.xml"));
     std::filesystem::remove_all(at("q"));
     const OpenedProject got = open("p");
     EXPECT_EQ(got.token, p.token);
@@ -249,14 +248,14 @@ TEST_F(ProjectOpen, AMovedProjectWithALinkInItsOldPlaceKeepsItsTabs) {
     EXPECT_EQ(listed(), Names{at("moved")});
 }
 
-// A repository can ship a user.vpf that a checkout puts in place of the person's own.
+// A repository can ship a user.xml that a checkout puts in place of the person's own.
 TEST_F(ProjectOpen, AMovedProjectIsKnownThroughAStrangersFile) {
     make_project("p");
     const OpenedProject first = open("p");
     close("p", first, "a.cpp");
     UserFile theirs;
     theirs.token = std::string(32, 'b');
-    make_file("p/.vermilion/user.vpf", vermilion::user_file_text(theirs).value());
+    make_file("p/.madder/user.xml", madder::user_file_text(theirs).value());
     rename("p", "moved");
     const OpenedProject got = open("moved");
     EXPECT_EQ(got.token, first.token);
@@ -273,7 +272,7 @@ TEST_F(ProjectOpen, TheFilesOwnNumberComesBeforeItsCopys) {
     const OpenedProject q = open("q");
     close("q", q, "q.cpp");
     rename("p", "moved");
-    std::filesystem::rename(at("q/.vermilion/.user.vpf.bak"), at("moved/.vermilion/.user.vpf.bak"));
+    std::filesystem::rename(at("q/.madder/.user.xml.bak"), at("moved/.madder/.user.xml.bak"));
     std::filesystem::remove_all(at("q"));
     EXPECT_EQ(open("moved").token, p.token);
 }
@@ -298,7 +297,7 @@ TEST_F(ProjectOpen, AMovedProjectIsKnownByItsLastGoodCopyToo) {
     make_project("p");
     const OpenedProject first = open("p");
     close("p", first, "a.cpp");
-    make_file("p/.vermilion/user.vpf", "damaged");
+    make_file("p/.madder/user.xml", "damaged");
     rename("p", "moved");
     const OpenedProject got = open("moved");
     EXPECT_EQ(got.token, first.token);
@@ -342,9 +341,8 @@ TEST_F(ProjectOpen, AStrangersTabsAreNeverUsed) {
     UserFile theirs;
     theirs.token = std::string(32, 'b');
     theirs.tabs = {"key"};
-    for (const char* name : {"user.vpf", ".user.vpf.bak"}) {
-        make_file(std::string("clone/.vermilion/") + name,
-                  vermilion::user_file_text(theirs).value());
+    for (const char* name : {"user.xml", ".user.xml.bak"}) {
+        make_file(std::string("clone/.madder/") + name, madder::user_file_text(theirs).value());
     }
     const OpenedProject got = open("clone");
     EXPECT_NE(got.token, theirs.token);
@@ -353,16 +351,16 @@ TEST_F(ProjectOpen, AStrangersTabsAreNeverUsed) {
     EXPECT_FALSE(got.user.last_good.has_value());
 }
 
-// A repository that tracks user.vpf gets the person's own at a commit of everything: whoever reads
+// A repository that tracks user.xml gets the person's own at a commit of everything: whoever reads
 // it there cannot make another that passes for theirs.
 TEST_F(ProjectOpen, APublishedFileLetsNobodyMakeAnother) {
     make_project("p");
     const OpenedProject first = open("p");
     close("p", first, "a.cpp");
-    std::string published = text_of("p/.vermilion/user.vpf");
+    std::string published = text_of("p/.madder/user.xml");
     EXPECT_EQ(published.find(first.token), std::string::npos);
     published.replace(published.find("a.cpp"), 5, "b.cpp");
-    make_file("p/.vermilion/user.vpf", published);
+    make_file("p/.madder/user.xml", published);
     const OpenedProject got = open("p");
     EXPECT_EQ(got.token, first.token);
     EXPECT_EQ(got.user.state, UserState::Elsewhere);
@@ -392,7 +390,7 @@ TEST_F(ProjectOpen, TheSameProjectThroughALinkIsOneProject) {
 
 TEST_F(ProjectOpen, WithoutRandomBytesNothingIsKept) {
     make_project("p");
-    const Result<OpenedProject> got = vermilion::open_project(at("p"), list_, {no_bytes, no_bytes});
+    const Result<OpenedProject> got = madder::open_project(at("p"), list_, {no_bytes, no_bytes});
     ASSERT_TRUE(got.is_ok());
     EXPECT_FALSE(got.value().keeps);
     EXPECT_EQ(got.value().token, "");
@@ -406,16 +404,16 @@ TEST_F(ProjectOpen, AReadOnlyProjectOpensAndKeepsNothing) {
     }
     make_project("p");
     close("p", open("p"), "a.cpp");
-    ASSERT_EQ(::chmod(at("p/.vermilion").c_str(), 0500), 0);
+    ASSERT_EQ(::chmod(at("p/.madder").c_str(), 0500), 0);
     const OpenedProject got = open("p");
-    ASSERT_EQ(::chmod(at("p/.vermilion").c_str(), 0700), 0);
+    ASSERT_EQ(::chmod(at("p/.madder").c_str(), 0700), 0);
     EXPECT_FALSE(got.keeps);
     EXPECT_EQ(got.user.file.tabs, Names{"a.cpp"});
     EXPECT_EQ(listed(), Names{at("p")});
 }
 
 // The list's encrypted projects (M3.2b) are never taken for a regular one: not by the number its
-// user.vpf is sealed with, not by its path.
+// user.xml is sealed with, not by its path.
 TEST_F(ProjectOpen, AnEncryptedEntryIsNeverTakenForThisProject) {
     make_project("p");
     make_project("c.madder");

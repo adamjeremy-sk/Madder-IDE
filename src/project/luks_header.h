@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The LUKS2 header of an encrypted project's .madder file: both copies read from the open file and
-// held to the exact shape Vermilion's own cryptsetup command line makes, before cryptsetup or
+// held to the exact shape Madder's own cryptsetup command line makes, before cryptsetup or
 // udisks reads a byte of it.
 
 #pragma once
@@ -12,11 +12,11 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
-// The layout Vermilion makes: two header copies of 16 KiB each (4 KiB of binary fields, then 12 KiB
+// The layout Madder makes: two header copies of 16 KiB each (4 KiB of binary fields, then 12 KiB
 // of JSON text), then the key slots' area, then the encrypted data from 16 MiB on.
 inline constexpr std::size_t kLuksCopyBytes = 16384;
 inline constexpr std::size_t kLuksBinaryBytes = 4096;
@@ -33,7 +33,7 @@ struct LuksFloor {
     std::int64_t time = 0;
 };
 
-// Vermilion's own cost, 1 GiB and 4 passes: a container weaker than the ones it makes is refused.
+// Madder's own cost, 1 GiB and 4 passes: a container weaker than the ones it makes is refused.
 // Only the tests pass a lower floor, to match the cheap cost they make containers with.
 inline constexpr LuksFloor kLuksFloor{1048576, 4};
 
@@ -78,11 +78,11 @@ struct LuksCopyNames {
 inline constexpr const char* kLuksCopiesDifferReason =
     "its header's two copies differ; a backup of the file is the way back";
 
-// "its key slot N is weaker than Vermilion's own": a key derivation other than argon2id, or
+// "its key slot N is weaker than Madder's own": a key derivation other than argon2id, or
 // argon2id under the floor.
 std::string luks_weaker_reason(int slot);
 
-// "it was not made by Vermilion or is damaged (WHAT)", WHAT a few plain words that say what was
+// "it was not made by Madder or is damaged (WHAT)", WHAT a few plain words that say what was
 // found ("a token", "a LUKS label"), never the header's own bytes.
 std::string luks_not_ours_reason(std::string_view what);
 
@@ -96,7 +96,7 @@ std::string luks_not_ours_reason(std::string_view what);
 //   salt, offset, checksum), else kLuksCopiesDifferReason;
 // - no LUKS label, no subsystem, nothing in the padding, and a UUID of 36 lower-case characters
 //   (8-4-4-4-12 hexadecimal digits) followed by NUL bytes only;
-// - the JSON area (check_luks_json(), luks_json.h) holds exactly the metadata of Vermilion's
+// - the JSON area (check_luks_json(), luks_json.h) holds exactly the metadata of Madder's
 //   command line with the key slots `expect` names, each argon2id with at least `floor`'s memory
 //   and passes (else luks_weaker_reason).
 // Reads nothing else and changes nothing.
@@ -122,4 +122,4 @@ Result<LuksHeader> read_luks_header(int fd, const std::string& path, const LuksF
 // in 64 lower-case hexadecimal digits.
 std::string luks_fingerprint(std::string_view bytes);
 
-} // namespace vermilion
+} // namespace madder

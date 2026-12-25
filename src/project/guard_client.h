@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The IDE's side of Vermilion's guard of encrypted projects: its registration, the calls that tell
+// The IDE's side of Madder's guard of encrypted projects: its registration, the calls that tell
 // the guard what the IDE has open, and the guard's signals for this IDE, on the IDE's main loop.
 
 #pragma once
@@ -15,27 +15,27 @@
 #include <string>
 #include <vector>
 
-#include "core/result.h"
 #include "project/crash_pipe.h"
 #include "project/guard_protocol.h"
+#include "project/result.h"
 
 typedef struct _GDBusConnection GDBusConnection;
 typedef struct _GCancellable GCancellable;
 
-namespace vermilion {
+namespace madder {
 
 // The REASON of "Could not open PATH: REASON" when the guard cannot watch an encrypted project:
 // it is not on the bus, it did not answer, or it is not the IDE's own version.
 inline constexpr const char* kGuardNotRunningReason =
-    "Vermilion's guard of encrypted projects is not running";
+    "Madder's guard of encrypted projects is not running";
 inline constexpr const char* kGuardNoAnswerReason =
-    "Vermilion's guard of encrypted projects did not answer in time";
+    "Madder's guard of encrypted projects did not answer in time";
 inline constexpr const char* kGuardVersionReason =
-    "Vermilion's guard of encrypted projects is another version than this IDE";
+    "Madder's guard of encrypted projects is another version than this IDE";
 // The start of the REASON when the guard refused this IDE's registration, or the IDE's own facts
 // would be refused (a relative XDG folder): the rest is the refusal's words.
 inline constexpr const char* kGuardRefusedIdeWords =
-    "Vermilion's guard of encrypted projects refused this IDE: ";
+    "Madder's guard of encrypted projects refused this IDE: ";
 
 // The longest ping() waits, whatever it is asked: the IDE's main loop stops meanwhile, and a
 // LockNow at sleep must be answered within 1.5 s.
@@ -54,11 +54,11 @@ GuardGoneAction guard_gone_action(std::int64_t ms_since_lost, bool any_open);
 // How a variable of the environment is looked up: its value, or null when it is unset.
 using GuardLookup = std::function<const char*(const char* name)>;
 
-// The IDE's facts from its environment: its pid, core's version(), DISPLAY, WAYLAND_DISPLAY,
-// XDG_SESSION_TYPE and XDG_CURRENT_DESKTOP through `lookup` (each empty when unset; g_getenv()
-// unless a test gives a table, since changing the environment while GLib's threads run is unsafe),
-// and the person's four folders as GLib resolves them. No maps: the client reads them at each
-// registration.
+// The IDE's facts from its environment: its pid, its version (core/version.h, program_version()),
+// DISPLAY, WAYLAND_DISPLAY, XDG_SESSION_TYPE and XDG_CURRENT_DESKTOP through `lookup` (each empty
+// when unset; g_getenv() unless a test gives a table, since changing the environment while GLib's
+// threads run is unsafe), and the person's four folders as GLib resolves them. No maps: the client
+// reads them at each registration.
 GuardIde guard_ide_from_environment(const GuardLookup& lookup = g_getenv);
 
 // What the client tells the IDE, each on the IDE's main loop. Any of them may be left empty, and
@@ -180,4 +180,4 @@ private:
     std::optional<std::int64_t> last_activity_us_;
 };
 
-} // namespace vermilion
+} // namespace madder

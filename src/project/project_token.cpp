@@ -6,7 +6,7 @@
 
 #include <array>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -14,7 +14,7 @@ constexpr char kHex[] = "0123456789abcdef";
 
 } // namespace
 
-std::optional<std::string> make_project_token(const KeySources& sources) {
+std::optional<std::string> make_project_token(const vermilion::KeySources& sources) {
     std::array<unsigned char, kProjectTokenBytes> bytes{};
     bool got = false;
     if (sources.kernel != nullptr) {
@@ -49,4 +49,4 @@ bool is_project_token(std::string_view text) {
     return true;
 }
 
-} // namespace vermilion
+} // namespace madder

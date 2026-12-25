@@ -10,9 +10,9 @@
 #include <string_view>
 
 #include "core/hash_key.h"
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The end of a container file's name, after its eight digits.
 inline constexpr std::string_view kContainerSuffix = ".madder";
@@ -27,7 +27,7 @@ inline constexpr const char* kNoRandomReason = "the system gave no random bytes"
 // before the device's, made a version 4 UUID (RFC 9562) and written in 36 lower-case characters,
 // 8-4-4-4-12 hexadecimal digits. When both sources fail, an error with kNoRandomReason: there is no
 // weaker source, so a container is never made with a name someone could guess.
-Result<std::string> make_container_uuid(const KeySources& sources);
+Result<std::string> make_container_uuid(const vermilion::KeySources& sources);
 
 // Whether `text` is a UUID as the header check accepts it: 36 characters, 8-4-4-4-12 lower-case
 // hexadecimal digits joined by dashes, and nothing else. Its version is not looked at.
@@ -41,7 +41,7 @@ std::string container_digits(std::string_view uuid);
 bool is_container_digits(std::string_view digits);
 
 // The UUID of the file system inside the container whose LUKS UUID is `luks_uuid`
-// (is_container_uuid): the first 16 bytes of SHA-256 of "vermilion-fs " and the LUKS UUID, made a
+// (is_container_uuid): the first 16 bytes of SHA-256 of "madder-fs " and the LUKS UUID, made a
 // version 4 UUID and written as make_container_uuid() writes one. The making gives the file system
 // this UUID, so the guard can name gvfs's notes of it from the project list alone, once the drive
 // is locked; it is never the LUKS UUID itself, which would give two devices one name in
@@ -63,4 +63,4 @@ std::string container_part_name(std::string_view file_name);
 // Whether `name` is exactly container_part_name() of a container file's name.
 bool is_container_part_name(std::string_view name);
 
-} // namespace vermilion
+} // namespace madder

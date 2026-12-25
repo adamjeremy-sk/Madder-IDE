@@ -5,9 +5,9 @@
 
 #pragma once
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The two ends of a crash pipe, each closed when the object goes or when another is moved onto
 // it. The object is not copyable.
@@ -67,4 +67,4 @@ Status install_crash_handler(int write_fd);
 // end, so a crash ends the process with no record. Nothing to do when none is installed.
 void uninstall_crash_handler();
 
-} // namespace vermilion
+} // namespace madder

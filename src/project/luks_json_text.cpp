@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -158,4 +158,4 @@ LuksJson parse_luks_json(std::string_view area) {
     return root;
 }
 
-} // namespace vermilion
+} // namespace madder

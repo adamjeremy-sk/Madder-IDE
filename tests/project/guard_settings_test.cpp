@@ -17,8 +17,8 @@
 
 namespace {
 
-using vermilion::kDefaultLockMinutes;
-using vermilion::read_lock_minutes;
+using madder::kDefaultLockMinutes;
+using madder::read_lock_minutes;
 
 class LockMinutesTest : public project_test::FolderTest {
 protected:
@@ -63,7 +63,7 @@ TEST_F(LockMinutesTest, ReadsTheSettingOrGivesTheDefault) {
 
 TEST_F(LockMinutesTest, NoFileGivesTheDefault) {
     EXPECT_EQ(read_lock_minutes(path()), kDefaultLockMinutes);
-    EXPECT_EQ(read_lock_minutes(at("missing/vermilion/settings.ini")), kDefaultLockMinutes);
+    EXPECT_EQ(read_lock_minutes(at("missing/madder/settings.ini")), kDefaultLockMinutes);
     EXPECT_TRUE(names_in("").empty());
 }
 
@@ -100,25 +100,25 @@ TEST(LockMinutes, OnlyOneToSixtyAreUsable) {
     const Case cases[] = {{INT_MIN, 5}, {-1, 5},  {0, 5},  {1, 1},      {2, 2},
                           {59, 59},     {60, 60}, {61, 5}, {INT_MAX, 5}};
     for (const Case& one : cases) {
-        EXPECT_EQ(vermilion::usable_lock_minutes(one.given), one.usable) << one.given;
+        EXPECT_EQ(madder::usable_lock_minutes(one.given), one.usable) << one.given;
     }
 }
 
 TEST(GuardTimes, AreTheFixedValues) {
-    EXPECT_STREQ(vermilion::kLockMinutesGroup, "encrypted");
-    EXPECT_STREQ(vermilion::kLockMinutesKey, "lock_minutes");
+    EXPECT_STREQ(madder::kLockMinutesGroup, "encrypted");
+    EXPECT_STREQ(madder::kLockMinutesKey, "lock_minutes");
     EXPECT_EQ(kDefaultLockMinutes, 5);
-    EXPECT_EQ(vermilion::kFewestLockMinutes, 1);
-    EXPECT_EQ(vermilion::kMostLockMinutes, 60);
-    EXPECT_EQ(vermilion::kCountdownMs, 30000);
-    EXPECT_EQ(vermilion::kWorkLimitMs, 43200000);
-    EXPECT_EQ(vermilion::kAnswerDeadlineMs, 5000);
-    EXPECT_EQ(vermilion::kSleepAnswerDeadlineMs, 1500);
-    EXPECT_EQ(vermilion::kScreenLockConfirmMs, 5000);
-    EXPECT_EQ(vermilion::kEndGraceMs, 3000);
-    EXPECT_EQ(vermilion::kSleepEndGraceMs, 1000);
-    EXPECT_EQ(vermilion::kLoginCheckGraceMs, 10000);
-    EXPECT_EQ(vermilion::kGuardGoneMs, 10000);
+    EXPECT_EQ(madder::kFewestLockMinutes, 1);
+    EXPECT_EQ(madder::kMostLockMinutes, 60);
+    EXPECT_EQ(madder::kCountdownMs, 30000);
+    EXPECT_EQ(madder::kWorkLimitMs, 43200000);
+    EXPECT_EQ(madder::kAnswerDeadlineMs, 5000);
+    EXPECT_EQ(madder::kSleepAnswerDeadlineMs, 1500);
+    EXPECT_EQ(madder::kScreenLockConfirmMs, 5000);
+    EXPECT_EQ(madder::kEndGraceMs, 3000);
+    EXPECT_EQ(madder::kSleepEndGraceMs, 1000);
+    EXPECT_EQ(madder::kLoginCheckGraceMs, 10000);
+    EXPECT_EQ(madder::kGuardGoneMs, 10000);
 }
 
 } // namespace

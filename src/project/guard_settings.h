@@ -7,9 +7,9 @@
 
 #include <string>
 
-namespace vermilion {
+namespace madder {
 
-// The setting's group and key in the shared settings.ini (SettingsFile::default_path()).
+// The setting's group and key in the IDE's settings.ini (SettingsFile::default_path()).
 inline constexpr const char* kLockMinutesGroup = "encrypted";
 inline constexpr const char* kLockMinutesKey = "lock_minutes";
 
@@ -17,7 +17,7 @@ inline constexpr const char* kLockMinutesKey = "lock_minutes";
 // missing or holds a value that cannot be used.
 inline constexpr int kDefaultLockMinutes = 5;
 
-// The fewest and the most minutes the setting may hold. There is no 0 and no "never": Vermilion
+// The fewest and the most minutes the setting may hold. There is no 0 and no "never": Madder
 // offers no option that weakens the protection.
 inline constexpr int kFewestLockMinutes = 1;
 inline constexpr int kMostLockMinutes = 60;
@@ -85,4 +85,4 @@ int usable_lock_minutes(int minutes);
 // It reads the file on the calling thread, as SettingsFile does: the main thread.
 int read_lock_minutes(const std::string& settings_path);
 
-} // namespace vermilion
+} // namespace madder

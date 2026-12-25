@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The JSON area of a LUKS2 header held to Vermilion's shape, once luks_json_text.cpp has read it:
+// The JSON area of a LUKS2 header held to Madder's shape, once luks_json_text.cpp has read it:
 // the top, the tokens, the config, the data segment, the key slots and their cost, the digest.
 
 #include "project/luks_json.h"
@@ -18,7 +18,7 @@
 
 #include "project/luks_json_text.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -26,9 +26,9 @@ constexpr std::int64_t kMaxCpus = 4;
 constexpr std::uint64_t kAreaAlignment = 4096;
 
 const char* const kNotPlain = "a JSON area that is not plain JSON";
-const char* const kNotOurMetadata = "metadata Vermilion does not make";
-const char* const kNotOurSlots = "key slots other than Vermilion's";
-const char* const kNotOurSlot = "a key slot Vermilion does not make";
+const char* const kNotOurMetadata = "metadata Madder does not make";
+const char* const kNotOurSlots = "key slots other than Madder's";
+const char* const kNotOurSlot = "a key slot Madder does not make";
 
 Error not_ours(std::string_view what) {
     return Error{luks_not_ours_reason(what)};
@@ -116,7 +116,7 @@ bool is_base64_32(const char* text) {
     return kAlphabet.find(value[42]) % 4 == 0;
 }
 
-// Why the top, its tokens, its config and its segment are not Vermilion's; empty when they are.
+// Why the top, its tokens, its config and its segment are not Madder's; empty when they are.
 std::string_view section_fault(JsonObject* top) {
     JsonObject* tokens = object_member(top, "tokens");
     if (!has_exactly(top, {"keyslots", "tokens", "segments", "digests", "config"}) ||
@@ -133,7 +133,7 @@ std::string_view section_fault(JsonObject* top) {
     if (!has_exactly(config, {"json_size", "keyslots_size"}) ||
         !is_string(config, "json_size", "12288") ||
         decimal(string_member(config, "keyslots_size")) != kLuksKeyslotsBytes) {
-        return "a config Vermilion does not make";
+        return "a config Madder does not make";
     }
     JsonObject* segments = object_member(top, "segments");
     JsonObject* segment = has_exactly(segments, {"0"}) ? object_member(segments, "0") : nullptr;
@@ -144,14 +144,14 @@ std::string_view section_fault(JsonObject* top) {
         !is_string(segment, "iv_tweak", "0") ||
         !is_string(segment, "encryption", "aes-xts-plain64") ||
         !is_number(segment, "sector_size", 4096)) {
-        return "a data segment Vermilion does not make";
+        return "a data segment Madder does not make";
     }
     return {};
 }
 
 enum class SlotFault { None, Weaker, NotOurs };
 
-// Whether the key slot `slot` is Vermilion's, at `floor` or above; its area's offset goes to
+// Whether the key slot `slot` is Madder's, at `floor` or above; its area's offset goes to
 // `offset`.
 SlotFault slot_fault(JsonObject* slot, const LuksFloor& floor, std::uint64_t& offset) {
     JsonObject* af = object_member(slot, "af");
@@ -212,7 +212,7 @@ bool holds_names(JsonArray* array, const std::vector<std::string>& names) {
     return true;
 }
 
-// Whether the digests are Vermilion's one digest, of segment "0" and of the key slots `names`.
+// Whether the digests are Madder's one digest, of segment "0" and of the key slots `names`.
 bool digest_is_ours(JsonObject* top, const std::vector<std::string>& names) {
     JsonObject* digests = object_member(top, "digests");
     JsonObject* digest = has_exactly(digests, {"0"}) ? object_member(digests, "0") : nullptr;
@@ -227,7 +227,7 @@ bool digest_is_ours(JsonObject* top, const std::vector<std::string>& names) {
            holds_names(array_member(digest, "keyslots"), names);
 }
 
-// The key slots `expect` names and the digest, once the rest is known to be Vermilion's.
+// The key slots `expect` names and the digest, once the rest is known to be Madder's.
 Result<std::vector<int>> check_slots(JsonObject* top, const LuksFloor& floor, LuksSlots expect) {
     std::vector<int> slots = {0, 1};
     if (expect != LuksSlots::Both) {
@@ -261,7 +261,7 @@ Result<std::vector<int>> check_slots(JsonObject* top, const LuksFloor& floor, Lu
         return Result<std::vector<int>>::err(not_ours(kNotOurSlot));
     }
     if (!digest_is_ours(top, names)) {
-        return Result<std::vector<int>>::err(not_ours("a digest Vermilion does not make"));
+        return Result<std::vector<int>>::err(not_ours("a digest Madder does not make"));
     }
     return Result<std::vector<int>>::ok(slots);
 }
@@ -305,4 +305,4 @@ Result<std::vector<int>> check_luks_json(std::string_view area, const LuksFloor&
     return check_slots(top, floor, expect);
 }
 
-} // namespace vermilion
+} // namespace madder

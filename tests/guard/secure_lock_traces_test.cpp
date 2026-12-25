@@ -13,16 +13,16 @@
 #include <string>
 #include <vector>
 
-#include "apps/vermilion-guard/secure_lock.h"
+#include "apps/madder-guard/secure_lock.h"
 #include "lock_fixture.h"
 #include "test_loop.h"
 #include "test_png.h"
 
 namespace {
 
+using madder::SecureLockReport;
+using madder::SecureLockStage;
 using vermilion::MountEntry;
-using vermilion::SecureLockReport;
-using vermilion::SecureLockStage;
 using Strings = std::vector<std::string>;
 
 const std::string kBusy = "org.freedesktop.UDisks2.Error.DeviceBusy";
@@ -49,9 +49,9 @@ std::string twice(const std::string& uri) {
 }
 
 // A mount of the table: `point`, of `type`, of the device 0:`minor`, with `super` options.
-MountEntry mount_entry(const std::string& point, const std::string& type, unsigned minor,
-                       const Strings& super = {}) {
-    MountEntry entry;
+vermilion::MountEntry mount_entry(const std::string& point, const std::string& type, unsigned minor,
+                                  const Strings& super = {}) {
+    vermilion::MountEntry entry;
     entry.dev_minor = minor;
     entry.root = "/";
     entry.mount_point = point;
@@ -107,7 +107,7 @@ TEST_F(SecureLockTracesTest, TellsTheIdeWhenTheRecentlyUsedFilesCannotBeCleaned)
     const auto lock = lock_of(request());
     const auto reports = run(*lock);
     EXPECT_TRUE(reports.back().locked);
-    EXPECT_EQ(reports.back().message, vermilion::kRecentNotCleanedMessage);
+    EXPECT_EQ(reports.back().message, madder::kRecentNotCleanedMessage);
 }
 
 TEST_F(SecureLockTracesTest, UndoesFuseMountsInsideTheDriveDeepestFirstBeforeItsUnmount) {
@@ -136,7 +136,7 @@ TEST_F(SecureLockTracesTest, WaitsForAMountInsideTheDriveThatItCannotUndo) {
         return report.stage == SecureLockStage::Pending;
     });
     ASSERT_FALSE(waiting.empty());
-    EXPECT_EQ(waiting.back().causes, vermilion::kHeldByInnerMount);
+    EXPECT_EQ(waiting.back().causes, madder::kHeldByInnerMount);
     EXPECT_NE(waiting.back().message.find("mounted inside it"), std::string::npos);
     EXPECT_EQ(calls_on(container_.cleartext),
               (Strings{"Filesystem.Unmount", "Filesystem.Unmount force"}));
@@ -151,7 +151,7 @@ TEST_F(SecureLockTracesTest, WaitsForAMountInsideTheDriveThatItCannotUndo) {
 // other, which is no want of a session. The lock waits for it, says so, and never fails (S3b-3).
 TEST_F(SecureLockTracesTest, WaitsForAnotherAccountsMountOfTheDrive) {
     const std::string roots = at("roots");
-    MountEntry bound = mount_entry(roots, "ext4", 0);
+    vermilion::MountEntry bound = mount_entry(roots, "ext4", 0);
     bound.dev_major = 252;
     tools_->set_table({bound});
     for (int i = 0; i < 500; ++i) { // the first Unmount, then each look's
@@ -168,11 +168,11 @@ TEST_F(SecureLockTracesTest, WaitsForAnotherAccountsMountOfTheDrive) {
         return report.stage == SecureLockStage::Pending || report.stage == SecureLockStage::Failed;
     });
     EXPECT_EQ(lock->report().stage, SecureLockStage::Pending) << lock->report().message;
-    EXPECT_EQ(lock->report().causes, vermilion::kHeldByInnerMount);
+    EXPECT_EQ(lock->report().causes, madder::kHeldByInnerMount);
     guard_test::iterate_for(400); // several looks
     for (const SecureLockReport& report : reports_) {
         EXPECT_NE(report.stage, SecureLockStage::Failed) << report.message;
-        EXPECT_EQ(report.causes, vermilion::kHeldByInnerMount) << report.message;
+        EXPECT_EQ(report.causes, madder::kHeldByInnerMount) << report.message;
     }
     EXPECT_LE(reports_.size(), 4u); // told, and again after each cleaning at most
     EXPECT_EQ(calls_on(container_.loop), Strings{});

@@ -5,6 +5,10 @@
 # encrypted projects, the agent, the model monitor and the program itself.
 cmake_minimum_required(VERSION 3.28)
 project(madder VERSION 0.1.0 LANGUAGES CXX)
+# The mark after the version: ~dev until the first release candidate, then ~rc1, and empty for a
+# release. A plain variable, not a cache entry, so that every build folder takes the value here.
+set(MADDER_VERSION_SUFFIX "~dev")
+set(MADDER_VERSION "${PROJECT_VERSION}${MADDER_VERSION_SUFFIX}")
 # C only for the code that wayland-scanner makes from a Wayland protocol file (the guard).
 enable_language(C)
 
@@ -57,15 +61,17 @@ if(MADDER_FUZZ)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
-# The editor first: its libraries, its warning options (vermilion_warnings, vermilion_noexc), its
-# version and the folder of its rendered icons are used below.
+# The editor first: its libraries, its warning options (vermilion_warnings, vermilion_noexc) and the
+# folder of its rendered icons are used below.
+# Nothing is installed from here yet: the editor's own rules would install Vermilion Editor.
+set(CMAKE_SKIP_INSTALL_RULES ON)
 add_subdirectory(editor)
-get_directory_property(VERMILION_VERSION DIRECTORY editor DEFINITION VERMILION_VERSION)
-get_directory_property(VERMILION_ICON_BUILD_DIR DIRECTORY editor DEFINITION VERMILION_ICON_BUILD_DIR)
+get_directory_property(VERMILION_ICON_BUILD_DIR
+    DIRECTORY editor DEFINITION VERMILION_ICON_BUILD_DIR)
 
 add_subdirectory(src/agent)
 add_subdirectory(src/ctxmon/core)
 add_subdirectory(src/project)
-add_subdirectory(src/apps/vermilion-ide)
-add_subdirectory(src/apps/vermilion-guard)
+add_subdirectory(src/apps/madder)
+add_subdirectory(src/apps/madder-guard)
 add_subdirectory(tests)

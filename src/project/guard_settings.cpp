@@ -6,7 +6,7 @@
 
 #include "core/settings_file.h"
 
-namespace vermilion {
+namespace madder {
 
 int usable_lock_minutes(int minutes) {
     if (minutes < kFewestLockMinutes || minutes > kMostLockMinutes) {
@@ -16,10 +16,10 @@ int usable_lock_minutes(int minutes) {
 }
 
 int read_lock_minutes(const std::string& settings_path) {
-    SettingsFile file(settings_path);
+    vermilion::SettingsFile file(settings_path);
     file.load();
     return usable_lock_minutes(
         file.get_int(kLockMinutesGroup, kLockMinutesKey, kDefaultLockMinutes));
 }
 
-} // namespace vermilion
+} // namespace madder

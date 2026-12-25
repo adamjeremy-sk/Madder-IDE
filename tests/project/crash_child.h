@@ -49,6 +49,6 @@ CrashedChild crash_child(const CrashPlan& plan);
 
 // The records in `bytes`, one per record's size, each as parse_crash_record() reads it; a last
 // part shorter than a record is left out.
-std::vector<vermilion::Result<vermilion::CrashRecord>> records_of(const std::string& bytes);
+std::vector<madder::Result<madder::CrashRecord>> records_of(const std::string& bytes);
 
 } // namespace project_test

@@ -18,8 +18,8 @@
 
 namespace guard_test {
 
-inline vermilion::GuardIde sample_ide() {
-    vermilion::GuardIde ide;
+inline madder::GuardIde sample_ide() {
+    madder::GuardIde ide;
     ide.pid = 4242;
     ide.version = "0.4.0";
     ide.display = ":0";
@@ -30,12 +30,12 @@ inline vermilion::GuardIde sample_ide() {
     ide.data_dir = "/home/ada/.local/share";
     ide.cache_dir = "/home/ada/.cache";
     ide.state_dir = "/home/ada/.local/state";
-    ide.maps = "55d0c0000000-55d0c0001000 r--p 00000000 08:02 131 /usr/bin/vermilion-ide\n";
+    ide.maps = "55d0c0000000-55d0c0001000 r--p 00000000 08:02 131 /usr/bin/madder\n";
     return ide;
 }
 
-inline vermilion::GuardContainer sample_container(const std::string& digits = "0f3a7c1e") {
-    vermilion::GuardContainer c;
+inline madder::GuardContainer sample_container(const std::string& digits = "0f3a7c1e") {
+    madder::GuardContainer c;
     c.file = "/home/ada/Projects/" + digits + ".madder";
     c.device = 2049;
     c.inode = 1234567;
@@ -48,9 +48,9 @@ inline vermilion::GuardContainer sample_container(const std::string& digits = "0
     return c;
 }
 
-inline vermilion::GuardCall sample_call(vermilion::GuardMethod method) {
-    using vermilion::GuardMethod;
-    vermilion::GuardCall call;
+inline madder::GuardCall sample_call(madder::GuardMethod method) {
+    using madder::GuardMethod;
+    madder::GuardCall call;
     call.method = method;
     call.id = method == GuardMethod::Register || method == GuardMethod::Ping ? "" : "ide-1";
     call.ide = sample_ide();
@@ -75,13 +75,13 @@ struct RegisterFds {
     RegisterFds() {
         int ends[2] = {-1, -1};
         EXPECT_EQ(::pipe2(ends, O_CLOEXEC), 0);
-        read_end = vermilion::GuardFd(ends[0]);
-        write_end = vermilion::GuardFd(ends[1]);
+        read_end = madder::GuardFd(ends[0]);
+        write_end = madder::GuardFd(ends[1]);
     }
     GUnixFDList* list() const { return fd_list({read_end.get(), exe.get()}); }
 
-    vermilion::GuardFd read_end, write_end;
-    vermilion::GuardFd exe{::open("/proc/self/exe", O_RDONLY | O_CLOEXEC)};
+    madder::GuardFd read_end, write_end;
+    madder::GuardFd exe{::open("/proc/self/exe", O_RDONLY | O_CLOEXEC)};
 };
 
 // How many descriptors this process has open, as /proc/self/fd lists them (the one that reads the

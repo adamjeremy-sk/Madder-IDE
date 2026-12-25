@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 // A body larger than this is not parsed and counts as not JSON (real answers are a few KiB).
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;
@@ -45,4 +45,4 @@ std::optional<std::string> model_from_props(std::string_view body);
 // or absent when there is none, it is not a string, or the body is not JSON.
 std::optional<std::string> model_from_models(std::string_view body);
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

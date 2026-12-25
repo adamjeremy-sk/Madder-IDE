@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// project.vpf: its list, its name's rules and its text.
+// project.xml: its list, its name's rules and its text.
 
 #include "project/project_file.h"
 
@@ -17,14 +17,14 @@
 #include "project/xml_messages.h"
 #include "project/xml_writer.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
 // The element of the spelling language (a name never changes).
 constexpr const char* kSpellingLanguageElement = "spelling-language";
 
-// The list of project.vpf: <project format="N"> holding one <name> of at most kProjectNameLength
+// The list of project.xml: <project format="N"> holding one <name> of at most kProjectNameLength
 // and at most one <spelling-language> of at most kLanguageTagLength.
 XmlElementRule project_rule() {
     XmlElementRule name;
@@ -38,7 +38,7 @@ XmlElementRule project_rule() {
     language.name = kSpellingLanguageElement;
     language.max_count = 1;
     language.value = XmlValue::Text;
-    language.max_length = kLanguageTagLength;
+    language.max_length = vermilion::kLanguageTagLength;
 
     XmlElementRule project;
     project.name = "project";
@@ -86,7 +86,7 @@ Result<ProjectFile> parse_project_file(std::string_view bytes, const std::string
     }
     const XmlNode* language = xml_child(document.value().root, kSpellingLanguageElement);
     const std::string tag = language == nullptr ? std::string() : xml_text_of(*language);
-    if (language != nullptr && !is_language_tag(tag)) {
+    if (language != nullptr && !vermilion::is_language_tag(tag)) {
         return Result<ProjectFile>::err(Error{
             xml_read_message(path, language->line, language->column,
                              xml_value_subject(kSpellingLanguageElement) + " not a language tag")});
@@ -104,7 +104,7 @@ Result<std::string> project_file_text(const std::string& name,
     if (!is_project_name(name)) {
         return Result<std::string>::err(Error{"not a project name"});
     }
-    if (!spelling_language.empty() && !is_language_tag(spelling_language)) {
+    if (!spelling_language.empty() && !vermilion::is_language_tag(spelling_language)) {
         return Result<std::string>::err(Error{"not a language tag"});
     }
     XmlNode project = xml_element("project");
@@ -161,4 +161,4 @@ std::string project_name_for(const std::string& folder) {
     return out.empty() ? std::string("Project") : out;
 }
 
-} // namespace vermilion
+} // namespace madder

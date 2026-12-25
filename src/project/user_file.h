@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// user.vpf: one person's tabs and open folders in a project, read against its list and written
+// user.xml: one person's tabs and open folders in a project, read against its list and written
 // anew.
 
 #pragma once
@@ -11,15 +11,15 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 #include "project/xml_reader.h"
 
-namespace vermilion {
+namespace madder {
 
-// The format version of user.vpf this Vermilion writes (the rule of kProjectFormat).
+// The format version of user.xml this Madder writes (the rule of kProjectFormat).
 inline constexpr int kUserFormat = 1;
 
-// user.vpf grows with use: 1 MiB, 32 levels, 50,000 nodes (M3.1's design, 5).
+// user.xml grows with use: 1 MiB, 32 levels, 50,000 nodes (M3.1's design, 5).
 inline constexpr XmlLimits kUserLimits{1024 * 1024, 32, 50000};
 
 // The most tabs and open folders it holds, and the most characters of one path.
@@ -27,7 +27,7 @@ inline constexpr std::size_t kUserTabs = 1000;
 inline constexpr std::size_t kUserFolders = 10000;
 inline constexpr std::size_t kUserPathLength = 4096;
 
-// What user.vpf holds:
+// What user.xml holds:
 //   <user format="1" seal="64 hexadecimal digits: user_seal.h">
 //     <tabs>
 //       <tab>src/main.cpp</tab>
@@ -45,7 +45,7 @@ struct UserFile {
     std::vector<std::string> tabs;     // in tab order
     std::optional<std::size_t> active; // the place of the active tab in `tabs`
     std::vector<std::string> folders;  // the folders open in Explorer, in their order
-    // Saved by a newer Vermilion: what is known is used; the rest is gone at the next save.
+    // Saved by a newer Madder: what is known is used; the rest is gone at the next save.
     bool newer = false;
 };
 
@@ -53,7 +53,7 @@ struct UserFile {
 bool operator==(const UserFile& a, const UserFile& b);
 bool operator!=(const UserFile& a, const UserFile& b);
 
-// Reads `bytes`, the whole text of the user.vpf at `path` (used in messages only), within
+// Reads `bytes`, the whole text of the user.xml at `path` (used in messages only), within
 // kUserLimits and against its list, all or nothing (check_project_xml). Besides what the reader and
 // the list refuse: the attribute "active" holds "yes" and nothing else ("value of attribute active
 // on <tab> not yes"), and one tab at most has it ("more than one active <tab>"), each at its tab.
@@ -68,9 +68,9 @@ Result<UserFile> parse_user_file(std::string_view bytes, const std::string& path
 // tab is none when it was left out. A <tabs> or <folders> with nothing in it is not written.
 Result<std::string> user_file_text(const UserFile& file);
 
-// Whether user.vpf can hold `path`: relative and inside the project on its text
+// Whether user.xml can hold `path`: relative and inside the project on its text
 // (xml_is_relative_path), printable (xml_is_printable_text), and at most kUserPathLength
 // characters. A file whose name is not such text is not remembered.
 bool is_user_path(std::string_view path);
 
-} // namespace vermilion
+} // namespace madder

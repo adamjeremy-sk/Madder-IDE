@@ -18,7 +18,7 @@
 #include "guard_test_values.h"
 #include "project/guard_client.h"
 
-namespace vermilion {
+namespace madder {
 
 // The descriptors of this process that lead to `target`, as /proc/self/fd/N's link names it.
 inline int descriptors_to(const std::string& target) {
@@ -120,4 +120,4 @@ protected:
     std::int64_t now_us_ = 1000000;
 };
 
-} // namespace vermilion
+} // namespace madder

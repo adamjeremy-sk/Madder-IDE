@@ -16,7 +16,7 @@
 
 #include "project/container_checks.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -46,7 +46,7 @@ bool write_at(int fd, const char* data, std::size_t size, std::uint64_t offset) 
     return true;
 }
 
-// Whether `st` is a backup as Vermilion writes it, `owner`'s.
+// Whether `st` is a backup as Madder writes it, `owner`'s.
 bool is_backup_file(const struct stat& st, uid_t owner) {
     return S_ISREG(st.st_mode) && st.st_uid == owner && (st.st_mode & 07777) == 0600 &&
            static_cast<std::uint64_t>(st.st_size) == kHeaderAreaBytes;
@@ -198,4 +198,4 @@ Status write_header_backup(int folder, std::string_view container_name, std::str
     return part.value().commit();
 }
 
-} // namespace vermilion
+} // namespace madder

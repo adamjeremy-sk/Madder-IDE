@@ -3,7 +3,7 @@
 // Tests of the guard's idle schedule: timelines of input, work, the screen's lock and the setting,
 // each check against the act and the next check the rules give.
 
-#include "apps/vermilion-guard/guard_schedule.h"
+#include "apps/madder-guard/guard_schedule.h"
 
 #include <gtest/gtest.h>
 
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace vermilion {
+namespace madder {
 
 // Names the acts in GoogleTest's messages.
 void PrintTo(ScheduleAct::Kind kind, std::ostream* out) {
@@ -23,16 +23,16 @@ void PrintTo(ScheduleAct::Kind kind, std::ostream* out) {
     *out << names[static_cast<int>(kind)];
 }
 
-} // namespace vermilion
+} // namespace madder
 
 namespace {
 
-using vermilion::GuardSchedule;
-using vermilion::kNoCheck;
-using vermilion::kScheduleCheckUs;
-using vermilion::ScheduleInput;
-using vermilion::SchedulePhase;
-using K = vermilion::ScheduleAct::Kind;
+using madder::GuardSchedule;
+using madder::kNoCheck;
+using madder::kScheduleCheckUs;
+using madder::ScheduleInput;
+using madder::SchedulePhase;
+using K = madder::ScheduleAct::Kind;
 
 constexpr std::int64_t kMs = 1000;        // a millisecond, in microseconds
 constexpr std::int64_t kS = 1000 * kMs;   // a second
@@ -97,7 +97,7 @@ TEST_P(ScheduleTimeline, GivesTheActsAndChecksOfTheRules) {
     for (std::size_t index = 0; index < rows.size(); ++index) {
         const Row& row = rows[index];
         SCOPED_TRACE("row " + std::to_string(index + 1) + ", now " + std::to_string(row.now));
-        const vermilion::ScheduleAct act = schedule.step(input_of(row, row.now));
+        const madder::ScheduleAct act = schedule.step(input_of(row, row.now));
         EXPECT_EQ(act.kind, row.act);
         EXPECT_EQ(act.seconds, row.seconds);
         const std::int64_t next = schedule.next_check(row.now);

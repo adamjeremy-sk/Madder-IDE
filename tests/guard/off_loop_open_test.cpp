@@ -3,7 +3,7 @@
 // Tests of a display's opening on a thread of its own: its answer comes on the thread that asked,
 // from its main loop, never on the opening's own thread.
 
-#include "apps/vermilion-guard/off_loop_open.h"
+#include "apps/madder-guard/off_loop_open.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -20,14 +20,14 @@ namespace {
 TEST(OffLoopOpenTest, TheAnswerWaitsForTheLoopOfTheThreadThatAsked) {
     const auto opened = std::make_shared<std::atomic<bool>>(false);
     std::atomic<GThread*> told{nullptr};
-    vermilion::OffLoopOpen open;
+    madder::OffLoopOpen open;
     open.start(
         [opened] {
             *opened = true;
-            return vermilion::OpenedHandle{nullptr, 0, "refused at once"};
+            return madder::OpenedHandle{nullptr, 0, "refused at once"};
         },
         [](void*) {}, 60000, "too late",
-        [&told](const vermilion::OpenedHandle& answer) {
+        [&told](const madder::OpenedHandle& answer) {
             EXPECT_EQ(answer.refusal, "refused at once");
             told = g_thread_self();
         });

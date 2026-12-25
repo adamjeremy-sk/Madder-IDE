@@ -28,20 +28,20 @@ namespace {
 using Names = std::vector<std::string>;
 
 TEST(ContainerPartName, IsHiddenAndNeverAContainersName) {
-    EXPECT_EQ(vermilion::container_part_name("0f3a7c1e.madder"), ".0f3a7c1e.madder.part");
-    EXPECT_TRUE(vermilion::is_container_part_name(".0f3a7c1e.madder.part"));
-    EXPECT_FALSE(vermilion::is_container_file_name(".0f3a7c1e.madder.part"));
+    EXPECT_EQ(madder::container_part_name("0f3a7c1e.madder"), ".0f3a7c1e.madder.part");
+    EXPECT_TRUE(madder::is_container_part_name(".0f3a7c1e.madder.part"));
+    EXPECT_FALSE(madder::is_container_file_name(".0f3a7c1e.madder.part"));
     for (const char* other : {"0f3a7c1e.madder", ".0f3a7c1e.madder", "0f3a7c1e.madder.part",
                               ".part", ".0F3A7C1E.madder.part", ".0f3a7c1e.madder.part.x",
                               ".acme.madder.part", "x/.0f3a7c1e.madder.part"}) {
-        EXPECT_FALSE(vermilion::is_container_part_name(other)) << other;
+        EXPECT_FALSE(madder::is_container_part_name(other)) << other;
     }
 }
 
 constexpr std::uint64_t kSize = 32 * 1048576;
 
-vermilion::Result<vermilion::FileSystemType> ext4(int) {
-    return vermilion::Result<vermilion::FileSystemType>::ok({EXT4_SUPER_MAGIC, "ext4"});
+madder::Result<madder::FileSystemType> ext4(int) {
+    return madder::Result<madder::FileSystemType>::ok({EXT4_SUPER_MAGIC, "ext4"});
 }
 
 using PartFile = project_test::FolderTest;
@@ -49,9 +49,9 @@ using PartFile = project_test::FolderTest;
 // Its own name at the end, never over a file that took it meanwhile.
 TEST_F(PartFile, IsGivenItsOwnNameOnlyWhileTheNameIsFree) {
     auto made =
-        vermilion::ContainerFile::make(root_, "0f3a7c1e.madder", kSize, {}, nullptr, ext4, kSize);
+        madder::ContainerFile::make(root_, "0f3a7c1e.madder", kSize, {}, nullptr, ext4, kSize);
     ASSERT_TRUE(made && made.value()) << (made ? "" : made.error().message);
-    vermilion::ContainerFile& file = *made.value();
+    madder::ContainerFile& file = *made.value();
     make_file("0f3a7c1e.madder", "taken");
     EXPECT_EQ(file.give_name("0f3a7c1e.madder").error().message, g_strerror(EEXIST));
     EXPECT_EQ(file.path(), at(".0f3a7c1e.madder.part"));
@@ -69,14 +69,14 @@ TEST_F(PartFile, OnBtrfsIsWrittenInPlaceOrNotMadeAtAll) {
     if (fs.f_type == BTRFS_SUPER_MAGIC) {
         GTEST_SKIP() << "the test's folder is on btrfs";
     }
-    const vermilion::FileSystemCall btrfs = [](int) {
-        return vermilion::Result<vermilion::FileSystemType>::ok({BTRFS_SUPER_MAGIC, "btrfs"});
+    const madder::FileSystemCall btrfs = [](int) {
+        return madder::Result<madder::FileSystemType>::ok({BTRFS_SUPER_MAGIC, "btrfs"});
     };
     const auto made =
-        vermilion::ContainerFile::make(root_, "0f3a7c1e.madder", kSize, {}, nullptr, btrfs, kSize);
+        madder::ContainerFile::make(root_, "0f3a7c1e.madder", kSize, {}, nullptr, btrfs, kSize);
     ASSERT_FALSE(made);
     EXPECT_EQ(made.error().message,
-              "Could not make " + at("0f3a7c1e.madder") + ": " + vermilion::kNoCowReason);
+              "Could not make " + at("0f3a7c1e.madder") + ": " + madder::kNoCowReason);
     EXPECT_TRUE(names_in("").empty());
 }
 
@@ -91,7 +91,7 @@ protected:
 };
 
 TEST_F(LeftoverParts, ANewMakeRemovesOnlyOldPartFilesOfItsOwner) {
-    const long old = vermilion::kPartLeftoverSeconds + 60;
+    const long old = madder::kPartLeftoverSeconds + 60;
     make_file(".0f3a7c1e.madder.part", "left by a crash");
     age(".0f3a7c1e.madder.part", old);
     make_file(".1a2b3c4d.madder.part", "a make still running");
@@ -114,7 +114,7 @@ TEST_F(LeftoverParts, ANewMakeRemovesOnlyOldPartFilesOfItsOwner) {
     }
     std::atomic<bool> cancel{true}; // the make stops before its first block, its own file removed
     const auto made =
-        vermilion::ContainerFile::make(root_, "9a8b7c6d.madder", kSize, {}, &cancel, ext4, kSize);
+        madder::ContainerFile::make(root_, "9a8b7c6d.madder", kSize, {}, &cancel, ext4, kSize);
     ASSERT_FALSE(made);
     EXPECT_EQ(names_in(""), kept);
     EXPECT_EQ(text_of("3c4d5e6f.madder"), "a container");

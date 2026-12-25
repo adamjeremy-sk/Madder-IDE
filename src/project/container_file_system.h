@@ -14,9 +14,9 @@
 #include <string>
 #include <string_view>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // REASONs of "Could not make PATH: REASON" (or open, or grow).
 inline constexpr const char* kNotLocalReason =
@@ -44,7 +44,7 @@ Result<FileSystemType> file_system_of(int fd);
 
 // Whether a file system of statfs's type `type` is on this computer's own disk, where every
 // reader gets the same bytes: ext2, ext3, ext4, XFS, Btrfs, F2FS, ZFS, FAT, exFAT and ntfs3. No
-// other is: not FUSE (sshfs, ntfs-3g), NFS, SMB, 9p, where a server could give Vermilion's reads
+// other is: not FUSE (sshfs, ntfs-3g), NFS, SMB, 9p, where a server could give Madder's reads
 // one container and the loop device's another, nor tmpfs, overlay or anything else.
 bool is_local_file_system(std::uint32_t type);
 
@@ -68,4 +68,4 @@ std::string file_system_fault(int fd, FileSystemCall file_system, std::uint64_t 
 // the REASON: the system's, or kNoCowReason when the flag would not hold.
 std::string write_in_place(int fd, FileSystemCall file_system);
 
-} // namespace vermilion
+} // namespace madder

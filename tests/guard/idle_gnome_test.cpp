@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include "apps/vermilion-guard/idle_gnome.h"
+#include "apps/madder-guard/idle_gnome.h"
 #include "fake_mutter.h"
 #include "idle_told.h"
 #include "test_loop.h"
@@ -27,8 +27,8 @@ using guard_test::events_into;
 using guard_test::iterate_for;
 using guard_test::iterate_until;
 using guard_test::Told;
-using vermilion::GnomeIdleSource;
-using vermilion::IdleSourceEvents;
+using madder::GnomeIdleSource;
+using madder::IdleSourceEvents;
 
 constexpr std::int64_t kS = 1000 * 1000; // a second in microseconds
 constexpr int kGapMs = 30;               // between a firing and the next watch
@@ -71,7 +71,7 @@ TEST_F(GnomeIdleSourceTest, StartsWithMuttersIdleTime) {
     start();
     ASSERT_TRUE(told_.started) << told_.refusal;
     EXPECT_TRUE(source_->working());
-    EXPECT_EQ(source_->kind(), vermilion::IdleKind::Gnome);
+    EXPECT_EQ(source_->kind(), madder::IdleKind::Gnome);
     // Asked before Mutter answers, in whole milliseconds: never later than the input by 1 ms.
     EXPECT_LE(last_input(), input + 1000);
     EXPECT_GE(last_input(), input - kS / 2);

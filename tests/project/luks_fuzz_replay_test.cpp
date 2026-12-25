@@ -19,7 +19,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using vermilion::LuksSlots;
+using madder::LuksSlots;
 
 std::string bytes_of(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
@@ -27,14 +27,13 @@ std::string bytes_of(const fs::path& path) {
 }
 
 std::string check(const std::string& bytes) {
-    return vermilion::luks_fuzz_one(reinterpret_cast<const std::uint8_t*>(bytes.data()),
-                                    bytes.size());
+    return madder::luks_fuzz_one(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
 
 // Whether `bytes` pass the header check at `floor` under any expectation.
-bool passes(const std::string& bytes, const vermilion::LuksFloor& floor) {
+bool passes(const std::string& bytes, const madder::LuksFloor& floor) {
     for (const LuksSlots expect : {LuksSlots::Password, LuksSlots::Both, LuksSlots::RecoveryOnly}) {
-        if (vermilion::check_luks_header(bytes, floor, expect)) {
+        if (madder::check_luks_header(bytes, floor, expect)) {
             return true;
         }
     }
@@ -44,7 +43,7 @@ bool passes(const std::string& bytes, const vermilion::LuksFloor& floor) {
 TEST(LuksFuzzReplay, EverySeedAndFoundInputHolds) {
     std::size_t seeds = 0;
     for (const std::string folder : {"luks_seeds", "luks_found"}) {
-        const fs::path dir = fs::path(VERMILION_FUZZ_DIR) / folder;
+        const fs::path dir = fs::path(MADDER_FUZZ_DIR) / folder;
         std::error_code ec;
         if (!fs::is_directory(dir, ec)) {
             continue;
@@ -59,13 +58,13 @@ TEST(LuksFuzzReplay, EverySeedAndFoundInputHolds) {
                 continue;
             }
             ++seeds;
-            EXPECT_EQ(bytes.size(), vermilion::kLuksHeaderBytes) << entry.path().string();
+            EXPECT_EQ(bytes.size(), madder::kLuksHeaderBytes) << entry.path().string();
             // An honest seed passes at the tests' cheap floor; every other is refused at
-            // Vermilion's own.
+            // Madder's own.
             if (entry.path().filename().string().rfind("honest_", 0) == 0) {
                 EXPECT_TRUE(passes(bytes, {32, 4})) << entry.path().string();
             } else {
-                EXPECT_FALSE(passes(bytes, vermilion::kLuksFloor)) << entry.path().string();
+                EXPECT_FALSE(passes(bytes, madder::kLuksFloor)) << entry.path().string();
             }
         }
     }

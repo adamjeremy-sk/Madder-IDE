@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Projects made, checked and opened: the seal of user.vpf says which project it is of.
+// Projects made, checked and opened: the seal of user.xml says which project it is of.
 
 #include "project/project_open.h"
 
@@ -19,7 +19,7 @@
 #include "project/user_seal.h"
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -92,7 +92,7 @@ KnownBy known_by(const ProjectFolder& folder, const ProjectList& list) {
     return {here == nullptr ? std::string() : here->token, std::string()};
 }
 
-// The project in `files`, its project.vpf read; no number yet.
+// The project in `files`, its project.xml read; no number yet.
 Result<OpenedProject> start_open(const ProjectFolder& files) {
     Result<ProjectFile> file = read_project(files);
     if (!file.is_ok()) {
@@ -128,8 +128,8 @@ Status make_project(const std::string& folder, const std::string& name) {
 } // namespace
 
 Status create_project(const std::string& folder, const std::string& name,
-                      const KernelView& kernel) {
-    if (encrypted_place(folder, kernel)) {
+                      const vermilion::KernelView& kernel) {
+    if (vermilion::encrypted_place(folder, kernel)) {
         return Status::err(folder_write_error(folder, kInsideEncryptedReason));
     }
     return make_project(folder, name);
@@ -148,8 +148,9 @@ Result<ProjectFile> check_project(const std::string& folder) {
 }
 
 Result<OpenedProject> open_project(const std::string& folder, ProjectList& list,
-                                   const KeySources& sources, const KernelView& kernel) {
-    if (encrypted_place(folder, kernel)) {
+                                   const vermilion::KeySources& sources,
+                                   const vermilion::KernelView& kernel) {
+    if (vermilion::encrypted_place(folder, kernel)) {
         return Result<OpenedProject>::err(
             Error{"Could not open " + folder + ": " + kInsideEncryptedReason});
     }
@@ -197,4 +198,4 @@ Result<OpenedProject> open_encrypted_project(const ContainerSession& session,
     return started;
 }
 
-} // namespace vermilion
+} // namespace madder

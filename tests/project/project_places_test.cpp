@@ -18,9 +18,9 @@
 
 namespace {
 
+using madder::PlaceKind;
+using madder::UserFile;
 using vermilion::LastTabs;
-using vermilion::PlaceKind;
-using vermilion::UserFile;
 
 using Place = std::optional<std::string>;
 using Names = std::vector<std::string>;
@@ -37,12 +37,10 @@ protected:
     }
 
     Place place(const std::string& name) const {
-        return vermilion::place_in_project(at("p"), at(name));
+        return madder::place_in_project(at("p"), at(name));
     }
 
-    PlaceKind look(const std::string& place) const {
-        return vermilion::look_at_place(at("p"), place);
-    }
+    PlaceKind look(const std::string& place) const { return madder::look_at_place(at("p"), place); }
 };
 
 TEST_F(ProjectPlaces, FilesAndFoldersInTheProjectHaveAPlace) {
@@ -56,7 +54,7 @@ TEST_F(ProjectPlaces, WhatIsOutsideHasNone) {
     for (const char* name : {"home/secret", "pp/beside", "p", "p/", "p/../home/secret", "gone/x"}) {
         EXPECT_EQ(place(name), std::nullopt) << name;
     }
-    EXPECT_EQ(vermilion::place_in_project(at("p"), "/"), std::nullopt);
+    EXPECT_EQ(madder::place_in_project(at("p"), "/"), std::nullopt);
 }
 
 TEST_F(ProjectPlaces, ALinkIsJudgedByWhereItLeads) {
@@ -124,7 +122,7 @@ TEST_F(ProjectPlaces, AFileBehindTooLongAPathIsOutside) {
     EXPECT_EQ(place("p/far"), std::nullopt);
     UserFile file;
     file.tabs = {"one/two/key", "top.txt"};
-    EXPECT_EQ(vermilion::remembered_tabs(at("p"), file).paths, Names{at("p/top.txt")});
+    EXPECT_EQ(madder::remembered_tabs(at("p"), file).paths, Names{at("p/top.txt")});
 }
 
 TEST_F(ProjectPlaces, WhatCannotBeLookedAtIsOutside) {
@@ -139,23 +137,23 @@ TEST_F(ProjectPlaces, WhatCannotBeLookedAtIsOutside) {
 }
 
 TEST_F(ProjectPlaces, ARootProjectHoldsEverything) {
-    EXPECT_EQ(vermilion::place_in_project("/", at("home/secret")),
-              Place(at("home/secret").substr(1)));
-    EXPECT_EQ(vermilion::look_at_place("/", at("home/secret").substr(1)), PlaceKind::Inside);
-    EXPECT_EQ(vermilion::place_in_project("/", "/"), std::nullopt);
+    EXPECT_EQ(madder::place_in_project("/", at("home/secret")), Place(at("home/secret").substr(1)));
+    EXPECT_EQ(madder::look_at_place("/", at("home/secret").substr(1)), PlaceKind::Inside);
+    EXPECT_EQ(madder::place_in_project("/", "/"), std::nullopt);
 }
 
 TEST_F(ProjectPlaces, TheTabsOfOutsideFilesAreNotKept) {
-    const LastTabs tabs{{at("p/top.txt"), at("home/secret"), at("p/src/main.cpp")}, 2};
+    const vermilion::LastTabs tabs{{at("p/top.txt"), at("home/secret"), at("p/src/main.cpp")}, 2};
     const UserFile kept =
-        vermilion::remember_places(at("p"), tabs, {at("p/src"), at("home"), at("p")}, "t");
+        madder::remember_places(at("p"), tabs, {at("p/src"), at("home"), at("p")}, "t");
     EXPECT_EQ(kept.token, "t");
     EXPECT_EQ(kept.tabs, (Names{"top.txt", "src/main.cpp"}));
     EXPECT_EQ(kept.active, std::optional<std::size_t>(1));
     EXPECT_EQ(kept.folders, Names{"src"});
-    const LastTabs outside{{at("p/top.txt"), at("home/secret")}, 1};
-    EXPECT_EQ(vermilion::remember_places(at("p"), outside, {}, "t").active, std::nullopt);
-    EXPECT_EQ(vermilion::remember_places(at("p"), LastTabs{}, {}, "t").active, std::nullopt);
+    const vermilion::LastTabs outside{{at("p/top.txt"), at("home/secret")}, 1};
+    EXPECT_EQ(madder::remember_places(at("p"), outside, {}, "t").active, std::nullopt);
+    EXPECT_EQ(madder::remember_places(at("p"), vermilion::LastTabs{}, {}, "t").active,
+              std::nullopt);
 }
 
 TEST_F(ProjectPlaces, ATabThatLeadsOutNeverComesBack) {
@@ -163,12 +161,12 @@ TEST_F(ProjectPlaces, ATabThatLeadsOutNeverComesBack) {
     UserFile file;
     file.tabs = {"key", "gone.cpp", "top.txt"};
     file.active = 2;
-    EXPECT_EQ(vermilion::remembered_tabs(at("p"), file),
-              (LastTabs{{at("p/gone.cpp"), at("p/top.txt")}, 1}));
+    EXPECT_EQ(madder::remembered_tabs(at("p"), file),
+              (vermilion::LastTabs{{at("p/gone.cpp"), at("p/top.txt")}, 1}));
     file.active = 0;
-    EXPECT_EQ(vermilion::remembered_tabs(at("p"), file),
-              (LastTabs{{at("p/gone.cpp"), at("p/top.txt")}, 0}));
-    EXPECT_EQ(vermilion::remembered_tabs(at("p"), UserFile{}), LastTabs{});
+    EXPECT_EQ(madder::remembered_tabs(at("p"), file),
+              (vermilion::LastTabs{{at("p/gone.cpp"), at("p/top.txt")}, 0}));
+    EXPECT_EQ(madder::remembered_tabs(at("p"), UserFile{}), vermilion::LastTabs{});
 }
 
 TEST_F(ProjectPlaces, OnlyFoldersInTheProjectAreOpenedAgain) {
@@ -176,7 +174,7 @@ TEST_F(ProjectPlaces, OnlyFoldersInTheProjectAreOpenedAgain) {
     make_link("p/way", "src");
     UserFile file;
     file.folders = {"src", "house", "top.txt", "gone", "way"};
-    EXPECT_EQ(vermilion::remembered_folders(at("p"), file), (Names{at("p/src"), at("p/way")}));
+    EXPECT_EQ(madder::remembered_folders(at("p"), file), (Names{at("p/src"), at("p/way")}));
 }
 
 } // namespace

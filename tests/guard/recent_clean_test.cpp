@@ -4,7 +4,7 @@
 // XDG_DATA_HOME: its items under the prefix removed, the others kept, a list with none left byte
 // for byte, and lists that are not regular files of a sane size passed over.
 
-#include "apps/vermilion-guard/recent_clean.h"
+#include "apps/madder-guard/recent_clean.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -21,7 +21,7 @@
 
 namespace {
 
-using vermilion::clean_recent_files;
+using madder::clean_recent_files;
 
 const std::string kDrive = "file:///run/media/u/0f3a7c1e/";
 const std::vector<std::string> kPrefixes = {kDrive};
@@ -64,9 +64,7 @@ protected:
         return found;
     }
 
-    vermilion::Result<int> clean() const {
-        return clean_recent_files(at("data"), kPrefixes, root_);
-    }
+    madder::Result<int> clean() const { return clean_recent_files(at("data"), kPrefixes, root_); }
 };
 
 TEST_F(RecentClean, RemovesTheDrivesItemsAndKeepsTheRest) {
@@ -74,7 +72,7 @@ TEST_F(RecentClean, RemovesTheDrivesItemsAndKeepsTheRest) {
                               "file:///run/media/u/0f3a7c1e", "file:///run/media/u/0f3a7c1eb/d"}));
     ::chmod(at(kList).c_str(), 0644);
     const ino_t before = inode_of(kList);
-    const vermilion::Result<int> removed = clean();
+    const madder::Result<int> removed = clean();
     ASSERT_TRUE(removed) << removed.error().message;
     EXPECT_EQ(removed.value(), 3);
     EXPECT_EQ(uris_in(kList), (std::vector<std::string>{"file:///home/u/c.txt",
@@ -114,9 +112,9 @@ TEST_F(RecentClean, ListsThatAreNotRegularFilesOfASaneSizeArePassedOver) {
     ASSERT_EQ(::rmdir(at(kList).c_str()), 0);
     make_file(kList, "");
     EXPECT_EQ(clean().value(), 0);
-    make_file(kList, text + std::string(vermilion::kLargestRecentFiles - text.size() + 1, ' '));
+    make_file(kList, text + std::string(madder::kLargestRecentFiles - text.size() + 1, ' '));
     EXPECT_EQ(clean().value(), 0);
-    make_file(kList, text + std::string(vermilion::kLargestRecentFiles - text.size(), ' '));
+    make_file(kList, text + std::string(madder::kLargestRecentFiles - text.size(), ' '));
     EXPECT_EQ(clean().value(), 1);
 }
 
@@ -156,10 +154,10 @@ TEST_F(RecentClean, ALookThatDoesNotAnswerHoldsNoOtherCleaning) {
 TEST_F(RecentClean, AListGLibCannotReadIsAnErrorAndLeftAsItWas) {
     const std::string text = "<xbel version=\"1.0\"><bookmark href=\"" + kDrive + "a\">";
     make_file(kList, text);
-    const vermilion::Result<int> removed = clean();
+    const madder::Result<int> removed = clean();
     ASSERT_FALSE(removed);
     EXPECT_EQ(removed.error().message,
-              "Could not read " + at(kList) + ": " + vermilion::kRecentFilesUnreadReason);
+              "Could not read " + at(kList) + ": " + madder::kRecentFilesUnreadReason);
     EXPECT_EQ(bytes_of(kList), text);
 }
 

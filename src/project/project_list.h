@@ -11,14 +11,14 @@
 
 #include "core/settings_file.h"
 
-namespace vermilion {
+namespace madder {
 
 // The key in state.ini, in the program's group (a name never changes).
 inline constexpr const char* kStateProjects = "projects";
 
 // The most projects kept, and the most bytes they take in state.ini: a state.ini over
-// kSettingsFileLimit is refused whole, with the tabs and recent files of both editors, so the list
-// stays well inside it whatever the length of its paths.
+// kSettingsFileLimit is refused whole, with the recent files, so the list stays well inside it
+// whatever the length of its paths.
 inline constexpr std::size_t kProjectLimit = 200;
 inline constexpr std::size_t kProjectListBytes = 128 * 1024;
 
@@ -94,9 +94,9 @@ std::string list_date_today();
 // "pvp"). A line of another form is dropped (an encrypted line without its key digest, as step 9
 // wrote it, included), and so is one whose path, token or uuid an earlier line has. A missing key
 // gives an empty list.
-ProjectList load_projects(const SettingsFile& file, const char* group);
+ProjectList load_projects(const vermilion::SettingsFile& file, const char* group);
 
 // Remembers `list` in `group` of `file` (set_string; the caller calls save()).
-void store_projects(const ProjectList& list, SettingsFile& file, const char* group);
+void store_projects(const ProjectList& list, vermilion::SettingsFile& file, const char* group);
 
-} // namespace vermilion
+} // namespace madder

@@ -12,7 +12,7 @@
 #include "guard_test_values.h"
 #include "project/guard_protocol.h"
 
-namespace vermilion {
+namespace madder {
 namespace {
 
 using guard_test::RegisterFds;
@@ -267,7 +267,7 @@ TEST(GuardProtocolTest, RefusesTooManyEntriesOrTooLargeArgumentsBeforeLookingAny
     const std::size_t ide_keys = g_variant_n_children(ide_dict);
     const std::size_t container_keys = g_variant_n_children(container_dict);
     // The refusal's words, or "accepted".
-    const auto words = [](const vermilion::Result<vermilion::GuardCall>& parsed) {
+    const auto words = [](const madder::Result<madder::GuardCall>& parsed) {
         return parsed ? std::string("accepted") : parsed.error().message;
     };
     const auto register_with = [&](GVariant* dictionary) {
@@ -282,12 +282,12 @@ TEST(GuardProtocolTest, RefusesTooManyEntriesOrTooLargeArgumentsBeforeLookingAny
         return words(parse_guard_call("ContainerOpened", arguments.get(), nullptr));
     };
     const std::string many = std::string("it has more than ") +
-                             std::to_string(vermilion::kGuardDictionaryEntries) + " entries";
-    EXPECT_EQ(register_with(padded(ide_dict, vermilion::kGuardDictionaryEntries - ide_keys)),
+                             std::to_string(madder::kGuardDictionaryEntries) + " entries";
+    EXPECT_EQ(register_with(padded(ide_dict, madder::kGuardDictionaryEntries - ide_keys)),
               "accepted");
-    EXPECT_EQ(register_with(padded(ide_dict, vermilion::kGuardDictionaryEntries - ide_keys + 1)),
+    EXPECT_EQ(register_with(padded(ide_dict, madder::kGuardDictionaryEntries - ide_keys + 1)),
               "Refused the guard's call Register: " + many);
-    const std::size_t room = vermilion::kGuardDictionaryEntries - container_keys;
+    const std::size_t room = madder::kGuardDictionaryEntries - container_keys;
     EXPECT_EQ(opened_with(padded(container_dict, room)), "accepted");
     EXPECT_EQ(opened_with(padded(container_dict, room + 1)),
               "Refused the guard's call ContainerOpened: " + many);
@@ -298,7 +298,7 @@ TEST(GuardProtocolTest, RefusesTooManyEntriesOrTooLargeArgumentsBeforeLookingAny
     EXPECT_LT(g_get_monotonic_time() - before, 50 * 1000);
     EXPECT_EQ(refused, "Refused the guard's call Register: " + many);
     g_variant_unref(huge);
-    EXPECT_EQ(register_with(padded(ide_dict, 1, vermilion::kGuardArgumentsLimit)),
+    EXPECT_EQ(register_with(padded(ide_dict, 1, madder::kGuardArgumentsLimit)),
               "Refused the guard's call Register: its arguments are too large");
 }
 
@@ -364,4 +364,4 @@ TEST(GuardProtocolTest, ReadsTheKdeIdleNoticeAsTrueOnlyWhenItSaysSo) {
 }
 
 } // namespace
-} // namespace vermilion
+} // namespace madder

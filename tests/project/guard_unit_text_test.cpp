@@ -19,15 +19,15 @@
 
 namespace {
 
-using vermilion::guard_unit_text;
-using vermilion::is_guard_unit_text;
-using vermilion::Result;
+using madder::guard_unit_text;
+using madder::is_guard_unit_text;
+using madder::Result;
 
 // The unit as the spec dictates it, with `condition` as the program its ExecCondition tests and
 // `exec` as its ExecStart's value.
 std::string unit_with(const std::string& condition, const std::string& exec) {
     return "[Unit]\n"
-           "Description=Vermilion Editor's guard of encrypted projects\n"
+           "Description=Madder's guard of encrypted projects\n"
            "StartLimitIntervalSec=0\n"
            "\n"
            "[Service]\n"
@@ -50,15 +50,15 @@ std::string unit_of(const std::string& program) {
 }
 
 TEST(GuardUnitTextTest, IsTheSpecsUnitWithTheGuardQuoted) {
-    const Result<std::string> text = guard_unit_text("/opt/vermilion/vermilion-guard");
+    const Result<std::string> text = guard_unit_text("/opt/madder/madder-guard");
     ASSERT_TRUE(text.is_ok());
-    EXPECT_EQ(text.value(), unit_of("\"/opt/vermilion/vermilion-guard\""));
+    EXPECT_EQ(text.value(), unit_of("\"/opt/madder/madder-guard\""));
 }
 
 TEST(GuardUnitTextTest, QuotesWhatSystemdReadsAsItIsAndDoublesAPercent) {
     const std::vector<std::pair<std::string, std::string>> table = {
-        {"/home/a/My Apps/vermilion-guard", "/home/a/My Apps/vermilion-guard"},
-        {"/home/a/100%/vermilion-guard", "/home/a/100%%/vermilion-guard"},
+        {"/home/a/My Apps/madder-guard", "/home/a/My Apps/madder-guard"},
+        {"/home/a/100%/madder-guard", "/home/a/100%%/madder-guard"},
         {"/home/a/%h%%/g", "/home/a/%%h%%%%/g"},
         // No variable is expanded: in a program's path never, in the condition by its ":".
         {"/home/a/$HOME/${USER}/$$/g", "/home/a/$HOME/${USER}/$$/g"},
@@ -76,9 +76,9 @@ TEST(GuardUnitTextTest, QuotesWhatSystemdReadsAsItIsAndDoublesAPercent) {
 TEST(GuardUnitTextTest, RefusesAPathThatSystemdRefusesOrReadsOtherwise) {
     const std::vector<std::string> table = {
         "",
-        "vermilion-guard",
-        "bin/vermilion-guard",
-        "/opt/vermilion/",
+        "madder-guard",
+        "bin/madder-guard",
+        "/opt/madder/",
         std::string("/opt/a\"b/g"),
         "/opt/a'b/g",
         "/opt/a\\b/g",
@@ -95,13 +95,13 @@ TEST(GuardUnitTextTest, RefusesAPathThatSystemdRefusesOrReadsOtherwise) {
     for (const std::string& program : table) {
         const Result<std::string> text = guard_unit_text(program);
         ASSERT_FALSE(text.is_ok()) << program;
-        EXPECT_EQ(text.error().message, vermilion::kGuardPathReason);
+        EXPECT_EQ(text.error().message, madder::kGuardPathReason);
     }
 }
 
 TEST(GuardUnitTextTest, KnowsTheUnitsItWritesFromAnyOther) {
     for (const char* program :
-         {"/opt/vermilion/vermilion-guard", "/home/a/My Apps/g", "/home/a/100%/%%g"}) {
+         {"/opt/madder/madder-guard", "/home/a/My Apps/g", "/home/a/100%/%%g"}) {
         EXPECT_TRUE(is_guard_unit_text(guard_unit_text(program).value())) << program;
     }
     const std::string ours = guard_unit_text("/opt/g").value();
@@ -133,7 +133,7 @@ TEST(GuardUnitTextTest, KnowsTheUnitsItWritesFromAnyOther) {
 // condition's line it cannot read. Skipped where systemd-analyze is missing or cannot tell.
 TEST(GuardUnitTextTest, SystemdTakesTheUnit) {
     g_autofree char* analyze = g_find_program_in_path("systemd-analyze");
-    g_autofree char* folder = g_dir_make_tmp("vermilion-guard-XXXXXX", nullptr);
+    g_autofree char* folder = g_dir_make_tmp("madder-guard-XXXXXX", nullptr);
     ASSERT_NE(folder, nullptr);
     const std::string root(folder);
     g_auto(GStrv) environment = g_get_environ();
@@ -141,7 +141,7 @@ TEST(GuardUnitTextTest, SystemdTakesTheUnit) {
         environment = g_environ_setenv(environment, name, folder, TRUE);
     }
     const auto takes = [&](const std::string& text) {
-        const std::string unit = root + "/vermilion-guard.service";
+        const std::string unit = root + "/madder-guard.service";
         EXPECT_TRUE(g_file_set_contents(unit.c_str(), text.c_str(), -1, nullptr));
         const char* argv[] = {analyze, "--user", "--man=no", "verify", unit.c_str(), nullptr};
         gint status = -1;
@@ -152,7 +152,7 @@ TEST(GuardUnitTextTest, SystemdTakesTheUnit) {
                g_spawn_check_wait_status(status, nullptr);
     };
     const std::string apps = root + "/My 100% ${USER} a$$b Apps";
-    const std::string program = apps + "/vermilion-guard";
+    const std::string program = apps + "/madder-guard";
     ASSERT_EQ(g_mkdir(apps.c_str(), 0700), 0);
     ASSERT_TRUE(g_file_set_contents(program.c_str(), "#!/bin/sh\n", -1, nullptr));
     ASSERT_EQ(g_chmod(program.c_str(), 0700), 0);
@@ -170,12 +170,12 @@ TEST(GuardUnitTextTest, SystemdTakesTheUnit) {
 }
 
 TEST(GuardUnitTextTest, TheRealPlacesAreTheUserManagersAndThePersons) {
-    const vermilion::GuardInstallPlaces places =
-        vermilion::guard_install_places("/opt/vermilion/vermilion-guard");
-    EXPECT_EQ(places.packaged_unit, "/usr/lib/systemd/user/vermilion-guard.service");
+    const madder::GuardInstallPlaces places =
+        madder::guard_install_places("/opt/madder/madder-guard");
+    EXPECT_EQ(places.packaged_unit, "/usr/lib/systemd/user/madder-guard.service");
     EXPECT_EQ(places.unit_folder, std::string(g_get_home_dir()) + "/.local/share/systemd/user");
-    EXPECT_EQ(places.guard_program, "/opt/vermilion/vermilion-guard");
-    EXPECT_EQ(places.state_path, vermilion::default_state_path());
+    EXPECT_EQ(places.guard_program, "/opt/madder/madder-guard");
+    EXPECT_EQ(places.state_path, std::string(g_get_user_state_dir()) + "/madder/state.ini");
     EXPECT_EQ(places.uid, ::getuid());
 }
 
@@ -187,15 +187,15 @@ TEST(GuardUnitTextTest, TheInstallLockIsInTheRuntimeFolderOrElseTheCacheFolder) 
     const std::optional<std::string> saved =
         was != nullptr ? std::optional<std::string>(was) : std::nullopt;
     g_setenv("XDG_RUNTIME_DIR", "/run/user/4242", TRUE);
-    EXPECT_EQ(vermilion::guard_install_lock_path(), "/run/user/4242/vermilion/guard-install.lock");
-    const std::string cache = std::string(g_get_user_cache_dir()) + "/vermilion/guard-install.lock";
+    EXPECT_EQ(madder::guard_install_lock_path(), "/run/user/4242/madder/guard-install.lock");
+    const std::string cache = std::string(g_get_user_cache_dir()) + "/madder/guard-install.lock";
     // Empty or not absolute is as unset, by the XDG Base Directory specification.
     for (const char* unusable : {"", "run/user/4242"}) {
         g_setenv("XDG_RUNTIME_DIR", unusable, TRUE);
-        EXPECT_EQ(vermilion::guard_install_lock_path(), cache) << unusable;
+        EXPECT_EQ(madder::guard_install_lock_path(), cache) << unusable;
     }
     g_unsetenv("XDG_RUNTIME_DIR");
-    EXPECT_EQ(vermilion::guard_install_lock_path(), cache);
+    EXPECT_EQ(madder::guard_install_lock_path(), cache);
     if (saved) {
         g_setenv("XDG_RUNTIME_DIR", saved->c_str(), TRUE);
     }

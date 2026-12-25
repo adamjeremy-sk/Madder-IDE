@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 std::vector<PixelPath> graph_segments(const std::vector<GraphPoint>& points, double now,
                                       double span, double ymax, double w, double h, bool step) {
@@ -76,4 +76,4 @@ double graph_span(const std::vector<GraphPoint>& points, double now, double wind
     return std::max(minimum, std::min(window, now - points.front().time));
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

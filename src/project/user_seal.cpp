@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The seal of user.vpf: found in a text, made and checked with GLib's SHA-256 and HMAC.
+// The seal of user.xml: found in a text, made and checked with GLib's SHA-256 and HMAC.
 
 #include "project/user_seal.h"
 
@@ -12,7 +12,7 @@
 
 #include "project/project_token.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -93,4 +93,4 @@ std::string seal_text(std::string text, const std::string& token) {
     return text;
 }
 
-} // namespace vermilion
+} // namespace madder

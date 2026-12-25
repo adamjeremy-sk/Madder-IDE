@@ -18,22 +18,22 @@
 #include <thread>
 #include <vector>
 
-#include "apps/vermilion-guard/crash_reader.h"
-#include "apps/vermilion-guard/pid_watch.h"
+#include "apps/madder-guard/crash_reader.h"
+#include "apps/madder-guard/pid_watch.h"
 #include "test_loop.h"
 
 namespace guard_test {
 namespace {
 
-using vermilion::CrashBytes;
-using vermilion::CrashRecord;
-using vermilion::kCrashMagic;
+using madder::CrashBytes;
+using madder::CrashRecord;
+using madder::kCrashMagic;
 
 // The bytes of a record of `signal` with `frames` frames, each frame its index plus one.
 std::string record_bytes(int signal, std::uint32_t frames) {
     CrashRecord record{};
-    std::memcpy(record.magic, vermilion::kCrashMagic, sizeof record.magic);
-    record.version = vermilion::kCrashVersion;
+    std::memcpy(record.magic, madder::kCrashMagic, sizeof record.magic);
+    record.version = madder::kCrashVersion;
     record.signal = signal;
     record.frame_count = frames;
     for (std::uint32_t i = 0; i < frames; ++i) {
@@ -110,7 +110,7 @@ TEST(CrashBytesTest, FindsEachRecordByItsMarkWhateverCameBetween) {
 TEST(CrashReaderTest, ReadsWhatThePipeGaveBeforeItsWritersWent) {
     int ends[2] = {-1, -1};
     ASSERT_EQ(::pipe2(ends, O_CLOEXEC), 0);
-    vermilion::CrashReader reader{vermilion::GuardFd(ends[0])};
+    madder::CrashReader reader{madder::GuardFd(ends[0])};
     EXPECT_FALSE(reader.last_record().has_value());
     const std::string records = record_bytes(SIGBUS, 1) + record_bytes(SIGILL, 2);
     ASSERT_EQ(::write(ends[1], records.data(), records.size()),
@@ -127,13 +127,13 @@ TEST(CrashReaderTest, ReadsWhatThePipeGaveBeforeItsWritersWent) {
 TEST(CrashReaderTest, AFullPipeIsReadInTurnsAndItsLastRecordStillFound) {
     int ends[2] = {-1, -1};
     ASSERT_EQ(::pipe2(ends, O_CLOEXEC | O_NONBLOCK), 0);
-    const vermilion::GuardFd look(::fcntl(ends[0], F_DUPFD_CLOEXEC, 0));
-    const vermilion::GuardFd write_end(ends[1]);
+    const madder::GuardFd look(::fcntl(ends[0], F_DUPFD_CLOEXEC, 0));
+    const madder::GuardFd write_end(ends[1]);
     const int size = ::fcntl(ends[1], F_SETPIPE_SZ, 512 * 1024);
     ASSERT_GE(size, 256 * 1024);
     std::string marks;
     while (marks.size() < 4096) {
-        marks.append(vermilion::kCrashMagic, sizeof vermilion::kCrashMagic);
+        marks.append(madder::kCrashMagic, sizeof madder::kCrashMagic);
     }
     std::size_t written = 0;
     while (written < 192 * 1024) {
@@ -142,7 +142,7 @@ TEST(CrashReaderTest, AFullPipeIsReadInTurnsAndItsLastRecordStillFound) {
     }
     const std::string record = record_bytes(SIGBUS, 3);
     ASSERT_EQ(::write(ends[1], record.data(), record.size()), static_cast<ssize_t>(record.size()));
-    vermilion::CrashReader reader{vermilion::GuardFd(ends[0])};
+    madder::CrashReader reader{madder::GuardFd(ends[0])};
     int left = 0;
     g_main_context_iteration(nullptr, FALSE);
     ASSERT_EQ(::ioctl(look.get(), FIONREAD, &left), 0);
@@ -156,7 +156,7 @@ TEST(CrashReaderTest, AFullPipeIsReadInTurnsAndItsLastRecordStillFound) {
 TEST(CrashReaderTest, TheLastLookEndsWhileAProgramGoesOnWriting) {
     int ends[2] = {-1, -1};
     ASSERT_EQ(::pipe2(ends, O_CLOEXEC | O_NONBLOCK), 0);
-    vermilion::CrashReader reader{vermilion::GuardFd(ends[0])};
+    madder::CrashReader reader{madder::GuardFd(ends[0])};
     std::atomic<bool> stop{false};
     std::thread writer([&] {
         const std::string marks(4096, '\0');
@@ -187,7 +187,7 @@ TEST(PidWatchTest, TellsOnceWhenAChildOfTheTestEnds) {
     }
     ::close(ends[0]);
     int ended = 0;
-    vermilion::PidWatch watch(child, [&ended] { ++ended; });
+    madder::PidWatch watch(child, [&ended] { ++ended; });
     EXPECT_GE(watch.pidfd(), 0);
     iterate_for(50);
     EXPECT_EQ(ended, 0);
@@ -200,8 +200,8 @@ TEST(PidWatchTest, TellsOnceWhenAChildOfTheTestEnds) {
 
 TEST(PidWatchTest, TellsSoonAfterwardsWhenThereIsNoSuchProcess) {
     int ended = 0;
-    std::unique_ptr<vermilion::PidWatch> watch;
-    watch = std::make_unique<vermilion::PidWatch>(INT_MAX, [&] {
+    std::unique_ptr<madder::PidWatch> watch;
+    watch = std::make_unique<madder::PidWatch>(INT_MAX, [&] {
         ++ended;
         watch.reset(); // destroyed inside its own callback
     });

@@ -12,7 +12,7 @@
 
 #include "project/luks_header.h"
 
-namespace vermilion {
+namespace madder {
 
 struct LuksJsonFree {
     void operator()(JsonNode* node) const { json_node_unref(node); }
@@ -41,4 +41,4 @@ bool is_plain_luks_json(std::string_view text);
 // json-glib sees only text that passed the rest, so it never fails, which is where it leaks.
 LuksJson parse_luks_json(std::string_view area);
 
-} // namespace vermilion
+} // namespace madder

@@ -12,9 +12,9 @@
 #include <string_view>
 #include <type_traits>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The most return addresses a record holds.
 inline constexpr std::size_t kCrashFrames = 64;
@@ -53,4 +53,4 @@ static_assert(sizeof(CrashRecord) <= PIPE_BUF / 4, "well under PIPE_BUF");
 // 12 bytes, not 544"; it never quotes the record's bytes.
 Result<CrashRecord> parse_crash_record(std::string_view bytes);
 
-} // namespace vermilion
+} // namespace madder

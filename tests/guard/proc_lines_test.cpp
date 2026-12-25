@@ -9,12 +9,12 @@
 #include <optional>
 #include <string>
 
-#include "apps/vermilion-guard/drive_users.h"
+#include "apps/madder-guard/drive_users.h"
 
 namespace {
 
-using vermilion::maps_line_device;
-using vermilion::parse_proc_stat;
+using madder::maps_line_device;
+using madder::parse_proc_stat;
 
 // A stat line of the kernel's form with `comm` and the start time `start` (field 22).
 std::string stat_line(const std::string& comm, const std::string& start) {
@@ -50,7 +50,7 @@ TEST(ProcStatLine, ReadsTheCommAndTheStartTime) {
     };
     for (const Case& one : cases) {
         SCOPED_TRACE(one.name);
-        const std::optional<vermilion::ProcStat> got = parse_proc_stat(one.line);
+        const std::optional<madder::ProcStat> got = parse_proc_stat(one.line);
         ASSERT_EQ(got.has_value(), one.comm.has_value());
         if (got) {
             EXPECT_EQ(got->comm, *one.comm);

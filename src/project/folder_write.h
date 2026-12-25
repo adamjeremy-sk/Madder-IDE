@@ -7,9 +7,9 @@
 
 #include <string>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // How write_folder_file() makes a file.
 enum class FolderWrite {
@@ -45,4 +45,4 @@ Status move_aside(int folder, const std::string& name, const std::string& path,
 // "Could not write PATH: REASON".
 Error folder_write_error(const std::string& path, const std::string& reason);
 
-} // namespace vermilion
+} // namespace madder

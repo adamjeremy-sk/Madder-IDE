@@ -16,25 +16,25 @@
 
 namespace {
 
-const char kMap[] = "vermilion-names 1 00ff\n"
+const char kMap[] = "madder-names 1 00ff\n"
                     "0000000000001000 0000000000000010 _start\n"
                     "1010 20 main\n"
                     "1040 8 (anonymous namespace)::paint(int, char const*) [clone .cold]\n"
                     "2000 1 last\n";
 
 TEST(NameMap, ReadsTheBuildIdAndTheFunctions) {
-    const auto map = vermilion::parse_name_map(kMap);
+    const auto map = madder::parse_name_map(kMap);
     ASSERT_TRUE(map) << map.error().message;
     EXPECT_EQ(map.value().build_id(), "00ff");
     EXPECT_EQ(map.value().size(), 4u);
     const auto map_without_last_newline =
-        vermilion::parse_name_map(std::string(kMap, sizeof kMap - 2));
+        madder::parse_name_map(std::string(kMap, sizeof kMap - 2));
     ASSERT_TRUE(map_without_last_newline);
     EXPECT_EQ(map_without_last_newline.value().size(), 4u);
 }
 
 TEST(NameMap, FindsTheFunctionHoldingAnOffset) {
-    const auto map = vermilion::parse_name_map(kMap);
+    const auto map = madder::parse_name_map(kMap);
     ASSERT_TRUE(map);
     struct Case {
         std::uint64_t offset;
@@ -68,16 +68,16 @@ TEST(NameMap, FindsTheFunctionHoldingAnOffset) {
 }
 
 TEST(NameMap, TakesUtf8NamesOfUpTo4096Bytes) {
-    const std::string longest(vermilion::kNameMapMaxName, 'f');
-    const auto map = vermilion::parse_name_map("vermilion-names 1 ab\n1000 10 " + longest +
-                                               "\n2000 10 caf\xc3\xa9()\n");
+    const std::string longest(madder::kNameMapMaxName, 'f');
+    const auto map = madder::parse_name_map("madder-names 1 ab\n1000 10 " + longest +
+                                            "\n2000 10 caf\xc3\xa9()\n");
     ASSERT_TRUE(map) << map.error().message;
     EXPECT_EQ(map.value().lookup(0x1000)->name, longest);
     EXPECT_EQ(map.value().lookup(0x2000)->name, "caf\xc3\xa9()");
 }
 
 TEST(NameMap, AnEmptyMapNamesNothing) {
-    const auto map = vermilion::parse_name_map("vermilion-names 1 ab\n");
+    const auto map = madder::parse_name_map("madder-names 1 ab\n");
     ASSERT_TRUE(map);
     EXPECT_EQ(map.value().size(), 0u);
     EXPECT_FALSE(map.value().lookup(0x1000));
@@ -88,17 +88,17 @@ TEST(NameMap, RefusesALineOutOfForm) {
         std::string text;
         int line;
     };
-    const std::string head = "vermilion-names 1 ab\n";
+    const std::string head = "madder-names 1 ab\n";
     const Case cases[] = {
         {"", 1},
         {"\n", 1},
-        {"vermilion-names 2 ab\n", 1},
-        {"vermilion-names 1 abc\n", 1}, // an odd number of digits
-        {"vermilion-names 1 AB\n", 1},  // upper case
-        {"vermilion-names 1 \n", 1},    // no build ID
-        {"vermilion-names 1 ab \n", 1}, // a space after it
-        {"vermilion-names 1 " + std::string(130, 'a') + "\n", 1},
-        {"Vermilion-names 1 ab\n", 1},
+        {"madder-names 2 ab\n", 1},
+        {"madder-names 1 abc\n", 1}, // an odd number of digits
+        {"madder-names 1 AB\n", 1},  // upper case
+        {"madder-names 1 \n", 1},    // no build ID
+        {"madder-names 1 ab \n", 1}, // a space after it
+        {"madder-names 1 " + std::string(130, 'a') + "\n", 1},
+        {"Madder-names 1 ab\n", 1},
         {head + "1000 10\n", 2},                                // no name
         {head + "1000 10 \n", 2},                               // an empty name
         {head + "1000 0 f\n", 2},                               // size 0
@@ -119,7 +119,7 @@ TEST(NameMap, RefusesALineOutOfForm) {
         {head + "ffffffffffffff00 100 f\n", 2},                 // past the end of the addresses
     };
     for (const Case& c : cases) {
-        const auto map = vermilion::parse_name_map(c.text);
+        const auto map = madder::parse_name_map(c.text);
         ASSERT_FALSE(map) << c.text;
         EXPECT_EQ(map.error().message,
                   "line " + std::to_string(c.line) + " is not in the name map's form")
@@ -133,7 +133,7 @@ protected:
         project_test::FolderTest::SetUp();
         program_ = ::open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
         ASSERT_GE(program_, 0);
-        const auto id = vermilion::elf_build_id(program_);
+        const auto id = madder::elf_build_id(program_);
         ASSERT_TRUE(id) << id.error().message;
         id_ = id.value();
     }
@@ -148,8 +148,8 @@ protected:
 };
 
 TEST_F(NameMapFileTest, TakesAMapOfTheProgramsBuild) {
-    make_file("p.names", "vermilion-names 1 " + id_ + "\n1000 10 f\n");
-    const auto map = vermilion::read_name_map(at("p.names"), program_);
+    make_file("p.names", "madder-names 1 " + id_ + "\n1000 10 f\n");
+    const auto map = madder::read_name_map(at("p.names"), program_);
     ASSERT_TRUE(map) << map.error().message;
     EXPECT_EQ(map.value().build_id(), id_);
     EXPECT_EQ(map.value().lookup(0x1004)->name, "f");
@@ -158,44 +158,44 @@ TEST_F(NameMapFileTest, TakesAMapOfTheProgramsBuild) {
 TEST_F(NameMapFileTest, RefusesAMapOfAnotherBuild) {
     std::string other = id_;
     other[0] = other[0] == '0' ? '1' : '0';
-    make_file("p.names", "vermilion-names 1 " + other + "\n1000 10 f\n");
-    const auto map = vermilion::read_name_map(at("p.names"), program_);
+    make_file("p.names", "madder-names 1 " + other + "\n1000 10 f\n");
+    const auto map = madder::read_name_map(at("p.names"), program_);
     ASSERT_FALSE(map);
     EXPECT_EQ(map.error().message, "Could not use the name map " + at("p.names") +
                                        ": it was made for another build of the program");
 }
 
 TEST_F(NameMapFileTest, RefusesAMalformedMapAHugeOneAndNone) {
-    make_file("bad.names", "vermilion-names 1 " + id_ + "\nnot a function\n");
-    const auto bad = vermilion::read_name_map(at("bad.names"), program_);
+    make_file("bad.names", "madder-names 1 " + id_ + "\nnot a function\n");
+    const auto bad = madder::read_name_map(at("bad.names"), program_);
     ASSERT_FALSE(bad);
     EXPECT_EQ(bad.error().message, "Could not use the name map " + at("bad.names") +
                                        ": line 2 is not in the name map's form");
 
     make_file("huge.names", "");
-    ASSERT_EQ(::truncate(at("huge.names").c_str(), vermilion::kNameMapMaxBytes + 1), 0);
-    const auto huge = vermilion::read_name_map(at("huge.names"), program_);
+    ASSERT_EQ(::truncate(at("huge.names").c_str(), madder::kNameMapMaxBytes + 1), 0);
+    const auto huge = madder::read_name_map(at("huge.names"), program_);
     ASSERT_FALSE(huge);
     EXPECT_EQ(huge.error().message,
               "Could not use the name map " + at("huge.names") + ": it is larger than 32 MiB");
 
-    const auto none = vermilion::read_name_map(at("none.names"), program_);
+    const auto none = madder::read_name_map(at("none.names"), program_);
     ASSERT_FALSE(none);
     EXPECT_EQ(none.error().message,
               "Could not use the name map " + at("none.names") + ": No such file or directory");
     make_folder("folder.names");
-    const auto folder = vermilion::read_name_map(at("folder.names"), program_);
+    const auto folder = madder::read_name_map(at("folder.names"), program_);
     ASSERT_FALSE(folder);
     EXPECT_EQ(folder.error().message,
               "Could not use the name map " + at("folder.names") + ": Is a directory");
 }
 
 TEST_F(NameMapFileTest, RefusesAMapWhenTheProgramHasNoBuildId) {
-    make_file("p.names", "vermilion-names 1 " + id_ + "\n1000 10 f\n");
+    make_file("p.names", "madder-names 1 " + id_ + "\n1000 10 f\n");
     make_file("not-elf", "#!/bin/sh\n");
     const int fd = ::open(at("not-elf").c_str(), O_RDONLY | O_CLOEXEC);
     ASSERT_GE(fd, 0);
-    const auto map = vermilion::read_name_map(at("p.names"), fd);
+    const auto map = madder::read_name_map(at("p.names"), fd);
     ::close(fd);
     ASSERT_FALSE(map);
     EXPECT_NE(map.error().message.find(": the program's build ID could not be read: it is too "

@@ -7,7 +7,7 @@
 #include <cmath>
 #include <string>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 std::string fmt_duration(double seconds) {
     // nearbyint rounds halves to even in the default rounding mode, as Python's round() does.
@@ -19,4 +19,4 @@ std::string fmt_duration(double seconds) {
     return std::to_string(s / 60) + "m" + (rest < 10 ? "0" : "") + std::to_string(rest) + "s";
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

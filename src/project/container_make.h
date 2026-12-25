@@ -17,7 +17,7 @@
 #include "project/container_session.h"
 #include "project/udisks_client.h"
 
-namespace vermilion {
+namespace madder {
 
 // How many new UUIDs a make tries while each one's file name is taken.
 inline constexpr int kMakeTries = 5;
@@ -87,4 +87,4 @@ ChangeOutcome grow_container(ContainerSession& session, std::uint64_t size,
 // when less than a tenth is free.
 bool should_offer_to_grow(std::uint64_t free_bytes, std::uint64_t size_bytes);
 
-} // namespace vermilion
+} // namespace madder

@@ -18,8 +18,8 @@
 
 namespace {
 
-using vermilion::FolderBytes;
-using vermilion::FolderRead;
+using madder::FolderBytes;
+using madder::FolderRead;
 
 class FolderReadTest : public project_test::FolderTest {
 protected:
@@ -36,7 +36,7 @@ protected:
     }
 
     FolderBytes read(const std::string& name, std::size_t max_bytes = 100) const {
-        return vermilion::read_folder_file(folder_, name, "PATH", max_bytes);
+        return madder::read_folder_file(folder_, name, "PATH", max_bytes);
     }
 
     // The message `name` is refused with; a file that is read or missing fails the test.

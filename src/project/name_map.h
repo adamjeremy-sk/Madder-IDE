@@ -12,14 +12,14 @@
 #include <string_view>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The largest name map read (the IDE's is about 8 MiB in a build without optimisation).
 inline constexpr std::uint64_t kNameMapMaxBytes = 32 * 1024 * 1024;
 // The map's first line before the build ID.
-inline constexpr std::string_view kNameMapHeader = "vermilion-names 1 ";
+inline constexpr std::string_view kNameMapHeader = "madder-names 1 ";
 // The longest name a map may hold, in bytes (the script shortens longer ones), so that a crash
 // note naming 64 frames stays small whatever map it was given.
 inline constexpr std::size_t kNameMapMaxName = 4096;
@@ -57,7 +57,7 @@ private:
     std::vector<NamedFunction> functions_;
 };
 
-// The map in `text`: the line "vermilion-names 1 BUILD-ID" (2 to 128 lower-case hex digits, an
+// The map in `text`: the line "madder-names 1 BUILD-ID" (2 to 128 lower-case hex digits, an
 // even number), then one line per function, "START SIZE NAME", START and SIZE of 1 to 16
 // lower-case hex digits, SIZE above 0, NAME not empty, at most kNameMapMaxName bytes, valid UTF-8
 // (the IDE shows it) and with no control character; each line
@@ -76,4 +76,4 @@ Result<NameMap> parse_name_map(std::string_view text);
 // map.
 Result<NameMap> read_name_map(const std::string& map_path, int program_fd);
 
-} // namespace vermilion
+} // namespace madder

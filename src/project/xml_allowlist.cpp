@@ -13,7 +13,7 @@
 
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -179,4 +179,4 @@ bool xml_is_relative_path(std::string_view path) {
     return true;
 }
 
-} // namespace vermilion
+} // namespace madder

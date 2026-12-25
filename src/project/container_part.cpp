@@ -17,7 +17,7 @@
 #include "project/container_file.h"
 #include "project/container_name.h"
 
-namespace vermilion {
+namespace madder {
 
 void remove_leftover_parts(int folder) {
     const int listed = ::dup(folder);
@@ -75,4 +75,4 @@ Status ContainerFile::give_name(const std::string& name) {
     return ok_status();
 }
 
-} // namespace vermilion
+} // namespace madder

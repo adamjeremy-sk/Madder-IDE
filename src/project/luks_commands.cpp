@@ -8,7 +8,7 @@
 
 #include "project/luks_header.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -67,4 +67,4 @@ std::vector<std::string> luks_kill_password_arguments() {
             std::to_string(kPasswordSlot)};
 }
 
-} // namespace vermilion
+} // namespace madder

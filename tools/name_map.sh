@@ -7,14 +7,15 @@ set -u -o pipefail
 export LC_ALL=C
 
 # Usage: name_map.sh EXE OUT
-# The first line of OUT is "vermilion-names 1 BUILD-ID", the ID as readelf -n shows it; then one
+# The first line of OUT is "madder-names 1 BUILD-ID", the ID as readelf -n shows it; then one
 # line per function of EXE's code (nm's types t, T, w and W, with a size), "START SIZE NAME", START
 # and SIZE in hex as nm prints them, NAME demangled, sorted by START. A function that starts
 # inside the one before it (another name of the same code, as a C++ constructor has) is left out,
 # so no two overlap. A name longer than 4096 bytes (the most the guard reads) is cut to 4093, the
-# bytes above 127 at its new end dropped (so no character is left cut in two), and "..." added. OUT is written through a temporary file beside it and renamed. Exit: 0; 1 when
-# EXE has no build ID or a tool fails, OUT untouched; 2 for a wrong usage. NM and READELF may name
-# the tools (by default nm and readelf).
+# bytes above 127 at its new end dropped (so no character is left cut in two), and "..." added.
+# OUT is written through a temporary file beside it and renamed. Exit: 0; 1 when EXE has no build
+# ID or a tool fails, OUT untouched; 2 for a wrong usage. NM and READELF may name the tools (by
+# default nm and readelf).
 
 if [ "$#" -ne 2 ]; then
   printf 'usage: name_map.sh EXE OUT\n' >&2
@@ -37,7 +38,7 @@ tmp=$(mktemp "$out.XXXXXX") || exit 1
 trap 'rm -f "$tmp"' EXIT
 # hex() reads nm's lower-case hex digits; the values of a program's addresses fit awk's numbers.
 {
-  printf 'vermilion-names 1 %s\n' "$id"
+  printf 'madder-names 1 %s\n' "$id"
   "$nm_tool" --defined-only --print-size --numeric-sort --demangle "$exe" | awk '
     function hex(s, i, v) {
       v = 0

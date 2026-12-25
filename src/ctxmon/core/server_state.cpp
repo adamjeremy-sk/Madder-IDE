@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 namespace {
 
@@ -264,4 +264,4 @@ StateView ServerState::update(const Snapshot& s, double now) {
     return v;
 }
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

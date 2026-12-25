@@ -14,13 +14,13 @@
 
 #include "ctxmon/core/server_api.h"
 
-using vermilion::ctxmon::json_depth_within;
-using vermilion::ctxmon::kMaxBodyBytes;
-using vermilion::ctxmon::kMaxJsonDepth;
-using vermilion::ctxmon::model_from_models;
-using vermilion::ctxmon::model_from_props;
-using vermilion::ctxmon::parse_slots;
-using vermilion::ctxmon::SlotInfo;
+using madder::ctxmon::json_depth_within;
+using madder::ctxmon::kMaxBodyBytes;
+using madder::ctxmon::kMaxJsonDepth;
+using madder::ctxmon::model_from_models;
+using madder::ctxmon::model_from_props;
+using madder::ctxmon::parse_slots;
+using madder::ctxmon::SlotInfo;
 
 namespace {
 

@@ -7,7 +7,7 @@
 
 #include "project/udisks_call.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -116,4 +116,4 @@ UdisksResult<bool> UdisksClient::lists(const std::string& object) const {
     return found != nullptr;
 }
 
-} // namespace vermilion
+} // namespace madder

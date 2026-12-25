@@ -4,7 +4,7 @@
 // with fake finders and enders: a Lock refused (or not answered) after a polite unmount, a lock
 // hurried when sleep comes while it runs, a step that does not answer, and the lock's own pool.
 
-#include "apps/vermilion-guard/secure_lock.h"
+#include "apps/madder-guard/secure_lock.h"
 
 #include <fcntl.h>
 #include <gtest/gtest.h>
@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-#include "apps/vermilion-guard/worker_task.h"
+#include "apps/madder-guard/worker_task.h"
 #include "lock_fixture.h"
 #include "project/guard_settings.h"
 #include "test_loop.h"
@@ -27,8 +27,8 @@ namespace {
 
 using guard_test::fake_scan;
 using guard_test::fake_user;
-using vermilion::SecureLockReport;
-using vermilion::SecureLockStage;
+using madder::SecureLockReport;
+using madder::SecureLockStage;
 using Strings = std::vector<std::string>;
 
 const std::string kBusy = "org.freedesktop.UDisks2.Error.DeviceBusy";
@@ -57,10 +57,10 @@ class SecureLockRefusalTest
 
 TEST_P(SecureLockRefusalTest, ALockRefusedAfterAPoliteUnmountWaitsTellsAndNeverSpins) {
     const std::string name = GetParam().first;
-    for (int i = 0; i < vermilion::kLockStarts + 3; ++i) {
+    for (int i = 0; i < madder::kLockStarts + 3; ++i) {
         fake_->fail_next("Encrypted.Lock", name.empty() ? kFailed : name, GetParam().second);
     }
-    vermilion::SecureLockServices udisks = services();
+    madder::SecureLockServices udisks = services();
     std::shared_ptr<std::function<void()>> late;
     if (name.empty()) {
         udisks.udisks = client_->with_timeout(150);
@@ -73,17 +73,16 @@ TEST_P(SecureLockRefusalTest, ALockRefusedAfterAPoliteUnmountWaitsTellsAndNeverS
         };
         fake_->before_next("Encrypted.Lock", *late);
     }
-    vermilion::SecureLock lock(request(), std::move(udisks), tools_->tools(),
-                               guard_test::kShortTimes);
+    madder::SecureLock lock(request(), std::move(udisks), tools_->tools(), guard_test::kShortTimes);
     const auto reports = run(lock, is_pending);
     ASSERT_FALSE(reports.empty());
     EXPECT_EQ(reports.back().stage, SecureLockStage::Pending);
     EXPECT_FALSE(reports.back().done);
-    EXPECT_NE(reports.back().causes & vermilion::kLockRefused, 0u);
+    EXPECT_NE(reports.back().causes & madder::kLockRefused, 0u);
     EXPECT_EQ(reports.back().message.rfind("Could not lock the encrypted project: ", 0), 0u)
         << reports.back().message;
     const std::size_t locks = calls_on(container_.loop).size();
-    EXPECT_LE(locks, static_cast<std::size_t>(vermilion::kLockStarts + 1));
+    EXPECT_LE(locks, static_cast<std::size_t>(madder::kLockStarts + 1));
     guard_test::iterate_for(300); // nothing ends, and unseen_retry_ms is long: no other Lock
     EXPECT_EQ(calls_on(container_.loop).size(), locks);
 }
@@ -100,7 +99,7 @@ INSTANTIATE_TEST_SUITE_P(
 // look again: what it knows of the unmount stands, so it waits (Pending) and never ends Failed, and
 // it locks once udisks answers (R3-1, R3-7's N1).
 TEST_F(SecureLockWaitTest, AnUnmountedDriveNeverEndsFailedWhileUdisksDoesNotAnswer) {
-    vermilion::SecureLockServices udisks = services();
+    madder::SecureLockServices udisks = services();
     udisks.udisks = client_->with_timeout(100);
     const auto go = std::make_shared<std::atomic<bool>>(false);
     fake_->fail_next("Encrypted.Lock", kFailed, "Error locking /dev/dm-0: Invalid argument");
@@ -109,9 +108,9 @@ TEST_F(SecureLockWaitTest, AnUnmountedDriveNeverEndsFailedWhileUdisksDoesNotAnsw
             g_usleep(1000);
         }
     });
-    vermilion::SecureLockTimes times = guard_test::kShortTimes;
+    madder::SecureLockTimes times = guard_test::kShortTimes;
     times.unseen_retry_ms = 100;
-    vermilion::SecureLock lock(request(), std::move(udisks), tools_->tools(), times);
+    madder::SecureLock lock(request(), std::move(udisks), tools_->tools(), times);
     const auto reports = run(lock, [](const SecureLockReport& report) {
         return is_pending(report) || report.stage == SecureLockStage::Failed;
     });
@@ -127,14 +126,14 @@ TEST_F(SecureLockWaitTest, AnUnmountedDriveNeverEndsFailedWhileUdisksDoesNotAnsw
 // start's second round) go as at sleep: no more rounds, the forced unmount, then the IDE's end,
 // and the sleep's grace for its looks.
 TEST_F(SecureLockWaitTest, AHurriedLockGoesAsAtSleepFromThen) {
-    const vermilion::DriveUsers stubborn = fake_scan({fake_user(4000002, "stubborn")});
+    const madder::DriveUsers stubborn = fake_scan({fake_user(4000002, "stubborn")});
     tools_->set_scans({stubborn});
     fake_->fail_next("Filesystem.Unmount", kBusy, "target is busy");
     StandIn ide;
     auto idle = request();
     idle.ide = ide_process(4000009, ide.fd, false);
     const auto lock = lock_of(idle);
-    vermilion::SecureLock* hurried = lock.get();
+    madder::SecureLock* hurried = lock.get();
     tools_->set_slow_endings([hurried] { hurried->hurry(); }); // sleep comes in the first ending
     std::size_t endings_when_pending = 0;
     run(*lock, [&](const SecureLockReport& report) {
@@ -142,12 +141,12 @@ TEST_F(SecureLockWaitTest, AHurriedLockGoesAsAtSleepFromThen) {
         return is_pending(report);
     });
     EXPECT_EQ(endings_when_pending, 2u); // one round at the start (begun idle), one at the look
-    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{vermilion::kSleepEndGraceMs});
+    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{madder::kSleepEndGraceMs});
     const Strings calls = calls_on(container_.cleartext);
     EXPECT_NE(std::find(calls.begin(), calls.end(), "Filesystem.Unmount force"), calls.end());
     ASSERT_GE(tools_->graces().size(), 2u);
-    EXPECT_EQ(tools_->graces()[0], vermilion::kEndGraceMs);
-    EXPECT_EQ(tools_->graces()[1], vermilion::kSleepEndGraceMs);
+    EXPECT_EQ(tools_->graces()[0], madder::kEndGraceMs);
+    EXPECT_EQ(tools_->graces()[1], madder::kSleepEndGraceMs);
 }
 
 // S3b-4: who ends an IDE that did not answer while it holds the drive, on each road on which a lock
@@ -155,8 +154,8 @@ TEST_F(SecureLockWaitTest, AHurriedLockGoesAsAtSleepFromThen) {
 class SilentIdeTest : public guard_test::LockTest {
 protected:
     // A lock for `reason` of an IDE that did not answer, its pidfd standing in.
-    vermilion::LockRequest silent(vermilion::LockReason reason) const {
-        vermilion::LockRequest made = request(reason);
+    madder::LockRequest silent(madder::LockReason reason) const {
+        madder::LockRequest made = request(reason);
         made.ide = ide_process(4000009, ide_.fd, false);
         return made;
     }
@@ -166,7 +165,7 @@ protected:
                              "Error locking /dev/dm-0: Device or resource busy");
         }
     }
-    bool locks(vermilion::SecureLock& lock) {
+    bool locks(madder::SecureLock& lock) {
         return guard_test::iterate_until([&lock] { return lock.report().locked; }, 10000);
     }
     StandIn ide_;
@@ -176,23 +175,23 @@ protected:
 TEST_F(SilentIdeTest, IsEndedAtSleepOnceTheDriveIsUnmountedByForce) {
     fake_->fail_next("Filesystem.Unmount", kBusy, "target is busy");
     std::size_t unmounts_before_its_end = 0;
-    vermilion::LockTools tools = tools_->tools();
+    madder::LockTools tools = tools_->tools();
     tools.end_ide = [&, end = tools.end_ide](int pidfd, int grace_ms) {
         unmounts_before_its_end = calls_on(container_.cleartext).size();
         return end(pidfd, grace_ms);
     };
-    vermilion::SecureLock lock(silent(vermilion::LockReason::Sleep), services(), tools,
-                               guard_test::kShortTimes);
+    madder::SecureLock lock(silent(madder::LockReason::Sleep), services(), tools,
+                            guard_test::kShortTimes);
     lock.start([](const SecureLockReport&) {});
     EXPECT_TRUE(locks(lock));
     EXPECT_EQ(unmounts_before_its_end, 2u);
-    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{vermilion::kSleepEndGraceMs});
+    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{madder::kSleepEndGraceMs});
 }
 
 // A lock that waits because the Lock stays busy, though the unmount went well: the first look with
 // no program to end ends the IDE, once, whatever the reason.
 TEST_F(SilentIdeTest, IsEndedByALockThatWaitsForTheDrive) {
-    for (const auto reason : {vermilion::LockReason::Idle, vermilion::LockReason::Shutdown}) {
+    for (const auto reason : {madder::LockReason::Idle, madder::LockReason::Shutdown}) {
         lock_is_busy(2);
         const auto lock = lock_of(silent(reason));
         const std::size_t before = tools_->ide_endings().size();
@@ -206,7 +205,7 @@ TEST_F(SilentIdeTest, IsEndedByALockThatWaitsForTheDrive) {
 // Its answer comes late, while the lock waits: it is spared.
 TEST_F(SilentIdeTest, IsSparedWhenItAnswersBeforeItIsEnded) {
     lock_is_busy(1000);
-    const auto asked = silent(vermilion::LockReason::Sleep);
+    const auto asked = silent(madder::LockReason::Sleep);
     const auto lock = lock_of(asked);
     asked.ide->spoke();
     run(*lock, is_pending);
@@ -217,7 +216,7 @@ TEST_F(SilentIdeTest, IsSparedWhenItAnswersBeforeItIsEnded) {
 // udisks away is no drive that is held: the IDE is not ended for it.
 TEST_F(SilentIdeTest, IsNotEndedBecauseUdisksIsAway) {
     fake_->before_next("Filesystem.Unmount", [this] { fake_->drop_name(); }); // answered, then away
-    const auto lock = lock_of(silent(vermilion::LockReason::Idle));
+    const auto lock = lock_of(silent(madder::LockReason::Idle));
     ASSERT_TRUE(is_pending(run(*lock, is_pending).back()));
     guard_test::iterate_for(300);
     EXPECT_TRUE(tools_->ide_endings().empty());
@@ -228,8 +227,8 @@ TEST_F(SilentIdeTest, IsNotEndedBecauseUdisksIsAway) {
 TEST_F(SilentIdeTest, OneThatLeftHasAWhileToLetGo) {
     fake_->fail_next("Filesystem.Unmount", kBusy, "target is busy");
     lock_is_busy(2);
-    auto left = silent(vermilion::LockReason::Idle);
-    vermilion::SecureLock lock(left, services(), tools_->tools(), guard_test::kShortTimes);
+    auto left = silent(madder::LockReason::Idle);
+    madder::SecureLock lock(left, services(), tools_->tools(), guard_test::kShortTimes);
     const gint64 start = g_get_monotonic_time();
     left.ide->left(); // 500 ms from now
     gint64 ended = 0;
@@ -251,7 +250,7 @@ TEST_F(SecureLockWaitTest, LocksWhileEveryOtherWorkerIsHeld) {
     const auto ended = std::make_shared<int>(0);
     constexpr int kHeld = 64;
     for (int i = 0; i < kHeld; ++i) {
-        vermilion::run_on_worker(
+        madder::run_on_worker(
             [release] {
                 while (!*release) {
                     g_usleep(1000);
@@ -274,9 +273,9 @@ TEST_F(SecureLockWaitTest, TheStartsAfterARefusalAreSpacedOut) {
     for (int i = 0; i < 2; ++i) {
         fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.NotAuthorized", "no");
     }
-    vermilion::SecureLockTimes times = guard_test::kShortTimes;
+    madder::SecureLockTimes times = guard_test::kShortTimes;
     times.watch_ms = 300;
-    vermilion::SecureLock lock(request(), services(), tools_->tools(), times);
+    madder::SecureLock lock(request(), services(), tools_->tools(), times);
     const gint64 start = g_get_monotonic_time();
     run(lock, [](const SecureLockReport& report) { return report.locked; });
     EXPECT_TRUE(lock.report().locked);
@@ -293,11 +292,10 @@ TEST_F(SecureLockWaitTest, ADriveFoundUnmountedByTheSecondLookHasItsHoldersEnded
         fake_->fail_next("Encrypted.Lock", kFailed,
                          "Error locking /dev/dm-0: Device or resource busy");
     }
-    vermilion::SecureLockServices udisks = services();
+    madder::SecureLockServices udisks = services();
     udisks.udisks = client_->with_timeout(500);
     hold_udisks();
-    vermilion::SecureLock lock(request(), std::move(udisks), tools_->tools(),
-                               guard_test::kShortTimes);
+    madder::SecureLock lock(request(), std::move(udisks), tools_->tools(), guard_test::kShortTimes);
     lock.start([](const SecureLockReport&) {});
     guard_test::iterate_for(600); // the first look has timed out
     release_udisks();
@@ -308,17 +306,17 @@ TEST_F(SecureLockWaitTest, ADriveFoundUnmountedByTheSecondLookHasItsHoldersEnded
 // A start that takes long because it ends programs, each with its grace, is not silent: nothing is
 // told of a drive that does not answer (R3-10).
 TEST_F(SecureLockWaitTest, EndingProgramsForLongIsNotSilence) {
-    const vermilion::DriveUsers stubborn = fake_scan({fake_user(4000002, "stubborn")});
+    const madder::DriveUsers stubborn = fake_scan({fake_user(4000002, "stubborn")});
     tools_->set_scans({stubborn, stubborn, stubborn, stubborn, stubborn, stubborn, fake_scan({})});
-    vermilion::LockTools tools = tools_->tools();
-    tools.end_users = [](const std::vector<vermilion::DriveUser>&, int) {
+    madder::LockTools tools = tools_->tools();
+    tools.end_users = [](const std::vector<madder::DriveUser>&, int) {
         g_usleep(400 * 1000);
-        return vermilion::EndReport{};
+        return madder::EndReport{};
     };
-    vermilion::SecureLockTimes times = guard_test::kShortTimes;
+    madder::SecureLockTimes times = guard_test::kShortTimes;
     times.rounds = 6;
     times.step_watch_ms = 1800; // less than the start's 2.4 s, far more than one ending
-    vermilion::SecureLock lock(request(), services(), tools, times);
+    madder::SecureLock lock(request(), services(), tools, times);
     for (const SecureLockReport& report : run(lock)) {
         EXPECT_NE(report.stage, SecureLockStage::Pending) << report.message;
     }
@@ -329,7 +327,7 @@ TEST_F(SecureLockWaitTest, EndingProgramsForLongIsNotSilence) {
 // above it, is renamed and udisks shows the new name: it still locks the drive, and never tells it
 // locked because the name is gone (R3-6).
 TEST_F(SecureLockWaitTest, AWaitingLockOfARenamedContainerLocksIt) {
-    auto found = request(vermilion::LockReason::LoginCheck);
+    auto found = request(madder::LockReason::LoginCheck);
     found.container.device = found.container.inode = 0; // as the login check gives it
     tools_->set_scans({fake_scan({fake_user(4000003, "gnome-shell")})});
     fake_->fail_next("Filesystem.Unmount", kBusy, "target is busy");
@@ -346,14 +344,14 @@ TEST_F(SecureLockWaitTest, AWaitingLockOfARenamedContainerLocksIt) {
 // share that is gone) is told after step_watch_ms: Pending, "does not answer"; its result is still
 // taken when it comes (R2-7).
 TEST_F(SecureLockWaitTest, TellsTheIdeWhenAStepDoesNotAnswerAndGoesOnWhenItDoes) {
-    vermilion::SecureLockTimes times = guard_test::kShortTimes;
+    madder::SecureLockTimes times = guard_test::kShortTimes;
     times.step_watch_ms = 200;
     hold_udisks();
-    vermilion::SecureLock lock(request(), services(), tools_->tools(), times);
+    madder::SecureLock lock(request(), services(), tools_->tools(), times);
     const auto waiting = run(lock, is_pending);
     ASSERT_FALSE(waiting.empty());
     EXPECT_EQ(waiting.back().stage, SecureLockStage::Pending);
-    EXPECT_NE(waiting.back().causes & vermilion::kHeldSilent, 0u);
+    EXPECT_NE(waiting.back().causes & madder::kHeldSilent, 0u);
     EXPECT_NE(waiting.back().message.find("the encrypted project's drive does not answer"),
               std::string::npos)
         << waiting.back().message;

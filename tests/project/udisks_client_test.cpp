@@ -30,9 +30,9 @@ using fake_udisks::bytes_of;
 using fake_udisks::FakeUdisks;
 using fake_udisks::kBlocks;
 using fake_udisks::kPassphrase;
-using vermilion::UdisksClient;
-using vermilion::UdisksFailure;
-using vermilion::UdisksResult;
+using madder::UdisksClient;
+using madder::UdisksFailure;
+using madder::UdisksResult;
 
 const std::string kLoop = kBlocks + "loop0";
 const std::string kClear = kBlocks + "dm_2d0";
@@ -156,13 +156,13 @@ TEST_F(UdisksClientTest, AnAttachThatIsRefusedOutrightIsNotAskedAgain) {
 TEST(DbusDebug, TheValuesThatPrintAMessageAreTold) {
     for (const char* prints : {"message", "MESSAGE", "payload", "all", "call:message",
                                "call,payload", "all,message", "all,payload"}) {
-        EXPECT_TRUE(vermilion::dbus_debug_prints_messages(prints)) << prints;
+        EXPECT_TRUE(madder::dbus_debug_prints_messages(prints)) << prints;
     }
     for (const char* quiet :
          {"call", "signal,return,emission", "all,message,payload", "help", "", "messages"}) {
-        EXPECT_FALSE(vermilion::dbus_debug_prints_messages(quiet)) << quiet;
+        EXPECT_FALSE(madder::dbus_debug_prints_messages(quiet)) << quiet;
     }
-    EXPECT_FALSE(vermilion::dbus_debug_prints_messages(nullptr));
+    EXPECT_FALSE(madder::dbus_debug_prints_messages(nullptr));
 }
 
 TEST_F(UdisksClientTest, TheFakeDetachesLoopsAsTheLabFoundUdisksDoes) {
@@ -215,9 +215,9 @@ TEST_F(UdisksClientTest, PropertiesAndLookupsAreRead) {
     EXPECT_EQ(value_of(client_->cleartext_of(kLoop)), kClear);
     EXPECT_EQ(value_of(client_->cleartext_of(again)), std::nullopt);
     // The fake refuses to lock a mounted device, as udisks does (Failed, the device "busy").
-    const vermilion::UdisksStatus locked = client_->lock(kLoop);
+    const madder::UdisksStatus locked = client_->lock(kLoop);
     EXPECT_EQ(locked.error().failure, UdisksFailure::Busy);
-    EXPECT_EQ(locked.error().reason, vermilion::kUdisksBusyReason);
+    EXPECT_EQ(locked.error().reason, madder::kUdisksBusyReason);
     ASSERT_TRUE(client_->unmount(kClear).is_ok());
     ASSERT_TRUE(client_->lock(kLoop).is_ok());
     EXPECT_EQ(value_of(client_->cleartext_of(kLoop)), std::nullopt);
@@ -254,14 +254,14 @@ TEST_F(UdisksClientTest, ByteStringsMustEndInTheirOneNul) {
             EXPECT_EQ(value_of(client_->loops_with_backing_file(*path)),
                       std::vector<std::string>{kLoop});
         } else {
-            EXPECT_EQ(backing.error().reason, vermilion::kUdisksAnswerReason);
-            EXPECT_EQ(device.error().reason, vermilion::kUdisksAnswerReason);
-            EXPECT_EQ(mounted.error().reason, vermilion::kUdisksAnswerReason);
+            EXPECT_EQ(backing.error().reason, madder::kUdisksAnswerReason);
+            EXPECT_EQ(device.error().reason, madder::kUdisksAnswerReason);
+            EXPECT_EQ(mounted.error().reason, madder::kUdisksAnswerReason);
             EXPECT_TRUE(value_of(client_->loops_with_backing_file("/home/a/c.madder")).empty());
         }
     }
     fake_->set_property(kClear, "Block", "IdType", g_variant_new_uint32(4));
-    EXPECT_EQ(client_->id_type(kClear).error().reason, vermilion::kUdisksAnswerReason);
+    EXPECT_EQ(client_->id_type(kClear).error().reason, madder::kUdisksAnswerReason);
 }
 
 TEST_F(UdisksClientTest, UdisksErrorsAreSortedAndNeverRepeatThePassword) {
@@ -277,21 +277,21 @@ TEST_F(UdisksClientTest, UdisksErrorsAreSortedAndNeverRepeatThePassword) {
     const std::string unlock = "udisks' Unlock failed";
     const std::vector<Case> cases = {
         {kFailed, "Error unlocking /dev/loop0: Failed to activate device: Incorrect passphrase.",
-         UdisksFailure::WrongPassword, vermilion::kLuksWrongKeyReason},
+         UdisksFailure::WrongPassword, madder::kLuksWrongKeyReason},
         {kFailed, "No key available to unlock device /dev/loop0", UdisksFailure::WrongPassword,
-         vermilion::kLuksWrongKeyReason},
+         madder::kLuksWrongKeyReason},
         {udisks + "NotAuthorized", "Not authorized to perform operation",
-         UdisksFailure::NotAuthorized, vermilion::kUdisksNotAuthorizedReason},
+         UdisksFailure::NotAuthorized, madder::kUdisksNotAuthorizedReason},
         {udisks + "NotAuthorizedCanObtain", "Not authorized to perform operation",
-         UdisksFailure::NotAuthorized, vermilion::kUdisksNotAuthorizedReason},
+         UdisksFailure::NotAuthorized, madder::kUdisksNotAuthorizedReason},
         {udisks + "NotAuthorizedDismissed", "Dismissed", UdisksFailure::NotAuthorized,
-         vermilion::kUdisksDismissedReason},
+         madder::kUdisksDismissedReason},
         {udisks + "DeviceBusy", "Error unmounting /dev/dm-0: target is busy", UdisksFailure::Busy,
-         vermilion::kUdisksBusyReason},
+         madder::kUdisksBusyReason},
         {"org.freedesktop.DBus.Error.NameHasNoOwner", "No owner", UdisksFailure::NoUdisks,
-         vermilion::kNoUdisksReason},
+         madder::kNoUdisksReason},
         {"org.freedesktop.DBus.Error.Spawn.ServiceNotFound", "Not found", UdisksFailure::NoUdisks,
-         vermilion::kNoUdisksReason},
+         madder::kNoUdisksReason},
         {kFailed, busy, UdisksFailure::Other, unlock + ": " + busy},
         {udisks + "Cancelled", "Incorrect passphrase", UdisksFailure::Other,
          unlock + ": Incorrect passphrase"},
@@ -316,9 +316,9 @@ TEST_F(UdisksClientTest, APasswordThatIsNotTextIsRefusedBeforeAnyCall) {
     ASSERT_TRUE(client_->loop_setup(fd_).is_ok());
     for (const std::string& bad :
          {std::string("\xff\xfe is not UTF-8"), std::string("a NUL\0 inside it", 16)}) {
-        EXPECT_EQ(client_->unlock(kLoop, bad).error().reason, vermilion::kUdisksTextReason);
+        EXPECT_EQ(client_->unlock(kLoop, bad).error().reason, madder::kUdisksTextReason);
         EXPECT_EQ(client_->resize_encrypted(kLoop, 0, bad).error().reason,
-                  vermilion::kUdisksTextReason);
+                  madder::kUdisksTextReason);
     }
     EXPECT_EQ(fake_->calls().size(), 1u);
 }
@@ -327,7 +327,7 @@ TEST_F(UdisksClientTest, WithoutUdisksEveryCallSaysSo) {
     fake_->drop_name();
     const auto attached = client_->loop_setup(fd_);
     EXPECT_EQ(attached.error().failure, UdisksFailure::NoUdisks);
-    EXPECT_EQ(attached.error().reason, vermilion::kNoUdisksReason);
+    EXPECT_EQ(attached.error().reason, madder::kNoUdisksReason);
     EXPECT_EQ(client_->id_type(kLoop).error().failure, UdisksFailure::NoUdisks);
     EXPECT_EQ(client_->loops_with_backing_file("/a.madder").error().failure,
               UdisksFailure::NoUdisks);
@@ -350,10 +350,10 @@ TEST_F(UdisksClientTest, TheSystemBusIsReachedOnlyAtItsFixedPlaces) {
         g_unsetenv("DBUS_SYSTEM_BUS_ADDRESS");
     }
     EXPECT_EQ(none.error().failure, UdisksFailure::NoUdisks);
-    EXPECT_EQ(none.error().reason, vermilion::kNoUdisksReason);
+    EXPECT_EQ(none.error().reason, madder::kNoUdisksReason);
     ASSERT_TRUE(found.is_ok());
     EXPECT_EQ(value_of(found.value().loop_setup(fd_)), kLoop);
-    EXPECT_EQ(vermilion::kSystemBusSockets,
+    EXPECT_EQ(madder::kSystemBusSockets,
               (std::vector<std::string>{"/run/dbus/system_bus_socket",
                                         "/var/run/dbus/system_bus_socket"}));
 }

@@ -18,7 +18,7 @@
 
 #include "project/luks_json.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -84,7 +84,7 @@ std::string checksum_of(std::string_view copy) {
     return digest;
 }
 
-// Why the copy at `offset` is not a sound copy of Vermilion's layout; empty when it is one.
+// Why the copy at `offset` is not a sound copy of Madder's layout; empty when it is one.
 std::string copy_fault(std::string_view copy, std::uint64_t offset) {
     const bool first = offset == 0;
     const bool magic = field(copy, kMagic) == (first ? kFirstMagic : kSecondMagic);
@@ -93,7 +93,7 @@ std::string copy_fault(std::string_view copy, std::uint64_t offset) {
     }
     if (big_endian(field(copy, kHeaderSize)) != kLuksCopyBytes ||
         big_endian(field(copy, kHeaderOffset)) != offset) {
-        return luks_not_ours_reason("a header layout Vermilion does not make");
+        return luks_not_ours_reason("a header layout Madder does not make");
     }
     if (!holds_text(field(copy, kChecksumAlgorithm), "sha256")) {
         return luks_not_ours_reason("a checksum other than SHA-256");
@@ -136,7 +136,7 @@ bool is_lower_uuid(std::string_view bytes) {
     return is_zero(bytes.substr(kUuidCharacters));
 }
 
-// Why the first copy's own fields are not Vermilion's; empty when they are.
+// Why the first copy's own fields are not Madder's; empty when they are.
 std::string field_fault(std::string_view copy) {
     if (!is_zero(field(copy, kLabel))) {
         return luks_not_ours_reason("a LUKS label");
@@ -145,7 +145,7 @@ std::string field_fault(std::string_view copy) {
         return luks_not_ours_reason("a subsystem");
     }
     if (!is_lower_uuid(field(copy, kUuid))) {
-        return luks_not_ours_reason("a UUID Vermilion does not make");
+        return luks_not_ours_reason("a UUID Madder does not make");
     }
     if (!is_zero(field(copy, kPadding)) || !is_zero(field(copy, kPaddingAfter))) {
         return luks_not_ours_reason("data in its padding");
@@ -156,11 +156,11 @@ std::string field_fault(std::string_view copy) {
 } // namespace
 
 std::string luks_weaker_reason(int slot) {
-    return "its key slot " + std::to_string(slot) + " is weaker than Vermilion's own";
+    return "its key slot " + std::to_string(slot) + " is weaker than Madder's own";
 }
 
 std::string luks_not_ours_reason(std::string_view what) {
-    return "it was not made by Vermilion or is damaged (" + std::string(what) + ")";
+    return "it was not made by Madder or is damaged (" + std::string(what) + ")";
 }
 
 Result<LuksHeader> check_luks_header(std::string_view bytes, const LuksFloor& floor,
@@ -249,4 +249,4 @@ std::string luks_fingerprint(std::string_view bytes) {
     return hex;
 }
 
-} // namespace vermilion
+} // namespace madder

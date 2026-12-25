@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-#include "apps/vermilion-guard/worker_task.h"
+#include "apps/madder-guard/worker_task.h"
 #include "service_fixture.h"
 #include "test_loop.h"
 
@@ -24,15 +24,15 @@ class ServiceLocksTest : public ServiceTest {
 protected:
     // Sends ContainerOpened for `container` from the IDE's connection `times` times, asking for no
     // answer, then once more: that one's error, or "" when it was taken.
-    std::string open_from_ide(const vermilion::GuardContainer& container, int times) {
-        vermilion::GuardCall call;
-        call.method = vermilion::GuardMethod::ContainerOpened;
+    std::string open_from_ide(const madder::GuardContainer& container, int times) {
+        madder::GuardCall call;
+        call.method = madder::GuardMethod::ContainerOpened;
         call.id = client_->id();
         call.container = container;
-        const vermilion::GuardVariant arguments = vermilion::guard_call_arguments(call);
+        const madder::GuardVariant arguments = madder::guard_call_arguments(call);
         for (int i = 0; i < times; ++i) {
-            g_dbus_connection_call(ide_bus_, vermilion::kGuardBusName, vermilion::kGuardObjectPath,
-                                   vermilion::kGuardInterface, "ContainerOpened", arguments.get(),
+            g_dbus_connection_call(ide_bus_, madder::kGuardBusName, madder::kGuardObjectPath,
+                                   madder::kGuardInterface, "ContainerOpened", arguments.get(),
                                    nullptr, G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr, nullptr);
         }
         struct Outcome {
@@ -40,9 +40,8 @@ protected:
             std::string error;
         } outcome;
         g_dbus_connection_call(
-            ide_bus_, vermilion::kGuardBusName, vermilion::kGuardObjectPath,
-            vermilion::kGuardInterface, "ContainerOpened", arguments.get(), nullptr,
-            G_DBUS_CALL_FLAGS_NONE, 10000, nullptr,
+            ide_bus_, madder::kGuardBusName, madder::kGuardObjectPath, madder::kGuardInterface,
+            "ContainerOpened", arguments.get(), nullptr, G_DBUS_CALL_FLAGS_NONE, 10000, nullptr,
             [](GObject* source, GAsyncResult* result, gpointer data) {
                 auto* outcome = static_cast<Outcome*>(data);
                 g_autoptr(GError) error = nullptr;
@@ -66,8 +65,8 @@ protected:
         return loop;
     }
     // A container the IDE says it opened, which udisks does not show.
-    vermilion::GuardContainer bogus() const {
-        vermilion::GuardContainer made = container_;
+    madder::GuardContainer bogus() const {
+        madder::GuardContainer made = container_;
         made.digits = "11112222";
         made.file = at("11112222.madder");
         return made;
@@ -130,12 +129,12 @@ TEST_F(ServiceLocksTest, TellsALockOnce) {
 
 // A cleaning's words that come after the lock was told are told in another Locked(true).
 TEST_F(ServiceLocksTest, TellsTheCleaningsWordsInAnotherLocked) {
-    tools_->set_clean_message(vermilion::kRecentNotCleanedMessage);
+    tools_->set_clean_message(madder::kRecentNotCleanedMessage);
     start_service();
     start_ide();
     open_container();
     ASSERT_TRUE(
-        wait_for(std::string("locked 0f3a7c1e yes ") + vermilion::kRecentNotCleanedMessage, 10000));
+        wait_for(std::string("locked 0f3a7c1e yes ") + madder::kRecentNotCleanedMessage, 10000));
     // The first, with no words, as soon as it was locked.
     EXPECT_NE(std::find(log_.begin(), log_.end(), "locked 0f3a7c1e yes "), log_.end());
 }
@@ -147,13 +146,12 @@ TEST_F(ServiceLocksTest, ACleaningsLateWordsNeverSayThatAProjectOpenAgainIsLocke
     setup_.times.schedule_speed = 40; // 5 lock minutes in 7.5 s: no other idle lock meanwhile
     const auto go = std::make_shared<std::atomic<bool>>(false);
     const auto cleaned = std::make_shared<std::atomic<int>>(0);
-    setup_.tools.clean = [go, cleaned](const vermilion::TraceWork&, const vermilion::SystemdUser*,
-                                       int) {
+    setup_.tools.clean = [go, cleaned](const madder::TraceWork&, const madder::SystemdUser*, int) {
         while (!*go) {
             g_usleep(1000);
         }
         ++*cleaned;
-        return vermilion::TraceReport{0, vermilion::kRecentNotCleanedMessage};
+        return madder::TraceReport{0, madder::kRecentNotCleanedMessage};
     };
     start_service();
     start_ide();
@@ -271,7 +269,7 @@ TEST_F(ServiceLocksTest, ARegistrationsChecksWaitOneAtATimeAtMostSixteen) {
     EXPECT_EQ(open_from_ide(bogus(), 20),
               "Refused the guard's call ContainerOpened: 16 encrypted projects are open in this "
               "IDE, the most there may be");
-    EXPECT_EQ(service_->opening(), vermilion::kMostContainersOfAnIde - 1);
+    EXPECT_EQ(service_->opening(), madder::kMostContainersOfAnIde - 1);
     release_udisks();
     EXPECT_TRUE(iterate_until([this] { return service_->opening() == 0; }, 10000));
 }
@@ -311,7 +309,7 @@ TEST_F(ServiceLocksTest, TheLoginCheckLeavesAContainerWhoseOpeningIsBeingChecked
     const auto ended = std::make_shared<int>(0);
     constexpr int kHeld = 64;
     for (int i = 0; i < kHeld; ++i) {
-        vermilion::run_on_worker(
+        madder::run_on_worker(
             [release] {
                 while (!*release) {
                     g_usleep(1000);
@@ -334,7 +332,7 @@ TEST_F(ServiceLocksTest, TheLoginCheckLeavesAContainerWhoseOpeningIsBeingChecked
 // with nobody told.
 
 // An IDE that missed its deadline is ended through its pidfd when the drive stays busy once the
-// programs Vermilion can see have ended (M01).
+// programs Madder can see have ended (M01).
 TEST_F(ServiceLocksTest, EndsAnIdeThatDidNotAnswerWhileItsDriveStaysBusy) {
     setup_.times.login_grace_ms = 60000;
     answer_ = false;
@@ -343,7 +341,7 @@ TEST_F(ServiceLocksTest, EndsAnIdeThatDidNotAnswerWhileItsDriveStaysBusy) {
     start_ide();
     open_container();
     ASSERT_TRUE(wait_for("locked 0f3a7c1e yes", 10000));
-    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{vermilion::kEndGraceMs});
+    EXPECT_EQ(tools_->ide_endings(), std::vector<int>{madder::kEndGraceMs});
 }
 
 // Sleep's LockNow waits sleep_answer_ms, not answer_ms (M14).
@@ -398,7 +396,7 @@ TEST_F(ServiceLocksTest, LocksWhatAnIdeHadOpenWhenItUnregisters) {
 // for another lock (M05).
 TEST_F(ServiceLocksTest, AFailedLockIsTriedAgainAtTheNextIdleTime) {
     setup_.times.login_grace_ms = 60000;
-    for (int i = 0; i < vermilion::kLockStarts; ++i) {
+    for (int i = 0; i < madder::kLockStarts; ++i) {
         fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.NotAuthorized", "no");
     }
     start_service();

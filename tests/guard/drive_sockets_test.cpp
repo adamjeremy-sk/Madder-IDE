@@ -3,7 +3,7 @@
 // Tests of bound_sockets(): sockets this test binds found by the device of their file, also once
 // the file is removed, and only for that device.
 
-#include "apps/vermilion-guard/drive_sockets.h"
+#include "apps/madder-guard/drive_sockets.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -21,8 +21,8 @@
 
 namespace {
 
-using vermilion::bound_sockets;
-using vermilion::GuardFd;
+using madder::bound_sockets;
+using madder::GuardFd;
 
 class DriveSocketsTest : public guard_test::ChildrenTest {
 protected:
@@ -72,7 +72,7 @@ TEST_F(DriveSocketsTest, NamesTheDeviceOfEachSocketsFile) {
     }
     // A folder of the temporary folder, which is often on a disk: a device with a major number
     // other than 0, which the kernel gives in a form of its own.
-    std::string other = std::string(g_get_tmp_dir()) + "/vermilion-sockets-XXXXXX";
+    std::string other = std::string(g_get_tmp_dir()) + "/madder-sockets-XXXXXX";
     ASSERT_NE(g_mkdtemp(other.data()), nullptr);
     struct stat folder {};
     ASSERT_EQ(::stat(other.c_str(), &folder), 0);

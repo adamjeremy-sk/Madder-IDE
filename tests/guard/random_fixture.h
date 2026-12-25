@@ -33,7 +33,7 @@ private:
 
     // A project as the test knows it.
     struct Project {
-        vermilion::GuardContainer container;
+        madder::GuardContainer container;
         int fd = -1;
         dev_t number = 0;      // of its cleartext device, which the fake never gives twice
         Who who = Who::Nobody; // the IDE that opened it and told the guard

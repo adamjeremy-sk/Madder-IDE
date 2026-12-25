@@ -11,12 +11,12 @@
 #include <array>
 #include <utility>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
 constexpr std::string_view kPartSuffix = ".part";
-constexpr std::string_view kFsUuidSeed = "vermilion-fs ";
+constexpr std::string_view kFsUuidSeed = "madder-fs ";
 
 constexpr char kHex[] = "0123456789abcdef";
 constexpr std::size_t kUuidBytes = 16;
@@ -48,7 +48,7 @@ std::string version_4_text(std::array<unsigned char, kUuidBytes> bytes) {
 
 } // namespace
 
-Result<std::string> make_container_uuid(const KeySources& sources) {
+Result<std::string> make_container_uuid(const vermilion::KeySources& sources) {
     std::array<unsigned char, kUuidBytes> bytes{};
     const bool got = (sources.kernel != nullptr && sources.kernel(bytes.data(), bytes.size())) ||
                      (sources.device != nullptr && sources.device(bytes.data(), bytes.size()));
@@ -122,4 +122,4 @@ bool is_container_part_name(std::string_view name) {
            is_container_file_name(name.substr(1, name.size() - 1 - kPartSuffix.size()));
 }
 
-} // namespace vermilion
+} // namespace madder

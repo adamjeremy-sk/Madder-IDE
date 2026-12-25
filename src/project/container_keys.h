@@ -14,14 +14,14 @@
 #include <string_view>
 
 #include "core/hash_key.h"
-#include "core/result.h"
 #include "project/container_open.h"
 #include "project/container_session.h"
 #include "project/luks_commands.h"
 #include "project/luks_header.h"
 #include "project/luks_tool.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // The stages of a change of the keys (change_password()), as the tests' cut points name them.
 enum class KeyStage {
@@ -38,12 +38,12 @@ using KeyCut = std::function<bool(KeyStage stage, std::uint64_t written)>;
 
 // What making a container and changing its keys need beyond an open's rules: the cost of its key
 // slots (the floor must match it), cryptsetup, and where the random bytes of its UUID and recovery
-// key come from. The defaults are Vermilion's own; the tests give a cheap cost and floor, their own
+// key come from. The defaults are Madder's own; the tests give a cheap cost and floor, their own
 // cryptsetup or none, bytes they know, and cut points.
 struct KeyRules : OpenRules {
     ContainerCost cost = kContainerCost;
     std::function<Result<LuksTool>()> find_tool = [] { return LuksTool::find(); };
-    KeySources sources = system_key_sources();
+    vermilion::KeySources sources = vermilion::system_key_sources();
     KeyCut cut; // empty: no cut point
 };
 
@@ -85,7 +85,7 @@ Result<std::string> read_checked_header(int fd, const LuksFloor& floor, LuksSlot
 //    a. the container's header area (kHeaderAreaBytes) read through the descriptor, its start
 //       the header the session keeps (kHeaderChangedReason), written to the header backup's part
 //       file (HeaderBackupPart; kBackupNotWrittenReason with the system's reason, so a container
-//       whose folder Vermilion cannot write keeps its keys);
+//       whose folder Madder cannot write keeps its keys);
 //    b. the command run on the part file's descriptor: WrongKey when `old_password` does not
 //       open that slot;
 //    c. the part's header read and checked (both slots, rules.floor, the session's UUID);
@@ -111,4 +111,4 @@ ChangeOutcome change_password(ContainerSession& session, std::string_view old_pa
 ChangeOutcome reset_password(ContainerSession& session, std::string_view recovery_key,
                              std::string_view new_password, const KeyRules& rules);
 
-} // namespace vermilion
+} // namespace madder

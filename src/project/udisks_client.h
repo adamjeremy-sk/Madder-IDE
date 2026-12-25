@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The udisks calls that attach, unlock, mount, grow, close and find an encrypted project's
-// container, made on a D-Bus connection, with udisks' errors sorted into the few Vermilion tells
+// container, made on a D-Bus connection, with udisks' errors sorted into the few Madder tells
 // apart.
 
 #pragma once
@@ -18,11 +18,11 @@
 #include <utility>
 #include <vector>
 
-#include "core/result.h"
+#include "project/result.h"
 
 typedef struct _GDBusConnection GDBusConnection;
 
-namespace vermilion {
+namespace madder {
 
 // A connection to the bus, and how long a call on it may wait for its answer.
 struct UdisksBus {
@@ -30,7 +30,7 @@ struct UdisksBus {
     int timeout_ms = 0;
 };
 
-// How long a call may take before Vermilion stops waiting (Unlock runs argon2id at 1 GiB).
+// How long a call may take before Madder stops waiting (Unlock runs argon2id at 1 GiB).
 inline constexpr int kUdisksTimeoutMs = 120000;
 // A call that waits for udisks' answer however long it takes (GDBus's G_MAXINT).
 inline constexpr int kUdisksNoTimeout = std::numeric_limits<int>::max();
@@ -42,7 +42,7 @@ inline constexpr int kUdisksQuestionMs = 300000;
 inline const std::vector<std::string> kSystemBusSockets = {"/run/dbus/system_bus_socket",
                                                            "/var/run/dbus/system_bus_socket"};
 
-// The kinds of failure Vermilion tells apart, each with its REASON of "Could not open PATH: REASON"
+// The kinds of failure Madder tells apart, each with its REASON of "Could not open PATH: REASON"
 // (or make, lock, grow).
 enum class UdisksFailure {
     WrongPassword, // udisks' Failed saying "Incorrect passphrase" or "No key available":
@@ -64,7 +64,7 @@ inline constexpr const char* kNoUdisksReason =
     "encrypted projects need udisks, which is not running on this system";
 inline constexpr const char* kUdisksTimedOutReason = "udisks did not answer in time";
 // An answer of the wrong type, or a byte string that is not one path.
-inline constexpr const char* kUdisksAnswerReason = "udisks gave an answer Vermilion cannot read";
+inline constexpr const char* kUdisksAnswerReason = "udisks gave an answer Madder cannot read";
 // A password that is not UTF-8 without a NUL, which no D-Bus string can carry (Other).
 inline constexpr const char* kUdisksTextReason = "the password is not valid UTF-8 text";
 
@@ -73,7 +73,7 @@ inline constexpr const char* kUdisksTextReason = "the password is not valid UTF-
 // without it helps.
 inline constexpr const char* kDbusDebugReason =
     "G_DBUS_DEBUG is set to print D-Bus messages, which would print the password; start "
-    "Vermilion without it";
+    "Madder without it";
 
 // Whether G_DBUS_DEBUG's `value` (null when it is not set) makes GDBus print the messages it
 // sends, read as GLib reads it: "message", "payload" or "all", in any case, alone or among
@@ -166,7 +166,7 @@ public:
     // (before Unlock), it goes at once (24.04, 26.04, 26.10).
     UdisksStatus set_autoclear(const std::string& loop, bool value) const;
     // Makes an ext4 file system on `block`, labelled `label`, with the UUID `uuid` (mkfs.ext4 -U;
-    // Vermilion gives one derived from the container's, by which gvfs names its notes of the
+    // Madder gives one derived from the container's, by which gvfs names its notes of the
     // drive's files), its root folder owned by the caller.
     UdisksStatus format_ext4(const std::string& block, const std::string& label,
                              const std::string& uuid) const;
@@ -194,12 +194,12 @@ public:
     // The loop objects whose backing file is `path` (as the kernel gives it: links resolved), from
     // all of udisks' objects at once. A loop whose BackingFile is not one path is not counted.
     UdisksResult<std::vector<std::string>> loops_with_backing_file(const std::string& path) const;
-    // The unlocked containers of Vermilion's whose digits are `digits`, whatever their files are
+    // The unlocked containers of Madder's whose digits are `digits`, whatever their files are
     // called now: each block whose IdUUID, the LUKS UUID, begins with them, with a cleartext device
     // whose IdUUID is container_fs_uuid() of it.
     UdisksResult<std::vector<std::string>> unlocked_containers(const std::string& digits) const;
     // Whether the encrypted device `encrypted`, unlocked as `cleartext`, is a container of
-    // Vermilion's, by that pair of UUIDs, which no rename changes: its LUKS UUID; empty when not.
+    // Madder's, by that pair of UUIDs, which no rename changes: its LUKS UUID; empty when not.
     UdisksResult<std::string> container_uuid(const std::string& encrypted,
                                              const std::string& cleartext) const;
     // The cleartext object of the unlocked `encrypted` device; nothing while it is locked.
@@ -231,4 +231,4 @@ private:
     int timeout_ms_ = kUdisksTimeoutMs;
 };
 
-} // namespace vermilion
+} // namespace madder

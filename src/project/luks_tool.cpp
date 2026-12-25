@@ -13,7 +13,7 @@
 #include <cerrno>
 #include <climits>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -156,4 +156,4 @@ LuksRun LuksTool::run(const std::vector<std::string>& arguments, int container_f
                   (line.empty() ? "" : ": " + line));
 }
 
-} // namespace vermilion
+} // namespace madder

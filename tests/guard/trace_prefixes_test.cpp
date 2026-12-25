@@ -4,7 +4,7 @@
 // points of the login check, and URIs under them or not, through links only where links into a
 // drive live.
 
-#include "apps/vermilion-guard/trace_prefixes.h"
+#include "apps/madder-guard/trace_prefixes.h"
 
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -17,9 +17,9 @@
 
 namespace {
 
-using vermilion::drive_mount_points;
-using vermilion::drive_uri_prefix;
-using vermilion::uri_is_under;
+using madder::drive_mount_points;
+using madder::drive_uri_prefix;
+using madder::uri_is_under;
 
 TEST(TracePrefixes, ADrivesPrefixIsItsFileUriAndASlash) {
     const std::vector<std::pair<std::string, std::string>> cases = {
@@ -64,9 +64,9 @@ TEST(TracePrefixes, AUriIsUnderAPrefixOrIsItsFolder) {
     for (const auto& [uri, under] : cases) {
         EXPECT_EQ(uri_is_under(uri, prefix), under) << uri;
     }
-    EXPECT_TRUE(vermilion::uri_is_under_any("file:///media/u/0f3a7c1e/a",
-                                            {"file:///x/", "file:///media/u/0f3a7c1e/"}, ""));
-    EXPECT_FALSE(vermilion::uri_is_under_any("file:///media/u/0f3a7c1e/a", {}, ""));
+    EXPECT_TRUE(madder::uri_is_under_any("file:///media/u/0f3a7c1e/a",
+                                         {"file:///x/", "file:///media/u/0f3a7c1e/"}, ""));
+    EXPECT_FALSE(madder::uri_is_under_any("file:///media/u/0f3a7c1e/a", {}, ""));
 }
 
 TEST(TracePrefixes, AUriInAFolderUdisksNumberedAfterTheDigitsIsUnderItsPrefix) {
@@ -83,14 +83,14 @@ TEST(TracePrefixes, AUriInAFolderUdisksNumberedAfterTheDigitsIsUnderItsPrefix) {
         {"file:///media/v/0f3a7c1e1/a.txt", false},
     };
     for (const auto& [uri, under] : cases) {
-        EXPECT_EQ(vermilion::uri_is_under_numbered(uri, prefix), under) << uri;
+        EXPECT_EQ(madder::uri_is_under_numbered(uri, prefix), under) << uri;
     }
     // Only a folder named by a container's digits is numbered.
-    EXPECT_FALSE(vermilion::uri_is_under_numbered("file:///media/u/a1/x", "file:///media/u/a/"));
-    EXPECT_FALSE(vermilion::uri_is_under_numbered("file:///media/u/0f3a7c1e1/x", ""));
-    EXPECT_FALSE(vermilion::uri_is_under_numbered("file:///media/u/0f3a7c1e1/x",
-                                                  "file:///media/u/0f3a7c1e"));
-    EXPECT_TRUE(vermilion::uri_is_under_any("file:///media/u/0f3a7c1e3/a", {prefix}, ""));
+    EXPECT_FALSE(madder::uri_is_under_numbered("file:///media/u/a1/x", "file:///media/u/a/"));
+    EXPECT_FALSE(madder::uri_is_under_numbered("file:///media/u/0f3a7c1e1/x", ""));
+    EXPECT_FALSE(
+        madder::uri_is_under_numbered("file:///media/u/0f3a7c1e1/x", "file:///media/u/0f3a7c1e"));
+    EXPECT_TRUE(madder::uri_is_under_any("file:///media/u/0f3a7c1e3/a", {prefix}, ""));
 }
 
 TEST(TracePrefixes, APrefixNotMadeForADriveNamesNothing) {
@@ -146,10 +146,10 @@ TEST(TracePrefixes, OtherSpellingsOfAPathOnTheDriveAreUnderItsPrefix) {
     }
     // A folder udisks numbered, spelled otherwise, and a path that climbs out of it.
     const std::string media = "file:///media/u/0f3a7c1e/";
-    EXPECT_TRUE(vermilion::uri_is_under_numbered("file://localhost/media/u/0f3a7c1e1/a", media));
-    EXPECT_TRUE(vermilion::uri_is_under_numbered("file:///media/u/%30f3a7c1e1/a", media));
-    EXPECT_TRUE(vermilion::uri_is_under_numbered("file:///media//u/0f3a7c1e12", media));
-    EXPECT_FALSE(vermilion::uri_is_under_numbered("file:///media/u/0f3a7c1e1/../x", media));
+    EXPECT_TRUE(madder::uri_is_under_numbered("file://localhost/media/u/0f3a7c1e1/a", media));
+    EXPECT_TRUE(madder::uri_is_under_numbered("file:///media/u/%30f3a7c1e1/a", media));
+    EXPECT_TRUE(madder::uri_is_under_numbered("file:///media//u/0f3a7c1e12", media));
+    EXPECT_FALSE(madder::uri_is_under_numbered("file:///media/u/0f3a7c1e1/../x", media));
     // A prefix whose path is the root names nothing, however it is spelled.
     EXPECT_FALSE(uri_is_under("file:///run/a", "file:///run/../"));
     EXPECT_FALSE(uri_is_under("file:///run/a", "file:///./"));
@@ -216,9 +216,9 @@ TEST(TracePrefixes, ALinkToTheDriveIsFollowedByItsTextEvenWhenItsTargetIsGone) {
     for (const auto& [name, under] : cases) {
         EXPECT_EQ(uri_is_under(links.uri(name), prefix, home), under) << name;
     }
-    EXPECT_TRUE(vermilion::uri_is_under_numbered(links.uri("numbered/i.txt"), prefix, home));
-    EXPECT_TRUE(vermilion::uri_is_under_any(links.uri("numbered/i.txt"), {prefix}, home));
-    EXPECT_FALSE(vermilion::uri_is_under_numbered(links.uri("proj/j.txt"), prefix, home));
+    EXPECT_TRUE(madder::uri_is_under_numbered(links.uri("numbered/i.txt"), prefix, home));
+    EXPECT_TRUE(madder::uri_is_under_any(links.uri("numbered/i.txt"), {prefix}, home));
+    EXPECT_FALSE(madder::uri_is_under_numbered(links.uri("proj/j.txt"), prefix, home));
 }
 
 // A link is looked at only in the person's home and the drive's mount base, under them, and in the

@@ -10,7 +10,7 @@
 #include "project/container_name.h"
 #include "project/udisks_call.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -340,4 +340,4 @@ UdisksClient::unlocked_containers(const std::string& digits) const {
     return found;
 }
 
-} // namespace vermilion
+} // namespace madder

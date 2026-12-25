@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // One call to udisks through GDBus: its options, the secret it carries, its answer, and its error
-// sorted into the kinds Vermilion tells apart. The plumbing of UdisksClient, which alone uses it.
+// sorted into the kinds Madder tells apart. The plumbing of UdisksClient, which alone uses it.
 
 #pragma once
 
@@ -16,7 +16,7 @@
 
 #include "project/udisks_client.h"
 
-namespace vermilion {
+namespace madder {
 
 struct UdisksVariantUnref {
     void operator()(GVariant* value) const { g_variant_unref(value); }
@@ -57,4 +57,4 @@ UdisksReply udisks_managed_objects(const UdisksBus& bus);
 // The path in a byte string (ay) that ends in its one NUL; nothing when it does not.
 std::optional<std::string> udisks_path(GVariant* bytes);
 
-} // namespace vermilion
+} // namespace madder

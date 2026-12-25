@@ -13,7 +13,7 @@
 #include <csignal>
 #include <string>
 
-#include "apps/vermilion-guard/crash_note.h"
+#include "apps/madder-guard/crash_note.h"
 #include "child_ide.h"
 #include "private_bus.h"
 #include "service_fixture.h"
@@ -43,15 +43,15 @@ TEST_F(ServiceTest, WritesTheNoteOfACrashedIdeIntoItsProjectThenLocksIt) {
     EXPECT_TRUE(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV) << status;
     EXPECT_EQ(service_->registrations(), 0u);
     // The note, written before the unmount, from the record and the maps it registered with.
-    GDir* notes = g_dir_open(at("mount/.vermilion/crash").c_str(), 0, nullptr);
+    GDir* notes = g_dir_open(at("mount/.madder/crash").c_str(), 0, nullptr);
     ASSERT_NE(notes, nullptr);
     const char* name = g_dir_read_name(notes);
     const std::string note =
-        name != nullptr ? bytes_of(std::string("mount/.vermilion/crash/") + name).value_or("") : "";
+        name != nullptr ? bytes_of(std::string("mount/.madder/crash/") + name).value_or("") : "";
     g_dir_close(notes);
     EXPECT_NE(note.find("Version: 9.9-crash\n"), std::string::npos) << note;
     EXPECT_NE(note.find("Signal: SIGSEGV (11)\n"), std::string::npos) << note;
-    EXPECT_NE(note.find("vermilion_guard_test_ide + 0x"), std::string::npos) << note;
+    EXPECT_NE(note.find("madder_guard_test_ide + 0x"), std::string::npos) << note;
     EXPECT_TRUE(tools_->ide_endings().empty()); // it had ended: there was nothing to end
 }
 
@@ -79,7 +79,7 @@ TEST_F(ServiceTest, LogsACrashNoteItCouldNotWrite) {
     EXPECT_TRUE(iterate_until([this] { return service_->lock_jobs() == 0; }, 10000));
     g_log_set_default_handler(before, nullptr);
     const std::string line = std::string("The crash note of the container 0f3a7c1e could not be ") +
-                             "written: " + vermilion::kCrashNoteNotOnDriveReason + "\n";
+                             "written: " + madder::kCrashNoteNotOnDriveReason + "\n";
     const std::size_t at_line = log.find(line);
     ASSERT_NE(at_line, std::string::npos) << log;
     EXPECT_EQ(log.find("could not be written", at_line + line.size()), std::string::npos) << log;

@@ -12,7 +12,7 @@
 
 #include <csignal>
 
-#include "apps/vermilion-guard/input_store.h"
+#include "apps/madder-guard/input_store.h"
 #include "service_fixture.h"
 #include "test_loop.h"
 
@@ -146,10 +146,10 @@ class KeptInputTest : public ServiceTest {
 protected:
     void open_with_an_old_kept_input() {
         serve_session(*logind_, "2", 0);
-        ASSERT_TRUE(vermilion::write_input_store(
-            at("run"), {{"2", g_get_monotonic_time() - 10 * 1000 * 1000}}));
+        ASSERT_TRUE(madder::write_input_store(at("run"),
+                                              {{"2", g_get_monotonic_time() - 10 * 1000 * 1000}}));
         start_service();
-        vermilion::GuardIde ide;
+        madder::GuardIde ide;
         ide.session_type = "x11";
         ide.display = ":5"; // the fixture's maker gives a FakeIdleSource for it
         start_ide(ide);
@@ -203,7 +203,7 @@ TEST_F(ServiceTest, ALockThatFailsAfterTheLogoutIsTriedAgain) {
     setup_.times.schedule_speed = 10; // no idle lock meanwhile
     setup_.times.login_grace_ms = 60000;
     setup_.times.lock.unseen_retry_ms = 200;
-    for (int i = 0; i < vermilion::kLockStarts; ++i) {
+    for (int i = 0; i < madder::kLockStarts; ++i) {
         fake_->fail_next("Filesystem.Unmount", "org.freedesktop.UDisks2.Error.NotAuthorized", "no");
     }
     start_service();
@@ -260,7 +260,7 @@ TEST_F(ServiceTest, KeepsAnInputThatCameBeforeLogindNamedTheSession) {
     logind_->answer_held();
     ASSERT_TRUE(iterate_until(
         [this, before] {
-            const vermilion::LastInputs stored = vermilion::read_input_store(at("run"));
+            const madder::LastInputs stored = madder::read_input_store(at("run"));
             return stored.count("2") != 0 && stored.at("2") >= before;
         },
         5000));
@@ -276,12 +276,12 @@ TEST_F(ServiceTest, KeepsTheLastInputOfEachSessionInTheRuntimeFolder) {
     client_->activity();
     ASSERT_TRUE(iterate_until(
         [this, before] {
-            const vermilion::LastInputs stored = vermilion::read_input_store(at("run"));
+            const madder::LastInputs stored = madder::read_input_store(at("run"));
             return stored.count("2") != 0 && stored.at("2") >= before;
         },
         5000));
-    EXPECT_EQ(mode_of("run/vermilion-guard"), 0700u);
-    EXPECT_EQ(mode_of("run/vermilion-guard/last-input"), 0600u);
+    EXPECT_EQ(mode_of("run/madder-guard"), 0700u);
+    EXPECT_EQ(mode_of("run/madder-guard/last-input"), 0600u);
 }
 
 } // namespace

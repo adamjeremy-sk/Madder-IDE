@@ -5,7 +5,7 @@
 // is nothing of gvfs to delete, a recently used files list that cannot be read told, and two
 // cleanings at once.
 
-#include "apps/vermilion-guard/trace_cleaning.h"
+#include "apps/madder-guard/trace_cleaning.h"
 
 #include <gtest/gtest.h>
 #include <unistd.h>
@@ -17,8 +17,8 @@
 #include <thread>
 #include <vector>
 
-#include "apps/vermilion-guard/gvfs_metadata_clean.h"
-#include "apps/vermilion-guard/trace_prefixes.h"
+#include "apps/madder-guard/gvfs_metadata_clean.h"
+#include "apps/madder-guard/trace_prefixes.h"
 #include "fake_systemd.h"
 #include "project/systemd_user.h"
 #include "test_png.h"
@@ -26,8 +26,8 @@
 
 namespace {
 
-using vermilion::TraceReport;
-using vermilion::TraceWork;
+using madder::TraceReport;
+using madder::TraceWork;
 using Clock = std::chrono::steady_clock;
 
 const std::string kUuid = "0f3a7c1e-5b2d-4c8e-9a1f-3d6b8e2c4a70";
@@ -53,7 +53,7 @@ protected:
         fake_ = std::make_unique<fake_systemd::FakeSystemd>(std::vector<std::string>{}, ::getuid());
         GDBusConnection* bus = fake_->connect_user();
         ASSERT_NE(bus, nullptr);
-        systemd_ = std::make_unique<vermilion::SystemdUser>(bus, 2000);
+        systemd_ = std::make_unique<madder::SystemdUser>(bus, 2000);
         g_object_unref(bus);
         make_file("cache/thumbnails/normal/a.png", guard_test::thumbnail_of(kPrefix + "a.txt"));
         make_file("data/gvfs-metadata/uuid-" + kUuid, "notes");
@@ -82,14 +82,14 @@ protected:
     }
 
     std::unique_ptr<fake_systemd::FakeSystemd> fake_;
-    std::unique_ptr<vermilion::SystemdUser> systemd_;
+    std::unique_ptr<madder::SystemdUser> systemd_;
 };
 
 TEST_F(TraceCleaningTest, StopsGvfsMetadataBeforeDeletingItsFiles) {
-    fake_->set_active_state(vermilion::kGvfsMetadataUnit, "active");
-    const TraceReport report = vermilion::clean_traces(work(), systemd_.get(), 300);
+    fake_->set_active_state(madder::kGvfsMetadataUnit, "active");
+    const TraceReport report = madder::clean_traces(work(), systemd_.get(), 300);
     EXPECT_EQ(methods(), std::vector<std::string>{"StopUnit ('gvfs-metadata.service', 'replace')"});
-    EXPECT_EQ(fake_->active_state(vermilion::kGvfsMetadataUnit), "inactive");
+    EXPECT_EQ(fake_->active_state(madder::kGvfsMetadataUnit), "inactive");
     EXPECT_EQ(report.removed, 2);
     EXPECT_EQ(report.message, "");
     EXPECT_FALSE(exists("cache/thumbnails/normal/a.png"));
@@ -100,38 +100,38 @@ TEST_F(TraceCleaningTest, StopsGvfsMetadataBeforeDeletingItsFiles) {
 TEST_F(TraceCleaningTest, CleansTheFlatpakProgramsThumbnailsToo) {
     make_file("home/.var/app/org.kde.gwenview/cache/thumbnails/normal/b.png",
               guard_test::thumbnail_of(kPrefix + "b.txt"));
-    EXPECT_EQ(vermilion::clean_traces(work(), nullptr, 300).removed, 3);
+    EXPECT_EQ(madder::clean_traces(work(), nullptr, 300).removed, 3);
     EXPECT_FALSE(exists("home/.var/app/org.kde.gwenview/cache/thumbnails/normal/b.png"));
 }
 
 TEST_F(TraceCleaningTest, WaitsForTheDaemonToStopAtMostItsTime) {
-    fake_->set_active_state(vermilion::kGvfsMetadataUnit, "deactivating");
+    fake_->set_active_state(madder::kGvfsMetadataUnit, "deactivating");
     std::thread stops([this] {
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        fake_->set_active_state(vermilion::kGvfsMetadataUnit, "inactive");
+        fake_->set_active_state(madder::kGvfsMetadataUnit, "inactive");
     });
     Clock::time_point start = Clock::now();
-    vermilion::clean_traces(work(), systemd_.get(), 2000);
+    madder::clean_traces(work(), systemd_.get(), 2000);
     stops.join();
     EXPECT_GE(ms_since(start), 250);
     EXPECT_LT(ms_since(start), 1500);
     EXPECT_TRUE(methods().empty()); // it was stopping already
     make_file("data/gvfs-metadata/uuid-" + kUuid, "notes");
-    fake_->set_active_state(vermilion::kGvfsMetadataUnit, "deactivating");
+    fake_->set_active_state(madder::kGvfsMetadataUnit, "deactivating");
     start = Clock::now();
-    const TraceReport report = vermilion::clean_traces(work(), systemd_.get(), 300);
+    const TraceReport report = madder::clean_traces(work(), systemd_.get(), 300);
     EXPECT_GE(ms_since(start), 250);
     EXPECT_EQ(report.removed, 1); // deleted all the same
 }
 
 TEST_F(TraceCleaningTest, LeavesTheDaemonAloneWithNothingOfGvfsToDelete) {
-    fake_->set_active_state(vermilion::kGvfsMetadataUnit, "active");
+    fake_->set_active_state(madder::kGvfsMetadataUnit, "active");
     TraceWork thumbnails = work();
     thumbnails.fs_uuids.clear();
-    EXPECT_EQ(vermilion::clean_traces(thumbnails, systemd_.get(), 300).removed, 1);
+    EXPECT_EQ(madder::clean_traces(thumbnails, systemd_.get(), 300).removed, 1);
     EXPECT_TRUE(methods().empty());
     EXPECT_TRUE(exists("data/gvfs-metadata/uuid-" + kUuid));
-    EXPECT_EQ(vermilion::clean_traces(work(), nullptr, 300).removed, 1); // no user manager
+    EXPECT_EQ(madder::clean_traces(work(), nullptr, 300).removed, 1); // no user manager
     EXPECT_FALSE(exists("data/gvfs-metadata/uuid-" + kUuid));
 }
 
@@ -166,7 +166,7 @@ TEST_F(TraceCleaningTest, CleaningsAtOnceAllRemoveTheirItems) {
                 ++ready;
                 while (ready.load() < kDrives) {
                 } // all start together
-                vermilion::clean_traces(one, nullptr, 300);
+                madder::clean_traces(one, nullptr, 300);
             });
         }
         for (std::thread& each : threads) {
@@ -182,40 +182,40 @@ TEST_F(TraceCleaningTest, CleaningsAtOnceAllRemoveTheirItems) {
 // gvfs's daemon to stop; a thumbnail on a mount that does not answer would hold it for good) holds
 // no other (R2-2).
 TEST_F(TraceCleaningTest, ACleaningThatWaitsHoldsNoOther) {
-    fake_->set_active_state(vermilion::kGvfsMetadataUnit, "deactivating"); // it never stops
-    std::thread waits([this] { vermilion::clean_traces(work(), systemd_.get(), 2000); });
+    fake_->set_active_state(madder::kGvfsMetadataUnit, "deactivating"); // it never stops
+    std::thread waits([this] { madder::clean_traces(work(), systemd_.get(), 2000); });
     while (fake_->calls().empty()) { // it has asked the daemon's state: it waits
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     TraceWork thumbnails = work();
     thumbnails.fs_uuids.clear();
     const Clock::time_point start = Clock::now();
-    EXPECT_EQ(vermilion::clean_traces(thumbnails, systemd_.get(), 2000).removed, 1);
+    EXPECT_EQ(madder::clean_traces(thumbnails, systemd_.get(), 2000).removed, 1);
     EXPECT_LT(ms_since(start), 1000);
     waits.join();
 }
 
 TEST_F(TraceCleaningTest, TellsWhenTheRecentlyUsedFilesCannotBeCleaned) {
     make_file("data/recently-used.xbel", twice(kPrefix + "a.txt"));
-    const TraceReport report = vermilion::clean_traces(work(), systemd_.get(), 300);
-    EXPECT_EQ(report.message, vermilion::kRecentNotCleanedMessage);
+    const TraceReport report = madder::clean_traces(work(), systemd_.get(), 300);
+    EXPECT_EQ(report.message, madder::kRecentNotCleanedMessage);
     EXPECT_EQ(report.removed, 2); // the rest went on
 }
 
 TEST_F(TraceCleaningTest, TakesTheFoldersTheIdeRegisteredWith) {
-    vermilion::GuardIde ide;
+    madder::GuardIde ide;
     ide.cache_dir = "/c";
     ide.data_dir = "/d";
     ide.state_dir = "/s";
     ide.config_dir = "/k";
-    const vermilion::TraceFolders folders =
-        vermilion::ide_trace_folders(ide, {"/gc", "/gd", "/gs", "/run/u", "/home/u"});
+    const madder::TraceFolders folders =
+        madder::ide_trace_folders(ide, {"/gc", "/gd", "/gs", "/run/u", "/home/u"});
     EXPECT_EQ(folders.cache_dir, "/c");
     EXPECT_EQ(folders.data_dir, "/d");
     EXPECT_EQ(folders.state_dir, "/s");
     EXPECT_EQ(folders.runtime_dir, "/run/u");
     EXPECT_EQ(folders.home_dir, "/home/u");
-    const vermilion::TraceFolders own = vermilion::own_trace_folders();
+    const madder::TraceFolders own = madder::own_trace_folders();
     EXPECT_EQ(own.cache_dir, std::string(g_get_user_cache_dir()));
     EXPECT_EQ(own.data_dir, std::string(g_get_user_data_dir()));
     EXPECT_EQ(own.state_dir, std::string(g_get_user_state_dir()));

@@ -10,9 +10,9 @@
 #include <string_view>
 
 #include "core/hash_key.h"
-#include "core/result.h"
+#include "project/result.h"
 
-namespace vermilion {
+namespace madder {
 
 // A recovery key is kRecoveryKeyBytes random bytes (200 bits) written as kRecoveryKeySymbols
 // symbols of Crockford's base32, which has no I, L, O or U.
@@ -28,7 +28,7 @@ inline constexpr const char* kNotRecoveryKeyMessage =
 // of kRecoveryKeyAlphabet, no dashes, from kRecoveryKeyBytes of the first of `sources` that gives
 // them, the kernel's before the device's. When both fail, an error with kNoRandomReason
 // (container_name.h): there is no weaker source. The random bytes are wiped once used.
-Result<std::string> make_recovery_key(const KeySources& sources);
+Result<std::string> make_recovery_key(const vermilion::KeySources& sources);
 
 // `key` (the plain form) as it is shown: 8 groups of 5 symbols joined by dashes.
 std::string show_recovery_key(std::string_view key);
@@ -49,4 +49,4 @@ inline constexpr const char* kPasswordRuleMessage =
 // characters (Unicode code points) and at most kPasswordMostBytes bytes. Nothing else is asked.
 bool is_password_allowed(std::string_view password);
 
-} // namespace vermilion
+} // namespace madder

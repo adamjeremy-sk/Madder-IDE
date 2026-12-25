@@ -6,10 +6,10 @@
 
 #include <string>
 
-namespace vermilion::ctxmon {
+namespace madder::ctxmon {
 
 // Formats a duration in seconds: "42s" below 90 seconds, otherwise "1m30s".
 // Rounds halves to even, like Python's round().
 std::string fmt_duration(double seconds);
 
-} // namespace vermilion::ctxmon
+} // namespace madder::ctxmon

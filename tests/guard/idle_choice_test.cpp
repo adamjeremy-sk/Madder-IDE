@@ -12,18 +12,18 @@
 #include <utility>
 #include <vector>
 
-#include "apps/vermilion-guard/idle_choice.h"
-#include "apps/vermilion-guard/idle_wayland.h"
-#include "apps/vermilion-guard/idle_x11.h"
+#include "apps/madder-guard/idle_choice.h"
+#include "apps/madder-guard/idle_wayland.h"
+#include "apps/madder-guard/idle_x11.h"
 
 namespace {
 
-using vermilion::IdleChooser;
-using vermilion::IdleChooserEvents;
-using vermilion::IdleKind;
-using vermilion::IdleSource;
-using vermilion::IdleSourceEvents;
-using vermilion::Status;
+using madder::IdleChooser;
+using madder::IdleChooserEvents;
+using madder::IdleKind;
+using madder::IdleSource;
+using madder::IdleSourceEvents;
+using madder::Status;
 
 constexpr IdleKind kGnome = IdleKind::Gnome;
 constexpr IdleKind kWayland = IdleKind::Wayland;
@@ -41,12 +41,12 @@ struct KindsCase {
 class IdleKindsTest : public ::testing::TestWithParam<KindsCase> {};
 
 TEST_P(IdleKindsTest, AreTriedInTheirOrder) {
-    vermilion::GuardIde ide;
+    madder::GuardIde ide;
     ide.desktop = GetParam().desktop;
     ide.session_type = GetParam().session_type;
     ide.display = GetParam().display;
     ide.wayland_display = GetParam().wayland_display;
-    EXPECT_EQ(vermilion::idle_kinds_to_try(ide), GetParam().kinds);
+    EXPECT_EQ(madder::idle_kinds_to_try(ide), GetParam().kinds);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -80,37 +80,35 @@ INSTANTIATE_TEST_SUITE_P(
     [](const ::testing::TestParamInfo<KindsCase>& info) { return info.param.name; });
 
 TEST(KdeIdleNoticeTest, IsUsedOnKdesWaylandSessionOnlyWhenTheIdeAsks) {
-    vermilion::GuardIde ide;
+    madder::GuardIde ide;
     ide.desktop = "KDE";
     ide.session_type = "wayland";
     ide.display = ":1";
     ide.wayland_display = "wayland-0";
-    EXPECT_TRUE(vermilion::is_kde_wayland(ide));
-    EXPECT_EQ(vermilion::idle_kinds_to_try(ide), std::vector<IdleKind>{});
+    EXPECT_TRUE(madder::is_kde_wayland(ide));
+    EXPECT_EQ(madder::idle_kinds_to_try(ide), std::vector<IdleKind>{});
     ide.kde_idle_notice = true;
-    EXPECT_EQ(vermilion::idle_kinds_to_try(ide), std::vector<IdleKind>{kWayland});
+    EXPECT_EQ(madder::idle_kinds_to_try(ide), std::vector<IdleKind>{kWayland});
     // KDE on X11 has raw input, whatever the option says; other desktops are not KDE.
     ide.session_type = "x11";
     ide.wayland_display.clear();
-    EXPECT_FALSE(vermilion::is_kde_wayland(ide));
-    EXPECT_EQ(vermilion::idle_kinds_to_try(ide), std::vector<IdleKind>{kX11});
+    EXPECT_FALSE(madder::is_kde_wayland(ide));
+    EXPECT_EQ(madder::idle_kinds_to_try(ide), std::vector<IdleKind>{kX11});
     ide.desktop = "sway";
     ide.wayland_display = "wayland-1";
-    EXPECT_FALSE(vermilion::is_kde_wayland(ide));
+    EXPECT_FALSE(madder::is_kde_wayland(ide));
 }
 
 TEST(KdeIdleNoticeTest, LocksOnceTheIdesOwnInputIsAnHourOld) {
     constexpr std::int64_t kMinuteUs = 60 * 1000 * 1000;
     // With 5 lock minutes the last input is held at the IDE's own plus 55 minutes, so the lock
     // comes an hour after it; a notice that says less counts as it is.
-    EXPECT_EQ(vermilion::kde_notice_last_input_us(500 * kMinuteUs, 10 * kMinuteUs, 5),
-              65 * kMinuteUs);
-    EXPECT_EQ(vermilion::kde_notice_last_input_us(20 * kMinuteUs, 10 * kMinuteUs, 5),
-              20 * kMinuteUs);
-    EXPECT_EQ(vermilion::kde_notice_last_input_us(500 * kMinuteUs, 10 * kMinuteUs, 60),
+    EXPECT_EQ(madder::kde_notice_last_input_us(500 * kMinuteUs, 10 * kMinuteUs, 5), 65 * kMinuteUs);
+    EXPECT_EQ(madder::kde_notice_last_input_us(20 * kMinuteUs, 10 * kMinuteUs, 5), 20 * kMinuteUs);
+    EXPECT_EQ(madder::kde_notice_last_input_us(500 * kMinuteUs, 10 * kMinuteUs, 60),
               10 * kMinuteUs);
     // A setting outside 1 to 60 counts as the default, 5.
-    EXPECT_EQ(vermilion::kde_notice_last_input_us(500 * kMinuteUs, 0, 0), 55 * kMinuteUs);
+    EXPECT_EQ(madder::kde_notice_last_input_us(500 * kMinuteUs, 0, 0), 55 * kMinuteUs);
 }
 
 struct NameCase {
@@ -137,8 +135,8 @@ TEST(LocalDisplayNameTest, AcceptsOnlyNamesOfThisComputer) {
         {"../wayland-0", false, false},
     };
     for (const NameCase& c : cases) {
-        EXPECT_EQ(vermilion::is_local_x11_display(c.name), c.x11) << '"' << c.name << '"';
-        EXPECT_EQ(vermilion::is_local_wayland_display(c.name), c.wayland) << '"' << c.name << '"';
+        EXPECT_EQ(madder::is_local_x11_display(c.name), c.x11) << '"' << c.name << '"';
+        EXPECT_EQ(madder::is_local_wayland_display(c.name), c.wayland) << '"' << c.name << '"';
     }
 }
 
@@ -176,7 +174,7 @@ private:
 };
 
 Status refused(const char* reason) {
-    return Status::err(vermilion::Error{reason});
+    return Status::err(madder::Error{reason});
 }
 
 struct CombinedCase {
@@ -196,10 +194,10 @@ TEST_P(CombinedInputTest, IsTheLaterOfTheWorkingSourceAndTheIde) {
     source.last_input_ = GetParam().source_input;
     if (GetParam().working) {
         source.start(IdleSourceEvents{[](const Status&) {}, nullptr});
-        source.answer(vermilion::ok_status());
+        source.answer(madder::ok_status());
     }
     const IdleSource* given = GetParam().source ? &source : nullptr;
-    EXPECT_EQ(vermilion::combined_last_input_us(given, GetParam().ide_input, 999),
+    EXPECT_EQ(madder::combined_last_input_us(given, GetParam().ide_input, 999),
               GetParam().combined);
 }
 
@@ -229,7 +227,7 @@ protected:
     }
 
     // Makes fake sources and writes them down.
-    vermilion::IdleSourceMaker maker() {
+    madder::IdleSourceMaker maker() {
         return [this](IdleKind kind) {
             made_.push_back(kind);
             auto source = std::make_unique<FakeSource>(kind, destroyed_);
@@ -256,7 +254,7 @@ TEST_F(IdleChooserTest, KeepsTheFirstThatStartsAndTriesNoMore) {
     EXPECT_EQ(destroyed_, (std::vector<IdleKind>{kGnome}));
     EXPECT_EQ(made_, (std::vector<IdleKind>{kGnome, kWayland}));
     sources_[kWayland]->last_input_ = 70;
-    sources_[kWayland]->answer(vermilion::ok_status());
+    sources_[kWayland]->answer(madder::ok_status());
     EXPECT_EQ(made_, (std::vector<IdleKind>{kGnome, kWayland}));
     ASSERT_EQ(failed_.size(), 1u);
     EXPECT_EQ(failed_[0], std::make_pair(kGnome, std::string("no Mutter")));
@@ -286,7 +284,7 @@ TEST_F(IdleChooserTest, TellsTheStopAndCountsOnlyTheIdesInputAfter) {
     auto choice = chooser({kX11});
     choice->start();
     sources_[kX11]->last_input_ = 70;
-    sources_[kX11]->answer(vermilion::ok_status());
+    sources_[kX11]->answer(madder::ok_status());
     EXPECT_EQ(choice->last_input_us(50, 999), 70);
     sources_[kX11]->stop("display gone");
     EXPECT_EQ(stopped_, "display gone");

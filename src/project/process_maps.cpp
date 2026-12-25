@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -158,4 +158,4 @@ std::optional<MapsLocation> locate(const std::vector<MapsEntry>& maps, std::uint
     return MapsLocation{holder->path, holder->deleted, address - base->start};
 }
 
-} // namespace vermilion
+} // namespace madder

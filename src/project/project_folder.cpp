@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// ProjectFolder: the .vermilion folder opened from the project's real folder, never through a link,
+// ProjectFolder: the .madder folder opened from the project's real folder, never through a link,
 // and its files reached from it.
 
 #include "project/project_folder.h"
@@ -18,7 +18,7 @@
 
 #include "project/xml_messages.h"
 
-namespace vermilion {
+namespace madder {
 
 namespace {
 
@@ -137,4 +137,4 @@ bool project_is_gone(const std::string& project) {
     return false;
 }
 
-} // namespace vermilion
+} // namespace madder
