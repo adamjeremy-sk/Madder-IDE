@@ -289,13 +289,13 @@ msgstr "No se pudo abrir «{title}»"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in an encrypted disk image that was not opened by Vermilion."
-msgstr "«{title}» está en una imagen de disco cifrada que no abrió Vermilion."
+msgid "“{title}” is in an encrypted disk image that Vermilion cannot check."
+msgstr "«{title}» está en una imagen de disco cifrada que Vermilion no puede comprobar."
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}. Open the project in Vermilion IDE to edit it."
-msgstr "«{title}» está en el proyecto cifrado {project}. Abra el proyecto en Vermilion IDE para editarlo."
+msgid "“{title}” is in the encrypted project {project}. Open the project in Madder IDE to edit it."
+msgstr "«{title}» está en el proyecto cifrado {project}. Abra el proyecto en Madder IDE para editarlo."
 
 #: src/core/encrypted_messages.cpp src/core/save_messages.cpp
 #, python-brace-format
@@ -304,8 +304,8 @@ msgstr "No se pudo guardar «{title}»"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Vermilion IDE, with the project open."
-msgstr "El nombre elegido está en el proyecto cifrado {project}. Los archivos de un proyecto cifrado se guardan desde Vermilion IDE, con el proyecto abierto."
+msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Madder IDE, with the project open."
+msgstr "El nombre elegido está en el proyecto cifrado {project}. Los archivos de un proyecto cifrado se guardan desde Madder IDE, con el proyecto abierto."
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
@@ -314,8 +314,8 @@ msgstr "{file} está en el proyecto cifrado {project}"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
-msgstr "«{title}» está en el proyecto cifrado {project}: su copia de recuperación se guarda para Vermilion IDE."
+msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Madder IDE."
+msgstr "«{title}» está en el proyecto cifrado {project}: su copia de recuperación se guarda para Madder IDE."
 
 #: src/core/external_messages.cpp
 #, python-brace-format

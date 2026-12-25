@@ -285,13 +285,13 @@ msgstr "Tidak dapat membuka “{title}”"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in an encrypted disk image that was not opened by Vermilion."
-msgstr "“{title}” ada di citra diska terenkripsi yang tidak dibuka oleh Vermilion."
+msgid "“{title}” is in an encrypted disk image that Vermilion cannot check."
+msgstr "“{title}” ada di citra diska terenkripsi yang tidak dapat diperiksa oleh Vermilion."
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}. Open the project in Vermilion IDE to edit it."
-msgstr "“{title}” ada di proyek terenkripsi {project}. Buka proyek itu di Vermilion IDE untuk menyuntingnya."
+msgid "“{title}” is in the encrypted project {project}. Open the project in Madder IDE to edit it."
+msgstr "“{title}” ada di proyek terenkripsi {project}. Buka proyek itu di Madder IDE untuk menyuntingnya."
 
 #: src/core/encrypted_messages.cpp src/core/save_messages.cpp
 #, python-brace-format
@@ -300,8 +300,8 @@ msgstr "Tidak dapat menyimpan “{title}”"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Vermilion IDE, with the project open."
-msgstr "Nama yang dipilih ada di proyek terenkripsi {project}. Berkas di proyek terenkripsi disimpan dari Vermilion IDE, dengan proyek terbuka."
+msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Madder IDE, with the project open."
+msgstr "Nama yang dipilih ada di proyek terenkripsi {project}. Berkas di proyek terenkripsi disimpan dari Madder IDE, dengan proyek terbuka."
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
@@ -310,8 +310,8 @@ msgstr "{file} ada di proyek terenkripsi {project}"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
-msgstr "“{title}” ada di proyek terenkripsi {project}: salinan pemulihannya disimpan untuk Vermilion IDE."
+msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Madder IDE."
+msgstr "“{title}” ada di proyek terenkripsi {project}: salinan pemulihannya disimpan untuk Madder IDE."
 
 #: src/core/external_messages.cpp
 #, python-brace-format

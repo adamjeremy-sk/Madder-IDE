@@ -34,7 +34,7 @@ using Strings = std::vector<std::string>;
 const std::string kListedUuid = "1a2b3c4d-5b2d-4e8f-9a6c-1d2e3f405162";
 
 KnownProject listed(const std::string& uuid, int n) {
-    return {"/c/" + uuid.substr(0, 8) + ".pvp",
+    return {"/c/" + uuid.substr(0, 8) + ".madder",
             "",
             std::string(31, '0') + std::to_string(n),
             uuid,
@@ -68,11 +68,11 @@ protected:
 };
 
 TEST_F(LoginSweepTest, FindsThePersonsUnlockedContainers) {
-    loop_of(at("1a2b3c4d.pvp"), false);
+    loop_of(at("1a2b3c4d.madder"), false);
     loop_of(at("disk.img"), true);
-    const std::string theirs = loop_of(at("2b3c4d5e.pvp"), true);
+    const std::string theirs = loop_of(at("2b3c4d5e.madder"), true);
     fake_->set_property(theirs, "Loop", "SetupByUID", g_variant_new_uint32(::getuid() + 1));
-    const std::string deleted = loop_of(at("3c4d5e6f.pvp") + " (deleted)", true);
+    const std::string deleted = loop_of(at("3c4d5e6f.madder") + " (deleted)", true);
     const auto found = vermilion::find_unlocked_containers(*client_, ::getuid());
     ASSERT_TRUE(found.is_ok());
     ASSERT_EQ(found.value().size(), 2u);
@@ -87,7 +87,7 @@ TEST_F(LoginSweepTest, FindsThePersonsUnlockedContainers) {
     EXPECT_EQ(open.digits, "0f3a7c1e");
     EXPECT_EQ(open.fs_uuid, guard_test::kFsUuid);
     const GuardContainer& gone = found.value()[1];
-    EXPECT_EQ(gone.file, at("3c4d5e6f.pvp"));
+    EXPECT_EQ(gone.file, at("3c4d5e6f.madder"));
     EXPECT_EQ(gone.device, 0u);
     EXPECT_EQ(gone.inode, 0u);
     EXPECT_EQ(gone.loop, deleted);
@@ -103,7 +103,7 @@ TEST_F(LoginSweepTest, FindsAContainerWhoseFileWasRenamedByItsUuids) {
     fake_udisks::Script script;
     script.mount_point = "/run/media/" + std::string(g_get_user_name()) + "/1a2b3c4d";
     fake_->set_script(script);
-    const std::string renamed = loop_of(at("My project.pvp"), true);
+    const std::string renamed = loop_of(at("My project.madder"), true);
     const std::string clear = *client_->cleartext_of(renamed).value();
     const auto find = [&](uid_t uid) {
         std::vector<GuardContainer> others;
@@ -122,7 +122,7 @@ TEST_F(LoginSweepTest, FindsAContainerWhoseFileWasRenamedByItsUuids) {
     fake_->set_property(clear, "Block", "IdUUID", g_variant_new_string(own.c_str()));
     ASSERT_EQ(find(::getuid()).size(), 1u);
     EXPECT_EQ(find(::getuid())[0].digits, "1a2b3c4d");
-    EXPECT_EQ(find(::getuid())[0].file, at("My project.pvp"));
+    EXPECT_EQ(find(::getuid())[0].file, at("My project.madder"));
     EXPECT_EQ(find(::getuid())[0].fs_uuid, own);
     fake_->set_property(renamed, "Loop", "SetupByUID", g_variant_new_uint32(0));
     EXPECT_TRUE(find(4242).empty()); // root's, not mounted: perhaps another person's
@@ -166,7 +166,7 @@ TEST_F(LoginSweepTest, ReadsUdisksObjectsNoOftenerWithManySnaps) {
 // and file system: its file's name and its device and inode play no part (R2-2).
 TEST_F(LoginSweepTest, TellsTheContainersOpenInAnIdeByWhatUdisksShows) {
     GuardContainer found = container_;
-    found.file = "/home/u/link/0f3a7c1e.pvp"; // the kernel's name, links resolved
+    found.file = "/home/u/link/0f3a7c1e.madder"; // the kernel's name, links resolved
     found.device = found.inode = 0;
     EXPECT_TRUE(vermilion::is_claimed(found, {container_}));
     EXPECT_FALSE(vermilion::is_claimed(found, {}));
@@ -207,7 +207,7 @@ TEST_F(LoginSweepTest, HandsOnTheUnclaimedContainersThenCleansTheListedTraces) {
               guard_test::thumbnail_of("file:///media/" + user + "/1a2b3c4dx/b.txt"));
     make_file("data/gvfs-metadata/uuid-" + vermilion::container_fs_uuid(kListedUuid), "notes");
     make_file("data/gvfs-metadata/uuid-" + kListedUuid, "not of the file system");
-    const std::string unclaimed = loop_of(at("3c4d5e6f.pvp") + " (deleted)", true);
+    const std::string unclaimed = loop_of(at("3c4d5e6f.madder") + " (deleted)", true);
     vermilion::LoginSweep sweep(client_->with_timeout(client_->timeout_ms()), nullptr, ::getuid(),
                                 user, tools_->tools());
     std::vector<GuardContainer> found;

@@ -32,7 +32,7 @@ using vermilion::EncryptedPlace;
 
 bool g_display = false;
 int g_criticals = 0; // GTK's critical warnings, which no test may cause
-const EncryptedPlace kPlace{"/home/tester/0f3a7c1e.pvp", "0f3a7c1e"};
+const EncryptedPlace kPlace{"/home/tester/0f3a7c1e.madder", "0f3a7c1e"};
 
 std::string& test_root() {
     static std::string root;

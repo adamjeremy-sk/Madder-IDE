@@ -30,7 +30,7 @@ struct CopyRead {
     // damaged-copy question (the store's message, or the text of recovery_text_problem()).
     std::string problem;
     // With a copy: the open encrypted project its file lies inside, if it does. Such a copy is
-    // left for Vermilion IDE.
+    // left for Madder IDE.
     std::optional<EncryptedPlace> place;
 };
 

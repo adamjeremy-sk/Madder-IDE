@@ -39,13 +39,13 @@ void RandomTest::SetUp() {
     projects_[0].container = container_;
     projects_[0].fd = fd_;
     projects_[0].number = fake_->device_number(container_.cleartext);
-    make_file(kSecondDigits + ".pvp", "another");
-    projects_[1].fd = ::open(at(kSecondDigits + ".pvp").c_str(), O_RDWR | O_CLOEXEC);
+    make_file(kSecondDigits + ".madder", "another");
+    projects_[1].fd = ::open(at(kSecondDigits + ".madder").c_str(), O_RDWR | O_CLOEXEC);
     struct stat info {};
     ASSERT_EQ(::fstat(projects_[1].fd, &info), 0);
     vermilion::GuardContainer& second = projects_[1].container;
     second = container_;
-    second.file = at(kSecondDigits + ".pvp");
+    second.file = at(kSecondDigits + ".madder");
     second.device = info.st_dev;
     second.inode = info.st_ino;
     second.digits = kSecondDigits;

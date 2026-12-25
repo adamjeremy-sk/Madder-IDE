@@ -56,8 +56,8 @@ protected:
         ASSERT_NE(bus, nullptr);
         client_.emplace(bus);
         g_object_unref(bus);
-        make_file("c.pvp", "a container");
-        fd_ = ::open(at("c.pvp").c_str(), O_RDWR | O_CLOEXEC);
+        make_file("c.madder", "a container");
+        fd_ = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
         ASSERT_GE(fd_, 0);
     }
 
@@ -68,7 +68,7 @@ protected:
         FolderTest::TearDown();
     }
 
-    // Attaches c.pvp and unlocks it: loop0 and dm_2d0.
+    // Attaches c.madder and unlocks it: loop0 and dm_2d0.
     void open_container() {
         EXPECT_EQ(value_of(client_->loop_setup(fd_)), kLoop);
         EXPECT_EQ(value_of(client_->unlock(kLoop, kPassphrase)), kClear);
@@ -175,14 +175,14 @@ TEST_F(UdisksClientTest, TheFakeDetachesLoopsAsTheLabFoundUdisksDoes) {
     const std::string loop = value_of(client_->loop_setup(fd_));
     ASSERT_TRUE(client_->unlock(loop, kPassphrase).is_ok());
     ASSERT_TRUE(client_->delete_loop(loop).is_ok());
-    EXPECT_EQ(value_of(client_->backing_file(loop)), at("c.pvp"));
+    EXPECT_EQ(value_of(client_->backing_file(loop)), at("c.madder"));
     ASSERT_TRUE(client_->lock(loop).is_ok());
     EXPECT_EQ(value_of(client_->backing_file(loop)), "");
     // Without Autoclear the loop stays after Lock until Delete.
     const std::string kept = value_of(client_->loop_setup(fd_));
     ASSERT_TRUE(client_->unlock(kept, kPassphrase).is_ok());
     ASSERT_TRUE(client_->lock(kept).is_ok());
-    EXPECT_EQ(value_of(client_->backing_file(kept)), at("c.pvp"));
+    EXPECT_EQ(value_of(client_->backing_file(kept)), at("c.madder"));
     ASSERT_TRUE(client_->delete_loop(kept).is_ok());
     EXPECT_FALSE(fake_->has(kept));
 }
@@ -204,14 +204,14 @@ TEST_F(UdisksClientTest, PropertiesAndLookupsAreRead) {
     EXPECT_EQ(value_of(client_->id_type(kLoop)), "crypto_LUKS");
     EXPECT_EQ(value_of(client_->device_number(kClear)), makedev(252, 0));
     EXPECT_EQ(value_of(client_->device(kClear)), "/dev/dm-0");
-    EXPECT_EQ(value_of(client_->backing_file(kLoop)), at("c.pvp"));
+    EXPECT_EQ(value_of(client_->backing_file(kLoop)), at("c.madder"));
     EXPECT_EQ(value_of(client_->mount_points(kClear)), std::vector<std::string>{point});
-    const std::string again = fake_->add_loop(bytes_of(at("c.pvp")));
-    fake_->add_loop(bytes_of(at("c.pvp") + ".old")); // another file, named alike
-    fake_->add_loop(at("c.pvp"));                    // without its NUL: not one path
-    EXPECT_EQ(value_of(client_->loops_with_backing_file(at("c.pvp"))),
+    const std::string again = fake_->add_loop(bytes_of(at("c.madder")));
+    fake_->add_loop(bytes_of(at("c.madder") + ".old")); // another file, named alike
+    fake_->add_loop(at("c.madder"));                    // without its NUL: not one path
+    EXPECT_EQ(value_of(client_->loops_with_backing_file(at("c.madder"))),
               (std::vector<std::string>{kLoop, again}));
-    EXPECT_TRUE(value_of(client_->loops_with_backing_file(at("none.pvp"))).empty());
+    EXPECT_TRUE(value_of(client_->loops_with_backing_file(at("none.madder"))).empty());
     EXPECT_EQ(value_of(client_->cleartext_of(kLoop)), kClear);
     EXPECT_EQ(value_of(client_->cleartext_of(again)), std::nullopt);
     // The fake refuses to lock a mounted device, as udisks does (Failed, the device "busy").
@@ -226,11 +226,11 @@ TEST_F(UdisksClientTest, PropertiesAndLookupsAreRead) {
 TEST_F(UdisksClientTest, ByteStringsMustEndInTheirOneNul) {
     open_container();
     const std::vector<std::pair<std::string, std::optional<std::string>>> cases = {
-        {bytes_of("/home/a/c.pvp"), "/home/a/c.pvp"},
+        {bytes_of("/home/a/c.madder"), "/home/a/c.madder"},
         {bytes_of(""), ""},
         {"", std::nullopt},
-        {"/home/a/c.pvp", std::nullopt},
-        {std::string("/home/a\0/c.pvp\0", 15), std::nullopt},
+        {"/home/a/c.madder", std::nullopt},
+        {std::string("/home/a\0/c.madder\0", 15), std::nullopt},
     };
     for (const auto& [bytes, path] : cases) {
         const auto array = [&] {
@@ -257,7 +257,7 @@ TEST_F(UdisksClientTest, ByteStringsMustEndInTheirOneNul) {
             EXPECT_EQ(backing.error().reason, vermilion::kUdisksAnswerReason);
             EXPECT_EQ(device.error().reason, vermilion::kUdisksAnswerReason);
             EXPECT_EQ(mounted.error().reason, vermilion::kUdisksAnswerReason);
-            EXPECT_TRUE(value_of(client_->loops_with_backing_file("/home/a/c.pvp")).empty());
+            EXPECT_TRUE(value_of(client_->loops_with_backing_file("/home/a/c.madder")).empty());
         }
     }
     fake_->set_property(kClear, "Block", "IdType", g_variant_new_uint32(4));
@@ -329,7 +329,8 @@ TEST_F(UdisksClientTest, WithoutUdisksEveryCallSaysSo) {
     EXPECT_EQ(attached.error().failure, UdisksFailure::NoUdisks);
     EXPECT_EQ(attached.error().reason, vermilion::kNoUdisksReason);
     EXPECT_EQ(client_->id_type(kLoop).error().failure, UdisksFailure::NoUdisks);
-    EXPECT_EQ(client_->loops_with_backing_file("/a.pvp").error().failure, UdisksFailure::NoUdisks);
+    EXPECT_EQ(client_->loops_with_backing_file("/a.madder").error().failure,
+              UdisksFailure::NoUdisks);
 }
 
 // The system bus is reached at the first of its socket's places that exists, by a connection of

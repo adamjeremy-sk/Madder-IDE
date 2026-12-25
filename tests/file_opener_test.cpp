@@ -429,7 +429,7 @@ TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
 // refusal or check (a file over the large-file limit, a FIFO, a missing name), and the next file
 // still opens.
 TEST_F(FileOpenerCheckTest, AFileInAnEncryptedProjectIsNeitherCheckedNorOpened) {
-    const vermilion::EncryptedPlace place{"/home/tester/0f3a7c1e.pvp", "0f3a7c1e"};
+    const vermilion::EncryptedPlace place{"/home/tester/0f3a7c1e.madder", "0f3a7c1e"};
     ASSERT_TRUE(fs::create_directory(fs::path(root_) / "project"));
     const std::string large = write_file("project/large.txt", 2 * 1024 * 1024);
     const std::string pipe = (fs::path(root_) / "project/pipe").string();

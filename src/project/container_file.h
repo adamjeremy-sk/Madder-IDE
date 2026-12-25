@@ -43,7 +43,7 @@ inline constexpr const char* kContainerSizeReason =
 inline constexpr const char* kNotLargerReason = "it is already that size or larger";
 inline constexpr const char* kContainerCancelledReason = "it was cancelled";
 inline constexpr const char* kNotContainerNameReason = "that is not a container's file name";
-inline constexpr const char* kNotPvpReason = "its name does not end in .pvp";
+inline constexpr const char* kNotPvpReason = "its name does not end in .madder";
 inline constexpr const char* kNotPlainFileReason = "it is not an ordinary file";
 inline constexpr const char* kOtherOwnerReason = "it belongs to another user";
 inline constexpr const char* kNotThisFileReason = "another program moved its file meanwhile";
@@ -98,7 +98,7 @@ public:
          FileSystemCall file_system = file_system_of, std::uint64_t least = kContainerLeastBytes);
 
     // Opens the container file `path` for use, links above its name followed and a link at its
-    // name refused. Refused as "Could not open PATH: REASON": a name that does not end in .pvp
+    // name refused. Refused as "Could not open PATH: REASON": a name that does not end in .madder
     // (kNotPvpReason; the place check knows containers by that ending), a file that cannot be
     // opened (kLinkReason for a link, else the system's reason), a `file_system` that is not
     // local (kNotLocalReason, as for make()), anything but an ordinary file

@@ -61,7 +61,7 @@ protected:
     }
     // Another container unlocked on the fake udisks by something other than an IDE: its loop.
     std::string unlocked_elsewhere() {
-        const std::string loop = fake_->add_loop(fake_udisks::bytes_of(at("2b3c4d5e.pvp")));
+        const std::string loop = fake_->add_loop(fake_udisks::bytes_of(at("2b3c4d5e.madder")));
         EXPECT_TRUE(LockTest::client_->unlock(loop, fake_udisks::kPassphrase).is_ok());
         return loop;
     }
@@ -69,7 +69,7 @@ protected:
     vermilion::GuardContainer bogus() const {
         vermilion::GuardContainer made = container_;
         made.digits = "11112222";
-        made.file = at("11112222.pvp");
+        made.file = at("11112222.madder");
         return made;
     }
     bool lock_asked(const std::string& loop) const {

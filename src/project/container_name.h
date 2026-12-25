@@ -15,7 +15,7 @@
 namespace vermilion {
 
 // The end of a container file's name, after its eight digits.
-inline constexpr std::string_view kContainerSuffix = ".pvp";
+inline constexpr std::string_view kContainerSuffix = ".madder";
 
 // The digits of the UUID that name the file.
 inline constexpr std::size_t kContainerDigits = 8;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The LUKS2 header of an encrypted project's .pvp file: both copies read from the open file and
+// The LUKS2 header of an encrypted project's .madder file: both copies read from the open file and
 // held to the exact shape Vermilion's own cryptsetup command line makes, before cryptsetup or
 // udisks reads a byte of it.
 
@@ -86,7 +86,7 @@ std::string luks_weaker_reason(int slot);
 // found ("a token", "a LUKS label"), never the header's own bytes.
 std::string luks_not_ours_reason(std::string_view what);
 
-// Checks the first kLuksHeaderBytes of `bytes` (the start of a .pvp file; anything after them is
+// Checks the first kLuksHeaderBytes of `bytes` (the start of a .madder file; anything after them is
 // not looked at). It passes only when all of this holds, and the error's message is the REASON of
 // the first that does not:
 // - the first copy at 0 and the second at 16384 have the magic of their place, version 2, size

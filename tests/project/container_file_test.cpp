@@ -30,8 +30,8 @@ using vermilion::kContainerLeastBytes;
 
 constexpr std::uint64_t kMiB = 1048576;
 constexpr std::uint64_t kLeast = kContainerLeastBytes;
-const std::string kName = "0f3a7c1e.pvp";
-const std::string kPart = ".0f3a7c1e.pvp.part"; // its name until give_name()
+const std::string kName = "0f3a7c1e.madder";
+const std::string kPart = ".0f3a7c1e.madder.part"; // its name until give_name()
 
 // File systems as statfs() and the mount table name them: a local disk, network shares, and a 9p
 // share whose server passes its host's ext4 type on to statfs().
@@ -253,7 +253,7 @@ TEST_F(ContainerFileTest, MakingIsRefusedBeforeAnythingIsMade) {
                            {kName, kLeast + 1, vermilion::kContainerSizeReason},
                            {kName, 1ull << 63, vermilion::kContainerSizeReason},
                            {kName, too_large(), vermilion::kNoRoomReason},
-                           {"0F3A7C1E.pvp", kLeast, vermilion::kNotContainerNameReason},
+                           {"0F3A7C1E.madder", kLeast, vermilion::kNotContainerNameReason},
                            {"../" + kName, kLeast, vermilion::kNotContainerNameReason}}) {
         Watch watch;
         auto made = make(watch, c.size, c.name);
@@ -323,27 +323,27 @@ TEST_F(ContainerFileTest, OpenedForUseThroughItsRealFolder) {
 }
 
 TEST_F(ContainerFileTest, OpeningIsRefusedForAnythingButItsOwnersContainer) {
-    sparse("small.pvp", kLeast - 4096);
-    sparse("odd.pvp", kLeast + 1);
+    sparse("small.madder", kLeast - 4096);
+    sparse("odd.madder", kLeast + 1);
     sparse("named.img", kLeast);
-    sparse("target.pvp", kLeast);
-    make_link("link.pvp", at("target.pvp"));
-    make_folder("folder.pvp");
-    ASSERT_EQ(::mkfifo(at("fifo.pvp").c_str(), 0600), 0);
+    sparse("target.madder", kLeast);
+    make_link("link.madder", at("target.madder"));
+    make_folder("folder.madder");
+    ASSERT_EQ(::mkfifo(at("fifo.madder").c_str(), 0600), 0);
     const std::string not_ours = vermilion::luks_not_ours_reason("a size Vermilion does not make");
     std::vector<std::pair<std::string, std::string>> cases = {
-        {"small.pvp", not_ours},
-        {"odd.pvp", not_ours},
+        {"small.madder", not_ours},
+        {"odd.madder", not_ours},
         {"named.img", vermilion::kNotPvpReason},
-        {"link.pvp", vermilion::kLinkReason},
-        {"folder.pvp", g_strerror(EISDIR)},
-        {"fifo.pvp", vermilion::kNotPlainFileReason},
-        {"missing.pvp", g_strerror(ENOENT)},
+        {"link.madder", vermilion::kLinkReason},
+        {"folder.madder", g_strerror(EISDIR)},
+        {"fifo.madder", vermilion::kNotPlainFileReason},
+        {"missing.madder", g_strerror(ENOENT)},
         {"missing/" + kName, g_strerror(ENOENT)}};
     if (::geteuid() == 0) {
-        sparse("other.pvp", kLeast);
-        ASSERT_EQ(::chown(at("other.pvp").c_str(), 65534, 65534), 0);
-        cases.emplace_back("other.pvp", vermilion::kOtherOwnerReason);
+        sparse("other.madder", kLeast);
+        ASSERT_EQ(::chown(at("other.madder").c_str(), 65534, 65534), 0);
+        cases.emplace_back("other.madder", vermilion::kOtherOwnerReason);
     }
     for (const auto& [name, reason] : cases) {
         auto file = ContainerFile::open(at(name), ext4);

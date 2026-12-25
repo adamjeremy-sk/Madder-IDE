@@ -219,7 +219,7 @@ TEST_F(SecureLockTest, ALockThatFailsAfterAForcedUnmountWaitsAndTriesAgain) {
 // its Lock after the drive was unmounted by force: its Delete is refused, yet it no longer holds
 // the drive, which locks.
 TEST_F(SecureLockTest, AnInnerLoopThatWentByItselfNoLongerHoldsTheLock) {
-    const std::string inner = fake_->add_loop(fake_udisks::bytes_of(mount_ + "/image.pvp"));
+    const std::string inner = fake_->add_loop(fake_udisks::bytes_of(mount_ + "/image.madder"));
     ASSERT_TRUE(client_->unlock(inner, fake_udisks::kPassphrase).is_ok());
     ASSERT_TRUE(client_->set_autoclear(inner, true).is_ok());
     mark_calls();

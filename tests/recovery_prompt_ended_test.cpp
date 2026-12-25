@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests for the end of the start-up question's walk (Host::ended), and for the copies it leaves for
-// Vermilion IDE (a file in an encrypted project): a fake window, the real store.
+// Madder IDE (a file in an encrypted project): a fake window, the real store.
 
 #include <gtest/gtest.h>
 
@@ -180,7 +180,7 @@ TEST_F(PromptEndedTest, NoEndWhenThePromptIsDestroyedDuringTheWalk) {
 }
 
 // A copy whose file lies in an encrypted project is neither recovered into a tab nor compared,
-// by Recover, Compare or Recover All: it is kept for Vermilion IDE, with a line that says so.
+// by Recover, Compare or Recover All: it is kept for Madder IDE, with a line that says so.
 TEST_F(PromptEndedTest, ACopyOfAFileInAnEncryptedProjectIsLeftForTheIde) {
     const std::string file = root + "/inside.txt";
     std::ofstream(file) << "on disk";
@@ -195,11 +195,11 @@ TEST_F(PromptEndedTest, ACopyOfAFileInAnEncryptedProjectIsLeftForTheIde) {
     }
     start([file](const std::string& path) {
         return path == file
-                   ? std::optional<vermilion::EncryptedPlace>({"/c/0f3a7c1e.pvp", "0f3a7c1e"})
+                   ? std::optional<vermilion::EncryptedPlace>({"/c/0f3a7c1e.madder", "0f3a7c1e"})
                    : std::nullopt;
     });
     const std::string line = "message “inside.txt” is in the encrypted project 0f3a7c1e: its "
-                             "recovery copy is kept for Vermilion IDE.";
+                             "recovery copy is kept for Madder IDE.";
     for (const char* button : {"Compare", "Recover", "Recover All"}) {
         ASSERT_TRUE(wait_question()) << button;
         answer(button);

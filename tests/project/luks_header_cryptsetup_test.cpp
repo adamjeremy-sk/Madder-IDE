@@ -110,8 +110,8 @@ protected:
         make_file("password", "correct horse battery staple");
         make_file("recovery", "0123456789ABCDEFGHJKMNPQRSTVWXYZ01234567");
         make_file("new password", "a new password, long enough");
-        make_file("c.pvp", "");
-        std::filesystem::resize_file(at("c.pvp"), 17 * 1024 * 1024);
+        make_file("c.madder", "");
+        std::filesystem::resize_file(at("c.madder"), 17 * 1024 * 1024);
         g_autofree char* uuid = g_uuid_string_random();
         uuid_ = uuid;
     }
@@ -158,29 +158,29 @@ protected:
              "--uuid",
              uuid_,
              "--key-file=" + at("password"),
-             at("c.pvp")},
+             at("c.madder")},
             true);
     }
 
     void add_key(int slot, const std::string& existing, const std::string& added) {
         run({"luksAddKey", "--batch-mode", "--new-key-slot", std::to_string(slot),
-             "--key-file=" + at(existing), at("c.pvp"), at(added)},
+             "--key-file=" + at(existing), at("c.madder"), at(added)},
             true);
     }
 
     // What the check says of the file's header, read through a descriptor.
     vermilion::Result<vermilion::LuksHeader> check(LuksSlots expect,
                                                    const LuksFloor& floor = kCheapFloor) {
-        const int fd = ::open(at("c.pvp").c_str(), O_RDONLY | O_CLOEXEC);
+        const int fd = ::open(at("c.madder").c_str(), O_RDONLY | O_CLOEXEC);
         EXPECT_GE(fd, 0);
-        auto header = vermilion::read_luks_header(fd, at("c.pvp"), floor, expect);
+        auto header = vermilion::read_luks_header(fd, at("c.madder"), floor, expect);
         ::close(fd);
         return header;
     }
 
     // The first 32 KiB of the container, as the check reads them.
     std::string header_of_file() const {
-        std::ifstream in(at("c.pvp"), std::ios::binary);
+        std::ifstream in(at("c.madder"), std::ios::binary);
         std::string bytes(vermilion::kLuksHeaderBytes, '\0');
         in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         bytes.resize(static_cast<std::size_t>(in.gcount()));
@@ -217,7 +217,7 @@ TEST_F(LuksHeaderCryptsetup, AFormattedContainerHasTheShapeTheFixtureBuilds) {
     const auto own_floor = check(LuksSlots::Password, vermilion::kLuksFloor);
     ASSERT_FALSE(own_floor);
     EXPECT_EQ(own_floor.error().message,
-              "Could not open " + at("c.pvp") + ": " + vermilion::luks_weaker_reason(0));
+              "Could not open " + at("c.madder") + ": " + vermilion::luks_weaker_reason(0));
 }
 
 TEST_F(LuksHeaderCryptsetup, TheRecoveryKeyMakesBothKeySlots) {
@@ -234,15 +234,17 @@ TEST_F(LuksHeaderCryptsetup, TheRecoveryKeyMakesBothKeySlots) {
 TEST_F(LuksHeaderCryptsetup, AChangedPasswordAndAResetStayAccepted) {
     ASSERT_NO_FATAL_FAILURE(format());
     ASSERT_NO_FATAL_FAILURE(add_key(1, "password", "recovery"));
-    ASSERT_NO_FATAL_FAILURE(run({"luksChangeKey", "--batch-mode", "--key-slot", "0",
-                                 "--key-file=" + at("password"), at("c.pvp"), at("new password")},
-                                true));
+    ASSERT_NO_FATAL_FAILURE(
+        run({"luksChangeKey", "--batch-mode", "--key-slot", "0", "--key-file=" + at("password"),
+             at("c.madder"), at("new password")},
+            true));
     const auto changed = check(LuksSlots::Both);
     ASSERT_TRUE(changed) << changed.error().message;
     expect_fixture_builds_it();
     // A reset with the recovery key: slot 0 removed, then made anew from the recovery key.
-    ASSERT_NO_FATAL_FAILURE(run(
-        {"luksKillSlot", "--batch-mode", "--key-file=" + at("recovery"), at("c.pvp"), "0"}, false));
+    ASSERT_NO_FATAL_FAILURE(
+        run({"luksKillSlot", "--batch-mode", "--key-file=" + at("recovery"), at("c.madder"), "0"},
+            false));
     const auto between = check(LuksSlots::RecoveryOnly);
     ASSERT_TRUE(between) << between.error().message;
     EXPECT_EQ(between.value().slots, (std::vector<int>{1}));

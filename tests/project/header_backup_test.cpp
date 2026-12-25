@@ -25,9 +25,9 @@ namespace {
 
 using vermilion::kHeaderAreaBytes;
 
-const std::string kName = "a1b2c3d4.pvp";
-const std::string kBackup = ".a1b2c3d4.pvp.header";
-const std::string kPart = ".a1b2c3d4.pvp.header.part";
+const std::string kName = "a1b2c3d4.madder";
+const std::string kBackup = ".a1b2c3d4.madder.header";
+const std::string kPart = ".a1b2c3d4.madder.header.part";
 
 // An area whose every MiB differs from the others: `seed` + its number.
 std::string area_of(char seed) {
@@ -174,8 +174,8 @@ TEST_F(HeaderBackupTest, APartIsRemovedUnlessCommittedOrLeft) {
 }
 
 TEST_F(HeaderBackupTest, TheAreaIsWrittenWholeOrCutWhereTheTestSays) {
-    make_file("c.pvp", area_of('a') + "data after the area");
-    const int fd = ::open(at("c.pvp").c_str(), O_RDWR | O_CLOEXEC);
+    make_file("c.madder", area_of('a') + "data after the area");
+    const int fd = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
     ASSERT_GE(fd, 0);
     ASSERT_TRUE(vermilion::write_header_area(fd, area_of('b')));
     EXPECT_TRUE(vermilion::read_header_area(fd).value() == area_of('b'));
@@ -191,7 +191,7 @@ TEST_F(HeaderBackupTest, TheAreaIsWrittenWholeOrCutWhereTheTestSays) {
     EXPECT_TRUE(left == area_of('c').substr(0, kHeaderAreaBytes / 2) +
                             area_of('b').substr(kHeaderAreaBytes / 2));
     ::close(fd);
-    EXPECT_EQ(text_of("c.pvp").substr(kHeaderAreaBytes), "data after the area");
+    EXPECT_EQ(text_of("c.madder").substr(kHeaderAreaBytes), "data after the area");
     const int small = ::open(at("small").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
     EXPECT_EQ(vermilion::read_header_area(small).error().message, "the file is too short");
     ::close(small);

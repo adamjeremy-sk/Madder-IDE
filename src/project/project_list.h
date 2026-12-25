@@ -26,7 +26,7 @@ inline constexpr std::size_t kProjectListBytes = 128 * 1024;
 // container (M3.2b).
 struct KnownProject {
     // Where the project really is, as an absolute native path, not necessarily UTF-8: a regular
-    // project's folder (ProjectFolder::project()), an encrypted project's .pvp file
+    // project's folder (ProjectFolder::project()), an encrypted project's .madder file
     // (ContainerFile::path()).
     std::string path;
     std::string name;      // a regular project's name when it was last opened (is_project_name())
@@ -64,7 +64,7 @@ public:
     // than kProjectListBytes. False, and nothing changes, for an entry that state.ini could not
     // give back: a path that is not absolute, a token that is not is_project_token(); for a
     // regular project a name that is not is_project_name(), a date or a key digest; for an
-    // encrypted one a name, a path that does not end in ".pvp", a uuid that is not
+    // encrypted one a name, a path that does not end in ".madder", a uuid that is not
     // is_container_uuid(), a key digest that is not 64 lower-case hexadecimal digits or a date
     // that is not a day of the calendar written "YYYY-MM-DD".
     bool put_first(const KnownProject& project);

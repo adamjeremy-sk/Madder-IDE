@@ -37,8 +37,8 @@ using Place = std::optional<EncryptedPlace>;
 // the LUKS UUID without dashes, "-", the device's name), and the place it gives.
 constexpr const char* kDmUuid =
     "CRYPT-LUKS2-0f3a7c1e5b2d4e8f9a6c1d2e3f405162-luks-0f3a7c1e-5b2d-4e8f-9a6c-1d2e3f405162\n";
-constexpr const char* kBacking = "/home/tester/0f3a7c1e.pvp\n";
-const EncryptedPlace kPlace{"/home/tester/0f3a7c1e.pvp", "0f3a7c1e"};
+constexpr const char* kBacking = "/home/tester/0f3a7c1e.madder\n";
+const EncryptedPlace kPlace{"/home/tester/0f3a7c1e.madder", "0f3a7c1e"};
 
 // A device as /sys shows it: dm/uuid (none: no dm/ folder, as for a disk), the devices it rests on
 // (slaves/), and the backing_file of each of them that is a loop device (none: no such file).
@@ -160,13 +160,13 @@ struct Case {
 
 const Case kCases[] = {
     {"an opened container", Device{}, kPlace},
-    {"its file deleted", with_backing("/home/tester/0f3a7c1e.pvp (deleted)\n"), kPlace},
+    {"its file deleted", with_backing("/home/tester/0f3a7c1e.madder (deleted)\n"), kPlace},
     {"its file renamed: the digits are the UUID's",
      Device{"CRYPT-LUKS2-a1b2c3d4e5f60718293a4b5c6d7e8f90-luks-x\n",
             {"loop0"},
-            "/home/tester/0f3a7c1e.pvp\n"},
-     EncryptedPlace{"/home/tester/0f3a7c1e.pvp", "a1b2c3d4"}},
-    {"no line feed", with_backing("/home/tester/0f3a7c1e.pvp"), kPlace},
+            "/home/tester/0f3a7c1e.madder\n"},
+     EncryptedPlace{"/home/tester/0f3a7c1e.madder", "a1b2c3d4"}},
+    {"no line feed", with_backing("/home/tester/0f3a7c1e.madder"), kPlace},
     {"a disk", with_uuid(nullptr), std::nullopt},
     {"LVM", with_uuid("LVM-Xc1fJ0sBq2zXc1fJ0sBq2zXc1fJ0sBq2zXc1fJ0sBq2zXc1fJ0sBq2z\n"),
      std::nullopt},
@@ -184,7 +184,8 @@ const Case kCases[] = {
     // another name is not one (LB-42).
     {"no backing file", with_backing(nullptr), EncryptedPlace{"", "0f3a7c1e"}},
     {"someone's own image", with_backing("/home/tester/acme.img\n"), std::nullopt},
-    {".pvp then more", with_backing("/home/tester/0f3a7c1e.pvp.bak (deleted)\n"), std::nullopt},
+    {".madder then more", with_backing("/home/tester/0f3a7c1e.madder.bak (deleted)\n"),
+     std::nullopt},
 };
 
 class EncryptedDevice : public FakeSys, public ::testing::WithParamInterface<Case> {};
@@ -410,7 +411,7 @@ TEST_F(FakeSys, AContainerThatIsNotVermilionsIsAnOrdinaryPlace) {
                "252:102");
     show_loop("loop2", (home + "/private.img\n").c_str());
     show_block("dm-3", kDmUuid, {"loop3"}, "252:103");
-    show_loop("loop3", (home + "/0f3a7c1e.pvp\n").c_str());
+    show_loop("loop3", (home + "/0f3a7c1e.madder\n").c_str());
     std::ofstream(root_ / "mountinfo")
         << "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n60 29 252:101 / " << home
         << " rw - ext4 /dev/dm-1 rw\n61 29 252:102 / " << image
@@ -422,9 +423,9 @@ TEST_F(FakeSys, AContainerThatIsNotVermilionsIsAnOrdinaryPlace) {
     }
     EXPECT_EQ(encrypted_place(252, 101, kernel()), std::nullopt);
     EXPECT_EQ(encrypted_place(252, 102, kernel()), std::nullopt);
-    EXPECT_EQ(encrypted_place(home + "/0f3a7c1e.pvp", kernel()), std::nullopt);
+    EXPECT_EQ(encrypted_place(home + "/0f3a7c1e.madder", kernel()), std::nullopt);
     EXPECT_EQ(encrypted_place(project + "/a.txt", kernel()),
-              (EncryptedPlace{home + "/0f3a7c1e.pvp", "0f3a7c1e"}));
+              (EncryptedPlace{home + "/0f3a7c1e.madder", "0f3a7c1e"}));
     const vermilion::OpenRequest request = request_of({{"new.txt", home + "/new.txt"}}, kernel());
     EXPECT_EQ(request.missing.size(), 1u); // asked about, as anywhere
 }

@@ -225,7 +225,7 @@ TEST_F(SaveLookTest, SaveAsIntoAnEncryptedProjectIsRefused) {
     controller_->set_looker([project](const std::string& path) {
         vermilion::PathLook look = vermilion::look_at_path(path);
         if (path.rfind(project, 0) == 0) {
-            look.place = vermilion::EncryptedPlace{"/home/tester/0f3a7c1e.pvp", "0f3a7c1e"};
+            look.place = vermilion::EncryptedPlace{"/home/tester/0f3a7c1e.madder", "0f3a7c1e"};
         }
         return look;
     });

@@ -293,13 +293,13 @@ msgstr "Не удалось открыть «{title}»"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in an encrypted disk image that was not opened by Vermilion."
-msgstr "«{title}» в зашифрованном образе диска, который открыт не программой Vermilion."
+msgid "“{title}” is in an encrypted disk image that Vermilion cannot check."
+msgstr "«{title}» в зашифрованном образе диска, который Vermilion не может проверить."
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}. Open the project in Vermilion IDE to edit it."
-msgstr "«{title}» в зашифрованном проекте {project}. Чтобы изменить файл, откройте проект в Vermilion IDE."
+msgid "“{title}” is in the encrypted project {project}. Open the project in Madder IDE to edit it."
+msgstr "«{title}» в зашифрованном проекте {project}. Чтобы изменить файл, откройте проект в Madder IDE."
 
 #: src/core/encrypted_messages.cpp src/core/save_messages.cpp
 #, python-brace-format
@@ -308,8 +308,8 @@ msgstr "Не удалось сохранить «{title}»"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Vermilion IDE, with the project open."
-msgstr "Выбранное имя находится в зашифрованном проекте {project}. Файлы зашифрованного проекта сохраняются из Vermilion IDE при открытом проекте."
+msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Madder IDE, with the project open."
+msgstr "Выбранное имя находится в зашифрованном проекте {project}. Файлы зашифрованного проекта сохраняются из Madder IDE при открытом проекте."
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
@@ -318,8 +318,8 @@ msgstr "{file} в зашифрованном проекте {project}"
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
-msgstr "«{title}» в зашифрованном проекте {project}: копия для восстановления сохранена для Vermilion IDE."
+msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Madder IDE."
+msgstr "«{title}» в зашифрованном проекте {project}: копия для восстановления сохранена для Madder IDE."
 
 #: src/core/external_messages.cpp
 #, python-brace-format

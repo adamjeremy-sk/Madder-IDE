@@ -23,7 +23,7 @@ namespace {
 
 constexpr std::string_view kCryptPrefix = "CRYPT-LUKS2-";
 constexpr std::string_view kDeleted = " (deleted)";
-constexpr std::string_view kSuffix = ".pvp";
+constexpr std::string_view kSuffix = ".madder";
 constexpr std::size_t kDigits = 8;
 
 // Whether `text` ends with `end`.
@@ -121,7 +121,7 @@ bool is_project_folder(std::string_view name, std::string_view digits) {
 }
 
 // Whether `place`, LUKS2 on one loop device, whose device's folder under /sys is `device`, is a
-// project of Vermilion's: its file is named as one, or it is mounted at its digits (a project
+// project of Madder IDE's: its file is named as one, or it is mounted at its digits (a project
 // renamed while it is open, review 2, finding 1). Nothing when that cannot be told: the file, the
 // device's numbers or the mount table cannot be read.
 std::optional<bool> is_vermilions(const EncryptedPlace& place, const std::string& device,

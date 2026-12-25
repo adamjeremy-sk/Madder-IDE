@@ -17,14 +17,14 @@ namespace vermilion {
 // the project only by its digits, never by a name or by what the file holds.
 
 // The refusal of a file in `place`: "Could not open “T”" / "“T” is in the encrypted project D. Open
-// the project in Vermilion IDE to edit it.", or, when it cannot be told
-// (EncryptedPlace::is_project()), "“T” is in an encrypted disk image that was not opened by
-// Vermilion."
+// the project in Madder IDE to edit it.", or, when it cannot be told
+// (EncryptedPlace::is_project()), "“T” is in an encrypted disk image that Vermilion cannot
+// check."
 OpenQuestion encrypted_open_refusal(const std::string& title, const EncryptedPlace& place);
 
-// Save As to a name inside an encrypted project, refused in both programs: "Could not save
+// Save As to a name inside an encrypted project, refused: "Could not save
 // “T”" / "The name chosen is in the encrypted project D. Files in an encrypted project
-// are saved from Vermilion IDE, with the project open."
+// are saved from Madder IDE, with the project open."
 OpenQuestion encrypted_save_refusal(const std::string& title, const std::string& digits);
 
 // The refusal of a file of --diff on the launch's terminal, with `name` as the user typed it, as
@@ -32,9 +32,9 @@ OpenQuestion encrypted_save_refusal(const std::string& title, const std::string&
 // project D".
 std::string encrypted_file_message(const std::string& name, const std::string& digits);
 
-// The status line when the start-up question leaves a recovery copy of the file T for Vermilion
+// The status line when the start-up question leaves a recovery copy of the file T for Madder
 // IDE, neither recovered nor compared: "“T” is in the encrypted project D: its recovery copy is
-// kept for Vermilion IDE."
+// kept for Madder IDE."
 std::string encrypted_copy_message(const std::string& title, const std::string& digits);
 
 } // namespace vermilion

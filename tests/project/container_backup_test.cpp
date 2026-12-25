@@ -272,13 +272,13 @@ TEST_F(ContainerBackupTest, OnlyTheContainersOwnBackupIsWrittenIn) {
         std::filesystem::remove(at(backup_name()));
     }
     // The file renamed: the backup beside it under the new name names other digits.
-    file_ = at("made/renamed.pvp");
-    std::filesystem::rename(at("made/" + digits_ + ".pvp"), file_);
+    file_ = at("made/renamed.madder");
+    std::filesystem::rename(at("made/" + digits_ + ".madder"), file_);
     put_area(torn);
-    make_file("made/.renamed.pvp.header", changed_);
-    ASSERT_EQ(::chmod(at("made/.renamed.pvp.header").c_str(), 0600), 0);
+    make_file("made/.renamed.madder.header", changed_);
+    ASSERT_EQ(::chmod(at("made/.renamed.madder.header").c_str(), 0600), 0);
     EXPECT_EQ(open().message, refused());
-    EXPECT_TRUE(contents("made/renamed.pvp").substr(0, kAreaBytes) == torn);
+    EXPECT_TRUE(contents("made/renamed.madder").substr(0, kAreaBytes) == torn);
 }
 
 // A change cut before its part file took the backup's place: the container and its backup are as
@@ -308,7 +308,7 @@ TEST_F(ContainerBackupTest, AChangeCutBeforeTheRenameLeavesTheOldPassword) {
     EXPECT_TRUE(backup() == area());
     EXPECT_TRUE(opened.session->facts().header == area().substr(0, vermilion::kLuksHeaderBytes));
     EXPECT_EQ(names_in("made"),
-              (std::vector<std::string>{"." + digits_ + ".pvp.header", digits_ + ".pvp"}));
+              (std::vector<std::string>{"." + digits_ + ".madder.header", digits_ + ".madder"}));
 }
 
 // A change cut once the backup holds it, before or halfway through the container's write: the
@@ -383,7 +383,7 @@ TEST_F(ContainerBackupTest, AChangeThatFailsBeforeTheRenameLeavesNothingChanged)
     EXPECT_TRUE(area() == before);
     EXPECT_TRUE(backup() == before);
     EXPECT_EQ(names_in("made"),
-              (std::vector<std::string>{"." + digits_ + ".pvp.header", digits_ + ".pvp"}));
+              (std::vector<std::string>{"." + digits_ + ".madder.header", digits_ + ".madder"}));
     // The reset's second command leaves another UUID in the copy: refused, the first one kept.
     const ChangeOutcome reset = vermilion::reset_password(
         session, vermilion::show_recovery_key(recovery_), kNewPassword, rules_);

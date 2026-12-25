@@ -42,9 +42,9 @@ protected:
         ASSERT_TRUE(found)
             << "cryptsetup is not installed: these tests need it (the package cryptsetup-bin)";
         tool_.emplace(std::move(found).value());
-        make_file("c.pvp", "");
-        std::filesystem::resize_file(at("c.pvp"), 17 * 1024 * 1024);
-        fd_ = ::open(at("c.pvp").c_str(), O_RDWR | O_CLOEXEC);
+        make_file("c.madder", "");
+        std::filesystem::resize_file(at("c.madder"), 17 * 1024 * 1024);
+        fd_ = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
         ASSERT_GE(fd_, 0);
         const auto uuid = vermilion::make_container_uuid(vermilion::system_key_sources());
         ASSERT_TRUE(uuid);
@@ -83,7 +83,7 @@ protected:
     }
 
     vermilion::Result<vermilion::LuksHeader> check(LuksSlots expect) const {
-        return vermilion::read_luks_header(fd_, at("c.pvp"), kCheapFloor, expect);
+        return vermilion::read_luks_header(fd_, at("c.madder"), kCheapFloor, expect);
     }
 
     // `run` is Done, the header check passes with `expect`, and the sequence number went up.
@@ -112,8 +112,8 @@ protected:
 
 TEST_F(LuksToolCryptsetup, EveryStepOfAContainersLifePassesTheHeaderCheck) {
     // The commands act on the descriptor: a file put at the name afterwards is left alone.
-    ASSERT_EQ(::rename(at("c.pvp").c_str(), at("moved.pvp").c_str()), 0);
-    make_file("c.pvp", "not the container");
+    ASSERT_EQ(::rename(at("c.madder").c_str(), at("moved.madder").c_str()), 0);
+    make_file("c.madder", "not the container");
     ASSERT_NO_FATAL_FAILURE(make_both());
     EXPECT_EQ(area_offset(0), 32768u);
     EXPECT_EQ(area_offset(1), 290816u);
@@ -133,7 +133,7 @@ TEST_F(LuksToolCryptsetup, EveryStepOfAContainersLifePassesTheHeaderCheck) {
               LuksOutcome::WrongKey);
     ASSERT_NO_FATAL_FAILURE(expect_done(
         tool_->change_password(fd_, kPassword, kNewPassword, kCheapCost), LuksSlots::Both));
-    EXPECT_EQ(text_of("c.pvp"), "not the container");
+    EXPECT_EQ(text_of("c.madder"), "not the container");
 }
 
 TEST_F(LuksToolCryptsetup, WrongKeysAreToldApartAndChangeNothing) {

@@ -74,7 +74,7 @@ protected:
         uuid_ = vermilion::make_container_uuid(same).value();
         recovery_ = vermilion::make_recovery_key(same).value();
         digits_ = uuid_.substr(0, 8);
-        file_ = at("made/" + digits_ + ".pvp");
+        file_ = at("made/" + digits_ + ".madder");
         mount_ = at("media/person/" + digits_);
         make_folder("media/person/" + digits_);
         make_folder("made");

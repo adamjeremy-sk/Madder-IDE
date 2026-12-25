@@ -114,7 +114,8 @@ TEST_F(ContainerLateTest, ALoopIsDetachedOnlyWhileItShowsThisFile) {
         fake_->set_property(loop, "Loop", "Autoclear", g_variant_new_boolean(FALSE));
         // After Lock the loop shows another file (its number taken by another), or a BackingFile
         // that is not one path.
-        const std::string other = readable ? fake_udisks::bytes_of("/elsewhere/other.pvp") : "/x";
+        const std::string other =
+            readable ? fake_udisks::bytes_of("/elsewhere/other.madder") : "/x";
         fake_->before_next("Encrypted.Lock", [this, loop, other] {
             fake_->set_property(
                 loop, "Loop", "BackingFile",

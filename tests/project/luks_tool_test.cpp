@@ -56,8 +56,8 @@ protected:
         std::string fake = kFake;
         fake.replace(fake.find("FOLDER"), 6, root_);
         make_executable("fake", fake);
-        make_file("c.pvp", "");
-        fd_ = ::open(at("c.pvp").c_str(), O_RDWR | O_CLOEXEC);
+        make_file("c.madder", "");
+        fd_ = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
         ASSERT_GE(fd_, 0);
         answer("0", "");
     }

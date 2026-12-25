@@ -119,7 +119,7 @@ TEST_F(EncryptedEntries, RefuseAContainerFileInsideAnOpenContainer) {
     EXPECT_EQ(made.message,
               "Could not make " + at("made") + ": " + vermilion::kInsideEncryptedReason);
     EXPECT_TRUE(names_in("made").empty());
-    make_file("made/" + digits_ + ".pvp", "refused before a byte of it is read");
+    make_file("made/" + digits_ + ".madder", "refused before a byte of it is read");
     const vermilion::OpenOutcome opened = vermilion::open_container(
         *client_, file_, vermilion::ContainerKey::Password, container_test::kPassphrase, rules_);
     ASSERT_FALSE(opened);

@@ -418,21 +418,21 @@ TEST_F(ProjectOpen, AReadOnlyProjectOpensAndKeepsNothing) {
 // user.vpf is sealed with, not by its path.
 TEST_F(ProjectOpen, AnEncryptedEntryIsNeverTakenForThisProject) {
     make_project("p");
-    make_project("c.pvp");
+    make_project("c.madder");
     const OpenedProject first = open("p");
     close("p", first, "a.cpp");
     const std::string uuid = "0f3a7c1e-5b2d-4e8f-9a6c-1d2e3f405162";
     list_ = ProjectList();
     ASSERT_TRUE(list_.put_first(
-        {at("gone.pvp"), "", first.token, uuid, "2026-12-16", std::string(64, 'd')}));
+        {at("gone.madder"), "", first.token, uuid, "2026-12-16", std::string(64, 'd')}));
     const OpenedProject got = open("p");
     EXPECT_NE(got.token, first.token);
     EXPECT_EQ(got.moved_from, "");
-    EXPECT_EQ(listed(), (Names{at("p"), at("gone.pvp")}));
+    EXPECT_EQ(listed(), (Names{at("p"), at("gone.madder")}));
     list_ = ProjectList();
-    ASSERT_TRUE(
-        list_.put_first({at("c.pvp"), "", first.token, uuid, "2026-12-16", std::string(64, 'd')}));
-    EXPECT_NE(open("c.pvp").token, first.token);
+    ASSERT_TRUE(list_.put_first(
+        {at("c.madder"), "", first.token, uuid, "2026-12-16", std::string(64, 'd')}));
+    EXPECT_NE(open("c.madder").token, first.token);
 }
 
 } // namespace

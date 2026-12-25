@@ -249,11 +249,11 @@ TEST(LuksHeader, RefusesAUuidThatIsNotOne) {
 class LuksHeaderFile : public project_test::FolderTest {};
 
 TEST_F(LuksHeaderFile, ReadsWithoutMovingTheOffset) {
-    make_file("a.pvp", kHonest + std::string(4096, 'd'));
-    const int fd = ::open(at("a.pvp").c_str(), O_RDONLY | O_CLOEXEC);
+    make_file("a.madder", kHonest + std::string(4096, 'd'));
+    const int fd = ::open(at("a.madder").c_str(), O_RDONLY | O_CLOEXEC);
     ASSERT_GE(fd, 0);
     ASSERT_EQ(::lseek(fd, 123, SEEK_SET), 123);
-    const auto read = vermilion::read_luks_header(fd, at("a.pvp"), kLuksFloor, LuksSlots::Both);
+    const auto read = vermilion::read_luks_header(fd, at("a.madder"), kLuksFloor, LuksSlots::Both);
     EXPECT_EQ(::lseek(fd, 0, SEEK_CUR), 123);
     ::close(fd);
     ASSERT_TRUE(read) << read.error().message;
@@ -261,15 +261,15 @@ TEST_F(LuksHeaderFile, ReadsWithoutMovingTheOffset) {
 }
 
 TEST_F(LuksHeaderFile, NamesThePathInEveryRefusal) {
-    make_file("short.pvp", kHonest.substr(0, 20000));
-    make_file("label.pvp", with_field(kHonest, luks_fixture::kLabelAt, "name"));
-    for (const char* name : {"short.pvp", "label.pvp"}) {
+    make_file("short.madder", kHonest.substr(0, 20000));
+    make_file("label.madder", with_field(kHonest, luks_fixture::kLabelAt, "name"));
+    for (const char* name : {"short.madder", "label.madder"}) {
         const int fd = ::open(at(name).c_str(), O_RDONLY | O_CLOEXEC);
         ASSERT_GE(fd, 0);
         const auto read = vermilion::read_luks_header(fd, at(name), kLuksFloor, LuksSlots::Both);
         ::close(fd);
         ASSERT_FALSE(read);
-        const std::string reason = std::string(name) == "short.pvp"
+        const std::string reason = std::string(name) == "short.madder"
                                        ? luks_not_ours_reason("a header cut short")
                                        : luks_not_ours_reason("a LUKS label");
         EXPECT_EQ(read.error().message, "Could not open " + at(name) + ": " + reason);

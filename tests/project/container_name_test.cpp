@@ -85,11 +85,12 @@ TEST(ContainerName, TheFormOfAUuid) {
 TEST(ContainerName, TheDigitsNameTheFile) {
     EXPECT_EQ(vermilion::container_digits(luks_fixture::kUuid), "bd93179a");
     EXPECT_EQ(vermilion::container_digits("bd93179a"), "");
-    EXPECT_EQ(vermilion::container_file_name("bd93179a"), "bd93179a.pvp");
-    EXPECT_TRUE(is_container_file_name("bd93179a.pvp"));
-    EXPECT_TRUE(is_container_file_name("00000000.pvp"));
-    for (const char* bad : {"", "bd93179a", "bd93179.pvp", "bd93179a0.pvp", "BD93179A.pvp",
-                            "bd93179a.PVP", "bd93179g.pvp", "bd93179a.pvp.bak", "x/bd93179a.pvp"}) {
+    EXPECT_EQ(vermilion::container_file_name("bd93179a"), "bd93179a.madder");
+    EXPECT_TRUE(is_container_file_name("bd93179a.madder"));
+    EXPECT_TRUE(is_container_file_name("00000000.madder"));
+    for (const char* bad :
+         {"", "bd93179a", "bd93179.madder", "bd93179a0.madder", "BD93179A.madder", "bd93179a.PVP",
+          "bd93179g.madder", "bd93179a.madder.bak", "x/bd93179a.madder"}) {
         EXPECT_FALSE(is_container_file_name(bad)) << bad;
     }
 }
@@ -119,7 +120,7 @@ TEST(ContainerName, TheFormOfTheDigits) {
     const std::string with_nul("bd93179\0", 8);
     for (const std::string& bad :
          {std::string(), std::string("bd93179"), std::string("bd93179a0"), std::string("BD93179A"),
-          std::string("bd93179g"), std::string("bd93179a.pvp"), std::string("../93179"),
+          std::string("bd93179g"), std::string("bd93179a.madder"), std::string("../93179"),
           with_nul}) {
         EXPECT_FALSE(vermilion::is_container_digits(bad)) << bad;
     }

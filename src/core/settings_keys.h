@@ -69,9 +69,8 @@ inline constexpr bool kCheckSpellingDefault = false;
 inline constexpr const char* kSpellingLanguage = "spelling_language";
 inline constexpr const char* kSpellingLanguageDefault = "";
 
-// The words of Vermilion's own list (words.txt in the settings folder; in the IDE inside a project,
-// the project's .vermilion/dictionary.txt) count as spelt right, and the right-click menu offers to
-// add a word to it. Boolean.
+// The words of Vermilion's own list (words.txt in the settings folder) count as spelt right, and
+// the right-click menu offers to add a word to it. Boolean.
 inline constexpr const char* kSpellingVermilionWords = "spelling_vermilion_words";
 inline constexpr bool kSpellingVermilionWordsDefault = true;
 

@@ -40,7 +40,8 @@ std::string digest(int n) {
 }
 
 KnownProject encrypted(int n) {
-    return {"/c/" + uuid(n).substr(0, 8) + ".pvp", "", token(n), uuid(n), "2026-12-16", digest(n)};
+    return {
+        "/c/" + uuid(n).substr(0, 8) + ".madder", "", token(n), uuid(n), "2026-12-16", digest(n)};
 }
 
 // The paths of the list, in its order.
@@ -113,7 +114,7 @@ TEST(ProjectListTest, AnEncryptedEntryIsKnownByItsUuidAndItsKeyDigest) {
     ASSERT_TRUE(list.put_first(encrypted(2)));
     ASSERT_TRUE(list.put_first(encrypted(3)));
     EXPECT_EQ(*list.with_uuid(uuid(2)), encrypted(2));
-    EXPECT_EQ(*list.with_path("/c/0f3a7c13.pvp"), encrypted(3));
+    EXPECT_EQ(*list.with_path("/c/0f3a7c13.madder"), encrypted(3));
     EXPECT_EQ(list.with_uuid(""), nullptr);
     EXPECT_TRUE(vermilion::is_known_container(list, uuid(2), digest(2)));
     EXPECT_FALSE(vermilion::is_known_container(list, uuid(4), digest(4)));
@@ -122,24 +123,25 @@ TEST(ProjectListTest, AnEncryptedEntryIsKnownByItsUuidAndItsKeyDigest) {
     EXPECT_FALSE(vermilion::is_known_container(list, uuid(2), ""));
     // An entry with its UUID takes its place, whatever else differs: the file renamed, then opened.
     KnownProject renamed = encrypted(2);
-    renamed.path = "/c/copy.pvp";
+    renamed.path = "/c/copy.madder";
     renamed.token = token(7);
     renamed.last_opened = vermilion::list_date_today();
     ASSERT_TRUE(list.put_first(renamed));
-    EXPECT_EQ(paths(list), (std::vector<std::string>{"/c/copy.pvp", "/c/0f3a7c13.pvp", "/p/1"}));
+    EXPECT_EQ(paths(list),
+              (std::vector<std::string>{"/c/copy.madder", "/c/0f3a7c13.madder", "/p/1"}));
     // Another's path and a regular project's token are taken over too.
     KnownProject other = encrypted(5);
-    other.path = "/c/0f3a7c13.pvp";
+    other.path = "/c/0f3a7c13.madder";
     other.token = token(1);
     ASSERT_TRUE(list.put_first(other));
-    EXPECT_EQ(paths(list), (std::vector<std::string>{"/c/0f3a7c13.pvp", "/c/copy.pvp"}));
+    EXPECT_EQ(paths(list), (std::vector<std::string>{"/c/0f3a7c13.madder", "/c/copy.madder"}));
 }
 
 TEST(ProjectListTest, AnEncryptedEntryStateIniCannotGiveBackIsRefused) {
     const std::pair<std::string KnownProject::*, const char*> refused[] = {
         {&KnownProject::name, "Secret"},
         {&KnownProject::path, "/c/0f3a7c12.img"},
-        {&KnownProject::path, "c/0f3a7c12.pvp"},
+        {&KnownProject::path, "c/0f3a7c12.madder"},
         {&KnownProject::token, "pvp"},
         {&KnownProject::uuid, "0F3A7C12-5B2D-4E8F-9A6C-1D2E3F405162"},
         {&KnownProject::uuid, "0f3a7c12"},
@@ -251,15 +253,16 @@ TEST_F(ProjectListFile, ALineOfAnotherFormIsDropped) {
 TEST_F(ProjectListFile, AnEncryptedEntryIsALineWithoutItsName) {
     ProjectList list;
     list.put_first(project(1));
-    list.put_first({"/c/a b\\c%20\n.pvp", "", token(2), uuid(2), "2024-02-29", digest(2)});
+    list.put_first({"/c/a b\\c%20\n.madder", "", token(2), uuid(2), "2024-02-29", digest(2)});
     list.put_first(encrypted(3));
     EXPECT_EQ(saved(list).entries(), list.entries());
     SettingsFile file(at("state.ini"));
     file.load();
     EXPECT_EQ(file.get_string("ide", "projects", ""),
-              "pvp " + token(3) + " file:///c/0f3a7c13.pvp " + uuid(3) + " " + digest(3) +
-                  " 2026-12-16\npvp " + token(2) + " file:///c/a%20b%5Cc%2520%0A.pvp " + uuid(2) +
-                  " " + digest(2) + " 2024-02-29\n" + token(1) + " file:///p/1 Project 1");
+              "pvp " + token(3) + " file:///c/0f3a7c13.madder " + uuid(3) + " " + digest(3) +
+                  " 2026-12-16\npvp " + token(2) + " file:///c/a%20b%5Cc%2520%0A.madder " +
+                  uuid(2) + " " + digest(2) + " 2024-02-29\n" + token(1) +
+                  " file:///p/1 Project 1");
 }
 
 // Lines someone could write into state.ini (pass 3, J1), each with the token, UUID or path of an
@@ -274,19 +277,19 @@ TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
     const std::string t = " " + token(1);
     const std::string d = " " + digest(2) + " ";
     const std::string u = " " + uuid(2) + d;
-    const std::string at_x = t + " file:///c/x.pvp" + u;
+    const std::string at_x = t + " file:///c/x.madder" + u;
     const std::string hostile[] = {
-        "pvp pvp file:///c/x.pvp" + u + "2026-12-16",
-        "pvp 0123 file:///c/x.pvp" + u + "2026-12-16",
-        "pvp" + t + " file:///c/x.pvp 0F3A7C12-5B2D-4E8F-9A6C-1D2E3F405162" + d + "2026-12-16",
-        "pvp" + t + " file:///c/x.pvp ../../etc/passwd" + d + "2026-12-16",
-        "pvp" + t + " file:///c/x.pvp " + uuid(2) + " 2026-12-16", // the form before fix A9
-        "pvp" + t + " file:///c/x.pvp " + uuid(2) + " " + std::string(64, 'D') + " 2026-12-16",
-        "pvp" + t + " file:///c/x.pvp " + uuid(2) + " " + digest(2) + "0 2026-12-16",
-        "pvp" + t + " http://example.invalid/x.pvp" + u + "2026-12-16",
-        "pvp" + t + " file://host/c/x.pvp" + u + "2026-12-16",
-        "pvp" + t + " file:x.pvp" + u + "2026-12-16",
-        "pvp" + t + " file:///c/a%00b.pvp" + u + "2026-12-16",
+        "pvp pvp file:///c/x.madder" + u + "2026-12-16",
+        "pvp 0123 file:///c/x.madder" + u + "2026-12-16",
+        "pvp" + t + " file:///c/x.madder 0F3A7C12-5B2D-4E8F-9A6C-1D2E3F405162" + d + "2026-12-16",
+        "pvp" + t + " file:///c/x.madder ../../etc/passwd" + d + "2026-12-16",
+        "pvp" + t + " file:///c/x.madder " + uuid(2) + " 2026-12-16", // the form before fix A9
+        "pvp" + t + " file:///c/x.madder " + uuid(2) + " " + std::string(64, 'D') + " 2026-12-16",
+        "pvp" + t + " file:///c/x.madder " + uuid(2) + " " + digest(2) + "0 2026-12-16",
+        "pvp" + t + " http://example.invalid/x.madder" + u + "2026-12-16",
+        "pvp" + t + " file://host/c/x.madder" + u + "2026-12-16",
+        "pvp" + t + " file:x.madder" + u + "2026-12-16",
+        "pvp" + t + " file:///c/a%00b.madder" + u + "2026-12-16",
         "pvp" + t + " file:///dev/zero" + u + "2026-12-16",
         "pvp" + at_x + "2026-13-45",
         "pvp" + at_x + "99999-01-01",
@@ -295,8 +298,8 @@ TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
         "pvp" + at_x + "2026-12-16 Secret Name",
         "pvp" + at_x + "2026-12-16\r",
         "pvp " + at_x + "2026-12-16",
-        "pvp" + t + " file:///c/x.pvp " + d + "2026-12-16",
-        "pvp\t" + token(1) + "\tfile:///c/x.pvp\t" + uuid(2) + "\t" + digest(2) + "\t2026-12-16",
+        "pvp" + t + " file:///c/x.madder " + d + "2026-12-16",
+        "pvp\t" + token(1) + "\tfile:///c/x.madder\t" + uuid(2) + "\t" + digest(2) + "\t2026-12-16",
         "pvp" + t + " file:///p/2 Project",
         "pvp",
         "pvp ",
@@ -311,13 +314,14 @@ TEST_F(ProjectListFile, AnEncryptedLineOfAnotherFormIsDroppedWherever) {
     // After them, lines with their token, UUID or path are dropped; a renamed file and a regular
     // project named "pvp" are kept.
     file.set_string("ide", "projects",
-                    lines + "\npvp" + at_x + "2026-12-16\npvp " + token(8) + " file:///c/y.pvp" +
-                        u + "2026-12-16\npvp " + token(5) + " file:///c/0f3a7c12.pvp " + uuid(5) +
-                        d + "2026-12-16\npvp " + token(6) + " file:///c/deadbeef.pvp " + uuid(6) +
-                        d + "2026-12-16\n" + token(7) + " file:///p/7 pvp");
+                    lines + "\npvp" + at_x + "2026-12-16\npvp " + token(8) + " file:///c/y.madder" +
+                        u + "2026-12-16\npvp " + token(5) + " file:///c/0f3a7c12.madder " +
+                        uuid(5) + d + "2026-12-16\npvp " + token(6) +
+                        " file:///c/deadbeef.madder " + uuid(6) + d + "2026-12-16\n" + token(7) +
+                        " file:///p/7 pvp");
     const ProjectList kept = vermilion::load_projects(file, "ide");
-    ASSERT_EQ(paths(kept),
-              (std::vector<std::string>{"/p/1", "/c/0f3a7c12.pvp", "/c/deadbeef.pvp", "/p/7"}));
+    ASSERT_EQ(paths(kept), (std::vector<std::string>{"/p/1", "/c/0f3a7c12.madder",
+                                                     "/c/deadbeef.madder", "/p/7"}));
     EXPECT_EQ(kept.entries()[2].uuid, uuid(6));
     EXPECT_EQ(kept.entries()[3].name, "pvp");
 }

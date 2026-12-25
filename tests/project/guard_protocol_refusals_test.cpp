@@ -33,7 +33,7 @@ TEST(GuardProtocolTest, RefusesContainersThatBreakItsRules) {
         {[](GuardContainer& c) { c.fs_uuid.clear(); }, ""},
         {[](GuardContainer& c) { c.file = "/" + std::string(4096, 'a'); }, "its file"},
         {[](GuardContainer& c) { c.file.clear(); }, "its file"},
-        {[](GuardContainer& c) { c.file = "Projects/0f3a7c1e.pvp"; }, "its file"},
+        {[](GuardContainer& c) { c.file = "Projects/0f3a7c1e.madder"; }, "its file"},
         {[](GuardContainer& c) { c.file = std::string("/a\0b", 4); }, "its file"},
         {[](GuardContainer& c) { c.mount = "media/ada/0f3a7c1e"; }, "its mount"},
         {[](GuardContainer& c) { c.mount = "/" + std::string(4096, 'm'); }, "its mount"},
@@ -44,11 +44,11 @@ TEST(GuardProtocolTest, RefusesContainersThatBreakItsRules) {
         {[](GuardContainer& c) { c.fs_uuid = "0F3A7C1E-5B2D-4C1A-9E3F-1234567890AB"; },
          "its fs_uuid"},
         {[](GuardContainer& c) { c.fs_uuid = "../../.bashrc"; }, "its fs_uuid"},
-        {[](GuardContainer& c) { c.file = "/home/ada//0f3a7c1e.pvp"; },
+        {[](GuardContainer& c) { c.file = "/home/ada//0f3a7c1e.madder"; },
          "its file is not canonical"},
-        {[](GuardContainer& c) { c.file = "/home/ada/./0f3a7c1e.pvp"; },
+        {[](GuardContainer& c) { c.file = "/home/ada/./0f3a7c1e.madder"; },
          "its file is not canonical"},
-        {[](GuardContainer& c) { c.file = "/home/x/../ada/0f3a7c1e.pvp"; },
+        {[](GuardContainer& c) { c.file = "/home/x/../ada/0f3a7c1e.madder"; },
          "its file is not canonical"},
         {[](GuardContainer& c) { c.mount = "/media/ada/0f3a7c1e/"; }, "its mount is not canonical"},
         {[](GuardContainer& c) { c.mount = "/media/ada/0f3a7c1e/.."; },
@@ -76,7 +76,7 @@ TEST(GuardProtocolTest, RefusesContainersThatBreakItsRules) {
             << checked.error().message;
         ASSERT_FALSE(parsed) << row.reason;
         EXPECT_EQ(parsed.error().message, checked.error().message);
-        EXPECT_EQ(checked.error().message.find("0f3a7c1e.pvp"), std::string::npos);
+        EXPECT_EQ(checked.error().message.find("0f3a7c1e.madder"), std::string::npos);
     }
     GuardContainer bad = sample_container();
     bad.loop = "block_devices/loop0";

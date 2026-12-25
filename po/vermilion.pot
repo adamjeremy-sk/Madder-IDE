@@ -274,12 +274,12 @@ msgstr ""
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in an encrypted disk image that was not opened by Vermilion."
+msgid "“{title}” is in an encrypted disk image that Vermilion cannot check."
 msgstr ""
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}. Open the project in Vermilion IDE to edit it."
+msgid "“{title}” is in the encrypted project {project}. Open the project in Madder IDE to edit it."
 msgstr ""
 
 #: src/core/encrypted_messages.cpp src/core/save_messages.cpp
@@ -289,7 +289,7 @@ msgstr ""
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Vermilion IDE, with the project open."
+msgid "The name chosen is in the encrypted project {project}. Files in an encrypted project are saved from Madder IDE, with the project open."
 msgstr ""
 
 #: src/core/encrypted_messages.cpp
@@ -299,7 +299,7 @@ msgstr ""
 
 #: src/core/encrypted_messages.cpp
 #, python-brace-format
-msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Vermilion IDE."
+msgid "“{title}” is in the encrypted project {project}: its recovery copy is kept for Madder IDE."
 msgstr ""
 
 #: src/core/external_messages.cpp

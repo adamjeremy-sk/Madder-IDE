@@ -35,8 +35,10 @@ protected:
         changed_ = vermilion::read_header_area(fd).value();
         ::close(fd);
     }
-    std::string backup_name() const { return "made/." + digits_ + ".pvp.header"; }
-    std::string area() const { return contents("made/" + digits_ + ".pvp").substr(0, kAreaBytes); }
+    std::string backup_name() const { return "made/." + digits_ + ".madder.header"; }
+    std::string area() const {
+        return contents("made/" + digits_ + ".madder").substr(0, kAreaBytes);
+    }
     std::string backup() const { return contents(backup_name()); }
     // The bytes of the file `name`, read at once (text_of() reads a byte at a time).
     std::string contents(const std::string& name) const {

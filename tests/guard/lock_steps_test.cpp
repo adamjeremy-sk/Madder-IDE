@@ -28,14 +28,14 @@ const std::string kOtherUuid = "11111111-2222-4333-8444-555555555555";
 class LockStepsTest : public guard_test::LockTest {};
 
 TEST_F(LockStepsTest, KnowsTheContainersFileByDeviceAndInode) {
-    make_file("other.pvp", "another");
+    make_file("other.madder", "another");
     EXPECT_TRUE(vermilion::is_container_backing(container_.file, container_));
     EXPECT_TRUE(vermilion::is_container_backing(container_.file + " (deleted)", container_));
-    EXPECT_FALSE(vermilion::is_container_backing(at("other.pvp"), container_));
-    EXPECT_FALSE(vermilion::is_container_backing(at("missing.pvp"), container_));
+    EXPECT_FALSE(vermilion::is_container_backing(at("other.madder"), container_));
+    EXPECT_FALSE(vermilion::is_container_backing(at("missing.madder"), container_));
     EXPECT_FALSE(vermilion::is_container_backing("", container_));
-    make_link("link.pvp", container_.file);
-    EXPECT_TRUE(vermilion::is_container_backing(at("link.pvp"), container_));
+    make_link("link.madder", container_.file);
+    EXPECT_TRUE(vermilion::is_container_backing(at("link.madder"), container_));
 }
 
 // "Locked" only on positive evidence (R1f-4): a container the login check could not stat() is
@@ -46,20 +46,20 @@ TEST_F(LockStepsTest, KnowsAContainerWithoutItsInodeAndOneDeletedBehindALink) {
     unknown.device = 0;
     unknown.inode = 0;
     EXPECT_TRUE(vermilion::is_container_backing(container_.file, unknown));
-    EXPECT_FALSE(vermilion::is_container_backing(at("other.pvp"), unknown));
+    EXPECT_FALSE(vermilion::is_container_backing(at("other.madder"), unknown));
     const auto found = vermilion::find_drive_now(*client_, unknown);
     ASSERT_TRUE(found.is_ok());
     EXPECT_EQ(found.value().loop, container_.loop);
     make_folder("real");
     make_link("linked", at("real"));
     auto linked = container_;
-    linked.file = at("linked/0f3a7c1e.pvp");
+    linked.file = at("linked/0f3a7c1e.madder");
     g_autofree char* real = ::realpath(at("real").c_str(), nullptr);
     ASSERT_NE(real, nullptr);
     EXPECT_TRUE(
-        vermilion::is_container_backing(std::string(real) + "/0f3a7c1e.pvp (deleted)", linked));
+        vermilion::is_container_backing(std::string(real) + "/0f3a7c1e.madder (deleted)", linked));
     EXPECT_FALSE(
-        vermilion::is_container_backing(std::string(real) + "/1b2c3d4e.pvp (deleted)", linked));
+        vermilion::is_container_backing(std::string(real) + "/1b2c3d4e.madder (deleted)", linked));
 }
 
 TEST_F(LockStepsTest, LockDriveTriesAgainWhenUdisksCannotBeAsked) {
@@ -152,14 +152,14 @@ TEST_F(LockStepsTest, NeverTakesALoopByItsNameAlone) {
 // taken as locked because no loop has its file's name (R3-6).
 TEST_F(LockStepsTest, AContainerWhoseFileWasRenamedIsLockedByItsLoopAndDevice) {
     make_folder("moved");
-    ASSERT_EQ(::rename(container_.file.c_str(), at("moved/0f3a7c1e.pvp").c_str()), 0);
+    ASSERT_EQ(::rename(container_.file.c_str(), at("moved/0f3a7c1e.madder").c_str()), 0);
     auto unknown = container_; // as the login check gives it
     unknown.device = unknown.inode = 0;
     fake_->set_property(container_.loop, "Loop", "SetupByUID", g_variant_new_uint32(0));
     for (const bool told : {false, true}) {
         if (told) {
             fake_->set_property(container_.loop, "Loop", "BackingFile",
-                                g_variant_new_bytestring(at("moved/0f3a7c1e.pvp").c_str()));
+                                g_variant_new_bytestring(at("moved/0f3a7c1e.madder").c_str()));
         }
         for (const auto& container : {container_, unknown}) {
             const auto now = vermilion::find_drive_now(*client_, container);

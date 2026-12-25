@@ -255,7 +255,7 @@ TEST_F(OrphanTest, ACheckThatHangsHoldsTheNextOnlyForAWhile) {
     start_ide();
     vermilion::GuardContainer hung = container_;
     hung.digits = "2b3c4d5e";
-    hung.file = at("2b3c4d5e.pvp");
+    hung.file = at("2b3c4d5e.madder");
     ASSERT_TRUE(client_->container_opened(hung));
     open_container();
     EXPECT_EQ(service_->opening(), 1u); // the hung one

@@ -57,12 +57,12 @@ TEST_F(ContainerMakeTest, MakesAnEncryptedProjectThatItsRecoveryKeyOpens) {
     EXPECT_EQ(client_->backing_file(session.loop()).value(), file_);
     // Its header backup beside it: the whole header area, once both keys were in.
     EXPECT_EQ(names_in("made"),
-              (std::vector<std::string>{"." + digits_ + ".pvp.header", digits_ + ".pvp"}));
+              (std::vector<std::string>{"." + digits_ + ".madder.header", digits_ + ".madder"}));
     EXPECT_EQ(session.facts().header_backup, vermilion::HeaderBackup::Written);
-    const std::string backup = text_of("made/." + digits_ + ".pvp.header");
+    const std::string backup = text_of("made/." + digits_ + ".madder.header");
     EXPECT_EQ(backup.size(), vermilion::kHeaderAreaBytes);
-    EXPECT_TRUE(backup == text_of("made/" + digits_ + ".pvp").substr(0, backup.size()));
-    EXPECT_EQ(mode_of("made/." + digits_ + ".pvp.header"), 0600u);
+    EXPECT_TRUE(backup == text_of("made/" + digits_ + ".madder").substr(0, backup.size()));
+    EXPECT_EQ(mode_of("made/." + digits_ + ".madder.header"), 0600u);
     // Both keys at the cost given, the header kept; the project's name only inside.
     EXPECT_EQ(file_header(), session.facts().header);
     EXPECT_TRUE(vermilion::read_checked_header(session.fd(), rules_.floor, LuksSlots::Both, uuid_));
@@ -82,11 +82,11 @@ TEST_F(ContainerMakeTest, MakesAnEncryptedProjectThatItsRecoveryKeyOpens) {
 }
 
 TEST_F(ContainerMakeTest, ANameTakenEveryTimeIsLeftAsItWas) {
-    make_file("made/" + digits_ + ".pvp", "taken");
+    make_file("made/" + digits_ + ".madder", "taken");
     const MakeOutcome made = make();
     EXPECT_EQ(made.message, "Could not make " + file_ + ": File exists");
     EXPECT_EQ(g_draws, 1 + vermilion::kMakeTries); // the recovery key, then a UUID each time
-    EXPECT_EQ(text_of("made/" + digits_ + ".pvp"), "taken");
+    EXPECT_EQ(text_of("made/" + digits_ + ".madder"), "taken");
     EXPECT_EQ(methods(), "");
 }
 
@@ -178,7 +178,7 @@ INSTANTIATE_TEST_SUITE_P(
          [](Make& t) { t.rules_.find_tool = t.logging_tool("luksUUID --uuid " + kOtherUuid); },
          ContainerFailure::Refused, "(a UUID Vermilion does not make)", "", kBoth},
         {"HeaderBackupNotWritten",
-         [](Make& t) { t.make_folder("made/." + t.digits_ + ".pvp.header"); },
+         [](Make& t) { t.make_folder("made/." + t.digits_ + ".madder.header"); },
          ContainerFailure::Refused,
          std::string(vermilion::kBackupNotWrittenReason) + ": " + g_strerror(EISDIR), "", kBoth,
          false, 1},
@@ -206,7 +206,7 @@ INSTANTIATE_TEST_SUITE_P(
          [](Make& t) {
              t.fake_->before_next("Block.Format", [&t] {
                  std::filesystem::rename(t.file_, t.file_ + ".old");
-                 t.make_file("made/" + t.digits_ + ".pvp", "another file");
+                 t.make_file("made/" + t.digits_ + ".madder", "another file");
              });
              t.fake_->fail_next("Block.Format", kFailed, "x");
          },
@@ -306,7 +306,7 @@ TEST_F(ContainerMakeTest, NothingIsDoneWhileGDBusPrintsItsMessages) {
     EXPECT_EQ(methods(), "LoopSetup Unlock SetAutoclear SetLabel Mount"); // the first open's
     // The first open's container and the header backup it wrote.
     EXPECT_EQ(names_in("made"),
-              (std::vector<std::string>{"." + digits_ + ".pvp.header", digits_ + ".pvp"}));
+              (std::vector<std::string>{"." + digits_ + ".madder.header", digits_ + ".madder"}));
     EXPECT_EQ(file_size(), size_);
 }
 

@@ -58,7 +58,7 @@ const Headers& headers() {
             return made;
         }
         gchar* folder = g_dir_make_tmp("vermilion-open-XXXXXX", nullptr);
-        const std::string file = std::string(folder) + "/c.pvp";
+        const std::string file = std::string(folder) + "/c.madder";
         const int fd = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
         EXPECT_EQ(::ftruncate(fd, 17 * 1024 * 1024), 0);
         made.uuid = vermilion::make_container_uuid(vermilion::system_key_sources()).value();
@@ -88,7 +88,7 @@ protected:
         client_.emplace(bus);
         g_object_unref(bus);
         digits_ = headers().uuid.substr(0, 8);
-        file_ = at(digits_ + ".pvp");
+        file_ = at(digits_ + ".madder");
         mount_ = at("media/person/" + digits_);
         make_folder("media/person/" + digits_);
         write_container(headers().both);
@@ -108,7 +108,7 @@ protected:
 
     // The container file: 256 MiB, sparse, `header` at its start.
     void write_container(const std::string& header) {
-        make_file(digits_ + ".pvp", header);
+        make_file(digits_ + ".madder", header);
         std::filesystem::resize_file(file_, vermilion::kContainerLeastBytes);
     }
     void script(const std::vector<std::string>& passphrases, const std::string& point,
@@ -327,7 +327,7 @@ TEST_F(ContainerOpenTest, TheRecoveryKeyAsTypedOpensAContainerLeftWithItAlone) {
     // An older header in its place: without the backup, whose newer header would be written back
     // over it (container_backup_test.cpp).
     write_container(headers().both);
-    std::filesystem::remove(at("." + digits_ + ".pvp.header"));
+    std::filesystem::remove(at("." + digits_ + ".madder.header"));
     mounted_at(mount_, 1);
     opened.emplace(open(ContainerKey::RecoveryKey, kTyped));
     ASSERT_TRUE(*opened) << opened->message;
@@ -368,7 +368,7 @@ TEST_F(ContainerOpenTest, AContainerUnlockedOutsideIsNeverUsedAndCanBeLocked) {
     expect_nothing_attached();
     mounted_at(mount_, 1);
     EXPECT_TRUE(open());
-    EXPECT_TRUE(vermilion::lock_outside(*client_, at("none.pvp")).locked); // nothing to do
+    EXPECT_TRUE(vermilion::lock_outside(*client_, at("none.madder")).locked); // nothing to do
     // A loop udisks shows on the file that holds no open file of it (where no lease is taken).
     fake_->add_loop(fake_udisks::bytes_of(file_));
     EXPECT_EQ(open().failure, ContainerFailure::AlreadyUnlocked);
@@ -391,10 +391,10 @@ TEST_F(ContainerOpenTest, AContainerThatUdisksKnowsByAnotherNameIsFoundAndLocked
     const std::string uuid = digits + "-5b2d-4e8f-9a6c-1d2e3f405162";
     const std::string system = vermilion::container_fs_uuid(uuid);
     fake_->set_property(loop, "Loop", "BackingFile",
-                        g_variant_new_bytestring(at("My project.pvp").c_str()));
+                        g_variant_new_bytestring(at("My project.madder").c_str()));
     fake_->set_property(loop, "Block", "IdUUID", g_variant_new_string(uuid.c_str()));
     fake_->set_property(clear, "Block", "IdUUID", g_variant_new_string(system.c_str()));
-    EXPECT_TRUE(vermilion::lock_outside(*client_, at("9a8b7c6d.pvp")).locked); // nothing of it
+    EXPECT_TRUE(vermilion::lock_outside(*client_, at("9a8b7c6d.madder")).locked); // nothing of it
     EXPECT_TRUE(fake_->has(clear));
     EXPECT_EQ(open().failure, ContainerFailure::AlreadyUnlocked);
     EXPECT_TRUE(vermilion::lock_outside(*client_, file_).locked);
@@ -412,7 +412,7 @@ TEST_F(ContainerOpenTest, AContainerLockedWhileItIsLookedForIsNoFailure) {
     const std::string clear = fake_udisks::kBlocks + "dm_2d0";
     const std::string digits = file_.substr(file_.rfind('/') + 1, vermilion::kContainerDigits);
     fake_->set_property(loop, "Loop", "BackingFile",
-                        g_variant_new_bytestring(at("My project.pvp").c_str()));
+                        g_variant_new_bytestring(at("My project.madder").c_str()));
     fake_->set_property(loop, "Block", "IdUUID",
                         g_variant_new_string((digits + "-5b2d-4e8f-9a6c-1d2e3f405162").c_str()));
     fake_->before_next_read(clear, "IdUUID", [this, clear] { fake_->lose(clear); });

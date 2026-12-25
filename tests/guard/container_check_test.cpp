@@ -53,7 +53,7 @@ TEST_F(LockTest, AContainerIsTakenOnlyWhenUdisksShowsItAsGiven) {
 // not) is refused: a project is never kept inside another (R1f-4 (c), refused by Adam's decision
 // of 2026-12-21). Here the other's drive is the device the test's folder is on.
 TEST_F(LockTest, AContainerKeptInsideAnotherOpenOneIsRefused) {
-    const std::string outer = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.pvp")));
+    const std::string outer = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.madder")));
     const auto cleartext = client_->unlock(outer, fake_udisks::kPassphrase);
     ASSERT_TRUE(cleartext.is_ok());
     EXPECT_TRUE(vermilion::check_container_with_udisks(container_, *client_, ::getuid()));
@@ -73,7 +73,7 @@ TEST_F(LockTest, AContainerKeptInsideAnotherOpenOneIsRefused) {
 // told (here its IdUUID is no text): whether the project lies in it is not known, so it is refused,
 // never taken as in none (R3-7's N4).
 TEST_F(LockTest, AContainerIsRefusedWhileAnotherOpenOneCannotBeLookedAt) {
-    const std::string outer = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.pvp")));
+    const std::string outer = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.madder")));
     const auto cleartext = client_->unlock(outer, fake_udisks::kPassphrase);
     ASSERT_TRUE(cleartext.is_ok());
     fake_->set_property(cleartext.value(), "Block", "DeviceNumber",
@@ -90,7 +90,7 @@ TEST_F(LockTest, AContainerIsRefusedWhileAnotherOpenOneCannotBeLookedAt) {
 // Another of the person's containers that is locked between two of the check's reads (one project
 // closed while another opens) refuses nothing (R3-12).
 TEST_F(LockTest, AContainerLockedWhileTheCheckLooksRefusesNoOther) {
-    const std::string other = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.pvp")));
+    const std::string other = fake_->add_loop(fake_udisks::bytes_of(at("1a2b3c4d.madder")));
     for (const char* read : {"IdUUID", "DeviceNumber"}) {
         const auto cleartext = client_->unlock(other, fake_udisks::kPassphrase);
         ASSERT_TRUE(cleartext.is_ok());
@@ -119,7 +119,7 @@ TEST_F(LockTest, AContainerOnAnImageKeptInAnOpenProjectIsRefused) {
     make_file("sys/dev/block/252:100/dev", "252:100\n");
     make_file("sys/dev/block/252:100/dm/uuid",
               "CRYPT-LUKS2-1a2b3c4d5b2d4e8f9a6c1d2e3f405162-luks-x\n");
-    make_file("sys/block/loop8/loop/backing_file", "/home/ada/1a2b3c4d.pvp\n");
+    make_file("sys/block/loop8/loop/backing_file", "/home/ada/1a2b3c4d.madder\n");
     make_file("mountinfo", "29 1 8:1 / / rw - ext4 /dev/sda1 rw\n"
                            "60 29 252:100 / /media/ada/1a2b3c4d rw - ext4 /dev/dm-0 rw\n"
                            "61 29 7:9 / " +
@@ -128,7 +128,7 @@ TEST_F(LockTest, AContainerOnAnImageKeptInAnOpenProjectIsRefused) {
     g_autofree char* outside = g_dir_make_tmp("vermilion-guard-XXXXXX", nullptr);
     ASSERT_NE(outside, nullptr);
     vermilion::GuardContainer linked = container_;
-    linked.file = std::string(outside) + "/0f3a7c1e.pvp";
+    linked.file = std::string(outside) + "/0f3a7c1e.madder";
     const bool made = ::symlink(container_.file.c_str(), linked.file.c_str()) == 0;
     for (const auto& container : {container_, linked}) {
         const vermilion::Status checked = vermilion::check_container_with_udisks(

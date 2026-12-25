@@ -266,8 +266,8 @@ void LockTest::SetUp() {
     g_object_unref(bus);
     mount_ = at("mount");
     make_folder("mount/.vermilion");
-    make_file("0f3a7c1e.pvp", "a container");
-    fd_ = ::open(at("0f3a7c1e.pvp").c_str(), O_RDWR | O_CLOEXEC);
+    make_file("0f3a7c1e.madder", "a container");
+    fd_ = ::open(at("0f3a7c1e.madder").c_str(), O_RDWR | O_CLOEXEC);
     ASSERT_GE(fd_, 0);
     fake_udisks::Script script;
     script.mount_point = mount_;
@@ -281,7 +281,7 @@ void LockTest::SetUp() {
     ASSERT_TRUE(client_->mount(clear.value()).is_ok());
     struct stat info {};
     ASSERT_EQ(::fstat(fd_, &info), 0);
-    container_ = {at("0f3a7c1e.pvp"),
+    container_ = {at("0f3a7c1e.madder"),
                   static_cast<std::uint64_t>(info.st_dev),
                   static_cast<std::uint64_t>(info.st_ino),
                   loop.value(),

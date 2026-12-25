@@ -54,7 +54,7 @@ TEST_F(OpeningTest, IsKnownByItsNumber) {
     EXPECT_FALSE(is_claimed(container_, {other}));
     other.opening = 7;
     other.fs_uuid = "";
-    other.file = at("moved.pvp");
+    other.file = at("moved.madder");
     other.inode += 1;
     EXPECT_TRUE(is_claimed(container_, {other}));
     EXPECT_TRUE(open(other, 7));

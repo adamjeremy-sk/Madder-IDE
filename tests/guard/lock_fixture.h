@@ -108,9 +108,9 @@ private:
     std::vector<std::string> fuse_calls_;
 };
 
-// Each test gets a temporary home (TraceTest), a fake udisks, and the container root_/0f3a7c1e.pvp
-// attached, unlocked, formatted with kFsUuid and mounted at mount_ (root_/mount, a folder with
-// .vermilion in it standing in for the mount).
+// Each test gets a temporary home (TraceTest), a fake udisks, and the container
+// root_/0f3a7c1e.madder attached, unlocked, formatted with kFsUuid and mounted at mount_
+// (root_/mount, a folder with .vermilion in it standing in for the mount).
 class LockTest : public TraceTest {
 protected:
     void SetUp() override;

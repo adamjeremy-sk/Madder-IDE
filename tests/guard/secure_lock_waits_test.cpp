@@ -336,7 +336,7 @@ TEST_F(SecureLockWaitTest, AWaitingLockOfARenamedContainerLocksIt) {
     const auto lock = lock_of(found);
     ASSERT_TRUE(is_pending(run(*lock, is_pending).back()));
     fake_->set_property(container_.loop, "Loop", "BackingFile",
-                        g_variant_new_bytestring(at("moved/0f3a7c1e.pvp").c_str()));
+                        g_variant_new_bytestring(at("moved/0f3a7c1e.madder").c_str()));
     tools_->set_scans({fake_scan({})}); // the holder lets go
     EXPECT_TRUE(guard_test::iterate_until([&lock] { return lock->report().locked; }, 10000));
     EXPECT_FALSE(fake_->has(container_.cleartext));

@@ -54,9 +54,10 @@ class ContainerFileChecks : public project_test::FolderTest {
 protected:
     void SetUp() override {
         FolderTest::SetUp();
-        make_file("c.pvp", "");
-        std::filesystem::resize_file(at("c.pvp"), vermilion::kSuperblockOffset + kSuperblockBytes);
-        fd_ = ::open(at("c.pvp").c_str(), O_RDWR | O_CLOEXEC);
+        make_file("c.madder", "");
+        std::filesystem::resize_file(at("c.madder"),
+                                     vermilion::kSuperblockOffset + kSuperblockBytes);
+        fd_ = ::open(at("c.madder").c_str(), O_RDWR | O_CLOEXEC);
         ASSERT_GE(fd_, 0);
     }
     void TearDown() override {
@@ -67,7 +68,7 @@ protected:
 };
 
 TEST_F(ContainerFileChecks, TheLeaseIsRefusedBrokenAndReleasedWithoutASignal) {
-    const int other = ::open(at("c.pvp").c_str(), O_RDONLY | O_CLOEXEC);
+    const int other = ::open(at("c.madder").c_str(), O_RDONLY | O_CLOEXEC);
     const auto refused = FileLease::take(fd_);
     ASSERT_FALSE(refused);
     EXPECT_EQ(refused.error().message, vermilion::kOtherProgramReason);
@@ -78,13 +79,13 @@ TEST_F(ContainerFileChecks, TheLeaseIsRefusedBrokenAndReleasedWithoutASignal) {
         EXPECT_FALSE(lease.value().broken());
         // Another open waits for the lease (here: refused at once) and breaks it. SIGIO's default
         // would end this program, had the lease left this process the file's owner.
-        EXPECT_EQ(::open(at("c.pvp").c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC), -1);
+        EXPECT_EQ(::open(at("c.madder").c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC), -1);
         EXPECT_EQ(errno, EWOULDBLOCK);
         EXPECT_TRUE(lease.value().broken());
         EXPECT_EQ(::fcntl(fd_, F_GETOWN), 0);
     }
     EXPECT_EQ(::fcntl(fd_, F_GETLEASE), F_UNLCK);
-    const int after = ::open(at("c.pvp").c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    const int after = ::open(at("c.madder").c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     EXPECT_GE(after, 0);
     ::close(after);
     // Where there is no lease (here: a folder), the open stops: it would not see another program.

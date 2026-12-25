@@ -22,7 +22,8 @@ class ContainerSession;
 // 2, finding 5): such a project is made and opened only with its container, through the encrypted
 // entries below, so that its name never reaches the list of projects (state.ini).
 inline constexpr const char* kInsideEncryptedReason =
-    "it is inside an open encrypted container; an encrypted project is opened from its .pvp file";
+    "it is inside an open encrypted container; an encrypted project is opened from its .madder "
+    "file";
 
 // Makes a project named `name` of the folder `folder`, which must exist: its .vermilion folder, the
 // .gitignore in it and project.vpf, the last written last, so that a folder is a project only once

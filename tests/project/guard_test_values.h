@@ -36,7 +36,7 @@ inline vermilion::GuardIde sample_ide() {
 
 inline vermilion::GuardContainer sample_container(const std::string& digits = "0f3a7c1e") {
     vermilion::GuardContainer c;
-    c.file = "/home/ada/Projects/" + digits + ".pvp";
+    c.file = "/home/ada/Projects/" + digits + ".madder";
     c.device = 2049;
     c.inode = 1234567;
     c.loop = "/org/freedesktop/UDisks2/block_devices/loop0";

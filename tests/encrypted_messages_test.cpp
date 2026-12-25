@@ -19,29 +19,30 @@ void expect_texts(const OpenQuestion& question, const std::string& message,
 }
 
 TEST(EncryptedMessages, EachTextNamesTheFileAndOnlyTheDigitsOfItsProject) {
-    expect_texts(vermilion::encrypted_open_refusal("a.txt", {"/home/a/0f3a7c1e.pvp", "0f3a7c1e"}),
-                 "Could not open “a.txt”",
-                 "“a.txt” is in the encrypted project 0f3a7c1e. Open the project in "
-                 "Vermilion IDE to edit it.");
+    expect_texts(
+        vermilion::encrypted_open_refusal("a.txt", {"/home/a/0f3a7c1e.madder", "0f3a7c1e"}),
+        "Could not open “a.txt”",
+        "“a.txt” is in the encrypted project 0f3a7c1e. Open the project in "
+        "Madder IDE to edit it.");
     // A project renamed while it is open is told by its digits.
     expect_texts(vermilion::encrypted_open_refusal("a.txt", {"/home/a/disk.img", "0f3a7c1e"}),
                  "Could not open “a.txt”",
                  "“a.txt” is in the encrypted project 0f3a7c1e. Open the project in "
-                 "Vermilion IDE to edit it.");
+                 "Madder IDE to edit it.");
     // It could not be told whether the container is a project.
     for (const vermilion::EncryptedPlace& image :
          {vermilion::EncryptedPlace{"", "0f3a7c1e"}, vermilion::EncryptedPlace{}}) {
         expect_texts(vermilion::encrypted_open_refusal("a.txt", image), "Could not open “a.txt”",
-                     "“a.txt” is in an encrypted disk image that was not opened by Vermilion.");
+                     "“a.txt” is in an encrypted disk image that Vermilion cannot check.");
     }
     expect_texts(vermilion::encrypted_save_refusal("a.txt", "0f3a7c1e"), "Could not save “a.txt”",
                  "The name chosen is in the encrypted project 0f3a7c1e. Files in an encrypted "
-                 "project are saved from Vermilion IDE, with the project open.");
+                 "project are saved from Madder IDE, with the project open.");
     EXPECT_EQ(vermilion::encrypted_file_message("../a.txt", "0f3a7c1e"),
               "../a.txt is in the encrypted project 0f3a7c1e");
     EXPECT_EQ(vermilion::encrypted_copy_message("a.txt", "0f3a7c1e"),
               "“a.txt” is in the encrypted project 0f3a7c1e: its recovery copy is kept for "
-              "Vermilion IDE.");
+              "Madder IDE.");
 }
 
 } // namespace
