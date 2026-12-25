@@ -1,0 +1,266 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# Continuous integration: configures, builds and runs every test, the editor's and Madder's own, on
+# Ubuntu 24.04, 26.04 and 26.10, the display tests under a virtual X server. A gate branch reuses
+# the compiled files of its last run (ccache); main builds from nothing. A second job builds everything
+# with a package's flags on 26.10 and fails on any warning. On pull requests a third checks that
+# every commit carries its author's sign-off and that editor/ is the editor of the last sync. A
+# fourth fuzzes the project files' XML and the LUKS2 header check for a minute each. A push to a
+# gate branch runs nothing: there CI runs only when asked (workflow_dispatch).
+# Every action is pinned to a full commit hash with its version in a comment, so that a moved tag
+# runs no new code here (LB-15; the test Workflows.PinnedActions). The pins are moved by hand.
+name: CI
+
+on:
+  push:
+    # main and the release branches run CI on every push; a gate branch only when asked (below).
+    branches: [main, 'release/**']
+    # A push that changes only these documents runs nothing: neither the build nor the tests read
+    # them. The editor's manual (editor/docs/manual) is compiled into the program, so it is not
+    # listed.
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'editor/*.md'
+      - 'editor/docs/*.md'
+      - 'editor/docs/about/**'
+      - 'editor/website/**'
+  pull_request:
+    branches: [main, 'gate/**', 'release/**']
+  # A run by hand, on a branch named with it: `gh workflow run ci.yml --ref gate/<name>`, or Run
+  # workflow on the Actions page (Adam, 2026-12-09: CI at the evening handoff, or when asked).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # One job for each Ubuntu release that Madder is for: 24.04 and 26.04 on GitHub's own runners,
+    # 26.10 in Ubuntu's image on a 24.04 runner (GitHub has no 26.10 runner). An empty container
+    # runs the job on the runner itself; in Ubuntu's image the job is root and has no sudo.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: '24.04'
+            runner: ubuntu-24.04
+            container: ''
+            sudo: sudo
+          - release: '26.04'
+            runner: ubuntu-26.04
+            container: ''
+            sudo: sudo
+          - release: '26.10'
+            runner: ubuntu-24.04
+            container: ubuntu:26.10
+            sudo: ''
+    name: Ubuntu ${{ matrix.release }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 30
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      SUDO: ${{ matrix.sudo }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # at-spi2-core gives the tests' session bus the accessibility service a desktop has, so GTK
+      # does not warn about its absence; hunspell-en-us is the dictionary the spell checker's tests
+      # check with (LB-34).
+      # GitHub's runners carry Microsoft's package source, which CI does not use: it is removed
+      # first, since its failure alone failed apt-get update and the run (2026-12-14).
+      - name: Install packages
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            if grep -qs packages.microsoft.com "$f"; then $SUDO rm -f "$f"; fi
+          done
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+            libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libexpat1-dev libgtest-dev \
+            librsvg2-bin clang-format ccache xvfb xauth dbus-daemon at-spi2-core \
+            libgl1-mesa-dri cryptsetup-bin libenchant-2-dev hunspell-en-us libx11-dev libxi-dev \
+            libxtst-dev libwayland-dev wayland-protocols gettext locales
+
+      - name: Set the compiler cache folder
+        run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+
+      - name: Show tool versions
+        run: |
+          grep PRETTY_NAME /etc/os-release
+          cmake --version | head -n 1
+          g++ --version | head -n 1
+          clang-format --version
+          ccache --version | head -n 1
+          pkg-config --modversion gtk4 gtksourceview-5
+
+      # A gate branch starts from the compiled files of its own last run on the same release, else
+      # from those of the last merge into main, so a step recompiles only what it changed. main and
+      # pull requests restore nothing: the merge is a full build from nothing.
+      - name: Restore the compiler cache
+        if: startsWith(github.ref, 'refs/heads/gate/')
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ccache
+          key: ccache-${{ matrix.release }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.release }}-${{ github.ref_name }}-
+            ccache-${{ matrix.release }}-main-
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        # A bare --parallel is an unlimited "gmake -j" here: it ended a run with exit code 143.
+        run: |
+          ccache --max-size=500M
+          ccache --zero-stats
+          cmake --build build --parallel "$(nproc)"
+          ccache --show-stats
+
+      # Saved before the tests, so a failing test does not throw the compiled files away; by pushes
+      # and by runs by hand, not by pull requests.
+      - name: Save the compiler cache
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ccache
+          key: ccache-${{ matrix.release }}-${{ github.ref_name }}-${{ github.sha }}
+
+      # The display tests need a display and a session bus: a virtual X server (Xvfb) and a bus of
+      # their own. Without a display they skip themselves, so the next step checks that none did.
+      # -noreset: Xvfb otherwise resets when its last client leaves, and a test that connects then
+      # finds no display (three of 1888 skipped so in the first run).
+      - name: Test
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24 -noreset" dbus-run-session -- \
+            ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
+
+      - name: Check that the display tests ran
+        run: |
+          if grep -q "no display" build/Testing/Temporary/LastTest.log; then
+            echo "Display tests were skipped: the virtual X server did not work."
+            exit 1
+          fi
+          echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"
+
+  fuzz:
+    # The project files' XML reader, allowlist and writer, then the LUKS2 header check, under
+    # libFuzzer with the address and undefined-behaviour sanitizers, for a minute each. A failure
+    # prints the input that caused it in base64, for tests/project/fuzz/found/ (or luks_found/)
+    # with its fix.
+    name: Fuzz the project files' XML and the LUKS2 header
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # As in build-and-test: Microsoft's package source goes first.
+      - name: Install packages
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            if grep -qs packages.microsoft.com "$f"; then sudo rm -f "$f"; fi
+          done
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+            libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libexpat1-dev libgtest-dev librsvg2-bin clang-18 \
+            libclang-rt-18-dev libenchant-2-dev libx11-dev libxi-dev libxtst-dev libwayland-dev \
+            wayland-protocols gettext
+
+      - name: Build the fuzz targets
+        run: |
+          cmake -S . -B fuzz -DMADDER_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++-18
+          cmake --build fuzz --target madder_xml_fuzz madder_luks_fuzz --parallel "$(nproc)"
+
+      # The corpus folder comes first, so new inputs go there and the repository stays as it is.
+      - name: Fuzz for a minute
+        run: |
+          mkdir -p fuzz/corpus fuzz/crashes
+          inputs=tests/project/fuzz/seeds
+          if [ -d tests/project/fuzz/found ]; then inputs="$inputs tests/project/fuzz/found"; fi
+          fuzz/tests/project/madder_xml_fuzz -max_total_time=60 -timeout=10 \
+            -rss_limit_mb=2048 -dict=tests/project/fuzz/xml.dict -artifact_prefix=fuzz/crashes/ \
+            fuzz/corpus $inputs
+
+      - name: Fuzz the LUKS2 header for a minute
+        run: |
+          mkdir -p fuzz/luks_corpus fuzz/crashes
+          inputs=tests/project/fuzz/luks_seeds
+          found=tests/project/fuzz/luks_found
+          if [ -d "$found" ]; then inputs="$inputs $found"; fi
+          fuzz/tests/project/madder_luks_fuzz -max_total_time=60 -timeout=10 \
+            -rss_limit_mb=2048 -artifact_prefix=fuzz/crashes/ fuzz/luks_corpus $inputs
+
+      - name: Show the input that failed
+        if: failure()
+        run: |
+          for f in fuzz/crashes/*; do
+            if [ -f "$f" ]; then echo "$f"; base64 -w 0 "$f"; echo; fi
+          done
+
+  package:
+    # Madder has no package yet, so this builds everything with the flags a package gets on the
+    # newest release (26.10, the newest GCC): Ubuntu's own, link-time optimisation and hardening
+    # included. The tests that need no display run. Warnings are not errors in such a build, so the
+    # script fails on any it finds: a newer compiler shows it here, not on Launchpad. Once debian/
+    # is there, this job builds the package itself.
+    name: Package on Ubuntu 26.10
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.10
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the packaging tools and what the build needs
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential dpkg-dev cmake pkg-config \
+            libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libexpat1-dev libgtest-dev \
+            librsvg2-bin dbus-daemon cryptsetup-bin libenchant-2-dev hunspell-en-us libx11-dev \
+            libxi-dev libxtst-dev libwayland-dev wayland-protocols gettext locales
+
+      # As an ordinary user, as on Launchpad: some tests check files that root could read anyway.
+      # The copy has no .git, as in a package build.
+      - name: Build and test with a package's flags
+        run: |
+          useradd -m builder
+          mkdir -p /b/madder
+          cp -a . /b/madder/
+          rm -rf /b/madder/.git
+          chown -R builder /b
+          su builder -c 'cd /b/madder && tools/build_as_package.sh build'
+
+  signoff:
+    # Every commit of a pull request, merges aside, carries its author's sign-off (the Developer
+    # Certificate of Origin). The whole history is here, so this job also compares editor/ with the
+    # commit of the last sync, which the other jobs' checkouts leave out.
+    if: github.event_name == 'pull_request'
+    name: Sign-off
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check the sign-offs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: editor/tools/check_signoff.sh . "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Check that editor/ is the editor of the last sync
+        run: tools/editor_differences.sh --show

@@ -6,3 +6,10 @@ path = ["tests/project/fuzz/seeds/**", "tests/project/fuzz/found/**",
     "tests/project/fuzz/luks_seeds/**", "tests/project/fuzz/luks_found/**"]
 SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The model monitor's fixtures are files as the system, the server and its Python original write
+# them: a header would change them.
+[[annotations]]
+path = "tests/ctxmon/fixtures/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"
