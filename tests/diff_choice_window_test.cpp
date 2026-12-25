@@ -52,10 +52,14 @@ protected:
         if (!g_display) {
             GTEST_SKIP() << "no display";
         }
+        parent_ = GTK_WINDOW(gtk_window_new()); // destroyed in TearDown
+        launcher_ = make_launcher();
+    }
+
+    static std::unique_ptr<DiffLauncher> make_launcher() {
         static GtkApplication* const app =
             test_app::registered("io.github.adamjeremy_sk.VermilionDiffChoiceTest");
-        parent_ = GTK_WINDOW(gtk_window_new()); // destroyed in TearDown
-        launcher_ = std::make_unique<DiffLauncher>(app, [] { return std::string("10:00:00"); });
+        return std::make_unique<DiffLauncher>(app, [] { return std::string("10:00:00"); });
     }
 
     void TearDown() override {
@@ -345,5 +349,67 @@ TEST_F(DiffChoiceWindowTest, TheKeyboardStaysInTheRightPane) {
     press("win.keep-mine");
     EXPECT_EQ(gtk_window_get_focus(window), view().right().view());
 }
+
+// Counts a critical message in `data` (an int).
+void count_critical(const gchar*, GLogLevelFlags, const gchar*, gpointer data) {
+    ++*static_cast<int*>(data);
+}
+
+// The window closes, or the program ends, just as GTK begins to scroll the panes to another change
+// of a text made anew: GTK ends the scroll as the window leaves the screen, and its own text view
+// then set the value once more from inside, which broke GTK's count of its animations. The moment
+// is a few turns of the main loop after the choice, so every one of the first `kTurns` is tried.
+class DiffChoiceEndTest : public DiffChoiceWindowTest, public ::testing::WithParamInterface<bool> {
+protected:
+    static constexpr int kTurns = 4;
+};
+
+TEST_P(DiffChoiceEndTest, EndingAsThePanesBeginToScrollLogsNothing) {
+    std::string same; // more lines than any window shows
+    for (int row = 0; row < 300; ++row) {
+        same += "the same\n";
+    }
+    file_ = std::make_shared<const std::string>("theirs\n" + same + "theirs too\n" + same);
+    const std::string mine = "mine\n" + same + "mine too\n" + same;
+    for (int turns = 0; turns < kTurns; ++turns) {
+        text_ = mine;
+        if (launcher_ == nullptr) {
+            launcher_ = make_launcher();
+        }
+        open();
+        press("win.toggle-folds"); // every line is shown
+        GtkAdjustment* down =      // borrowed
+            gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(view().right().view()));
+        press("win.next-change");
+        double last = -1.0;
+        ASSERT_TRUE(spin_until([down, &last] { // to the second change, and it has stopped
+            const double before = last;
+            last = gtk_adjustment_get_value(down);
+            return last > 0.0 && last == before;
+        }));
+        press("win.use-left");
+        for (int turn = 0; turn < turns; ++turn) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+        int criticals = 0;
+        const guint gobject =
+            g_log_set_handler("GLib-GObject", G_LOG_LEVEL_CRITICAL, count_critical, &criticals);
+        const guint gdk =
+            g_log_set_handler("Gdk", G_LOG_LEVEL_CRITICAL, count_critical, &criticals);
+        if (GetParam()) {
+            launcher_.reset();
+        } else {
+            launcher_->window()->close();
+        }
+        g_log_remove_handler("GLib-GObject", gobject);
+        g_log_remove_handler("Gdk", gdk);
+        EXPECT_EQ(criticals, 0) << "after " << turns << " turns of the main loop";
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(Ends, DiffChoiceEndTest, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool>& info) {
+                             return info.param ? "TheProgramEnds" : "TheWindowCloses";
+                         });
 
 } // namespace

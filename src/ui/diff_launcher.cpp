@@ -46,6 +46,8 @@ DiffLauncher::~DiffLauncher() {
     if (window_ != nullptr) {
         GtkWindow* window = window_->window();
         window_destroy_.disconnect();
+        // Off the screen while the link of its panes can still end their scrolls (DiffScroll).
+        gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
         window_.reset();
         gtk_window_destroy(window);
     }

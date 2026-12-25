@@ -32,6 +32,8 @@ namespace vermilion::ui {
 // While either view is not mapped (not on the screen, or being taken off it) it ignores every
 // change too: GTK ends a view's animated scroll as it takes the view off the screen, and a value
 // set from inside that breaks GTK's count of its animations (GLib and GDK log critical messages).
+// GTK's text view sets one itself there when lines above the view had no height yet, so a view that
+// is taken off the screen has its animated scrolls ended first, where they are.
 // Before the first move of an axis, and after forget(), the link wants no position on it, and any
 // change is a move. Main loop only.
 class DiffScroll {
@@ -74,6 +76,8 @@ private:
     void bounds_changed(Axis& axis, int side);
     // True while both views are mapped (on the screen).
     bool mapped() const;
+    // Ends the animated scrolls of view `side`, which stays where it is; nothing is reported.
+    void stop(int side);
     // Takes the position of `axis` from view `side`.
     void take(Axis& axis, int side);
     // The value that shows the position of `axis` in view `side`, within that view's bounds.
@@ -88,6 +92,7 @@ private:
     // Declared last, so they are disconnected first.
     Axis vertical_;
     Axis horizontal_;
+    gtkx::SignalConnection unmapped_[2];
 };
 
 } // namespace vermilion::ui
