@@ -1282,7 +1282,7 @@ msgstr ""
 msgid "Could not add {word} to {path}: {reason}"
 msgstr ""
 
-#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+#: src/core/spell_word_list.cpp
 msgid "not a word"
 msgstr ""
 

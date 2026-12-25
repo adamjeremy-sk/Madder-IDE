@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
-<project   format = '1'  >
-   <name>Weather</name>
-      <folder
-        open='no'>src</folder>
-<build name='Release'><command>make</command><command>make install</command></build>
-</project   >

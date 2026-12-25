@@ -1297,7 +1297,7 @@ msgstr "{path} konnte nicht beiseitegelegt werden: {reason}"
 msgid "Could not add {word} to {path}: {reason}"
 msgstr "{word} konnte nicht in {path} aufgenommen werden: {reason}"
 
-#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+#: src/core/spell_word_list.cpp
 msgid "not a word"
 msgstr "kein Wort"
 
@@ -2284,5 +2284,3 @@ msgstr "UTF-8 mit BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Umwandeln in"
-
-#, python-brace-format

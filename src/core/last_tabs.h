@@ -15,7 +15,7 @@
 namespace vermilion {
 
 // The names in state.ini (a name never changes). Each program keeps its tabs in a group of its
-// own, named as its recovery folder: "light" (recovery_program_name), later "ide".
+// own, named as its recovery folder (EditorProgram::group): "light".
 inline constexpr const char* kStateTabs = "tabs";     // the files' URIs, one per line
 inline constexpr const char* kStateActive = "active"; // the place of the active line, from 0
 

@@ -23,22 +23,11 @@ add_test(NAME Translations.Check COMMAND ${PROJECT_SOURCE_DIR}/tools/check_trans
 set_tests_properties(Translations.Check PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Format.Check COMMAND ${PROJECT_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon, project or guard
-# code (M2.9; expat and the project library since M3.1, the guard's library since M3.2c); Enchant 2
-# it may (spell checking, LB-34).
+# The editor links none of the libraries that only an IDE built on it needs: VTE, libsoup, libsecret
+# and expat (M2.9, M3.1). Enchant 2 it may (spell checking, LB-34).
 add_test(NAME LinkCheck.Vermilion
-    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
-    $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
-    $<TARGET_FILE:vermilion_project> $<TARGET_FILE:vermilion_guard>)
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
-# The guard needs no GTK, GDK, Pango, GtkSourceView or VTE (M3.2c).
-add_test(NAME LinkCheck.Guard
-    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh --no-gui $<TARGET_FILE:vermilion-guard>)
-set_tests_properties(LinkCheck.Guard PROPERTIES SKIP_RETURN_CODE 77)
-# The guard's usage names its two options, never the X11 helper's hidden one (fix C3).
-add_test(NAME Guard.HelpHidesTheHelper COMMAND $<TARGET_FILE:vermilion-guard> --help)
-set_tests_properties(Guard.HelpHidesTheHelper PROPERTIES PASS_REGULAR_EXPRESSION
-    "Usage:.*--version" FAIL_REGULAR_EXPRESSION "helper|x11-input")
 # The script itself, on small programs built with and without link-time optimisation (LB-29).
 add_test(NAME LinkCheck.Rules
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links_test.sh ${PROJECT_SOURCE_DIR}/tools/check_links.sh
@@ -49,7 +38,7 @@ add_test(NAME RunTests.Rules
     COMMAND ${PROJECT_SOURCE_DIR}/tools/run_tests_test.sh ${PROJECT_SOURCE_DIR}/tools/run_tests.sh
     ${CMAKE_CXX_COMPILER})
 set_tests_properties(RunTests.Rules PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor installs exactly its files, and its desktop entry is valid (M2.9).
+# The editor installs exactly its files, and its desktop entry is valid (M2.9).
 add_test(NAME InstallCheck.Vermilion
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_install.sh ${CMAKE_COMMAND} ${PROJECT_BINARY_DIR})
 add_test(NAME DesktopEntry.Valid
@@ -87,25 +76,15 @@ add_test(NAME ReleaseVersion.Edit
 set_tests_properties(ReleaseVersion.Edit PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Release.Flow COMMAND ${PROJECT_SOURCE_DIR}/tools/release_test.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(Release.Flow PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor answers --version, --help and -h without a display (M2.9b).
+# The editor answers --version, --help and -h without a display (M2.9b).
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>
     "Vermilion Editor ${VERMILION_VERSION}")
-# The IDE answers them too, with its own name, and refuses the default-program options, which its
-# --help does not name (M3.0).
-add_test(NAME EarlyOptions.VermilionIde
-    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion-ide>
-    "Vermilion IDE ${VERMILION_VERSION}")
-add_test(NAME RefusedOptions.VermilionIde
-    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_refused_options.sh $<TARGET_FILE:vermilion-ide>)
-# Each program carries its icon in seven sizes under its own application ID (M3.0).
+# The program carries its icon in seven sizes under its own application ID (M3.0).
 add_test(NAME Icons.Vermilion
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_icons.sh $<TARGET_FILE:vermilion>
     io.github.adamjeremy_sk.Vermilion)
-add_test(NAME Icons.VermilionIde
-    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_icons.sh $<TARGET_FILE:vermilion-ide>
-    io.github.adamjeremy_sk.VermilionIde)
-set_tests_properties(Icons.Vermilion Icons.VermilionIde PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(Icons.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
 # --make-default and --revert-default in a throw-away home with fake programs (M2.9b).
 add_test(NAME MakeDefault.Vermilion
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_make_default.sh $<TARGET_FILE:vermilion>

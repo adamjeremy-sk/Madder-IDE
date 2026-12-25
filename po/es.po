@@ -1297,7 +1297,7 @@ msgstr "No se pudo apartar {path}: {reason}"
 msgid "Could not add {word} to {path}: {reason}"
 msgstr "No se pudo añadir {word} a {path}: {reason}"
 
-#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+#: src/core/spell_word_list.cpp
 msgid "not a word"
 msgstr "no es una palabra"
 
@@ -2284,5 +2284,3 @@ msgstr "UTF-8 con BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Convertir a"
-
-#, python-brace-format

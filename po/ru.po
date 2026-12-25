@@ -1323,7 +1323,7 @@ msgstr "Не удалось отложить {path} в сторону: {reason}"
 msgid "Could not add {word} to {path}: {reason}"
 msgstr "Не удалось добавить {word} в {path}: {reason}"
 
-#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+#: src/core/spell_word_list.cpp
 msgid "not a word"
 msgstr "это не слово"
 
@@ -2312,5 +2312,3 @@ msgstr "UTF-8 с BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Преобразовать в"
-
-#, python-brace-format

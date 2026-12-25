@@ -24,8 +24,8 @@ namespace vermilion::ui {
 // row "Large file limit:" with a number box for the size of a file, in megabytes, above which
 // opening it asks first (settings::kLargeFileLimitMin to settings::kLargeFileLimitMax), and "MB";
 // then the check box "Ask before reloading files over 10 MB" alone on its row. Without `start_row`
-// (the IDE, core/editor_program.h) the page has no "On start:" row, and store() leaves start_choice
-// as it was, so Apply keeps [files] on_start as settings.ini holds it.
+// (a program that keeps no tabs, core/editor_program.h) the page has no "On start:" row, and
+// store() leaves start_choice as it was, so Apply keeps [files] on_start as settings.ini holds it.
 class FilesSettingsPage : public SettingsPage {
 public:
     explicit FilesSettingsPage(bool start_row = true);

@@ -39,8 +39,8 @@ std::string settings_unusable_message(const std::string& path);
 // One settings.ini through GKeyFile ([group] key=value lines; comments and unknown groups and
 // keys are kept). Reads fall back to the caller's default for a missing key or a value of the wrong
 // type. Changes are made in memory (set_bool, set_int, set_string) and written by save(), which
-// reads the file again first and applies only the keys changed here, so two programs (the light
-// editor and the IDE) can write the same file without undoing each other's keys. save() writes
+// reads the file again first and applies only the keys changed here, so two programs
+// that share a folder can write the same file without undoing each other's keys. save() writes
 // through a temporary file and a rename in the same folder (g_file_set_contents), so a reader never
 // sees half a file and a failed save leaves nothing behind. Main thread only; nothing here touches
 // GTK.

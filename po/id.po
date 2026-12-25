@@ -1271,7 +1271,7 @@ msgstr "Tidak dapat menyisihkan {path}: {reason}"
 msgid "Could not add {word} to {path}: {reason}"
 msgstr "Tidak dapat menambahkan {word} ke {path}: {reason}"
 
-#: src/core/spell_word_list.cpp src/project/project_dictionary.cpp
+#: src/core/spell_word_list.cpp
 msgid "not a word"
 msgstr "bukan kata"
 
@@ -2256,5 +2256,3 @@ msgstr "UTF-8 dengan BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Ubah ke"
-
-#, python-brace-format

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The main window's start and its tabs of the last quit: reopened at a plain start, kept at a quit,
-// where the program's rules allow it (core/editor_program.h: the light editor does, the IDE never).
+// where the program keeps its tabs (core/editor_program.h).
 
 #include <optional>
 #include <string>

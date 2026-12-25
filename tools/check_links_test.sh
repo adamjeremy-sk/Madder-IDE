@@ -119,7 +119,7 @@ libpart.a: built with link-time optimisation, its symbols are not checked
 link check: DIRTY
 exit=1'
 
-# Enchant 2, which both programs link for spell checking (LB-34), is allowed.
+# Enchant 2, which the editor links for spell checking (LB-34), is allowed.
 "$compiler" -shared -fPIC -Wl,-soname,libenchant-2.so.2 "$root/part.cpp" \
   -o "$root/so/libenchant-2.so.2" &&
   "$compiler" -O2 -Wl,--no-as-needed "$root/bare.cpp" "$root/so/libenchant-2.so.2" \

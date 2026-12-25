@@ -139,7 +139,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     }
 
     // Reads the copy with this id on a worker thread, and where its file lies (look): a copy of a
-    // file inside an encrypted project is then left for the IDE (leave_for_ide()).
+    // file inside an encrypted project is then left for Madder IDE (leave_for_ide()).
     void read(const std::string& id, std::function<void(CopyRead)> done) {
         read_recovery_copy(store, id, std::move(done), look);
     }
