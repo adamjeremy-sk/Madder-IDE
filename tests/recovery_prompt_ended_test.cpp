@@ -28,7 +28,6 @@ namespace {
 namespace fs = std::filesystem;
 using vermilion::DocumentId;
 using vermilion::RecoveryHeader;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::ui::RecoveryPrompt;
 using Strings = std::vector<std::string>;
@@ -124,7 +123,7 @@ protected:
     long ended_count() const { return std::count(events.begin(), events.end(), "ended"); }
 
     std::string root = make_root();
-    RecoveryStore store{root, RecoveryProgram::Light};
+    RecoveryStore store{root, "light"};
     // close_blank, add, compare, message and ended, in order.
     Strings events;
     // After the store and the events, which it uses, so it goes first.

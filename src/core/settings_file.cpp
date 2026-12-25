@@ -11,6 +11,7 @@
 #include <string>
 #include <utility>
 
+#include "core/editor_program.h"
 #include "core/path_error.h"
 #include "core/regular_file.h"
 #include "core/translate.h"
@@ -69,8 +70,8 @@ std::string settings_unusable_message(const std::string& path) {
 SettingsFile::SettingsFile(std::string path) : path_(std::move(path)), keys_(new_key_file()) {}
 
 std::string SettingsFile::default_path() {
-    g_autofree char* built = g_build_filename(g_get_user_config_dir(), "vermilion", "settings.ini",
-                                              static_cast<char*>(nullptr));
+    g_autofree char* built = g_build_filename(g_get_user_config_dir(), program().folder.c_str(),
+                                              "settings.ini", static_cast<char*>(nullptr));
     return built;
 }
 

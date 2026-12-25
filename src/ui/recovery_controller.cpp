@@ -41,9 +41,9 @@ struct RecoveryController::Task {
 };
 
 RecoveryController::RecoveryController(const DocumentList& list, const std::string& root,
-                                       RecoveryProgram program, Callbacks callbacks,
+                                       const std::string& group, Callbacks callbacks,
                                        RecoveryClock* clock)
-    : list_(list), callbacks_(std::move(callbacks)), store_(root, program), tracker_(list),
+    : list_(list), callbacks_(std::move(callbacks)), store_(root, group), tracker_(list),
       clock_(clock != nullptr ? clock : &own_clock_) {
     if (store_.folder().empty()) {
         logging::warning("recovery: no usable state folder, crash recovery is off");

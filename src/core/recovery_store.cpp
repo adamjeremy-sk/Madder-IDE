@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/editor_program.h"
 #include "core/recovery_folder.h"
 #include "core/translate.h"
 
@@ -70,15 +71,9 @@ Result<RecoveryPrefix> read_prefix(const std::string& path, const std::string& n
 
 } // namespace
 
-const char* recovery_program_name(RecoveryProgram program) {
-    if (program == RecoveryProgram::Light) {
-        return "light";
-    }
-    return "ide";
-}
-
 std::string recovery_root(const std::string& state_dir) {
-    g_autofree char* path = g_build_filename(state_dir.c_str(), "vermilion", "recovery", nullptr);
+    g_autofree char* path =
+        g_build_filename(state_dir.c_str(), program().folder.c_str(), "recovery", nullptr);
     return path;
 }
 
@@ -103,9 +98,9 @@ bool valid_recovery_id(std::string_view id) {
     return true;
 }
 
-RecoveryStore::RecoveryStore(std::string root, RecoveryProgram program) {
+RecoveryStore::RecoveryStore(std::string root, const std::string& group) {
     if (!root.empty() && g_path_is_absolute(root.c_str())) {
-        folder_ = join_path(root, recovery_program_name(program));
+        folder_ = join_path(root, group);
     }
 }
 

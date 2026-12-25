@@ -14,7 +14,6 @@
 #include "core/log.h"
 #include "core/open_arguments.h"
 #include "core/open_queue.h"
-#include "core/recovery_store.h"
 #include "core/reopen_plan.h"
 #include "core/start_choice.h"
 #include "ui/main_window.h"
@@ -23,9 +22,9 @@ namespace vermilion::ui {
 
 namespace {
 
-// The group of state.ini that holds the tabs of `program`: the name of its recovery folder.
-const char* tabs_group(RecoveryProgram program) {
-    return recovery_program_name(program);
+// The program's group of state.ini, which holds its tabs.
+const char* tabs_group() {
+    return program().group.c_str();
 }
 
 } // namespace
@@ -35,7 +34,7 @@ void MainWindow::start(bool plain) {
         return;
     }
     started_ = true;
-    reopen_on_start_ = reopens_last_tabs(program_, load_settings(settings_).start_choice, plain);
+    reopen_on_start_ = reopens_tabs(program(), load_settings(settings_).start_choice, plain);
     offer_recovery();
 }
 
@@ -52,7 +51,7 @@ void MainWindow::on_recovery_ended() {
 void MainWindow::reopen_last_tabs() {
     SettingsFile state(default_state_path());
     state.load();
-    reopen_ = plan_reopen(load_last_tabs(state, tabs_group(program_)));
+    reopen_ = plan_reopen(load_last_tabs(state, tabs_group()));
     OpenBatch batch;
     batch.paths = reopen_->paths;
     batch.remember = false;
@@ -118,7 +117,7 @@ MainWindow::QuitTabs MainWindow::tabs_at_quit() const {
 // is closing. A program that keeps no tabs writes nothing, so its group of state.ini stays as it
 // was.
 void MainWindow::remember_tabs(const QuitTabs& quit) {
-    if (!keeps_last_tabs(program_)) {
+    if (!program().keeps_tabs) {
         return;
     }
     SettingsFile state(default_state_path());
@@ -131,9 +130,9 @@ void MainWindow::remember_tabs(const QuitTabs& quit) {
         make_active(tabs, *quit.not_come);
     }
     if (reopen_on_start_) {
-        tabs = after_stored_tabs(load_last_tabs(state, tabs_group(program_)), tabs);
+        tabs = after_stored_tabs(load_last_tabs(state, tabs_group()), tabs);
     }
-    store_last_tabs(tabs, state, tabs_group(program_));
+    store_last_tabs(tabs, state, tabs_group());
     const Status saved = state.save();
     if (!saved.is_ok()) {
         logging::warning("state: the tabs were not kept: " + saved.error().message);

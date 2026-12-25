@@ -67,9 +67,7 @@ protected:
         std::error_code ec;
         fs::remove_all(root_, ec);
     }
-    vermilion::RecoveryStore light() const {
-        return vermilion::RecoveryStore(root_, vermilion::RecoveryProgram::Light);
-    }
+    vermilion::RecoveryStore light() const { return vermilion::RecoveryStore(root_, "light"); }
     std::string folder() const { return root_ + "/light"; }
     std::string in_folder(const std::string& name) const { return folder() + "/" + name; }
     void make_folder() const { fs::create_directories(folder()); }

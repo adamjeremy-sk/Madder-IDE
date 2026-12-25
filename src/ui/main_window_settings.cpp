@@ -62,8 +62,8 @@ void MainWindow::open_settings() {
         settings_window_->add_page(tr("Appearance"), std::make_unique<AppearancePage>());
         settings_window_->add_page(tr("Editor"),
                                    std::make_unique<EditorSettingsPage>(spell_.languages()));
-        settings_window_->add_page(
-            tr("Files"), std::make_unique<FilesSettingsPage>(has_start_setting(program_)));
+        settings_window_->add_page(tr("Files"),
+                                   std::make_unique<FilesSettingsPage>(program().keeps_tabs));
         settings_window_destroy_ =
             gtkx::connect<void(GtkWidget*)>(GTK_WIDGET(settings_window_->window()), "destroy",
                                             [this](GtkWidget*) { settings_window_.reset(); });

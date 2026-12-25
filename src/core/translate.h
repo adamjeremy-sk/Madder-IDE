@@ -47,7 +47,8 @@ struct Filling {
 // is filled in is not looked at again, so a title may hold braces.
 std::string fill(const std::string& text, std::initializer_list<Filling> fillings);
 
-// Switches the four functions on. `folder` holds LANGUAGE/LC_MESSAGES/vermilion.mo; `language` is
+// Switches the four functions on. `folder` holds LANGUAGE/LC_MESSAGES/vermilion.mo (the
+// running program's, core/editor_program.h); `language` is
 // the choice of Settings ("de", "pt_BR", "en"), or empty for the system's. The choice holds for the
 // texts of GTK too. Call it once, before the first text and before GTK starts.
 void start_translations(const std::string& folder, const std::string& language);

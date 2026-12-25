@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The light editor `vermilion`: its application ID, its recovery folder and
-// its --help text; the editor base does the rest (run_program).
+// The light editor `vermilion`: its application ID and its --help text; its names and rules are the
+// defaults of core/editor_program.h, and the editor base does the rest (run_program).
 
 #include "core/translate.h"
 #include "ui/program.h"
@@ -23,7 +23,6 @@ constexpr const char* kUsage = vermilion::tr_later(
 int main(int argc, char** argv) {
     vermilion::ui::ProgramInfo light;
     light.application_id = "io.github.adamjeremy_sk.Vermilion";
-    light.program = vermilion::RecoveryProgram::Light;
     light.usage = kUsage;
     return vermilion::ui::run_program(light, argc, argv);
 }

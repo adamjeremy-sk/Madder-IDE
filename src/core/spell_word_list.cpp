@@ -12,6 +12,7 @@
 #include <cstring>
 #include <iterator>
 
+#include "core/editor_program.h"
 #include "core/file_rewrite.h"
 #include "core/path_error.h"
 #include "core/regular_file.h"
@@ -195,7 +196,7 @@ std::string WordList::text() const {
 }
 
 std::string word_list_path() {
-    g_autofree char* built = g_build_filename(g_get_user_config_dir(), "vermilion",
+    g_autofree char* built = g_build_filename(g_get_user_config_dir(), program().folder.c_str(),
                                               kWordListFileName, static_cast<char*>(nullptr));
     return built;
 }

@@ -14,6 +14,7 @@
 
 #include "core/recovery_store.h"
 #include "core/translate.h"
+#include "project/ide_group.h"
 #include "project/project_folder.h"
 
 namespace vermilion {
@@ -41,7 +42,7 @@ struct Folder {
 
 Result<RecoveryFolder> encrypted_recovery_folder(const std::string& mount_point) {
     using Made = Result<RecoveryFolder>;
-    const char* program = recovery_program_name(RecoveryProgram::Ide);
+    const char* program = kIdeGroup;
     const std::string path =
         mount_point + "/" + kProjectFolderName + "/recovery/" + std::string(program);
     const Folder mount(AT_FDCWD, mount_point.c_str());

@@ -282,8 +282,8 @@ msgstr "Без имени {number}"
 
 #: src/core/editor_program.cpp
 #, python-brace-format
-msgid "{program} has no {option}: run {command} instead."
-msgstr "У {program} нет параметра {option}: запустите {command}."
+msgid "{program} has no {option}."
+msgstr "У {program} нет параметра {option}."
 
 #: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
 #: src/ui/file_drop.cpp src/ui/file_opener.cpp

@@ -27,7 +27,6 @@ using store_test::names_in;
 using store_test::put;
 using store_test::slurp;
 using vermilion::RecoveryFolder;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::Result;
 
@@ -53,7 +52,7 @@ protected:
     }
 
     std::string recovery() const { return vermilion::recovery_root(root_); }
-    RecoveryStore store() const { return RecoveryStore(recovery(), RecoveryProgram::Light); }
+    RecoveryStore store() const { return RecoveryStore(recovery(), "light"); }
 
     // Every operation of store() is refused, and `target`, where the link leads, stays as it is.
     void expect_refused(const std::string& target) const {

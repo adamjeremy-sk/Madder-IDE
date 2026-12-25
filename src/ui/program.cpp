@@ -123,9 +123,9 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     // The window shows File > Open Recent in the section of the menu bar just installed.
     vermilion::gtkx::ObjectPtr<GMenu> recent_section =
         vermilion::ui::MainWindow::install_menus_and_shortcuts(app);
-    state.window = std::make_unique<vermilion::ui::MainWindow>(
-        app, state.style.get(), state.font_style.get(), state.manual, *state.diff,
-        recent_section.get(), state.info->program);
+    state.window = std::make_unique<vermilion::ui::MainWindow>(app, state.style.get(),
+                                                               state.font_style.get(), state.manual,
+                                                               *state.diff, recent_section.get());
     // The C++ side of the window goes when GTK destroys the window. An open diff window that is
     // not transient for it (one that `vermilion --diff` opened alone) stays, and the program with
     // it, so it takes its own look again.
@@ -213,6 +213,8 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    // First of all: the settings, their language and every folder follow from it.
+    set_program(info.program);
     start_language();
     // Before GTK starts, so these need no display and never reach a running editor.
     const vermilion::EarlyOption early = vermilion::early_option(argc, argv);
@@ -220,7 +222,7 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         return answer_early(early, info);
     }
     // The name every window shows (ui/window_title.h), set once for the process.
-    g_set_application_name(vermilion::program_name(info.program));
+    g_set_application_name(info.program.name.c_str());
     vermilion_register_resource();
     vermilion_manual_register_resource();
     AppState state;

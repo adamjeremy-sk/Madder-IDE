@@ -13,9 +13,9 @@
 
 #include "apps/vermilion-guard/trace_prefixes.h"
 #include "apps/vermilion-guard/worker_task.h"
-#include "core/recovery_store.h"
 #include "core/settings_file.h"
 #include "project/container_name.h"
+#include "project/ide_group.h"
 
 namespace vermilion {
 
@@ -139,7 +139,7 @@ std::vector<KnownProject> listed_encrypted_projects(const std::string& state_dir
         g_build_filename(state_dir.c_str(), "vermilion", "state.ini", static_cast<char*>(nullptr));
     SettingsFile state(path);
     state.load();
-    const ProjectList list = load_projects(state, recovery_program_name(RecoveryProgram::Ide));
+    const ProjectList list = load_projects(state, kIdeGroup);
     std::vector<KnownProject> encrypted;
     for (const KnownProject& project : list.entries()) {
         if (project.encrypted()) {

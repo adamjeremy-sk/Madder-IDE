@@ -263,7 +263,7 @@ msgstr ""
 
 #: src/core/editor_program.cpp
 #, python-brace-format
-msgid "{program} has no {option}: run {command} instead."
+msgid "{program} has no {option}."
 msgstr ""
 
 #: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp

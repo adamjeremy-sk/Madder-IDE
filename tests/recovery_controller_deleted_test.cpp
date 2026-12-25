@@ -24,7 +24,6 @@ namespace {
 
 using vermilion::DocumentId;
 using vermilion::DocumentList;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::TextFormat;
 using vermilion::ui::RecoveryClock;
@@ -50,13 +49,13 @@ struct Folder {
 
 // The number of copy files in the folder, or 9999 when it cannot be read.
 std::size_t file_count(const Folder& folder) {
-    auto ids = RecoveryStore(folder.root, RecoveryProgram::Light).list();
+    auto ids = RecoveryStore(folder.root, "light").list();
     return ids.is_ok() ? ids.value().size() : 9999;
 }
 
 // The text of the only copy in the folder, or nothing.
 std::optional<std::string> only_copy_text(const Folder& folder) {
-    RecoveryStore store(folder.root, RecoveryProgram::Light);
+    RecoveryStore store(folder.root, "light");
     auto ids = store.list();
     if (!ids.is_ok() || ids.value().size() != 1) {
         return std::nullopt;
@@ -89,7 +88,7 @@ void run_for(int ms) {
 struct Session {
     explicit Session(const std::string& root, RecoveryClock* clock = nullptr)
         : controller(std::make_unique<RecoveryController>(
-              list, root, RecoveryProgram::Light,
+              list, root, "light",
               RecoveryController::Callbacks{[this](DocumentId id) -> std::optional<std::string> {
                                                 auto found = texts.find(id);
                                                 if (found == texts.end()) {

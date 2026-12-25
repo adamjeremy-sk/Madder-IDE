@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/batch_place.h"
+#include "core/editor_program.h"
 
 namespace vermilion {
 
@@ -53,8 +54,8 @@ std::vector<std::string> split_lines(const std::string& text) {
 } // namespace
 
 std::string default_state_path() {
-    g_autofree char* built = g_build_filename(g_get_user_state_dir(), "vermilion", "state.ini",
-                                              static_cast<char*>(nullptr));
+    g_autofree char* built = g_build_filename(g_get_user_state_dir(), program().folder.c_str(),
+                                              "state.ini", static_cast<char*>(nullptr));
     return built;
 }
 

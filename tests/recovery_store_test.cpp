@@ -30,7 +30,6 @@ using store_test::slurp;
 using vermilion::RecoveryCopy;
 using vermilion::RecoveryHeader;
 using vermilion::RecoveryParse;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::Result;
 using vermilion::Status;
@@ -53,11 +52,6 @@ private:
     struct rlimit old_;
     void (*previous_)(int);
 };
-
-TEST(RecoveryIds, ProgramFolderNames) {
-    EXPECT_STREQ(vermilion::recovery_program_name(RecoveryProgram::Light), "light");
-    EXPECT_STREQ(vermilion::recovery_program_name(RecoveryProgram::Ide), "ide");
-}
 
 TEST(RecoveryIds, TheRootIsUnderTheStateFolder) {
     EXPECT_EQ(vermilion::recovery_root("/home/adam/.local/state"),
@@ -91,7 +85,7 @@ TEST(RecoveryIds, WhichIdsAreValid) {
 
 TEST_F(RecoveryStoreTest, TheFolderIsTheRootPlusTheProgram) {
     EXPECT_EQ(light().folder(), root_ + "/light");
-    EXPECT_EQ(RecoveryStore(root_, RecoveryProgram::Ide).folder(), root_ + "/ide");
+    EXPECT_EQ(RecoveryStore(root_, "ide").folder(), root_ + "/ide");
     EXPECT_EQ(light().path_of("abc"), root_ + "/light/abc.vrec");
     EXPECT_EQ(light().path_of("../x"), "");
     EXPECT_EQ(light().path_of(""), "");
@@ -99,7 +93,7 @@ TEST_F(RecoveryStoreTest, TheFolderIsTheRootPlusTheProgram) {
 
 TEST_F(RecoveryStoreTest, ARootThatIsNotAbsoluteGivesNoFolder) {
     for (const char* root : {"", "relative/path", "."}) {
-        RecoveryStore store(root, RecoveryProgram::Light);
+        RecoveryStore store(root, "light");
         EXPECT_EQ(store.folder(), "") << root;
         EXPECT_EQ(store.path_of("abc"), "");
         EXPECT_FALSE(store.write("abc", recovery_test::untitled_header(0), "x").is_ok());
@@ -154,7 +148,7 @@ TEST_F(RecoveryStoreTest, ATextWithAnyBytesRoundTrips) {
 }
 
 TEST_F(RecoveryStoreTest, TheFoldersAndTheFileArePrivate) {
-    RecoveryStore store(root_ + "/deep/er", RecoveryProgram::Ide);
+    RecoveryStore store(root_ + "/deep/er", "ide");
     ASSERT_TRUE(store.write("p", recovery_test::untitled_header(0), "x").is_ok());
     EXPECT_EQ(mode_of(root_ + "/deep"), 0700u);
     EXPECT_EQ(mode_of(root_ + "/deep/er"), 0700u);

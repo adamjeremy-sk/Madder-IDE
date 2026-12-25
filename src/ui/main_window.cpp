@@ -70,11 +70,9 @@ gtkx::ObjectPtr<GMenu> MainWindow::install_menus_and_shortcuts(GtkApplication* a
 // The window from _new is owned by GTK (its toplevel list and the application), so it is
 // borrowed here, not adopted.
 MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
-                       ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section,
-                       RecoveryProgram program)
+                       ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual), diff_(diff),
-      program_(program), search_(std::make_unique<GlibTimer>()),
-      replace_(search_, std::make_unique<GlibTimer>()),
+      search_(std::make_unique<GlibTimer>()), replace_(search_, std::make_unique<GlibTimer>()),
       tabs_(list_, DocumentTabs::Callbacks{
                        [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
                        [this](const std::string& message) { status_.show_message(message); },
@@ -146,7 +144,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                    [this](DocumentId id, std::function<void(bool)> done) {
                        saves_.save(id, std::move(done));
                    }}),
-      recovery_(list_, default_recovery_root(), program_,
+      recovery_(list_, default_recovery_root(), program().group,
                 RecoveryController::Callbacks{
                     [this](DocumentId id) -> std::optional<std::string> {
                         EditorPage* page = tabs_.editor(id); // borrowed
@@ -185,7 +183,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
     start_spelling();
-    if (starts_with_blank_page(program_)) {
+    if (program().starts_with_blank_page) {
         tabs_.add_untitled();
         blank_id_ = list_.active();
     }

@@ -9,7 +9,6 @@
 #include <string>
 
 #include "core/editor_program.h"
-#include "core/recovery_store.h"
 #include "core/translate.h"
 
 namespace vermilion::ui {
@@ -19,7 +18,7 @@ const char* shown_name() {
     if (name != nullptr) {
         return name;
     }
-    return program_name(RecoveryProgram::Light);
+    return program().name.c_str();
 }
 
 std::string window_title(std::string_view what) {

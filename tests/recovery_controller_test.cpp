@@ -26,7 +26,6 @@ namespace {
 
 using vermilion::DocumentId;
 using vermilion::DocumentList;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::TextFormat;
 using vermilion::ui::RecoveryClock;
@@ -39,8 +38,7 @@ constexpr std::int64_t kFileTimeUs = 1700000000123456;
 constexpr std::size_t kNotRead = 9999; // a count that could not be read
 
 std::size_t file_count(const std::string& root) {
-    vermilion::Result<std::vector<std::string>> ids =
-        RecoveryStore(root, RecoveryProgram::Light).list();
+    vermilion::Result<std::vector<std::string>> ids = RecoveryStore(root, "light").list();
     return ids.is_ok() ? ids.value().size() : kNotRead;
 }
 
@@ -49,7 +47,7 @@ std::size_t file_count(const std::string& root) {
 struct Session {
     Session(const std::string& root, RecoveryClock& clock)
         : controller(std::make_unique<RecoveryController>(
-              list, root, RecoveryProgram::Light,
+              list, root, "light",
               RecoveryController::Callbacks{
                   [this](DocumentId id) -> std::optional<std::string> {
                       ++takes;
@@ -117,7 +115,7 @@ struct Observed {
 
 std::vector<Found> read_all(const std::string& root) {
     std::vector<Found> found;
-    RecoveryStore store(root, RecoveryProgram::Light);
+    RecoveryStore store(root, "light");
     vermilion::Result<std::vector<std::string>> ids = store.list();
     if (!ids.is_ok()) {
         return found;
@@ -148,7 +146,7 @@ Observed run_timeline() {
     const std::string main_root = base + "/main";
     const std::string blocker = base + "/blocker";
     g_file_set_contents(blocker.c_str(), "x", 1, nullptr);
-    RecoveryStore main_store(main_root, RecoveryProgram::Light);
+    RecoveryStore main_store(main_root, "light");
     g_mkdir_with_parents(main_store.folder().c_str(), 0700);
     const std::string leftover = main_store.folder() + "/.vrec-tmp-abcdef";
     g_file_set_contents(leftover.c_str(), "junk", 4, nullptr);

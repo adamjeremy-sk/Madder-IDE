@@ -10,22 +10,21 @@
 #include <vector>
 
 #include "core/batch_place.h"
+#include "core/editor_program.h"
 #include "core/last_tabs.h"
 #include "core/log.h"
 #include "core/open_arguments.h"
 #include "core/open_queue.h"
 #include "core/recent_files.h"
-#include "core/recovery_store.h"
 #include "ui/main_window.h"
 
 namespace vermilion::ui {
 
 namespace {
 
-// The group of state.ini that holds the recent files of `program`: its recovery folder, the
-// same group that holds its tabs.
-const char* recent_group(RecoveryProgram program) {
-    return recovery_program_name(program);
+// The program's group of state.ini, which holds its recent files and its tabs.
+const char* recent_group() {
+    return program().group.c_str();
 }
 
 // True while the keyboard focus is in a menu: the window's focus widget has a popover ancestor
@@ -47,7 +46,7 @@ void MainWindow::start_recent() {
         gtkx::connect<void(GObject*, GParamSpec*)>(window_, "notify::focus-widget", on_focus);
     SettingsFile state(default_state_path());
     state.load();
-    recent_ = load_recent(state, recent_group(program_));
+    recent_ = load_recent(state, recent_group());
     show_recent();
 }
 
@@ -65,7 +64,7 @@ std::string MainWindow::keep_recent() {
     show_recent();
     SettingsFile state(default_state_path());
     state.load();
-    store_recent(recent_, state, recent_group(program_));
+    store_recent(recent_, state, recent_group());
     const Status saved = state.save();
     if (saved.is_ok()) {
         return {};

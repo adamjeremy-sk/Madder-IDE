@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "core/editor_program.h"
 #include "core/log.h"
 #include "core/result.h"
 #include "ui/gtkx/string.h"
@@ -57,7 +58,7 @@ GtkPaperSize* known_paper(const std::string& name) {
 
 std::string PrintSetup::default_path() {
     return gtkx::take_string(
-        g_build_filename(g_get_user_config_dir(), "vermilion", "print.ini", nullptr));
+        g_build_filename(g_get_user_config_dir(), program().folder.c_str(), "print.ini", nullptr));
 }
 
 PrintSetup::PrintSetup(const std::string& path) : file_(path) {

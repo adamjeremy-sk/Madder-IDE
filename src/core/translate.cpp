@@ -13,27 +13,33 @@
 #include <initializer_list>
 #include <string>
 
+#include "core/editor_program.h"
+
 namespace vermilion {
 
 namespace {
 
-constexpr const char* kDomain = "vermilion";
 // Between the context and the text in a catalogue, as gettext's own pgettext() has it.
 constexpr char kContextEnd = '\004';
 
 bool g_started = false;
 
+// The catalogue: the running program's folder names it.
+const char* domain() {
+    return program().folder.c_str();
+}
+
 } // namespace
 
 const char* tr(const char* text) {
-    return g_started ? dgettext(kDomain, text) : text;
+    return g_started ? dgettext(domain(), text) : text;
 }
 
 const char* tr_count(const char* one, const char* many, std::uint64_t count) {
     if (!g_started) {
         return count == 1 ? one : many;
     }
-    return dngettext(kDomain, one, many, static_cast<unsigned long>(count));
+    return dngettext(domain(), one, many, static_cast<unsigned long>(count));
 }
 
 const char* tr_in(const char* where, const char* text) {
@@ -41,12 +47,13 @@ const char* tr_in(const char* where, const char* text) {
         return text;
     }
     const std::string key = std::string(where) + kContextEnd + text;
-    const char* found = dgettext(kDomain, key.c_str());
+    const char* found = dgettext(domain(), key.c_str());
     return found == key.c_str() ? text : found; // gettext gives the key itself back for nothing
 }
 
 bool translated() {
-    return g_started && *dgettext(kDomain, "") != '\0'; // the empty text gives a catalogue's header
+    return g_started &&
+           *dgettext(domain(), "") != '\0'; // the empty text gives a catalogue's header
 }
 
 std::string fill(const std::string& text, std::initializer_list<Filling> fillings) {
@@ -82,8 +89,8 @@ void start_translations(const std::string& folder, const std::string& language) 
         setenv("LANGUAGE", language.c_str(), 1); // gettext asks this before the locale
     }
     setlocale(LC_ALL, "");
-    bindtextdomain(kDomain, folder.c_str());
-    bind_textdomain_codeset(kDomain, "UTF-8");
+    bindtextdomain(domain(), folder.c_str());
+    bind_textdomain_codeset(domain(), "UTF-8");
     g_started = true;
 }
 

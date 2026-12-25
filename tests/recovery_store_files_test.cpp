@@ -28,7 +28,6 @@ using store_test::put;
 using store_test::RecoveryStoreTest;
 using store_test::slurp;
 using vermilion::RecoveryHeader;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::Result;
 
@@ -241,7 +240,7 @@ TEST_F(RecoveryStoreTest, NoLeftoversWithoutAFolder) {
 }
 
 TEST_F(RecoveryStoreTest, TheProgramsKeepSeparateFolders) {
-    RecoveryStore ide(root_, RecoveryProgram::Ide);
+    RecoveryStore ide(root_, "ide");
     ASSERT_TRUE(light().write("x", recovery_test::untitled_header(0), "light text").is_ok());
     ASSERT_TRUE(ide.list().is_ok());
     EXPECT_TRUE(ide.list().value().empty());

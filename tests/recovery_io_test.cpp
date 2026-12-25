@@ -23,7 +23,6 @@
 namespace {
 
 using vermilion::RecoveryHeader;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::ui::CopyRead;
 
@@ -61,13 +60,13 @@ void put_copy(const Folder& folder, const std::string& text) {
     RecoveryHeader header;
     header.title = "Untitled 1";
     header.copied_us = 1794452733554000;
-    RecoveryStore store(folder.root, RecoveryProgram::Light);
+    RecoveryStore store(folder.root, "light");
     ASSERT_TRUE(store.write(kCopy, header, text).is_ok());
 }
 
 // The result of reading kCopy from the folder, on the real main loop.
 CopyRead read_copy(const Folder& folder, const std::string& id) {
-    RecoveryStore store(folder.root, RecoveryProgram::Light);
+    RecoveryStore store(folder.root, "light");
     CopyRead got;
     bool done = false;
     vermilion::ui::read_recovery_copy(store, id, [&](CopyRead read) {
@@ -166,7 +165,7 @@ TEST(RecoveryIo, AValidCopyIsRead) {
 TEST(RecoveryIo, ACopyIsNeverReadInsideTheCall) {
     Folder folder;
     put_copy(folder, "x");
-    RecoveryStore store(folder.root, RecoveryProgram::Light);
+    RecoveryStore store(folder.root, "light");
     bool called = false;
     vermilion::ui::read_recovery_copy(store, kCopy, [&](CopyRead) { called = true; });
     EXPECT_FALSE(called);
@@ -201,7 +200,7 @@ TEST(RecoveryIo, ACopyThatIsNotThereGivesAProblem) {
 
 TEST(RecoveryIo, AFileThatIsNotACopyGivesAProblem) {
     Folder folder;
-    RecoveryStore store(folder.root, RecoveryProgram::Light);
+    RecoveryStore store(folder.root, "light");
     ASSERT_EQ(0, g_mkdir_with_parents(store.folder().c_str(), 0700));
     std::ofstream(store.path_of(kCopy)) << "this is not a recovery copy\n";
     CopyRead got = read_copy(folder, kCopy);

@@ -41,11 +41,12 @@ public:
     };
 
     // list is borrowed and must outlive this object. root is the folder that holds one subfolder
-    // per program (recovery_root of the state folder; tests pass a temporary one). Leftover
+    // per program (recovery_root of the state folder; tests pass a temporary one) and group the
+    // program's (EditorProgram::group). Leftover
     // temporary files of an earlier run are deleted here. When there is no usable folder or no
     // worker thread, active() is false and every call does nothing. clock is for the tests:
     // borrowed, it must outlive this object; without one the time and the timer are GLib's.
-    RecoveryController(const DocumentList& list, const std::string& root, RecoveryProgram program,
+    RecoveryController(const DocumentList& list, const std::string& root, const std::string& group,
                        Callbacks callbacks, RecoveryClock* clock = nullptr);
 
     // Stops the timer, waits until the worker has done every write and delete it was given, and

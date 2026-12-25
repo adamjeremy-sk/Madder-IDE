@@ -68,7 +68,7 @@ for option in --make-default --revert-default; do
   err=$("$program" "$option" 2>&1 >/dev/null; printf x)
   err=${err%x}
   expect "$option: standard error" "$err" \
-    "$name has no $option: run vermilion $option instead."$'\n'
+    "$name has no $option."$'\n'
 done
 
 expect "the home is unchanged" "$(listing)" "$before"

@@ -278,8 +278,8 @@ msgstr "Sin título {number}"
 
 #: src/core/editor_program.cpp
 #, python-brace-format
-msgid "{program} has no {option}: run {command} instead."
-msgstr "{program} no tiene {option}: ejecute {command} en su lugar."
+msgid "{program} has no {option}."
+msgstr "{program} no tiene {option}."
 
 #: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
 #: src/ui/file_drop.cpp src/ui/file_opener.cpp

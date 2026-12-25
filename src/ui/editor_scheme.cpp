@@ -14,6 +14,7 @@
 #include <memory>
 #include <string>
 
+#include "core/editor_program.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -62,7 +63,7 @@ bool write_one(const char* resource, const std::string& folder, const char* file
 
 std::string scheme_folder() {
     return gtkx::take_string(
-        g_build_filename(g_get_user_cache_dir(), "vermilion", "styles", nullptr));
+        g_build_filename(g_get_user_cache_dir(), program().folder.c_str(), "styles", nullptr));
 }
 
 bool write_scheme_files(const std::string& folder) {
