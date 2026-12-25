@@ -43,7 +43,7 @@ add_library(vermilion_guard STATIC drive_users.cpp drive_finder.cpp drive_socket
     x11_helper.cpp
     ${IDLE_NOTIFY_HEADER}
     $<TARGET_OBJECTS:vermilion_idle_notify>)
-target_include_directories(vermilion_guard PUBLIC ${CMAKE_SOURCE_DIR}/src
+target_include_directories(vermilion_guard PUBLIC ${PROJECT_SOURCE_DIR}/src
     PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(vermilion_guard
     PUBLIC vermilion_project vermilion_core

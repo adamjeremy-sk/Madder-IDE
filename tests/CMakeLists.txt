@@ -7,7 +7,7 @@ target_link_libraries(vermilion_tests PRIVATE
     PkgConfig::GLIB2
     PkgConfig::GIO2)
 target_compile_definitions(vermilion_tests PRIVATE
-    VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
+    VERMILION_MANUAL_DIR="${PROJECT_SOURCE_DIR}/docs/manual")
 # The build's version, for this one file only, so a new version recompiles only it.
 set_source_files_properties(core_version_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "VERMILION_EXPECTED_VERSION=\"${VERMILION_VERSION}\"")
@@ -130,7 +130,7 @@ target_link_libraries(vermilion_background_task_tests PRIVATE
     vermilion_editor
     vermilion_warnings
     PkgConfig::GTK4)
-target_include_directories(vermilion_background_task_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(vermilion_background_task_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 gtest_discover_tests(vermilion_background_task_tests)
 
 # ManualLibrary: the manual made from text and from the program's resources, and the library that
@@ -144,9 +144,9 @@ target_link_libraries(vermilion_manual_library_tests PRIVATE
     vermilion_resources
     vermilion_warnings
     PkgConfig::GTK4)
-target_include_directories(vermilion_manual_library_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(vermilion_manual_library_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_compile_definitions(vermilion_manual_library_tests PRIVATE
-    VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
+    VERMILION_MANUAL_DIR="${PROJECT_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_manual_library_tests)
 
 # FileWatcher on a real GIO file monitor and main loop, no window and no display (GTK4 is linked
@@ -254,7 +254,7 @@ gtest_discover_tests(vermilion_editor_scheme_dark_tests)
 # The language of a text guessed from its file's name, for the editor and the diff panes (no window
 # and no display).
 add_executable(vermilion_source_language_tests source_language_test.cpp)
-target_include_directories(vermilion_source_language_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(vermilion_source_language_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_source_language_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -286,7 +286,7 @@ gtest_discover_tests(vermilion_appearance_tests)
 
 # font_css: Pango's font parser, no display and no main loop.
 add_executable(vermilion_font_css_tests font_css_test.cpp)
-target_include_directories(vermilion_font_css_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(vermilion_font_css_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_font_css_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -590,7 +590,7 @@ target_link_libraries(vermilion_ui_tests PRIVATE
     vermilion_resources
     vermilion_warnings)
 target_compile_definitions(vermilion_ui_tests PRIVATE
-    VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
+    VERMILION_MANUAL_DIR="${PROJECT_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_ui_tests)
 # The translations (2026-12-24). gettext translates nothing in the locales C and C.UTF-8, the only
 # ones a build is sure to have, so a German one is made here, for the tests alone; without
@@ -618,128 +618,14 @@ target_link_libraries(vermilion_translations_tests PRIVATE
     vermilion_warnings)
 target_compile_definitions(vermilion_translations_tests PRIVATE
     VERMILION_TEST_LOCALES="${test_locales}"
-    VERMILION_TEST_TRANSLATIONS="${CMAKE_BINARY_DIR}/po")
+    VERMILION_TEST_TRANSLATIONS="${PROJECT_BINARY_DIR}/po")
 gtest_discover_tests(vermilion_translations_tests)
 
-add_test(NAME SourceCheck.Repo COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
-# The rules of SourceCheck.Repo (headers, purpose comments, sizes) on made-up files (M2.11).
-add_test(NAME SourceCheck.Rules
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources_test.sh
-    ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
-# Every action of the workflows is pinned to a full commit hash with its version in a comment
-# (LB-15). grep finds none that is not and ends with 1, which is the pass here.
-add_test(NAME Workflows.PinnedActions
-    COMMAND grep -rnP "uses:(?! *[^ @]+@[0-9a-f]{40} # v[0-9])" ${CMAKE_SOURCE_DIR}/.github/workflows)
-set_tests_properties(Workflows.PinnedActions PROPERTIES WILL_FAIL TRUE)
-# No test registers the program's resource itself: test_resource.h does it once per program (LB-24).
-# grep finds nothing and ends with 1, which is the pass here.
-add_test(NAME TestResource.RegisteredInOnePlace
-    COMMAND grep -rnw --include=*.cpp vermilion_register_resource ${CMAKE_CURRENT_SOURCE_DIR})
-set_tests_properties(TestResource.RegisteredInOnePlace PROPERTIES WILL_FAIL TRUE)
-# Every text can be translated, and the languages offered are those there are (2026-12-24).
-add_test(NAME Translations.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_translations.sh)
-set_tests_properties(Translations.Check PROPERTIES SKIP_RETURN_CODE 77)
-add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
-set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor links no VTE, libsoup, libsecret or expat and no agent, ctxmon, project or guard
-# code (M2.9; expat and the project library since M3.1, the guard's library since M3.2c); Enchant 2
-# it may (spell checking, LB-34).
-add_test(NAME LinkCheck.Vermilion
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
-    $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>
-    $<TARGET_FILE:vermilion_project> $<TARGET_FILE:vermilion_guard>)
-set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
-# The guard needs no GTK, GDK, Pango, GtkSourceView or VTE (M3.2c).
-add_test(NAME LinkCheck.Guard
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh --no-gui $<TARGET_FILE:vermilion-guard>)
-set_tests_properties(LinkCheck.Guard PROPERTIES SKIP_RETURN_CODE 77)
-# The guard's usage names its two options, never the X11 helper's hidden one (fix C3).
-add_test(NAME Guard.HelpHidesTheHelper COMMAND $<TARGET_FILE:vermilion-guard> --help)
-set_tests_properties(Guard.HelpHidesTheHelper PROPERTIES PASS_REGULAR_EXPRESSION
-    "Usage:.*--version" FAIL_REGULAR_EXPRESSION "helper|x11-input")
-# The script itself, on small programs built with and without link-time optimisation (LB-29).
-add_test(NAME LinkCheck.Rules
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links_test.sh ${CMAKE_SOURCE_DIR}/tools/check_links.sh
-    ${CMAKE_CXX_COMPILER})
-set_tests_properties(LinkCheck.Rules PROPERTIES SKIP_RETURN_CODE 77)
-# The script that leaves out what cannot have changed, on a small project of its own (LB-21).
-add_test(NAME RunTests.Rules
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/run_tests_test.sh ${CMAKE_SOURCE_DIR}/tools/run_tests.sh
-    ${CMAKE_CXX_COMPILER})
-set_tests_properties(RunTests.Rules PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor installs exactly its files, and its desktop entry is valid (M2.9).
-add_test(NAME InstallCheck.Vermilion
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_install.sh ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR})
-add_test(NAME DesktopEntry.Valid
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_desktop_entry.sh
-    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop)
-set_tests_properties(DesktopEntry.Valid PROPERTIES SKIP_RETURN_CODE 77)
-# The AppStream file is valid, and its newest release and screenshots match the version (M2.9b).
-add_test(NAME AppStream.Valid
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_appstream.sh
-    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
-    ${VERMILION_VERSION})
-set_tests_properties(AppStream.Valid PROPERTIES SKIP_RETURN_CODE 77)
-# The newest entry of debian/changelog is for this version (M2.9b).
-add_test(NAME Version.Changelog
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_changelog.sh ${CMAKE_SOURCE_DIR}/debian/changelog
-    ${VERMILION_VERSION})
-set_tests_properties(Version.Changelog PROPERTIES SKIP_RETURN_CODE 77)
-# docs/CHANGELOG.md has a section for every version of debian/changelog and the AppStream file (M2.9b).
-add_test(NAME Changelog.Sections
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_changelog_md.sh ${CMAKE_SOURCE_DIR}/docs/CHANGELOG.md
-    ${CMAKE_SOURCE_DIR}/debian/changelog
-    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
-    ${VERMILION_VERSION})
-# The PPA upload, dry: the three source packages of the work tree, unsigned, one tarball (M2.9b).
-# The package's scripts on the PPA's source and pin, in a temporary folder (LB-10).
-add_test(NAME PpaFiles.Scripts
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_ppa_files.sh ${CMAKE_SOURCE_DIR})
-set_tests_properties(PpaFiles.Scripts PROPERTIES SKIP_RETURN_CODE 77)
-add_test(NAME PpaUpload.DryRun COMMAND ${CMAKE_SOURCE_DIR}/tools/ppa_upload.sh --dry-run)
-set_tests_properties(PpaUpload.DryRun PROPERTIES SKIP_RETURN_CODE 77)
-# The release's version set in copies of the version files, then the whole release script against
-# a throw-away repository with stand-ins for GitHub and the PPA (M3.0).
-add_test(NAME ReleaseVersion.Edit
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/release_version_test.sh ${CMAKE_SOURCE_DIR})
-set_tests_properties(ReleaseVersion.Edit PROPERTIES SKIP_RETURN_CODE 77)
-add_test(NAME Release.Flow COMMAND ${CMAKE_SOURCE_DIR}/tools/release_test.sh ${CMAKE_SOURCE_DIR})
-set_tests_properties(Release.Flow PROPERTIES SKIP_RETURN_CODE 77)
-# The light editor answers --version, --help and -h without a display (M2.9b).
-add_test(NAME EarlyOptions.Vermilion
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>
-    "Vermilion Editor ${VERMILION_VERSION}")
-# The IDE answers them too, with its own name, and refuses the default-program options, which its
-# --help does not name (M3.0).
-add_test(NAME EarlyOptions.VermilionIde
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion-ide>
-    "Vermilion IDE ${VERMILION_VERSION}")
-add_test(NAME RefusedOptions.VermilionIde
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_refused_options.sh $<TARGET_FILE:vermilion-ide>)
-# Each program carries its icon in seven sizes under its own application ID (M3.0).
-add_test(NAME Icons.Vermilion
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_icons.sh $<TARGET_FILE:vermilion>
-    io.github.adamjeremy_sk.Vermilion)
-add_test(NAME Icons.VermilionIde
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_icons.sh $<TARGET_FILE:vermilion-ide>
-    io.github.adamjeremy_sk.VermilionIde)
-set_tests_properties(Icons.Vermilion Icons.VermilionIde PROPERTIES SKIP_RETURN_CODE 77)
-# --make-default and --revert-default in a throw-away home with fake programs (M2.9b).
-add_test(NAME MakeDefault.Vermilion
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_make_default.sh $<TARGET_FILE:vermilion>
-    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop)
-# The .tar.gz and its install.sh in a throw-away home: install, make default, uninstall (M2.9b).
-add_test(NAME InstallScript.Home
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_install_script.sh ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR}
-    ${VERMILION_VERSION})
-# Both install the component from this build folder, so they never run at the same time.
-set_tests_properties(InstallCheck.Vermilion InstallScript.Home PROPERTIES
-    RESOURCE_LOCK vermilion_install)
-# The sign-off check on throw-away commits; it skips without git, as in a package build (M2.11).
-add_test(NAME SignOff.Check
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_signoff_test.sh
-    ${CMAKE_SOURCE_DIR}/tools/check_signoff.sh)
-set_tests_properties(SignOff.Check PROPERTIES SKIP_RETURN_CODE 77)
+# The checks of the repository itself, not of the code built from it: another project that builds the
+# editor inside its own (add_subdirectory) has a repository, a package and releases of its own.
+if(PROJECT_IS_TOP_LEVEL)
+    include(repository_checks.cmake)
+endif()
 
 # The Help page view on a real display (the tests skip without one).
 add_executable(vermilion_help_page_view_tests help_page_view_test.cpp
@@ -787,7 +673,7 @@ target_link_libraries(vermilion_help_window_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTK4)
 target_compile_definitions(vermilion_help_window_tests PRIVATE
-    VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
+    VERMILION_MANUAL_DIR="${PROJECT_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_help_window_tests)
 
 # The diff text view on a real display (the tests skip without one): the row colours it paints,

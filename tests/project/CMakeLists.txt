@@ -47,7 +47,7 @@ target_link_libraries(vermilion_project_tests PRIVATE
 # luks_fuzz_replay_test.cpp, and the name map's script, run by name_map_script_test.cpp.
 target_compile_definitions(vermilion_project_tests PRIVATE
     VERMILION_FUZZ_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz"
-    VERMILION_NAME_MAP_SCRIPT="${CMAKE_SOURCE_DIR}/tools/name_map.sh")
+    VERMILION_NAME_MAP_SCRIPT="${PROJECT_SOURCE_DIR}/tools/name_map.sh")
 gtest_discover_tests(vermilion_project_tests)
 
 # Writes the LUKS2 header fuzz target's seeds, built by luks_fixture, into the folder it is given:
@@ -65,7 +65,7 @@ target_link_libraries(vermilion_luks_seeds PRIVATE
 add_executable(vermilion_link_probe link_probe.cpp)
 target_link_libraries(vermilion_link_probe PRIVATE vermilion_project vermilion_warnings)
 add_test(NAME LinkCheck.Probe
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion_link_probe>
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion_link_probe>
     $<TARGET_FILE:vermilion_project>)
 set_tests_properties(LinkCheck.Probe PROPERTIES SKIP_RETURN_CODE 77
     PASS_REGULAR_EXPRESSION "FORBIDDEN-LIBRARY libexpat[.]so[.]1")

@@ -64,7 +64,7 @@ target_compile_definitions(vermilion_guard_tests PRIVATE
     VERMILION_GUARD_PROGRAM="$<TARGET_FILE:vermilion-guard>")
 add_dependencies(vermilion_guard_tests vermilion_guard_test_ide vermilion_guard_test_compositor
     vermilion-guard)
-target_include_directories(vermilion_guard_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/project)
+target_include_directories(vermilion_guard_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/project)
 target_link_libraries(vermilion_guard_tests PRIVATE
     GTest::gtest_main
     vermilion_guard

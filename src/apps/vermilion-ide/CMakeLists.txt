@@ -36,7 +36,7 @@ find_program(VERMILION_READELF readelf)
 if(VERMILION_NM AND VERMILION_READELF)
     add_custom_command(TARGET vermilion-ide POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E env NM=${VERMILION_NM} READELF=${VERMILION_READELF}
-                ${CMAKE_SOURCE_DIR}/tools/name_map.sh $<TARGET_FILE:vermilion-ide>
+                ${PROJECT_SOURCE_DIR}/tools/name_map.sh $<TARGET_FILE:vermilion-ide>
                 $<TARGET_FILE_DIR:vermilion-ide>/vermilion-ide.names
         VERBATIM)
 else()

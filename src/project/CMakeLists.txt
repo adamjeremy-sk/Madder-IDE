@@ -24,7 +24,7 @@ add_library(vermilion_project STATIC xml_tree.cpp xml_messages.cpp xml_reader.cp
     container_backup.cpp crash_record.cpp crash_pipe.cpp process_maps.cpp elf_build_id.cpp
     name_map.cpp guard_settings.cpp guard_protocol.cpp guard_protocol_parse.cpp guard_client.cpp
     systemd_user.cpp system_bus.cpp guard_install.cpp guard_install_lock.cpp project_dictionary.cpp)
-target_include_directories(vermilion_project PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(vermilion_project PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_project
     PUBLIC vermilion_core
     PRIVATE vermilion_warnings vermilion_noexc PkgConfig::GLIB2 PkgConfig::GIO2 PkgConfig::JSONGLIB

@@ -1,3 +1,6 @@
+# Vermilion Editor. It builds alone, or inside another project that builds on it: such a project adds
+# this folder with add_subdirectory(), links vermilion_editor and names itself when it starts
+# (src/core/editor_program.h). Every path below is this project's own (PROJECT_SOURCE_DIR).
 cmake_minimum_required(VERSION 3.28)
 project(vermilion VERSION 0.1.8 LANGUAGES CXX)
 # C only for the code that wayland-scanner makes from a Wayland protocol file (the guard, M3.2c). It
