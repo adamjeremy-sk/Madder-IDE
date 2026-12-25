@@ -6,37 +6,42 @@
 
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <glib.h>
 #include <memory>
 #include <string>
 
 #include "core/open_messages.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 namespace {
 
 std::string group_number_message(long long group, int count) {
-    std::string message =
-        "The replacement uses group " + std::to_string(group) + ", but the pattern has ";
     if (count == 0) {
-        message += "no groups.";
-    } else if (count == 1) {
-        message += "only 1 group.";
-    } else {
-        message += "only " + std::to_string(count) + " groups.";
+        return fill(tr("The replacement uses group {group}, but the pattern has no groups."),
+                    {{"group", std::to_string(group)}});
     }
-    return message;
+    return fill(tr_count("The replacement uses group {group}, but the pattern has only {count} "
+                         "group.",
+                         "The replacement uses group {group}, but the pattern has only {count} "
+                         "groups.",
+                         static_cast<std::uint64_t>(count)),
+                {{"group", std::to_string(group)}, {"count", std::to_string(count)}});
 }
 
 std::string group_name_message(const std::string& name) {
-    return "The replacement names the group " + quoted(name) +
-           ", but the pattern has no group with that name.";
+    return fill(tr("The replacement names the group “{name}”, but the pattern has no group with "
+                   "that name."),
+                {{"name", name}});
 }
 
-const char kAmbiguity[] =
-    "A backslash followed by two or more digits is ambiguous: use \\g<12> for a group, or "
-    "\\x41 for a character.";
+std::string ambiguity() {
+    return fill(tr("A backslash followed by two or more digits is ambiguous: use {group} for a "
+                   "group, or {character} for a character."),
+                {{"group", "\\g<12>"}, {"character", "\\x41"}});
+}
 
 bool all_digits(const std::string& text) {
     if (text.empty()) {
@@ -108,7 +113,7 @@ std::optional<std::string> references_error(const std::string& replacement, cons
         }
         if (std::isdigit(static_cast<unsigned char>(next))) {
             if (i + 2 < n && std::isdigit(static_cast<unsigned char>(replacement[i + 2]))) {
-                return std::string(kAmbiguity);
+                return ambiguity();
             }
             const int group = next - '0';
             if (group > count) {
@@ -134,7 +139,7 @@ std::optional<std::string> replacement_error(const SearchOptions& options,
     if (!g_regex_check_replacement(replacement.c_str(), nullptr, &raw)) {
         std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
         if (error == nullptr) {
-            return std::string("Not a valid replacement.");
+            return std::string(tr("Not a valid replacement."));
         }
         return std::string(error->message);
     }

@@ -11,6 +11,7 @@
 namespace vermilion::ui {
 
 void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
+    font_style_ = font_style;
     appearance_host_ = std::make_unique<AppearanceHost>(
         style, font_style, tabs_,
         [this](std::uint64_t limit) {
@@ -28,10 +29,15 @@ void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
             if (external_) {
                 external_->set_large_file_limit(limit_mb);
             }
+        },
+        [this] {
+            if (help_) {
+                help_->page_view().refresh_colours();
+            }
         });
     appearance_ =
         std::make_unique<AppearanceController>(*appearance_host_, std::make_unique<GlibTimer>());
-    // The hints are kept before start() and used by it, so Follow system is right from the first
+    // The hints are kept before start() and used by it, so System is right from the first
     // window; the portal answers later and the theme name can change at any time.
     system_theme_ =
         SystemTheme::create(style != nullptr && style->prefer_dark_at_start(), true,

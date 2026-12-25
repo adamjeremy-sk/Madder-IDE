@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -44,14 +45,20 @@ public:
         // A save of document id ended (the error text when Failed). Runs inside the save's own
         // callback: the receiver must not close the tab from there.
         std::function<void(DocumentId, DocumentSaver::Outcome, const std::string&)> saved;
-        // A load, or the reading of a document's baseline after a load or a save, has ended, or a
-        // save ended without a new baseline: the page may be quiet now, and a look at its file may
-        // have been waiting for that. Runs from the main loop.
+        // A load or a save has ended, or the file of a save was read back late: the page may be
+        // quiet now, and a look at its file may have been waiting for that. Runs from the main
+        // loop.
         std::function<void(DocumentId)> settled;
         // The first load of a file that add_file() opened has ended well (after its "Opened" line
         // on the status bar), also read-only: not after a failed load, Reopen as or a reload from
         // disk. May be empty. Runs from the main loop.
         std::function<void(DocumentId)> opened;
+        // The file of a save that had ended without an answer has been read back
+        // (EditorPage::read_back()). May be empty. Runs from the main loop.
+        std::function<void(DocumentId)> read_back_late = {};
+        // An Undo came after a merge (EditorPage::end_merge): the document's file is to be looked
+        // at. May be empty.
+        std::function<void(DocumentId)> undone_after_merge = {};
     };
 
     // list must outlive this object.
@@ -75,9 +82,11 @@ public:
     // opening the file again; their stamp is the document's baseline once the load ends (F1). The
     // tab cannot be edited until the load ends. A binary file opens read-only. Returns the new
     // document's id. If the path is already open, its tab is selected instead and nothing is
-    // returned.
+    // returned. With `behind`, the tab goes to that place among the tabs (past the end means last)
+    // and the active tab and the keyboard stay where they are, unless no document is open.
     std::optional<DocumentId> add_file(const std::string& path, const std::string& title,
-                                       const ScanResult& scan);
+                                       const ScanResult& scan,
+                                       std::optional<std::size_t> behind = std::nullopt);
 
     // A document rebuilt from a recovery copy (M2.2c STEP 5).
     struct Recovered {
@@ -127,6 +136,9 @@ public:
     // the observer (a recovery copy of the text) and the window. Nothing for an unknown id.
     void note_deleted_on_disk(DocumentId id);
 
+    // A page was locked or unlocked from outside: tells the window, whose commands follow.
+    void note_lock();
+
     // The document's deleted_on_disk mark was just cleared in the list while it kept its text (its
     // file came back): refreshes its tab and tells the window (its commands follow). The observer
     // is not told: the text keeps its recovery copy while it has unsaved changes. Nothing for an
@@ -145,6 +157,11 @@ public:
 
     // Selects the tab of id, if it exists.
     void select(DocumentId id);
+
+    // Marks the tab of `id` as the last one the person was in, the one that Rearview Diff compares
+    // with (LB-41): a small corner at its top left and a line in its tooltip. The tab that had the
+    // mark loses it; nothing, or an unknown id, marks none.
+    void set_last_tab(std::optional<DocumentId> id);
 
     std::optional<CursorStatus> active_status() const;
 
@@ -183,14 +200,16 @@ private:
     GtkNotebook* notebook() const;
     Page* find_page(DocumentId id) const;
     Page* find_page_by_widget(GtkWidget* widget) const;
-    Page& create_page(DocumentId id);
+    // Makes the page of a document that the list holds; its tab goes to `behind` and is not
+    // selected, or goes last and is.
+    Page& create_page(DocumentId id, std::optional<std::size_t> behind = std::nullopt);
     void on_modified(DocumentId id, bool modified);
     void on_edited(DocumentId id);
     void on_load_progress(DocumentId id, int percent);
     void on_loaded(DocumentId id, DocumentLoader::Outcome outcome, const std::string& error);
     void on_save_progress(DocumentId id, int percent);
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
-    void sync_file_time(DocumentId id);
+    void on_read_back_late(DocumentId id);
     void report_baseline(DocumentId id);
     void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
     void on_press(double x, double y);
@@ -222,8 +241,9 @@ private:
     std::vector<std::unique_ptr<Page>> pages_;
     std::vector<DocumentId> pending_closes_;
     guint idle_id_ = 0;
-    bool removing_ = false; // true while this object removes a page itself
+    bool changing_ = false; // true while this object removes or inserts a page itself
     std::optional<ClosePress> close_press_;
+    std::optional<DocumentId> last_tab_; // set_last_tab()
     gtkx::SignalConnection page_changed_;
     gtkx::SignalConnection reordered_;
     gtkx::SignalConnection pressed_;

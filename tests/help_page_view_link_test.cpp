@@ -36,7 +36,7 @@ TEST_F(HelpPageViewTest, AClickOnTheViewFollowsALinkUnlessTextIsSelected) {
     Shown shown(900, 500);
     ManualText page = build(kMarkdown);
     shown.view->show(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     GObject* click = static_cast<GObject*>(
         Shown::controller(GTK_WIDGET(shown.text()), vermilion::ui::kHelpClickController));
     ASSERT_NE(click, nullptr);
@@ -65,7 +65,7 @@ TEST_F(HelpPageViewTest, ThePointerIsAHandOverALink) {
     Shown shown(900, 500);
     ManualText page = build(kMarkdown);
     shown.view->show(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     const auto cursor_name = [&]() {
         GdkCursor* cursor = gtk_widget_get_cursor(GTK_WIDGET(shown.text()));
         return cursor == nullptr ? std::string() : std::string(gdk_cursor_get_name(cursor));

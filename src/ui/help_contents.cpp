@@ -3,6 +3,7 @@
 // The Contents tree of the Help window: a list view over the topics and their headings.
 
 #include "ui/help_contents.h"
+#include "core/translate.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -36,7 +37,7 @@ GtkStringObject* object_of(std::size_t id) {
 
 HelpContents::HelpContents(TopicHandler on_topic, HeadingHandler on_heading)
     : on_topic_(std::move(on_topic)), on_heading_(std::move(on_heading)) {
-    GtkWidget* loading = gtk_label_new("Loading...");
+    GtkWidget* loading = gtk_label_new(tr("Loading..."));
     gtk_widget_add_css_class(loading, kHelpLoadingClass);
     gtk_label_set_xalign(GTK_LABEL(loading), 0.0f);
     gtk_label_set_yalign(GTK_LABEL(loading), 0.0f);

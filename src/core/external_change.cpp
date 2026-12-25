@@ -47,10 +47,16 @@ ExternalAction decide(const FileStamp& stamp, const DiskState& disk,
         return {ChangeAction::MarkDeleted, BannerKind::None};
     }
     if (facts.deleted_on_disk) {
-        if (!facts.edited && !is_large(disk.size) && !facts.reload_would_ask) {
+        if (!facts.edited && !is_large(disk.size) && !facts.reload_would_ask &&
+            !facts.not_as_saved) {
             return {ChangeAction::ReloadSilently, BannerKind::None};
         }
         return {ChangeAction::ShowBanner, BannerKind::Returned};
+    }
+    if (facts.not_as_saved) {
+        // Still what the save left there, as far as is known: else another program wrote it.
+        const bool other = hash.has_value() && stamp.hash.has_value() && *hash != *stamp.hash;
+        return {ChangeAction::ShowBanner, other ? BannerKind::Changed : BannerKind::NotAsSaved};
     }
     if (stamp.time_only) {
         if (disk.mtime_us != stamp.mtime_us) {

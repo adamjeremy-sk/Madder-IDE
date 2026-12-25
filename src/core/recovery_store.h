@@ -16,12 +16,6 @@
 
 namespace vermilion {
 
-// The two editors keep their copies apart, so each one looks only at its own.
-enum class RecoveryProgram { Light, Ide };
-
-// The folder name of a program: "light" or "ide".
-const char* recovery_program_name(RecoveryProgram program);
-
 // A copy is stored as "<id>.vrec". An id is 1 to kRecoveryMaxIdBytes characters of the letters a
 // to z, the digits and "-": nothing that can name another folder or hide a file. The editor makes
 // one id per document with new_recovery_id() and keeps it, so a new copy replaces the old one.
@@ -38,8 +32,9 @@ inline constexpr std::uint64_t kRecoveryMaxFileBytes =
 // characters. A crash during a write can leave one behind.
 inline constexpr std::string_view kRecoveryTempPrefix = ".vrec-tmp-";
 
-// "<state_dir>/vermilion/recovery": the folder that holds one subfolder per program. The state
-// folder is a parameter so that tests use a temporary directory.
+// "<state_dir>/FOLDER/recovery", FOLDER being the running program's (core/editor_program.h): the
+// folder that holds one subfolder per program group. The state folder is a parameter so that tests
+// use a temporary directory.
 std::string recovery_root(const std::string& state_dir);
 
 // recovery_root() of the user's XDG state folder ($XDG_STATE_HOME, else ~/.local/state).
@@ -66,9 +61,10 @@ struct RecoveryCopy {
 // not GIO.
 class RecoveryStore {
 public:
-    // The folder is root/<program name>. A root that is empty or not an absolute path gives a
-    // store with no folder: folder() is empty and every operation returns an error.
-    RecoveryStore(std::string root, RecoveryProgram program);
+    // The folder is root/`group`, the program's group (EditorProgram::group), so each program looks
+    // only at its own copies. A root that is empty or not an absolute path gives a store with no
+    // folder: folder() is empty and every operation returns an error.
+    RecoveryStore(std::string root, const std::string& group);
 
     const std::string& folder() const { return folder_; }
 

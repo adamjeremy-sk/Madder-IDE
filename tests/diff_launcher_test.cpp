@@ -11,6 +11,7 @@
 #include <gtksourceview/gtksource.h>
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -329,6 +330,62 @@ TEST_F(DiffLauncherTest, WhenASideIsGoneRefreshSaysSoAndKeepsTheTitles) {
     EXPECT_EQ(ticks_, 1);
     drain();
     EXPECT_EQ(message(), kDiffGoneMessage);
+}
+
+// A side that has to be asked for (the clipboard): take() waits until it is there.
+TEST_F(DiffLauncherTest, APreparedRequestTakesItsSidesOnceItIsReady) {
+    std::vector<std::function<void()>> ready;
+    DiffLauncher::Request request = text_request("a\n", "b\n");
+    request.prepare = [&ready](std::function<void()> call) { ready.push_back(std::move(call)); };
+    launcher_->compare(std::move(request));
+    ASSERT_EQ(ready.size(), std::size_t{1});
+    EXPECT_EQ(takes_, 0);
+    EXPECT_TRUE(launcher_->busy());
+    EXPECT_EQ(message(), kDiffComparingMessage);
+    ready[0]();
+    EXPECT_EQ(takes_, 1);
+    ready[0](); // a second call does nothing
+    EXPECT_EQ(takes_, 1);
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(pane_text(launcher_->window()->view().left()), "a");
+    activate("win.refresh"); // and every Refresh asks again
+    ASSERT_EQ(ready.size(), std::size_t{2});
+    ready[0](); // the answer to the first one is too late
+    EXPECT_EQ(takes_, 1);
+    ready[1]();
+    EXPECT_EQ(takes_, 2);
+    ASSERT_TRUE(settle());
+}
+
+TEST_F(DiffLauncherTest, AnAnswerAfterTheWindowOrTheLauncherIsGoneDoesNothing) {
+    std::vector<std::function<void()>> ready;
+    for (int round = 0; round < 2; ++round) {
+        DiffLauncher::Request request = text_request("a\n", "b\n");
+        request.take = [this]() -> std::optional<DiffRequest> {
+            ++takes_;
+            return std::nullopt;
+        };
+        request.prepare = [&ready](std::function<void()> call) {
+            ready.push_back(std::move(call));
+        };
+        launcher_->compare(std::move(request));
+        if (round == 0) {
+            activate("win.close");
+            ready[0]();
+        }
+    }
+    launcher_.reset();
+    ready[1]();
+    EXPECT_EQ(takes_, 0);
+}
+
+TEST_F(DiffLauncherTest, ARequestCanSayWhyThereIsNothingToCompare) {
+    DiffLauncher::Request request = text_request("", "");
+    request.take = []() -> std::optional<DiffRequest> { return std::nullopt; };
+    request.gone = [] { return std::string("Nothing there."); };
+    launcher_->compare(std::move(request));
+    EXPECT_EQ(message(), "Nothing there.");
+    EXPECT_FALSE(launcher_->busy());
 }
 
 TEST_F(DiffLauncherTest, AFirstTakeThatGivesNothingShowsTheMessageAndCallsTheReadAndTheReturn) {

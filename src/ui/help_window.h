@@ -117,7 +117,9 @@ private:
     GtkWidget* tabs_ = nullptr;   // borrowed: the notebook with the two tabs, owned by the window
     GtkWidget* status_ = nullptr; // borrowed: the label of the status line
     // "notify::gtk-application-prefer-dark-theme" on the default GtkSettings: the program's Style
-    // changes that flag after it has loaded a new palette, so the page reads its colours again.
+    // changes that flag after it has loaded a palette of the other kind, so the page reads its
+    // colours again. A switch between two light or two dark themes changes no flag: the main window
+    // then calls page_view().refresh_colours() (AppearanceHost).
     gtkx::SignalConnection palette_signal_;
 };
 

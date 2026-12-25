@@ -14,15 +14,12 @@
 #include <optional>
 
 #include "core/file_stamp.h"
+#include "core/path_error.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 namespace {
-
-// The error for a path that could not be read: "Could not read PATH: REASON".
-Error read_error(const std::string& path, const std::string& reason) {
-    return Error{"Could not read " + path + ": " + reason};
-}
 
 // The REASON for a file of this type that is not to be read, or nothing for a regular file.
 std::optional<std::string> refusal(mode_t mode) {
@@ -32,7 +29,7 @@ std::optional<std::string> refusal(mode_t mode) {
     if (S_ISDIR(mode)) {
         return std::string(g_strerror(EISDIR));
     }
-    return std::string(RegularFile::kNotRegularReason);
+    return std::string(tr(RegularFile::kNotRegularReason));
 }
 
 } // namespace
@@ -114,6 +111,12 @@ Result<std::size_t> RegularFile::read(char* buffer, std::size_t capacity) {
     }
     done_ += static_cast<std::size_t>(n);
     return Result<std::size_t>::ok(static_cast<std::size_t>(n));
+}
+
+bool RegularFile::changed_since_open() const {
+    struct stat st {};
+    return fd_ < 0 || ::fstat(fd_, &st) != 0 || static_cast<std::uint64_t>(st.st_size) != size_ ||
+           file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000) != mtime_us_;
 }
 
 } // namespace vermilion

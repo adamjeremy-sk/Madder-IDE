@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/result.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -25,7 +26,7 @@ inline constexpr std::size_t kListWordLength = 100;
 inline constexpr const char* kWordListFileName = "words.txt";
 
 // REASON in the errors of read_word_list() and add_to_word_list() for a file over kWordListLimit.
-inline constexpr const char* kWordListTooLarge = "the word list is larger than 1 MB";
+inline constexpr const char* kWordListTooLarge = tr_later("the word list is larger than 1 MB");
 
 // Whether `word` can be held in a list: UTF-8, 1 to kListWordLength bytes, with no blank (white
 // space of Unicode) and no control character.
@@ -75,6 +76,9 @@ std::string word_list_path();
 // error reads "Could not read PATH: REASON": RegularFile's reasons (a FIFO, a device or a folder
 // is refused) and kWordListTooLarge.
 Result<WordList> read_word_list(const std::string& path);
+
+// "Could not add WORD to PATH: REASON".
+Error word_not_added(const std::string& path, std::string_view word, const std::string& reason);
 
 // Adds `word` to the list at `path`: the file is read again (another program may have added to
 // it), the word put in its place, and the whole list written through a temporary file renamed over

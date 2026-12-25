@@ -120,6 +120,84 @@ TEST_F(LookTest, ANewPageHasTheDefaultLook) {
     EXPECT_TRUE(gtk_widget_has_css_class(page.view(), kEditorFontClass));
 }
 
+// ui/typewriter_scroll.h makes the space below the text, so it tells that the mode is on.
+TEST_F(LookTest, TypewriterModeIsTheLooksToTurnOn) {
+    EditorPage page(quiet_callbacks());
+    GtkWindow* window = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed below
+    gtk_window_set_default_size(window, 500, 400);
+    gtk_window_set_child(window, page.widget());
+    gtk_window_present(window);
+    EditorLook look;
+    look.typewriter_mode = true;
+    page.apply_look(look);
+    const gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
+    while (gtk_text_view_get_bottom_margin(GTK_TEXT_VIEW(page.view())) < 100 &&
+           g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    EXPECT_GE(gtk_text_view_get_bottom_margin(GTK_TEXT_VIEW(page.view())), 100);
+    page.apply_look(EditorLook{});
+    EXPECT_EQ(gtk_text_view_get_bottom_margin(GTK_TEXT_VIEW(page.view())), 0);
+    gtk_window_set_child(window, nullptr);
+    gtk_window_destroy(window);
+}
+
+// A reload puts the cursor back where it was, which is no move of the person's: who had scrolled
+// away from the cursor stays there, and otherwise the line is in the middle again.
+TEST_F(LookTest, AReloadKeepsThePlaceInTypewriterMode) {
+    EditorPage page(quiet_callbacks());
+    GtkWindow* window = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed below
+    gtk_window_set_default_size(window, 500, 400);
+    gtk_window_set_child(window, page.widget());
+    EditorLook look;
+    look.typewriter_mode = true;
+    page.apply_look(look);
+    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page.buffer()); // borrowed
+    std::string text;
+    for (int i = 0; i < 300; ++i) {
+        text += "a line\n";
+    }
+    gtk_text_buffer_set_text(buffer, text.c_str(), -1);
+    gtk_window_present(window);
+    GtkAdjustment* scroll = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(page.view()));
+    const auto settle = [scroll] { // until nothing has moved for a while, on a busy computer too
+        double value = -1;
+        for (int still = 0; still < 300; ++still) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(1000);
+            if (gtk_adjustment_get_value(scroll) != value) {
+                value = gtk_adjustment_get_value(scroll);
+                still = 0;
+            }
+        }
+    };
+    const auto put_back = [&](const EditorPage::ViewPosition& place) {
+        gtk_text_buffer_set_text(buffer, ("one more\n" + text).c_str(), -1);
+        page.restore_view_position(place);
+        settle();
+    };
+    settle();
+    GtkTextIter line;
+    gtk_text_buffer_get_iter_at_line(buffer, &line, 150);
+    gtk_text_buffer_place_cursor(buffer, &line);
+    settle();
+    const double middle = gtk_adjustment_get_value(scroll);
+    ASSERT_GT(middle, 500.0);
+    EXPECT_TRUE(page.view_position().centred);
+    put_back(page.view_position());
+    EXPECT_NEAR(gtk_adjustment_get_value(scroll), middle, 1.0);
+    EXPECT_TRUE(page.view_position().centred);
+
+    EditorPage::ViewPosition away = page.view_position();
+    away.centred = false; // as after a turn of the wheel
+    away.scroll = 120.0;
+    put_back(away);
+    EXPECT_NEAR(gtk_adjustment_get_value(scroll), 120.0, 1.0);
+    EXPECT_FALSE(page.view_position().centred);
+    gtk_window_set_child(window, nullptr);
+    gtk_window_destroy(window);
+}
+
 TEST_F(LookTest, TheDarkLookChangesTheSchemeTheLineAndTheTab) {
     EditorPage page(quiet_callbacks());
     page.apply_look(dark_look());

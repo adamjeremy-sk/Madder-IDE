@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests for the size question before a reload the user asks for (F12): File > Reload from Disk and
-// the banner's Reload ask it for a file over the large-file limit. Real files, a recording host.
+// the banner's Reload ask it for a file over the large-file limit. The banner of a save whose file
+// read back wrong (LB-49). Real files, a recording host.
 
 #include <gtest/gtest.h>
 
@@ -33,6 +34,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
+using vermilion::BannerKind;
 using vermilion::Baseline;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
@@ -103,9 +105,11 @@ public:
         }
         return found->second;
     }
-    void set_baseline(DocumentId, const FileStamp&) override {}
+    void set_baseline(DocumentId id, const FileStamp& stamp) override {
+        baselines.emplace_back(id, stamp);
+    }
     void show_banner(DocumentId, BannerOffer offer) override { banner = std::move(offer); }
-    void hide_banner(DocumentId) override {}
+    void hide_banner(DocumentId) override { ++hidden; }
     bool reload(DocumentId id, const ScanResult& scan, const std::string& text) override {
         reloads.push_back(id);
         (void)scan;
@@ -115,7 +119,8 @@ public:
     void mark_modified(DocumentId) override {}
     void deleted_on_disk(DocumentId) override {}
     void back_on_disk(DocumentId) override {}
-    void show_diff(DocumentId) override {}
+    void show_diff(DocumentId id) override { diffs.push_back(id); }
+    void save_again(DocumentId id) override { saves.push_back(id); }
     void ask_reload_anyway(const std::string& text, const std::string& detail,
                            std::function<void()> go) override {
         open_asks.push_back({text, detail, std::move(go)});
@@ -130,7 +135,11 @@ public:
 
     std::map<DocumentId, PageState> pages;
     std::optional<BannerOffer> banner;
+    int hidden = 0;
     std::vector<DocumentId> reloads;
+    std::vector<DocumentId> diffs;
+    std::vector<DocumentId> saves;
+    std::vector<std::pair<DocumentId, FileStamp>> baselines;
     std::vector<Question> questions;
     std::vector<OpenAsk> open_asks;
     std::vector<std::string> messages;
@@ -167,6 +176,17 @@ protected:
             hashed.is_ok() ? std::optional<std::uint64_t>(hashed.value().hash) : std::nullopt;
         state.baseline = Baseline{path, stamp};
         host_.pages[id] = state;
+        return id;
+    }
+
+    // The same after a save whose file, read back, was not what was saved. Looks at the file; the
+    // banner is then in host_.banner.
+    DocumentId open_wrong_save(const std::string& text) {
+        const DocumentId id = open("a.txt", text);
+        list_.set_modified(id, true);
+        host_.pages[id].not_as_saved = true;
+        controller_->check(id);
+        wait_quiet();
         return id;
     }
 
@@ -307,6 +327,54 @@ TEST_F(ExternalChangeLargeTest, TheBannersReloadUnderTheLimitReloadsAtOnce) {
     wait_quiet();
     EXPECT_TRUE(host_.open_asks.empty());
     EXPECT_EQ(host_.reloads, (std::vector<DocumentId>{id}));
+}
+
+// LB-49: nothing is reloaded by itself over the text that may be the only good one.
+TEST_F(ExternalChangeLargeTest, AWrongSaveOffersToSaveAgain) {
+    const DocumentId id = open_wrong_save("one\n");
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_TRUE(host_.banner.has_value());
+    EXPECT_EQ(host_.banner->text, vermilion::banner_text(BannerKind::NotAsSaved, "a.txt"));
+    EXPECT_EQ(host_.banner->primary, "Save Again");
+    EXPECT_EQ(host_.banner->secondary, "Reload");
+    EXPECT_EQ(host_.banner->third, "Show diff");
+    host_.banner->on_third();
+    EXPECT_EQ(host_.diffs, (std::vector<DocumentId>{id}));
+    EXPECT_EQ(host_.hidden, 0);
+    host_.banner->on_primary();
+    EXPECT_EQ(host_.saves, (std::vector<DocumentId>{id}));
+    EXPECT_EQ(host_.hidden, 0); // until the save has gone well
+    EXPECT_TRUE(host_.reloads.empty());
+}
+
+TEST_F(ExternalChangeLargeTest, AWrongSaveAsksBeforeItReloads) {
+    const DocumentId id = open_wrong_save("one\n");
+    ASSERT_TRUE(host_.banner.has_value());
+    host_.banner->on_secondary();
+    wait_quiet();
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_EQ(host_.questions.size(), 1u);
+    host_.questions[0].go(false);
+    wait_quiet();
+    EXPECT_EQ(host_.reloads, (std::vector<DocumentId>{id}));
+    EXPECT_TRUE(host_.saves.empty());
+}
+
+// The file still holds what it held after the save, with a new time: the next save has nothing to
+// ask, so the time is taken over.
+TEST_F(ExternalChangeLargeTest, AWrongSaveThatIsTouchedTakesTheNewTime) {
+    const DocumentId id = open_wrong_save("one\n");
+    ASSERT_EQ(host_.baselines.size(), 1u);
+    EXPECT_EQ(host_.baselines[0].first, id);
+    EXPECT_NE(host_.baselines[0].second.mtime_us, 0);
+    EXPECT_EQ(host_.baselines[0].second.hash, host_.pages[id].baseline->stamp.hash);
+}
+
+TEST_F(ExternalChangeLargeTest, AWrongSaveOverTenMegabytesHasNoShowDiff) {
+    open_wrong_save(text_of_size(vermilion::kLargeFileBytes + 1));
+    ASSERT_TRUE(host_.banner.has_value());
+    EXPECT_EQ(host_.banner->primary, "Save Again");
+    EXPECT_TRUE(host_.banner->third.empty());
 }
 
 } // namespace

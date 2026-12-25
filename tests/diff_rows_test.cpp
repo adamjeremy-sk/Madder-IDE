@@ -123,7 +123,7 @@ std::size_t expected_hidden(const Blocks& list, std::size_t& folds) {
     for (std::size_t i = 0; any_change && i < list.size(); ++i) {
         const std::size_t length = list[i].a_end - list[i].a_begin;
         const std::size_t keep = (i > 0 ? 3 : 0) + (i + 1 < list.size() ? 3 : 0);
-        if (list[i].kind == BlockKind::Same && length >= keep + 4) {
+        if (list[i].kind == BlockKind::Same && length >= keep + 10) {
             hidden += length - keep;
             ++folds;
         }
@@ -242,50 +242,53 @@ TEST(DiffRows, EveryChangedBlockIsOneChangeWithItsRowsAndLines) {
     EXPECT_TRUE(is_proper(blocks("S1 C2/1 S2 C0/2 S1 L3/3"), layout));
 }
 
-TEST(DiffRows, AnUnchangedStretchBetweenTwoChangesFoldsFromFourHiddenRows) {
-    // Ten rows keep three on each side and hide four; nine would hide only three.
-    DiffLayout layout = lay_out("C1/1 S10 C1/1");
+TEST(DiffRows, AnUnchangedStretchBetweenTwoChangesFoldsFromTenHiddenRows) {
+    // Sixteen rows keep three on each side and hide ten; fifteen would hide only nine.
+    DiffLayout layout = lay_out("C1/1 S16 C1/1");
     EXPECT_EQ(rows_text(layout),
-              "C0.0 S1.1 S2.2 S3.3 M-.- S4.4 S5.5 S6.6 S7.7 S8.8 S9.9 S10.10 C11.11");
-    EXPECT_EQ(folds_text(layout), "m4 5-9");
-    EXPECT_EQ(changes_text(layout), "r0-1 a0-1 b0-1; r12-13 a11-12 b11-12");
-    layout = lay_out("C1/1 S9 C1/1");
+              "C0.0 S1.1 S2.2 S3.3 M-.- S4.4 S5.5 S6.6 S7.7 S8.8 S9.9 S10.10 S11.11 S12.12 "
+              "S13.13 S14.14 S15.15 S16.16 C17.17");
+    EXPECT_EQ(folds_text(layout), "m4 5-15");
+    EXPECT_EQ(changes_text(layout), "r0-1 a0-1 b0-1; r18-19 a17-18 b17-18");
+    layout = lay_out("C1/1 S15 C1/1");
     EXPECT_TRUE(layout.folds.empty());
-    EXPECT_EQ(layout.rows.size(), std::size_t{11});
+    EXPECT_EQ(layout.rows.size(), std::size_t{17});
 }
 
 TEST(DiffRows, TheStretchAtTheStartKeepsContextOnlyBeforeTheFirstChange) {
-    DiffLayout layout = lay_out("S7 C1/1");
-    EXPECT_EQ(rows_text(layout), "M-.- S0.0 S1.1 S2.2 S3.3 S4.4 S5.5 S6.6 C7.7");
-    EXPECT_EQ(folds_text(layout), "m0 1-5");
-    layout = lay_out("S6 C1/1");
+    DiffLayout layout = lay_out("S13 C1/1");
+    EXPECT_EQ(rows_text(layout), "M-.- S0.0 S1.1 S2.2 S3.3 S4.4 S5.5 S6.6 S7.7 S8.8 S9.9 S10.10 "
+                                 "S11.11 S12.12 C13.13");
+    EXPECT_EQ(folds_text(layout), "m0 1-11");
+    layout = lay_out("S12 C1/1");
     EXPECT_TRUE(layout.folds.empty());
-    EXPECT_EQ(rows_text(layout), "S0.0 S1.1 S2.2 S3.3 S4.4 S5.5 C6.6");
+    EXPECT_EQ(layout.rows.size(), std::size_t{13});
 }
 
 TEST(DiffRows, TheStretchAtTheEndKeepsContextOnlyAfterTheLastChange) {
-    DiffLayout layout = lay_out("C1/1 S7");
-    EXPECT_EQ(rows_text(layout), "C0.0 S1.1 S2.2 S3.3 M-.- S4.4 S5.5 S6.6 S7.7");
-    EXPECT_EQ(folds_text(layout), "m4 5-9");
-    layout = lay_out("C1/1 S6");
+    DiffLayout layout = lay_out("C1/1 S13");
+    EXPECT_EQ(rows_text(layout), "C0.0 S1.1 S2.2 S3.3 M-.- S4.4 S5.5 S6.6 S7.7 S8.8 S9.9 S10.10 "
+                                 "S11.11 S12.12 S13.13");
+    EXPECT_EQ(folds_text(layout), "m4 5-15");
+    layout = lay_out("C1/1 S12");
     EXPECT_TRUE(layout.folds.empty());
 }
 
 TEST(DiffRows, MarkerRowsMoveTheRowsAfterThemButNotTheirLines) {
-    const DiffLayout layout = lay_out("S10 C1/2 S1");
-    EXPECT_EQ(rows_text(layout),
-              "M-.- S0.0 S1.1 S2.2 S3.3 S4.4 S5.5 S6.6 S7.7 S8.8 S9.9 C10.10 A-.11 S11.12");
-    EXPECT_EQ(folds_text(layout), "m0 1-8");
-    EXPECT_EQ(changes_text(layout), "r11-13 a10-11 b10-12");
+    const DiffLayout layout = lay_out("S13 C1/2 S1");
+    EXPECT_EQ(rows_text(layout), "M-.- S0.0 S1.1 S2.2 S3.3 S4.4 S5.5 S6.6 S7.7 S8.8 S9.9 S10.10 "
+                                 "S11.11 S12.12 C13.13 A-.14 S14.15");
+    EXPECT_EQ(folds_text(layout), "m0 1-11");
+    EXPECT_EQ(changes_text(layout), "r14-16 a13-14 b13-15");
 }
 
 TEST(DiffRows, EveryLongStretchFoldsAndTheNthMarkerBelongsToTheNthFold) {
-    const Blocks list = blocks("S20 C1/1 S5 C2/2 S12 C0/1 S30");
+    const Blocks list = blocks("S20 C1/1 S5 C2/2 S18 C0/1 S30");
     const DiffLayout layout = vermilion::diff_layout(list);
     EXPECT_TRUE(is_proper(list, layout));
-    EXPECT_EQ(folds_text(layout), "m0 1-18; m32 33-39; m46 47-74");
-    EXPECT_EQ(changes_text(layout), "r21-22 a20-21 b20-21; r27-29 a26-28 b26-28; r42-43 "
-                                    "a40-40 b40-41");
+    EXPECT_EQ(folds_text(layout), "m0 1-18; m32 33-45; m52 53-80");
+    EXPECT_EQ(changes_text(layout), "r21-22 a20-21 b20-21; r27-29 a26-28 b26-28; r48-49 "
+                                    "a46-46 b46-47");
 }
 
 TEST(DiffRows, AShortTextWithChangesOnlyHasNoFolds) {
@@ -372,6 +375,23 @@ TEST(DiffRows, TheChangeTextWritesCommasAndCountsAllChanges) {
               "Change 1 of 1,200: lines 1,234 to 1,235 on disk, line 1,234 in the editor");
     EXPECT_EQ(vermilion::change_text(layout, 999, "on disk", "in the editor"),
               "Change 1,000 of 1,200: line 3,233 on disk, line 3,232 in the editor");
+}
+
+// Counted among themselves: what is left to decide is what matters while there is any.
+TEST(DiffRows, TheChangeTextOfAnOpenPlaceSaysUndecided) {
+    Blocks list = blocks("S4 C1/1 S2 C0/3 S1 C2/0 S1 C1/2");
+    list[1].place = 0;
+    list[5].place = 1;
+    const DiffLayout layout = vermilion::diff_layout(list);
+    EXPECT_EQ(layout.changes[0].place, 0u);
+    EXPECT_EQ(layout.changes[1].place, vermilion::kNoPlace);
+    EXPECT_EQ(layout.changes[2].place, 1u);
+    EXPECT_EQ(vermilion::change_text(layout, 0, "on disk", "in the editor"),
+              "Undecided 1 of 2: line 5 on disk, line 5 in the editor");
+    EXPECT_EQ(vermilion::change_text(layout, 1, "on disk", "in the editor"),
+              "Change 2 of 4: no lines on disk, lines 8 to 10 in the editor");
+    EXPECT_EQ(vermilion::change_text(layout, 2, "on disk", "in the editor"),
+              "Undecided 2 of 2: lines 9 to 10 on disk, no lines in the editor");
 }
 
 TEST(DiffRows, ALimitedChangeEndsWithTheNoteAndAWrongIndexGivesNothing) {

@@ -9,6 +9,7 @@
 #include <array>
 #include <string>
 
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -19,7 +20,8 @@ struct CursorStatus {
     int column = 1; // 1-based, a tab counts as the columns it covers
     bool overwrite = false;
     unsigned tab_width = 4;
-    std::string language = "Plain Text";
+    bool tabs = false; // the Tab key types a tab, not spaces
+    std::string language = tr("Plain Text");
     std::string encoding = "UTF-8";
     std::string line_ending = "LF"; // "Mixed" while a file keeps more than one kind
 };

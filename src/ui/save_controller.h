@@ -20,6 +20,7 @@
 #include "ui/background_task.h"
 #include "ui/document_saver.h"
 #include "ui/document_tabs.h"
+#include "ui/glib_timer.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/look_limit.h"
@@ -40,6 +41,12 @@ public:
         // untitled document, also from the question at a close or a quit): the new path, after the
         // "Saved" line. Not for a save to the document's own file. May be empty.
         std::function<void(const std::string&)> named;
+        // The file of a save holds something else than what was saved (LB-49): the document is
+        // still edited, and this shows why. May be empty.
+        std::function<void(DocumentId)> not_as_saved = {};
+        // Show Diff on the question about undecided places: the document against its file. May be
+        // empty.
+        std::function<void(DocumentId)> show_diff = {};
     };
 
     // parent, list and tabs are borrowed and must outlive this object. look_limit_ms: how long a
@@ -51,7 +58,10 @@ public:
     SaveController(const SaveController&) = delete;
     SaveController& operator=(const SaveController&) = delete;
 
-    // File > Save: Save As for an untitled document. done (optional) gets true once saved.
+    // File > Save: Save As for an untitled document. done (optional) gets true once the document is
+    // saved, its file read back and right, and nothing was changed meanwhile: only then may a tab
+    // or the window close. While places of a merge wait for a choice (EditorPage::undecided()) it
+    // asks first, since the file's version of them would go: Save Anyway, Show Diff or Cancel.
     void save(DocumentId id, std::function<void(bool)> done = {});
 
     // File > Save As: asks for a name, then saves there (save_to).
@@ -71,17 +81,25 @@ public:
 
     // Closing a tab: looks at the document's file first (for at most look_limit_ms), then closes a
     // document that needs no save at once, or asks Save / Close Without Saving / Cancel for one
-    // with unsaved changes or a file gone from disk (the wording follows close_case()).
+    // with unsaved changes or a file gone from disk (the wording follows close_case()). While the
+    // document saves, the close waits for the end of that save, and is given up if it goes wrong.
     void request_close(DocumentId id);
 
     // Quitting: looks at the file of every document first; then asks about each document that
     // needs a save (unsaved changes or a file gone from disk) in turn, selecting its tab; Save
     // and Close Without Saving go on to the next, Cancel (or a failed save) stops. When none is
-    // left, quit runs from the main loop.
+    // left, quit runs from the main loop. Saves under way end before the first question, or have
+    // look_limit_ms to; one that goes wrong stops the quit. A document whose save has not ended by
+    // then is asked about too, edited or not: its file may be half written. A second call does
+    // nothing, except while the save that the quit's own question started has not ended: then the
+    // quit begins again, so that a disk which never answers does not keep the program running.
     void ask_before_quit(std::function<void()> quit);
 
     // Called by DocumentTabs when a save ended (wired in MainWindow).
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
+
+    // Called by DocumentTabs when the file of a save is read back late (wired in MainWindow).
+    void on_read_back_late(DocumentId id);
 
 private:
     struct Pending {
@@ -96,6 +114,14 @@ private:
     void save_looked(DocumentId id, const std::string& path, const PathLook& look,
                      std::function<void(bool)> done);
     void finish(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
+    void finish_written(DocumentId id, DocumentSaver::Outcome outcome, const Pending& pending);
+    void tell_read_back(DocumentId id);
+    void go_on_after_save(DocumentId id, bool well);
+    void ask_save_anyway(DocumentId id, const Pending& pending);
+    void save_decided(DocumentId id, std::function<void(bool)> done);
+    void ask_undecided(DocumentId id, std::size_t places, std::function<void(bool)> done);
+    std::size_t undecided(DocumentId id) const;
+    void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     void continue_close(DocumentId id, FileLook look);
     void quit_looked(DocumentId id, FileLook look);
@@ -117,6 +143,15 @@ private:
     std::map<DocumentId, FileLook> quit_looks_; // what the look at each file found, at quit
     std::size_t quit_waiting_ = 0;              // looks at quit that have not answered yet
     std::set<DocumentId> closing_;              // tabs whose close waits for their look
+    std::set<DocumentId> close_after_save_;     // tabs whose close waits for their save
+    bool quit_after_saves_ = false;             // the questions at quit wait for the saves
+    bool quit_waited_ = false;                  // they have waited their time
+    bool quit_asking_ = false;                  // a question at quit is open
+    unsigned quit_round_ = 0;                   // ask_before_quit() has begun this many times
+    DocumentId quit_saving_ = 0;                // the document that the quit's question saves
+    unsigned save_anyway_open_ = 0;             // "Save Anyway?" questions that are open
+    unsigned look_limit_ms_;
+    GlibTimer save_wait_; // the time that a quit waits for the saves
     std::function<void()> quit_;
     std::vector<std::function<void()>> deferred_;
     bool idle_pending_ = false;

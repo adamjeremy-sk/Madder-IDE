@@ -1,23 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Builds the website's pages of the manual, roadmap, changelog, contributing guide, comparison, blog
-# and guides from Markdown.
+# Builds the website's pages of the manual, changelog, contributing guide, blog and guides
+# from Markdown.
 """Usage: site_docs.py REPO_ROOT SITE_DIR
 
 Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   manual/index.html    docs/manual/index.md (linked as manual/)
   manual/TOPIC.html    docs/manual/TOPIC.md, one page per topic
-  roadmap.html         docs/roadmap.md
   changelog.html       docs/CHANGELOG.md
   contributing.html    docs/CONTRIBUTING.md
   features.html        docs/features.md
-  comparison.html      docs/about/comparison.md
-  encrypted-projects.html  docs/about/encrypted-projects.md
   blog/SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
 A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
-alone, and <!-- time: HH:MM --> gives its time (00:00 when absent), which orders the posts of one
-day and dates its feed entry. A post's date and time are UTC-6, the maintainer's time zone, which
+alone, <!-- teaser: TEXT --> is the line under its title on the front page (its date when absent),
+and <!-- time: HH:MM --> gives its time (00:00 when absent), which orders the posts of one day and
+dates its feed entry. A post's date and time are UTC-6, the maintainer's time zone, which
 has no summer time; the feed and the sitemap give them in UTC. A post appears from its date and time
 on, so a post dated a day appears at that day's first Pages run (02:07 UTC-6): until then it is left
 out of the pages, the list and the feed, so a post can be committed before its day. "Now" is the
@@ -25,6 +23,7 @@ time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ, in UTC) when it is set.
   blog/index.html      the posts, newest first, seven to a page: date, title, opening paragraph
                        (linked as blog/);
   blog/page-N.html     pages 2, 3, ... of the list, each linked to the others
+  index.html           the front page as it is, with the newest three posts between its two marks
   feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL;
                        its id and its entries' ids keep the addresses of before the move (blog.html,
                        blog-SLUG.html), so that readers do not see the posts as new
@@ -42,8 +41,8 @@ time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ, in UTC) when it is set.
                        sending the reader to the page's new address with its #anchor; they are
                        kept out of the sitemap and of search engines
 A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
-Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
-strip, status and download boxes, footer), with its own title and the strip's current link; in a
+Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (the header
+with its links, and the footer), with its own title and the strip's current link; in a
 page of a folder, the frame's relative links and pictures are given from that folder. Its head
 also gets its own description (its first paragraph outside a quote, cut at a word to 160
 characters), its canonical address and the Open Graph lines a shared link shows. The
@@ -52,10 +51,12 @@ each table cell carries its column's heading (data-label), which a narrow screen
 A link to one of these documents, relative or to its page on GitHub, leads to its page here; a post's
 relative link to a page of website/ stays one; any other relative link leads to the file on GitHub.
 Every link between the site's pages is relative to the page it is on.
-The posts' and the guides' Markdown stays in website/blog/ and website/guides/: the Pages workflow
-publishes a copy of website/ without those folders. Headings get GitHub's anchors, and tables scroll
+The posts' and the guides' Markdown stays in website/blog/ and website/guides/, and the translations
+in website/translations/: the Pages workflow publishes a copy of website/ without those folders.
+site_languages.py, beside this file, adds the menu of languages and the translated pages LANGUAGE/
+once website/translations/ holds any; SITE_ENGLISH_ONLY=1 leaves them out. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
-Exits 1, writing nothing, when index.html has no <main id="main">, when news.html has no
+Exits 1, writing nothing, when index.html has no <main id="main"> or no marks for the newest posts, when news.html has no
 <div class="news-full"> of articles closed just before </main>, when a relative link names a
 file the repository does not hold, when the manual's index lists a topic with no file, when a
 file in website/blog/ is not named YYYY-MM-DD-SLUG.md (a SLUG of the form page-N is taken by the
@@ -79,6 +80,8 @@ try:
 except ImportError:
     print("SKIP markdown-it-py is not installed (python3-markdown-it)")
     sys.exit(77)
+
+import site_languages
 
 REPO_URL = "https://github.com/adamjeremy-sk/Vermilion-Editor"
 BLOB = REPO_URL + "/blob/main/"
@@ -209,12 +212,9 @@ def pages_of(root):
     """The documents to convert: (repository path, page name, the strip's link that is current)."""
     pages = [
         ("docs/manual/index.md", "manual/index.html", "manual/"),
-        ("docs/roadmap.md", "roadmap.html", "roadmap.html"),
         ("docs/CHANGELOG.md", "changelog.html", "news.html"),
         ("docs/CONTRIBUTING.md", "contributing.html", "contributing.html"),
         ("docs/features.md", "features.html", "features.html"),
-        ("docs/about/comparison.md", "comparison.html", "comparison.html"),
-        ("docs/about/encrypted-projects.md", "encrypted-projects.html", "encrypted-projects.html"),
     ]
     manual = os.path.join(root, "docs", "manual")
     for name in sorted(os.listdir(manual)):
@@ -251,6 +251,9 @@ def target_of(href, source, root, page_of_path, here):
         fail("%s links to %s, which the repository does not hold" % (source, path))
     if rel in page_of_path:
         return link(page_of_path[rel], here) + fragment
+    # The roadmap stays on GitHub; the website has a short page of its own in its place.
+    if rel == "docs/roadmap.md" and not fragment:
+        return link("roadmap.html", here)
     if rel.startswith("website/"):
         return link(rel[len("website/"):], here) + fragment
     return BLOB + rel + fragment
@@ -328,23 +331,32 @@ def pictures_of(root):
             small = image[:-4] + "-small.png" if image.endswith(".png") else image
             if not os.path.exists(os.path.join(root, "website", "images", small)):
                 small = image
-            width, height = png_size(os.path.join(root, "website", "images", small))
-            text = html.escape(caption)
-            # A picture taken in both palettes has NAME-dark.png beside it, and NAME-dark-small.png
-            # when it has a thumbnail: the page shows the one of its palette (style.css, site.js).
-            dark = image[:-4] + "-dark.png"
-            dark_small = dark if small == image else dark[:-4] + "-small.png"
-            both = all(os.path.exists(os.path.join(root, "website", "images", name))
-                       for name in (dark, dark_small))
-            picture = ('<img%s src="../images/%s" width="%d" height="%d" alt="%s">'
-                       % (' class="in-light"' if both else "", small, width, height, text))
-            if both:
-                picture += ('<img class="in-dark" src="../images/%s" width="%d" height="%d" '
-                            'loading="lazy" alt="%s">' % (dark_small, width, height, text))
+            text = html.escape(caption.strip(), quote=True)
+            # A picture taken in every look has three twins beside it, NAME-dark.png, NAME-gtk.png and
+            # NAME-gtk-dark.png, and the -small.png of each when it has thumbnails; the page shows
+            # the one of its own look (style.css). A picture without all of them shows in each look.
+            twins = [("in-dark", "data-dark", "-dark"), ("in-gtk", "data-gtk", "-gtk"),
+                     ("in-gtk-dark", "data-gtk-dark", "-gtk-dark")]
+            end = "" if small == image else "-small"
+            every = all(os.path.exists(os.path.join(root, "website", "images",
+                                                    image[:-4] + look + part + ".png"))
+                        for _, _, look in twins for part in {"", end})
+            shown = [("in-light", small)]
+            data = ""
+            if every:
+                shown += [(name, image[:-4] + look + end + ".png") for name, _, look in twins]
+                data = "".join(' %s="../images/%s%s.png"' % (key, image[:-4], look)
+                               for _, key, look in twins)
+            picture = ""
+            for name, file in shown:
+                width, height = png_size(os.path.join(root, "website", "images", file))
+                picture += '<img%s src="../images/%s" width="%d" height="%d"%s alt="%s">' % (
+                    ' class="%s"' % name if every else "", file, width, height,
+                    ' loading="lazy"' if name != "in-light" else "", text)
             figures["manual/%s.html" % topic] = (
                 '<figure class="shot">\n<a class="view" href="../images/%s"%s data-caption="%s.">'
                 "%s</a>\n<figcaption>%s</figcaption>\n</figure>\n"
-                % (image, ' data-dark="../images/%s"' % dark if both else "", text, picture, text))
+                % (image, data, text, picture, text))
     return figures
 
 
@@ -388,14 +400,17 @@ def posts_of(root):
 
 
 def header_of(text, path):
-    """A post's signature, its time and its Markdown without the header lines (see the usage)."""
-    byline, time = BYLINE, "00:00"
+    """A post's signature, its time, its teaser and its Markdown without the header lines (see the
+    usage)."""
+    byline, time, teaser = BYLINE, "00:00", ""
     while True:
-        m = re.match(r"<!--\s*(byline|time):\s*([^<>\n]*?)\s*-->[ \t]*\n", text)
+        m = re.match(r"<!--\s*(byline|time|teaser):\s*([^<>\n]*?)\s*-->[ \t]*\n", text)
         if not m:
-            return byline, time, text
+            return byline, time, teaser, text
         if m.group(1) == "byline" and m.group(2):
             byline = html.escape(m.group(2))
+        elif m.group(1) == "teaser":
+            teaser = html.escape(m.group(2), quote=False)
         elif m.group(1) == "time":
             if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", m.group(2)):
                 fail("%s: the time %r is not HH:MM" % (path, m.group(2)))
@@ -546,11 +561,11 @@ def main(argv):
             index = f.read()
     except OSError as e:
         fail("cannot read %s/index.html: %s" % (site, e))
-    start = index.find('<main id="main">')
+    start = index.find('<main id="main"')
     end = index.find("</main>")
     if start < 0 or end < start:
         fail("index.html has no <main id=\"main\"> ... </main>")
-    before = index[:start + len('<main id="main">')]
+    before = index[:start] + '<main id="main">'
     after = index[end:]
     before = before.replace(' aria-current="page"', "")
 
@@ -620,13 +635,16 @@ def main(argv):
     posts = []
     for path, slug, day in posts_of(root):
         with open(os.path.join(root, path), encoding="utf-8") as f:
-            byline, time, text = header_of(f.read(), path)
+            byline, time, teaser, text = header_of(f.read(), path)
         if posted_at(day, time) <= now:
-            posts.append((path, slug, day, time, byline, text))
+            posts.append((path, slug, day, time, byline, teaser, text))
     posts.sort(key=lambda p: (p[2], p[3], p[1]), reverse=True)
-    for path, slug, day, time, byline, text in posts:
+    newest = []
+    for path, slug, day, time, byline, teaser, text in posts:
         page = "blog/%s.html" % slug
         body, title = convert(text, path, root, page_of_path, page)
+        newest.append('<a href="%s"><strong>%s</strong><span>%s</span></a>'
+                      % (page, html.escape(title, quote=False), teaser or long_date(day)))
         first = re.search(r"<p>.*?</p>", body, flags=re.S)
         summary = first.group(0) if first else ""
         signed = re.sub(r"(</h1>\n)", r'\1<p class="byline">By %s &middot; %s</p>\n'
@@ -656,9 +674,17 @@ def main(argv):
         title = "Blog" if n == 1 else "Blog, page %d" % n
         out[names[n - 1]] = ("\n".join(listing) + "\n", title, "blog/")
     news = news_pages(site)
+    # The front page's list of the newest posts, between its two marks.
+    front, found = re.subn(r"(<!-- newest posts -->\n).*?(<!-- /newest posts -->)",
+                           lambda m: m.group(1) + "".join(n + "\n" for n in newest[:3])
+                           + m.group(2), index, flags=re.S)
+    if found != 1:
+        fail("index.html has no <!-- newest posts --> ... <!-- /newest posts -->")
 
     # The addresses of before the move (2026-12-12) send their readers to the new ones.
-    forwards = {}
+    # Two pages that the website had until 0.9.0.
+    forwards = {"comparison.html": "features.html",
+                "encrypted-projects.html": "blog/away-from-the-keyboard.html"}
     for page in out:
         if page == "manual/index.html":
             forwards["manual.html"] = page
@@ -670,6 +696,8 @@ def main(argv):
             forwards["blog-" + page[len("blog/"):]] = page
 
     written = []
+    with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
+        f.write(front)
     for page, (body, title, current) in out.items():
         kind = "article" if (page.startswith("guides/") and page != "guides/index.html") or (
             page.startswith("blog/") and page not in names) else "website"
@@ -690,6 +718,10 @@ def main(argv):
     with open(os.path.join(site, "feed.xml"), "w", encoding="utf-8") as f:
         f.write(feed(entries))
 
+    # The menu of languages, and the three pages that are translated.
+    if not os.environ.get("SITE_ENGLISH_ONLY"):
+        written += site_languages.write_languages(root, site, SITE_URL)
+
     # The sitemap: every page but the forwarding ones and 404.html, the front page first; a post's time is never
     # before its own, a list of posts takes its newest post's, and the hand-written pages theirs in
     # website/.
@@ -704,6 +736,8 @@ def main(argv):
             continue
         if page in news:
             path = "website/news.html"
+        elif page.split("/")[0] in {l[0] for l in site_languages.LANGUAGES}:
+            path = "website/translations/%s.po" % page.split("/")[0]
         else:
             path = source_of.get(page, "website/" + page)
         seconds = None if page in names else commit_time(root, path)

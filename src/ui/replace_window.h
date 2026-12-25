@@ -44,6 +44,9 @@ public:
         // the job's done callback, which can be inside a change of tab, so it must not change
         // tabs. May be empty.
         std::function<void()> job_ended;
+        // Whether Replace may edit the document: not while its page loads, saves or is locked. May
+        // be empty: it always may.
+        std::function<bool()> may_edit;
         // A line for the main status bar: the progress while a job runs and how it ended. May be
         // empty.
         std::function<void(const std::string&)> message;
@@ -124,7 +127,7 @@ private:
     // and the scope without telling the controllers.
     void sync_widgets(const std::string& text);
     // Shows the scope the controller reports, and greys out "Selection only" when there is no
-    // selection to work on.
+    // selection to work on, and Replace and Replace All while the document is read-only.
     void update_scope();
     // Shows the replace controller's status line, in bold when it is a problem.
     void update_status();

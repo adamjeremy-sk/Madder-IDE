@@ -27,9 +27,10 @@ inline constexpr const char* kEditorFontClass = "vm-editor";
 //   font-weight: the Pango weight as a number ("700"), when it is not normal (400)
 //   font-style:  "oblique" or "italic", when the style is not normal
 // Each property is on its own line, indented by four spaces, and the text ends with a newline
-// after the closing brace. Empty or blank text, and a description with nothing to write, give the
-// empty text: no rule, so the system monospace font stays. Pure; needs no display and no main
-// loop.
-std::string font_css(const std::string& description);
+// after the closing brace. `zoom` is in percent: the size is that much larger, and a description
+// without a size gives the text that part of the size it has otherwise ("120%"). Empty or blank
+// text, and a description with nothing to write, give the empty text: no rule, so the system
+// monospace font stays. Pure; needs no display and no main loop.
+std::string font_css(const std::string& description, int zoom = 100);
 
 } // namespace vermilion::ui

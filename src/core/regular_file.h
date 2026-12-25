@@ -10,6 +10,7 @@
 #include <string>
 
 #include "core/result.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -51,8 +52,12 @@ public:
     // short by a signal is tried again. An error reads "Could not read PATH: REASON".
     Result<std::size_t> read(char* buffer, std::size_t capacity);
 
+    // Whether the open file has another time or size by now: somebody writes it while it is read,
+    // and what was read may be half of the old and half of the new. True also when it cannot tell.
+    bool changed_since_open() const;
+
     // REASON for a path that is neither a regular file nor a folder.
-    static constexpr const char* kNotRegularReason = "Not a regular file";
+    static constexpr const char* kNotRegularReason = tr_later("Not a regular file");
 
 private:
     int fd_ = -1;               // the open file, or -1

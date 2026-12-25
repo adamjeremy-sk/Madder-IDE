@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the Files tab's start choice on a real display (the tests skip without one): the
-// drop-down "On start", what it shows and stores, and when it is a change; and the IDE's page,
-// which has no start row and keeps the choice as it was.
+// drop-down "On start", what it shows and stores, and when it is a change; and the page
+// of a program that keeps no tabs, which has no start row and keeps the choice as it was.
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -74,7 +74,7 @@ protected:
     int changes_ = 0;
 };
 
-// The IDE's page (core/editor_program.h): no start row.
+// The page of a program that keeps no tabs (core/editor_program.h): no start row.
 class FilesPageWithoutStartTest : public FilesPageStartTest {
 protected:
     bool start_row() const override { return false; }

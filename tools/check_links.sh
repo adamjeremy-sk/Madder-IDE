@@ -7,8 +7,8 @@ set -u -o pipefail
 # Usage: check_links.sh [--no-gui] PROGRAM [LIBRARY.a ...]
 # Fails when PROGRAM needs VTE, libsoup, libsecret or expat, or defines a strong symbol of one of
 # the static libraries named after it. Enchant 2 (spell checking, LB-34) is allowed. With --no-gui
-# the libraries it must not need are GTK, GDK, Pango, GtkSourceView and VTE instead (the guard,
-# which needs expat through the project library). Weak symbols (copies of templates and inline
+# the libraries it must not need are GTK, GDK, Pango, GtkSourceView and VTE instead (for a
+# program without windows that is built on the core). Weak symbols (copies of templates and inline
 # functions) are left out: any program may hold its own copy of them. A library built with link-time
 # optimisation, as in the package build, is named as not checked: the optimisation makes a program's
 # own functions local, so nm finds none of the library's in it whatever it holds (LB-29).

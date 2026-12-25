@@ -18,5 +18,6 @@
 
 /* Used by the Help page only: the colour of a link and the background of a search match (the
    current match uses the selection colours). */
+@define-color vm_table_head #cecece;
 @define-color vm_link #0a246a;
 @define-color vm_match_bg #ffe066;

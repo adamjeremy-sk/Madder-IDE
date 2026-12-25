@@ -1,131 +1,97 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for the rules that tell the light editor and the IDE apart (core/editor_program.h).
+// Tests for what a program built on the editor says of itself (core/editor_program.h): the values
+// of Vermilion Editor, which name where people's files are, and those of another program. ctest
+// runs each test in a process of its own, so the first one sees no other program named.
 
+#include <glib.h>
 #include <gtest/gtest.h>
 
-#include <sys/stat.h>
-
-#include <optional>
 #include <string>
-#include <system_error>
 
 #include "core/editor_program.h"
+#include "core/last_tabs.h"
 #include "core/recovery_store.h"
+#include "core/settings_file.h"
+#include "core/spell_word_list.h"
 #include "core/start_choice.h"
-#include "open_test_dir.h"
+#include "core/version.h"
 
 namespace {
 
 using vermilion::default_option_refusal;
-using vermilion::encrypted_file_action;
-using vermilion::EncryptedFileAction;
-using vermilion::find_ide;
-using vermilion::has_start_setting;
-using vermilion::keeps_last_tabs;
-using vermilion::program_command;
-using vermilion::program_name;
-using vermilion::RecoveryProgram;
-using vermilion::reopens_last_tabs;
+using vermilion::EditorProgram;
+using vermilion::program;
+using vermilion::reopens_tabs;
+using vermilion::set_program;
 using vermilion::StartChoice;
-using vermilion::starts_with_blank_page;
-using vermilion::takes_default_options;
 
-TEST(EditorProgram, EachProgramHasItsName) {
-    EXPECT_STREQ(program_name(RecoveryProgram::Light), "Vermilion Editor");
-    EXPECT_STREQ(program_name(RecoveryProgram::Ide), "Vermilion IDE");
+EditorProgram other() {
+    EditorProgram made;
+    made.name = "Other Editor";
+    made.command = "other-editor";
+    made.folder = "other";
+    made.group = "main";
+    made.keeps_tabs = false;
+    return made;
 }
 
-TEST(EditorProgram, EachProgramHasItsCommand) {
-    EXPECT_STREQ(program_command(RecoveryProgram::Light), "vermilion");
-    EXPECT_STREQ(program_command(RecoveryProgram::Ide), "vermilion-ide");
+// People's settings, tabs and recovery copies lie under these names: they never change.
+TEST(EditorProgramTest, WithNoneNamedItIsVermilionEditorWithItsFoldersAsEver) {
+    EXPECT_EQ(program().name, "Vermilion Editor");
+    EXPECT_EQ(program().short_name, "Vermilion");
+    EXPECT_EQ(program().command, "vermilion");
+    EXPECT_EQ(vermilion::program_version(), vermilion::version());
+    EXPECT_EQ(program().folder, "vermilion");
+    EXPECT_EQ(program().group, "light");
+    EXPECT_TRUE(program().starts_with_blank_page);
+    EXPECT_TRUE(program().keeps_tabs);
+    EXPECT_TRUE(program().takes_default_options);
+    const std::string config = g_get_user_config_dir();
+    const std::string state = g_get_user_state_dir();
+    EXPECT_EQ(vermilion::SettingsFile::default_path(), config + "/vermilion/settings.ini");
+    EXPECT_EQ(vermilion::word_list_path(), config + "/vermilion/" + vermilion::kWordListFileName);
+    EXPECT_EQ(vermilion::default_state_path(), state + "/vermilion/state.ini");
+    EXPECT_EQ(vermilion::default_recovery_root(), state + "/vermilion/recovery");
 }
 
-TEST(EditorProgram, OnlyTheLightEditorStartsWithABlankPage) {
-    EXPECT_TRUE(starts_with_blank_page(RecoveryProgram::Light));
-    EXPECT_FALSE(starts_with_blank_page(RecoveryProgram::Ide));
+TEST(EditorProgramTest, AnotherProgramHasFoldersOfItsOwn) {
+    set_program(other());
+    EXPECT_EQ(program().name, "Other Editor");
+    const std::string config = g_get_user_config_dir();
+    const std::string state = g_get_user_state_dir();
+    EXPECT_EQ(vermilion::SettingsFile::default_path(), config + "/other/settings.ini");
+    EXPECT_EQ(vermilion::word_list_path(), config + "/other/" + vermilion::kWordListFileName);
+    EXPECT_EQ(vermilion::default_state_path(), state + "/other/state.ini");
+    EXPECT_EQ(vermilion::default_recovery_root(), state + "/other/recovery");
 }
 
-TEST(EditorProgram, TheLightEditorReopensOnAPlainStartWhenSettingsAskForIt) {
-    EXPECT_TRUE(reopens_last_tabs(RecoveryProgram::Light, StartChoice::ReopenTabs, true));
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Light, StartChoice::ReopenTabs, false));
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Light, StartChoice::BlankPage, true));
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Light, StartChoice::BlankPage, false));
+TEST(EditorProgramTest, AnotherProgramHasAVersionOfItsOwn) {
+    EditorProgram made = other();
+    made.version = "7.8.9";
+    set_program(made);
+    EXPECT_EQ(vermilion::program_version(), "7.8.9");
+    EXPECT_EQ(vermilion::version_line(program().name), "Other Editor 7.8.9");
 }
 
-TEST(EditorProgram, TheIdeNeverReopensTheLastTabs) {
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Ide, StartChoice::ReopenTabs, true));
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Ide, StartChoice::ReopenTabs, false));
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Ide, StartChoice::BlankPage, true));
-    EXPECT_FALSE(reopens_last_tabs(RecoveryProgram::Ide, StartChoice::BlankPage, false));
+TEST(EditorProgramTest, TabsReopenOnAPlainStartWhenSettingsAskForIt) {
+    const EditorProgram vermilion;
+    EXPECT_TRUE(reopens_tabs(vermilion, StartChoice::ReopenTabs, true));
+    EXPECT_FALSE(reopens_tabs(vermilion, StartChoice::ReopenTabs, false));
+    EXPECT_FALSE(reopens_tabs(vermilion, StartChoice::BlankPage, true));
+    EXPECT_FALSE(reopens_tabs(vermilion, StartChoice::BlankPage, false));
 }
 
-TEST(EditorProgram, OnlyTheLightEditorKeepsItsTabsAtAQuit) {
-    EXPECT_TRUE(keeps_last_tabs(RecoveryProgram::Light));
-    EXPECT_FALSE(keeps_last_tabs(RecoveryProgram::Ide));
+TEST(EditorProgramTest, AProgramThatKeepsNoTabsReopensNone) {
+    EXPECT_FALSE(reopens_tabs(other(), StartChoice::ReopenTabs, true));
+    EXPECT_FALSE(reopens_tabs(other(), StartChoice::ReopenTabs, false));
 }
 
-TEST(EditorProgram, OnlyTheLightEditorHasTheStartSetting) {
-    EXPECT_TRUE(has_start_setting(RecoveryProgram::Light));
-    EXPECT_FALSE(has_start_setting(RecoveryProgram::Ide));
-}
-
-TEST(EditorProgram, OnlyTheLightEditorTakesTheDefaultProgramOptions) {
-    EXPECT_TRUE(takes_default_options(RecoveryProgram::Light));
-    EXPECT_FALSE(takes_default_options(RecoveryProgram::Ide));
-}
-
-TEST(EditorProgram, TheIdeRefusesEachDefaultProgramOptionWithOneLine) {
-    EXPECT_EQ(default_option_refusal(RecoveryProgram::Ide, "--make-default"),
-              "vermilion-ide has no --make-default: run vermilion --make-default instead.\n");
-    EXPECT_EQ(default_option_refusal(RecoveryProgram::Ide, "--revert-default"),
-              "vermilion-ide has no --revert-default: run vermilion --revert-default instead.\n");
-}
-
-TEST(EditorProgram, TheLightEditorHandsAnEncryptedFileOverAndTheIdeRefusesIt) {
-    EXPECT_EQ(encrypted_file_action(RecoveryProgram::Light), EncryptedFileAction::HandOver);
-    EXPECT_EQ(encrypted_file_action(RecoveryProgram::Ide), EncryptedFileAction::Refuse);
-    EXPECT_FALSE(vermilion::takes_handed_over_files(RecoveryProgram::Light));
-    EXPECT_TRUE(vermilion::takes_handed_over_files(RecoveryProgram::Ide));
-}
-
-// Folders that hold no IDE (empty, a folder named like it, a file that cannot run), then two
-// that do: the first is found. Relative and empty elements of PATH are never searched (L10).
-class FindIde : public open_test::OpenTestDir {
-protected:
-    std::string ide_in(const std::string& folder, mode_t mode) {
-        make_dir(folder);
-        const std::string ide = make_file(folder + "/vermilion-ide");
-        ::chmod(ide.c_str(), mode);
-        return ide;
-    }
-};
-
-TEST_F(FindIde, TheFirstAbsoluteFolderWithTheProgramGivesIt) {
-    make_dir("empty");
-    make_dir("folder");
-    make_dir("folder/vermilion-ide");
-    ide_in("plain", 0644);
-    const std::string first = ide_in("first", 0755);
-    ide_in("second", 0755);
-    const std::string folders = path_of("empty") + ":" + path_of("folder") + ":" +
-                                path_of("plain") + "::" + path_of("first") + ":" +
-                                path_of("second");
-    EXPECT_EQ(find_ide(folders), std::optional<std::string>(first));
-    EXPECT_EQ(find_ide(path_of("empty")), std::nullopt);
-    EXPECT_EQ(find_ide(""), std::nullopt);
-}
-
-TEST_F(FindIde, AFolderNamedRelativelyIsNeverSearched) {
-    ide_in("here", 0755);
-    std::error_code error;
-    const open_test::fs::path before = open_test::fs::current_path(error);
-    open_test::fs::current_path(path_of("here"), error);
-    ASSERT_FALSE(error);
-    for (const char* search : {"", ".", "./", ":", "../here"}) {
-        EXPECT_EQ(find_ide(search), std::nullopt) << search;
-    }
-    open_test::fs::current_path(before, error);
+TEST(EditorProgramTest, AnOptionIsRefusedInOneLineWithTheProgramsCommand) {
+    EXPECT_EQ(default_option_refusal(other(), "--make-default"),
+              "other-editor has no --make-default.\n");
+    EXPECT_EQ(default_option_refusal(other(), "--revert-default"),
+              "other-editor has no --revert-default.\n");
 }
 
 } // namespace

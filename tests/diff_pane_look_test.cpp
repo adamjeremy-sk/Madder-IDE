@@ -189,7 +189,7 @@ TEST_F(DiffPaneLookTest, TheColoursComeFromTheSchemeInUseNotFromTheBuiltInCopy) 
     gtk_source_style_scheme_manager_force_rescan(manager);
 }
 
-// The colour in the middle of each of the 13 rows of the report's pane on `side`, at 3 pixels
+// The colour in the middle of each of the 18 rows of the report's pane on `side`, at 3 pixels
 // from the right edge, with the look `dark`.
 std::vector<std::string> painted_rows(PaneSide side, bool dark) {
     const DiffReport report = report_of(kLeft, kRight);
@@ -202,7 +202,7 @@ std::vector<std::string> painted_rows(PaneSide side, bool dark) {
     run_until(done);
     diff_pixels::wait_drawn(pane.view());
     std::vector<std::string> rows;
-    for (int row = 0; row < 13; ++row) {
+    for (int row = 0; row < 18; ++row) {
         rows.push_back(diff_pixels::row_pixel(GTK_TEXT_VIEW(pane.view()), -3, row));
     }
     return rows;
@@ -210,38 +210,38 @@ std::vector<std::string> painted_rows(PaneSide side, bool dark) {
 
 TEST_F(DiffPaneLookTest, TheRowsArePaintedInTheLightColours) {
     const std::vector<std::string> left = painted_rows(PaneSide::Left, false);
-    ASSERT_EQ(left.size(), 13U);
+    ASSERT_EQ(left.size(), 18U);
     EXPECT_EQ(left[0], "#CFCFCF");
-    EXPECT_EQ(left[9], "#FFEC9E");
-    EXPECT_EQ(left[10], "#FFC8C8");
-    EXPECT_EQ(left[12], "#E2E2E2");
-    EXPECT_EQ(left[11], left[4]);
-    EXPECT_NE(left[11], left[10]);
+    EXPECT_EQ(left[14], "#FFEC9E");
+    EXPECT_EQ(left[15], "#FFC8C8");
+    EXPECT_EQ(left[17], "#E2E2E2");
+    EXPECT_EQ(left[16], left[12]);
+    EXPECT_NE(left[16], left[15]);
     const std::vector<std::string> right = painted_rows(PaneSide::Right, false);
-    ASSERT_EQ(right.size(), 13U);
+    ASSERT_EQ(right.size(), 18U);
     EXPECT_EQ(right[0], "#CFCFCF");
-    EXPECT_EQ(right[9], "#FFEC9E");
-    EXPECT_EQ(right[10], "#E2E2E2");
-    EXPECT_EQ(right[12], "#C8F0C8");
-    EXPECT_EQ(right[11], left[4]);
+    EXPECT_EQ(right[14], "#FFEC9E");
+    EXPECT_EQ(right[15], "#E2E2E2");
+    EXPECT_EQ(right[17], "#C8F0C8");
+    EXPECT_EQ(right[16], left[12]);
 }
 
 TEST_F(DiffPaneLookTest, TheRowsArePaintedInTheDarkColours) {
     const std::vector<std::string> left = painted_rows(PaneSide::Left, true);
-    ASSERT_EQ(left.size(), 13U);
+    ASSERT_EQ(left.size(), 18U);
     EXPECT_EQ(left[0], "#3C3C3C");
-    EXPECT_EQ(left[9], "#5A4F1A");
-    EXPECT_EQ(left[10], "#662B2B");
-    EXPECT_EQ(left[12], "#2C2C2C");
-    EXPECT_EQ(left[11], left[4]);
-    EXPECT_NE(left[11], left[10]);
+    EXPECT_EQ(left[14], "#5A4F1A");
+    EXPECT_EQ(left[15], "#662B2B");
+    EXPECT_EQ(left[17], "#2C2C2C");
+    EXPECT_EQ(left[16], left[12]);
+    EXPECT_NE(left[16], left[15]);
     const std::vector<std::string> right = painted_rows(PaneSide::Right, true);
-    ASSERT_EQ(right.size(), 13U);
+    ASSERT_EQ(right.size(), 18U);
     EXPECT_EQ(right[0], "#3C3C3C");
-    EXPECT_EQ(right[9], "#5A4F1A");
-    EXPECT_EQ(right[10], "#2C2C2C");
-    EXPECT_EQ(right[12], "#245A2E");
-    EXPECT_EQ(right[11], left[4]);
+    EXPECT_EQ(right[14], "#5A4F1A");
+    EXPECT_EQ(right[15], "#2C2C2C");
+    EXPECT_EQ(right[17], "#245A2E");
+    EXPECT_EQ(right[16], left[12]);
 }
 
 } // namespace

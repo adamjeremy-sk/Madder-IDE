@@ -42,12 +42,6 @@ ManualPage table_page() {
     return vermilion::parse_manual(markdown);
 }
 
-// Makes the window `width` by `height` and waits for the layout that follows.
-void resize(const Shown& shown, int width, int height) {
-    gtk_window_set_default_size(GTK_WINDOW(shown.window), width, height);
-    spin(500);
-}
-
 int width_of_text(const Shown& shown) {
     return gtk_widget_get_width(GTK_WIDGET(shown.text()));
 }
@@ -69,11 +63,11 @@ double advance_of(const Shown& shown) {
 TEST_F(HelpPageViewTest, ThePageWrapsToTheWidthOfTheWindow) {
     Shown shown(900, 500);
     shown.view->show(bare(std::string(500, 'x')));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     EXPECT_EQ(width_of_text(shown), gtk_widget_get_width(shown.outer()));
     const int wide = shown.first_line_chars();
     EXPECT_NEAR(wide, width_of_text(shown) / advance_of(shown), 2.5);
-    resize(shown, 600, 500);
+    ASSERT_TRUE(shown.resize(600, 500));
     EXPECT_EQ(width_of_text(shown), gtk_widget_get_width(shown.outer()));
     EXPECT_LT(shown.first_line_chars(), wide);
     EXPECT_NEAR(shown.first_line_chars(), width_of_text(shown) / advance_of(shown), 2.5);
@@ -82,7 +76,7 @@ TEST_F(HelpPageViewTest, ThePageWrapsToTheWidthOfTheWindow) {
 TEST_F(HelpPageViewTest, ThePageFillsAWideWindowFromTheLeftEdge) {
     Shown shown(1900, 500);
     shown.view->show(bare("short"));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     graphene_point_t origin = GRAPHENE_POINT_INIT(0, 0);
     graphene_point_t in_scroller;
     ASSERT_TRUE(
@@ -95,17 +89,17 @@ TEST_F(HelpPageViewTest, TheTablesAreLaidOutForTheColumnsOfTheWindow) {
     Shown shown(1500, 500);
     const ManualPage page = table_page();
     shown.view->show_source(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     const std::size_t wide = shown.view->columns();
     EXPECT_GT(wide, std::size_t{100});
     EXPECT_EQ(shown.view->page().text, vermilion::build_manual_text(page, wide).text);
     EXPECT_NEAR(static_cast<double>(wide), width_of_text(shown) / advance_of(shown) - 1.5, 1.5);
-    resize(shown, 900, 500);
+    ASSERT_TRUE(shown.resize(900, 500));
     const std::size_t narrow = shown.view->columns();
     EXPECT_LT(narrow, wide);
     EXPECT_GE(narrow, vermilion::page_min_columns(page));
     EXPECT_EQ(shown.view->page().text, vermilion::build_manual_text(page, narrow).text);
-    resize(shown, 1500, 500);
+    ASSERT_TRUE(shown.resize(1500, 500));
     EXPECT_GT(shown.view->columns(), narrow);
     EXPECT_EQ(shown.view->page().text,
               vermilion::build_manual_text(page, shown.view->columns()).text);
@@ -119,7 +113,7 @@ TEST_F(HelpPageViewTest, ANarrowWindowScrollsSidewaysAtTheTableMinimum) {
     const std::size_t least = vermilion::page_min_columns(page);
     ASSERT_GT(least, std::size_t{30});
     shown.view->show_source(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     EXPECT_EQ(shown.view->columns(), least);
     const double needed = (static_cast<double>(least) + 1.5) * advance_of(shown);
     EXPECT_GE(width_of_text(shown), needed - 1.0);
@@ -131,7 +125,7 @@ TEST_F(HelpPageViewTest, ANarrowWindowScrollsSidewaysAtTheTableMinimum) {
 TEST_F(HelpPageViewTest, APageWithoutATableNeverScrollsSideways) {
     Shown shown(300, 400);
     shown.view->show_source(vermilion::parse_manual("# Title\n\nA paragraph with words.\n"));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     EXPECT_EQ(width_of_text(shown), gtk_widget_get_width(shown.outer()));
     EXPECT_DOUBLE_EQ(gtk_adjustment_get_upper(shown.hadjustment()),
                      gtk_adjustment_get_page_size(shown.hadjustment()));
@@ -141,11 +135,11 @@ TEST_F(HelpPageViewTest, TheReaderKeepsTheirPlaceWhenTheWindowIsResized) {
     Shown shown(1500, 500);
     const ManualPage page = table_page();
     shown.view->show_source(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     const std::size_t after = 1; // the heading "After"
     ASSERT_EQ(shown.view->page().headings.size(), std::size_t{3});
     ASSERT_TRUE(shown.view->scroll_to_heading(after));
-    spin(1500);
+    ASSERT_TRUE(shown.settle());
     const auto top_of = [&]() {
         return shown.where(static_cast<int>(shown.view->page().headings[after].begin)).y +
                vermilion::ui::kHelpPageMargin;
@@ -153,8 +147,7 @@ TEST_F(HelpPageViewTest, TheReaderKeepsTheirPlaceWhenTheWindowIsResized) {
     ASSERT_NEAR(gtk_adjustment_get_value(shown.vadjustment()), top_of(), 1.0);
     ASSERT_GT(gtk_adjustment_get_value(shown.vadjustment()), 500.0);
     const std::size_t before_columns = shown.view->columns();
-    resize(shown, 800, 500);
-    spin(1500);
+    ASSERT_TRUE(shown.resize(800, 500));
     ASSERT_NE(shown.view->columns(), before_columns);
     EXPECT_NEAR(gtk_adjustment_get_value(shown.vadjustment()), top_of(), 2.0);
 }
@@ -163,12 +156,12 @@ TEST_F(HelpPageViewTest, ManyQuickResizesGiveOneLayoutForTheLastWidth) {
     Shown shown(1500, 500);
     const ManualPage page = table_page();
     shown.view->show_source(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     for (const int width : {1400, 1300, 1100, 1000, 900}) {
         gtk_window_set_default_size(GTK_WINDOW(shown.window), width, 500);
         spin(20);
     }
-    spin(600);
+    ASSERT_TRUE(shown.settle(12)); // the window manager may answer the last ones late
     EXPECT_EQ(shown.view->page().text,
               vermilion::build_manual_text(page, shown.view->columns()).text);
     EXPECT_NEAR(static_cast<double>(shown.view->columns()),
@@ -179,7 +172,7 @@ TEST_F(HelpPageViewTest, ZoomLaysTheTablesOutAgainAtOnce) {
     Shown shown(1500, 500);
     const ManualPage page = table_page();
     shown.view->show_source(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     const std::size_t at_one = shown.view->columns();
     ASSERT_TRUE(shown.view->set_zoom(2.0));
     const std::size_t at_two = shown.view->columns();
@@ -194,10 +187,10 @@ TEST_F(HelpPageViewTest, AFixedTextIsNeverLaidOutAgain) {
     Shown shown(1500, 500);
     const vermilion::ManualText fixed = build(kMarkdown);
     shown.view->show(fixed);
-    spin(300);
-    resize(shown, 700, 500);
+    ASSERT_TRUE(shown.settle());
+    ASSERT_TRUE(shown.resize(700, 500));
     shown.view->set_zoom(2.0);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     EXPECT_EQ(shown.view->page().text, fixed.text);
 }
 

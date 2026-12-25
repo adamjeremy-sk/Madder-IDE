@@ -13,6 +13,9 @@ set -u -o pipefail
 # the question on a terminal (script(1); skipped where none can be made); the kept copy, which
 # cannot install; --uninstall from it, then again; two programs that cannot run; the options.
 
+# The texts are compared with the English ones, whatever the language of the system.
+export LC_ALL=C.UTF-8 LANGUAGE=
+
 if [ "$#" -ne 3 ]; then
   printf 'usage: check_install_script.sh CMAKE BUILD_DIR VERSION\n'
   exit 2
@@ -89,6 +92,12 @@ share/icons/hicolor/256x256/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/32x32/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/48x48/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/64x64/apps/io.github.adamjeremy_sk.Vermilion.png
+share/locale/de/LC_MESSAGES/vermilion.mo
+share/locale/es/LC_MESSAGES/vermilion.mo
+share/locale/fr/LC_MESSAGES/vermilion.mo
+share/locale/id/LC_MESSAGES/vermilion.mo
+share/locale/pt_BR/LC_MESSAGES/vermilion.mo
+share/locale/ru/LC_MESSAGES/vermilion.mo
 share/man/man1/vermilion.1
 share/metainfo/io.github.adamjeremy_sk.Vermilion.metainfo.xml'
 

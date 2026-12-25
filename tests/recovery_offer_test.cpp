@@ -23,7 +23,6 @@ using store_test::RecoveryStoreTest;
 using vermilion::RecoveryHeader;
 using vermilion::RecoveryItem;
 using vermilion::RecoveryOffer;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using Ids = std::vector<std::string>;
 
@@ -55,7 +54,7 @@ RecoveryItem item(const std::string& id, bool damaged = false) {
 
 TEST_F(RecoveryStoreTest, AFolderThatIsNotThereGivesNoItems) {
     EXPECT_TRUE(vermilion::scan_recovery(light()).empty());
-    RecoveryStore none("", RecoveryProgram::Light);
+    RecoveryStore none("", "light");
     EXPECT_TRUE(vermilion::scan_recovery(none).empty());
 }
 

@@ -24,7 +24,9 @@
 #include "core/encrypted_place.h"
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
+#include "core/open_queue.h"
 #include "core/text_scan.h"
+#include "quoted.h"
 #include "ui/file_opener.h"
 
 namespace {
@@ -75,12 +77,17 @@ protected:
     void make_opener(int pause_ms) {
         opener_ = std::make_unique<FileOpener>(
             nullptr,
-            FileOpener::Callbacks{[](const std::string&) {},
+            FileOpener::Callbacks{[this](const std::string& message) {
+                                      if (message.rfind("Checking", 0) != 0) {
+                                          messages_.push_back(message);
+                                      }
+                                  },
                                   [this](const std::string&, const std::string&) { ++errors_; },
                                   [](const std::string&) { return false; },
                                   [this, pause_ms](const std::string&, const std::string& title,
                                                    const ScanResult&, bool) {
                                       titles_.push_back(title);
+                                      late_.push_back(opener_->late() != nullptr);
                                       checks_.push_back(opener_->check_us());
                                       g_usleep(static_cast<gulong>(pause_ms) * 1000);
                                   },
@@ -91,6 +98,8 @@ protected:
     std::unique_ptr<FileOpener> opener_;
     std::vector<std::string> titles_;
     std::vector<std::int64_t> checks_;
+    std::vector<bool> late_;            // of each title: whether the opener called it late
+    std::vector<std::string> messages_; // the status lines but the checks' progress
     int errors_ = 0;
     int idle_ = 0;
 };
@@ -167,33 +176,193 @@ struct Share {
     }
 };
 
-TEST_F(FileOpenerCheckTest, AShareThatDoesNotAnswerHoldsUpTheFilesNotTheMainLoop) {
+// A looker for which every path with "dead" in its name lies on `share`.
+FileOpener::Looker dead_looker(const std::shared_ptr<Share>& share) {
+    return [share](const std::string& path) {
+        return path.find("dead") == std::string::npos ? vermilion::look_at_path(path)
+                                                      : share->look(path);
+    };
+}
+
+TEST_F(FileOpenerCheckTest, AShareThatDoesNotAnswerHoldsUpNeitherTheOthersNorTheMainLoop) {
     make_opener(0);
     const auto share = std::make_shared<Share>();
-    opener_->set_looker([share](const std::string& path) { return share->look(path); });
+    opener_->set_looker(dead_looker(share));
+    opener_->set_waits(30, 60000);
+    const std::string dead = write_file("dead.txt", 100);
     const std::string first = write_file("first.txt", 100);
     const std::string second = write_file("second.txt", 100);
-    opener_->open_path(first);
-    opener_->open_path(second);
-    ASSERT_TRUE(pump_until([&share] { return share->looks == 1; }));
-    // The main loop goes on meanwhile: a timer of its own runs.
-    bool ticked = false;
-    g_timeout_add(
-        50,
-        [](gpointer data) -> gboolean {
-            *static_cast<bool*>(data) = true;
-            return G_SOURCE_REMOVE;
-        },
-        &ticked);
-    ASSERT_TRUE(pump_until([&ticked] { return ticked; }));
-    EXPECT_TRUE(titles_.empty());
-    EXPECT_EQ(idle_, 0);
-    EXPECT_EQ(share->looks, 1); // the second file waits its turn
-    share->answer = true;
-    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    opener_->open_paths({first, dead, second});
+    ASSERT_TRUE(pump_until([this] { return titles_.size() == 2; }));
     EXPECT_EQ(titles_, (std::vector<std::string>{"first.txt", "second.txt"}));
+    EXPECT_EQ(late_, (std::vector<bool>{false, false}));
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_TRUE(opener_->waiting());
+    // Another file asked for meanwhile opens at once.
+    opener_->open_path(write_file("third.txt", 100));
+    ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
+    share->answer = true;
+    ASSERT_TRUE(pump_until([this] { return idle_ == 3; }));
+    EXPECT_EQ(titles_,
+              (std::vector<std::string>{"first.txt", "second.txt", "third.txt", "dead.txt"}));
+    EXPECT_EQ(late_, (std::vector<bool>{false, false, false, true}));
+    EXPECT_FALSE(opener_->waiting());
+    EXPECT_EQ(opener_->late(), nullptr);
     EXPECT_EQ(errors_, 0);
     EXPECT_TRUE(share->off_main);
+}
+
+TEST_F(FileOpenerCheckTest, AnAnswerWithinTheWaitKeepsTheOrder) {
+    make_opener(0);
+    const auto share = std::make_shared<Share>();
+    opener_->set_looker(dead_looker(share));
+    opener_->set_waits(5000, 60000);
+    opener_->open_paths({write_file("dead.txt", 100), write_file("after.txt", 100)});
+    ASSERT_TRUE(pump_until([&share] { return share->looks == 1; }));
+    const gint64 end = g_get_monotonic_time() + 50 * 1000;
+    pump_until([end] { return g_get_monotonic_time() >= end; });
+    EXPECT_TRUE(titles_.empty());
+    share->answer = true;
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(titles_, (std::vector<std::string>{"dead.txt", "after.txt"}));
+    EXPECT_EQ(late_, (std::vector<bool>{false, false}));
+}
+
+// After the longer wait the status bar names the file, once, and the window is idle meanwhile.
+TEST_F(FileOpenerCheckTest, ASilentFileIsNamedOnTheStatusBarAndIsLate) {
+    make_opener(0);
+    const auto share = std::make_shared<Share>();
+    opener_->set_looker(dead_looker(share));
+    opener_->set_waits(10, 40);
+    const std::string dead = write_file("dead.txt", 100);
+    vermilion::OpenBatch batch;
+    batch.paths = {dead};
+    batch.kept = true;
+    opener_->open_batch(batch);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(messages_, std::vector<std::string>{vermilion::waiting_message({dead})});
+    ASSERT_EQ(opener_->kept_waiting().size(), 1u);
+    EXPECT_EQ(opener_->kept_waiting()[0].path, dead);
+    share->answer = true;
+    ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
+    EXPECT_EQ(late_, std::vector<bool>{true});
+    EXPECT_TRUE(opener_->kept_waiting().empty());
+}
+
+// A tab whose share has gone silent is selected without asking the disk.
+TEST_F(FileOpenerCheckTest, AFileWithATabIsNotLookedAt) {
+    const auto share = std::make_shared<Share>();
+    int selected = 0;
+    FileOpener::Callbacks callbacks{
+        [](const std::string&) {}, [this](const std::string&, const std::string&) { ++errors_; },
+        [&selected](const std::string&) {
+            ++selected;
+            return true;
+        },
+        [](const std::string&, const std::string&, const ScanResult&, bool) {},
+        [this] { ++idle_; }};
+    callbacks.is_open = [](const std::string&) { return true; };
+    opener_ = std::make_unique<FileOpener>(nullptr, callbacks);
+    opener_->set_looker(dead_looker(share));
+    opener_->open_path("/dead/one.txt");
+    EXPECT_EQ(idle_, 1);
+    EXPECT_EQ(selected, 1);
+    EXPECT_EQ(share->looks, 0);
+}
+
+// Open Recent and the reopened tabs say themselves what became of a file that is gone.
+TEST_F(FileOpenerCheckTest, ABatchCanTakeItsRefusalsItself) {
+    make_opener(0);
+    const std::string missing = (fs::path(root_) / "missing.txt").string();
+    std::vector<std::string> refused;
+    vermilion::OpenBatch batch;
+    batch.paths = {missing, root_, write_file("a.txt", 100)};
+    batch.refused = [&refused](const std::string& path, vermilion::PathKind kind) {
+        refused.push_back(path + (kind == vermilion::PathKind::Missing ? " missing" : " other"));
+    };
+    opener_->open_batch(batch);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(refused, (std::vector<std::string>{missing + " missing", root_ + " other"}));
+    EXPECT_EQ(titles_, std::vector<std::string>{"a.txt"});
+    EXPECT_EQ(errors_, 0);
+}
+
+// A share that goes silent between the look at a file and its check: the others open meanwhile, and
+// the file comes late, checked, once the share answers.
+TEST_F(FileOpenerCheckTest, ACheckThatHangsIsSetAside) {
+    make_opener(0);
+    std::atomic<bool> answer{false};
+    opener_->set_check_start([&answer](const std::string& path) {
+        while (path.find("dead") != std::string::npos && !answer) {
+            g_usleep(1000);
+        }
+    });
+    opener_->set_waits(5000, 300, 30);
+    const std::string dead = write_file("dead.txt", 100);
+    opener_->open_paths({dead, write_file("after.txt", 100)});
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(titles_, std::vector<std::string>{"after.txt"});
+    EXPECT_TRUE(messages_.empty()) << "not silent for long enough to be told of";
+    ASSERT_TRUE(pump_until([this] { return !messages_.empty(); }));
+    EXPECT_EQ(messages_, std::vector<std::string>{vermilion::waiting_message({dead})});
+    // The same file again waits for the same check.
+    opener_->open_path(dead);
+    opener_->open_path(write_file("third.txt", 100));
+    ASSERT_TRUE(pump_until([this] { return titles_.size() == 2; }));
+    answer = true;
+    ASSERT_TRUE(pump_until([this] { return !opener_->waiting(); }));
+    EXPECT_EQ(titles_.at(1), "third.txt");
+    EXPECT_EQ(titles_.at(2), "dead.txt");
+    EXPECT_TRUE(late_.at(2));
+    EXPECT_EQ(errors_, 0);
+}
+
+// Alone, a check that hangs is told of after the longer wait only.
+TEST_F(FileOpenerCheckTest, ACheckThatHangsAloneIsToldOfAndComesLate) {
+    make_opener(0);
+    std::atomic<bool> answer{false};
+    opener_->set_check_start([&answer](const std::string&) {
+        while (!answer) {
+            g_usleep(1000);
+        }
+    });
+    opener_->set_waits(5, 100, 5);
+    const std::string dead = write_file("dead.txt", 100);
+    opener_->open_path(dead);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1 && !messages_.empty(); }));
+    EXPECT_EQ(messages_, std::vector<std::string>{vermilion::waiting_message({dead})});
+    answer = true;
+    ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
+    EXPECT_EQ(titles_, std::vector<std::string>{"dead.txt"});
+    EXPECT_EQ(late_, std::vector<bool>{true});
+}
+
+// A path that has a tab gets no look; when the tab is closed before its turn it gets one then, and
+// a share that is silent by then holds nobody up.
+TEST_F(FileOpenerCheckTest, ATabClosedBeforeItsTurnIsLookedAtThen) {
+    make_opener(0);
+    const auto share = std::make_shared<Share>();
+    const std::string dead = write_file("dead.txt", 100);
+    bool open = true;
+    FileOpener::Callbacks callbacks{
+        [](const std::string&) {}, [this](const std::string&, const std::string&) { ++errors_; },
+        [&open, dead](const std::string& path) { return open && path == dead; },
+        [this, &open](const std::string&, const std::string& title, const ScanResult&, bool) {
+            titles_.push_back(title);
+            open = false; // the tab of dead.txt closes while the first file opens
+        },
+        [this] { ++idle_; }};
+    callbacks.is_open = [&open, dead](const std::string& path) { return open && path == dead; };
+    opener_ = std::make_unique<FileOpener>(nullptr, callbacks);
+    opener_->set_looker(dead_looker(share));
+    opener_->set_waits(30, 60000);
+    opener_->open_paths({write_file("a.txt", 100), dead, write_file("b.txt", 100)});
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(titles_, (std::vector<std::string>{"a.txt", "b.txt"}));
+    share->answer = true;
+    ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
+    EXPECT_EQ(titles_, (std::vector<std::string>{"a.txt", "b.txt", "dead.txt"}));
+    EXPECT_EQ(errors_, 0);
 }
 
 TEST_F(FileOpenerCheckTest, AnOpenerThatIsGoneIsNeverAnswered) {
@@ -239,7 +408,7 @@ TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
     opener.open_paths({pipe, zero, folder, missing, text});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     ASSERT_GE(messages.size(), 4u);
-    using vermilion::quoted;
+    using vermilion_test::quoted;
     EXPECT_EQ(
         errors,
         (std::vector<std::string>{
@@ -260,7 +429,7 @@ TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
 // refusal or check (a file over the large-file limit, a FIFO, a missing name), and the next file
 // still opens.
 TEST_F(FileOpenerCheckTest, AFileInAnEncryptedProjectIsNeitherCheckedNorOpened) {
-    const vermilion::EncryptedPlace place{"/home/tester/0f3a7c1e.pvp", "0f3a7c1e"};
+    const vermilion::EncryptedPlace place{"/home/tester/0f3a7c1e.madder", "0f3a7c1e"};
     ASSERT_TRUE(fs::create_directory(fs::path(root_) / "project"));
     const std::string large = write_file("project/large.txt", 2 * 1024 * 1024);
     const std::string pipe = (fs::path(root_) / "project/pipe").string();

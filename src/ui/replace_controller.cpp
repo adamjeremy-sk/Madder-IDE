@@ -175,11 +175,24 @@ ReplaceScope ReplaceController::scope() const {
     return scope_;
 }
 
+bool ReplaceController::refuse_read_only() {
+    if (text_buffer() == nullptr || !read_only()) {
+        return false;
+    }
+    search_.show_message(replace_read_only_message());
+    return true;
+}
+
 ReplaceResult ReplaceController::replace() {
     if (job_.has_value()) {
         return ReplaceResult();
     }
     search_.apply();
+    if (refuse_read_only()) {
+        ReplaceResult refused;
+        refused.refused = true;
+        return refused;
+    }
     SearchSession* session = search_.session();
     if (session == nullptr) {
         return ReplaceResult();

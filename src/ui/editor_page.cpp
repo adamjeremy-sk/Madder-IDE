@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Builds a document's editor, loads and saves its file, and reports its edits, cursor and I/O.
+// Builds a document's editor, loads its file, and reports its edits and cursor (the saves:
+// editor_page_save.cpp).
 
 #include "ui/editor_page.h"
 
@@ -10,9 +11,8 @@
 #include <optional>
 #include <utility>
 
-#include "core/saved_check.h"
+#include "core/diff_source.h"
 #include "ui/editor_text_view.h"
-#include "ui/file_inspector.h"
 #include "ui/gtkx/string.h"
 #include "ui/source_language.h"
 
@@ -49,6 +49,7 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_widget_add_css_class(scrolled_.get(), "vm-editor-well");
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view);
     view_ = GTK_SOURCE_VIEW(view);
+    typewriter_ = std::make_unique<TypewriterScroll>(GTK_TEXT_VIEW(view));
     auto run_primary = [this] {
         std::function<void()> run = banner_primary_;
         if (run) {
@@ -67,28 +68,49 @@ EditorPage::EditorPage(Callbacks callbacks)
             run();
         }
     };
+    auto run_merge = [this] {
+        std::function<void()> run = banner_merge_;
+        if (run) {
+            run();
+        }
+    };
     banner_ = std::make_unique<ChangeBanner>(
-        ChangeBanner::Callbacks{run_primary, run_secondary, run_third});
+        ChangeBanner::Callbacks{run_primary, run_secondary, run_third, run_merge});
     gtk_widget_set_vexpand(scrolled_.get(), TRUE);
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     buffer_ = buffer.get();
+    places_ = std::make_unique<MergePlaces>(GTK_TEXT_BUFFER(buffer_));
+    file_text_ = text_mark(); // a new document's: none
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     modified_changed_ = gtkx::connect<void(GtkTextBuffer*)>(
         buffer_, "modified-changed", [this](GtkTextBuffer* text) {
-            if (!loading()) {
-                callbacks_.modified(gtk_text_buffer_get_modified(text) != FALSE);
+            if (in_history_.holding()) {
+                return; // end_history() settles the flag and tells of it
             }
+            const bool modified = gtk_text_buffer_get_modified(text) != FALSE;
+            if (reading_back_ && modified && !modified_before_save_) {
+                // Typed while the file is read back: the tab and a quit know at once.
+                modified_before_save_ = true;
+                callbacks_.modified(true);
+                return;
+            }
+            if (loading() || saving()) {
+                return; // end_save() passes the flag on
+            }
+            callbacks_.modified(modified);
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
-        if (!loading() && !clearing_ && !held_.hold_edited()) {
+        edited_while_writing_ = edited_while_writing_ || saver_ != nullptr || checking_;
+        ++edits_;
+        if (!loading() && !clearing_ && !held_.hold_edited() && !in_history_.hold_edited()) {
             callbacks_.edited();
         }
     });
     cursor_moved_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         buffer_, "notify::cursor-position", [this](GObject*, GParamSpec*) {
-            if (!loading() && !held_.hold_cursor()) {
+            if (!loading() && !held_.hold_cursor() && !in_history_.hold_cursor()) {
                 callbacks_.cursor();
             }
         });
@@ -98,35 +120,64 @@ EditorPage::EditorPage(Callbacks callbacks)
                 callbacks_.cursor();
             }
         });
-    // While a Replace All job runs (the page is locked) the view's own Ctrl+Z, Ctrl+Y and
-    // Ctrl+Shift+Z must do nothing: the window's Undo and Redo actions are greyed out then, so
-    // the keys fall through to the view's built-in bindings, which undid the job's edits while it
-    // was still replacing (Adam's hands-on test, 2026-11-17). The controller belongs to the view;
-    // it runs in the capture phase, before the view's own bindings.
+    undoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "undo",
+                                                   [this](GtkTextBuffer*) { begin_history(); });
+    undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo", [this](GtkTextBuffer*) {
+        undone_since_written_ = true;
+        look_behind_merge();
+        end_history();
+    });
+    redoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "redo",
+                                                   [this](GtkTextBuffer*) { begin_history(); });
+    redone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "redo",
+                                                        [this](GtkTextBuffer*) { end_history(); });
+    // While the page writes its file, or a Replace All job runs (the page is locked), the view's
+    // own Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z must do nothing: the window's Undo and Redo actions are
+    // greyed out then, so the keys fall through to the view's built-in bindings, which undid the
+    // job's edits while it was still replacing (Adam's hands-on test, 2026-11-17). The controller
+    // belongs to the view; it runs in the capture phase, before the view's own bindings.
     GtkEventController* lock_keys = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(lock_keys, GTK_PHASE_CAPTURE);
     lock_keys_ = gtkx::connect<gboolean(GtkEventControllerKey*, guint, guint, GdkModifierType)>(
         lock_keys, "key-pressed",
         [this](GtkEventControllerKey*, guint keyval, guint, GdkModifierType state) -> gboolean {
-            return (held_.holding() && is_undo_or_redo_key(keyval, state)) ? TRUE : FALSE;
+            return ((held_.holding() || saver_ != nullptr || checking_) &&
+                    is_undo_or_redo_key(keyval, state))
+                       ? TRUE
+                       : FALSE;
         });
     gtk_widget_add_controller(view, lock_keys);
     // The default look (editor_page_look.cpp), until the tabs give this page the wanted one.
     apply_look(EditorLook{});
 }
 
+// A button of the banner that was pressed has the keyboard, which would go to the tab with it.
+void EditorPage::leave_banner() {
+    GtkRoot* root = gtk_widget_get_root(banner_->widget());                  // borrowed
+    GtkWidget* focus = root != nullptr ? gtk_root_get_focus(root) : nullptr; // borrowed
+    if (focus != nullptr && gtk_widget_is_ancestor(focus, banner_->widget()) != FALSE) {
+        gtk_widget_grab_focus(GTK_WIDGET(view_));
+    }
+}
+
 void EditorPage::show_banner(BannerOffer offer) {
+    if (offer.text != banner_->text()) {
+        leave_banner(); // another banner in its place, with other buttons
+    }
     banner_primary_ = std::move(offer.on_primary);
     banner_secondary_ = std::move(offer.on_secondary);
     banner_third_ = std::move(offer.on_third);
-    banner_->show(offer.text, offer.primary, offer.secondary, offer.third);
+    banner_merge_ = std::move(offer.on_merge);
+    banner_->show(offer.text, offer.primary, offer.secondary, offer.third, offer.merge);
 }
 
 void EditorPage::hide_banner() {
+    leave_banner();
     banner_->hide();
     banner_primary_ = nullptr;
     banner_secondary_ = nullptr;
     banner_third_ = nullptr;
+    banner_merge_ = nullptr;
 }
 
 bool EditorPage::banner_visible() const {
@@ -150,6 +201,8 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
 void EditorPage::load(const std::string& path, TextEncoding encoding, const ScanResult& scan) {
     begin_load(path);
     loading_baseline_ = Baseline{path, file_stamp(scan)};
+    loading_format_ = scan.format;
+    loading_format_.encoding = encoding;
     loader_ = std::make_unique<DocumentLoader>(buffer_, file_.get(), scan.bytes, encoding,
                                                loader_callbacks());
 }
@@ -163,6 +216,11 @@ void EditorPage::begin_load(const std::string& path) {
     auto location = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
     gtk_source_file_set_location(file_.get(), location.get());
     baseline_.reset();
+    forget_read_back();
+    in_no_file_ = false;
+    file_text_.reset();
+    set_merge_base(FileText{});
+    before_merge_.reset();
     loading_baseline_.reset();
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
     gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
@@ -193,53 +251,11 @@ void EditorPage::finish_load(const std::string& path, bool read_only) {
     gtk_text_buffer_set_modified(text, FALSE);
 }
 
-// A page with a baseline checks the file itself, because the saver is always told to ignore
-// GtkSourceView's own check: the file's time and size are read off the main loop and compared
-// with the baseline, and the save ends with ChangedOnDisk and nothing written when they differ.
-// A file that is gone is not a change (the save writes it again), and an unreadable file state
-// is not a change either (the save then fails or succeeds on its own terms).
-void EditorPage::save(const std::string& path, const TextFormat& format, bool overwrite_changes) {
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
-    if (syncing_ || !needs_baseline_check(baseline_, path, overwrite_changes)) {
-        begin_save(path, format);
-        return;
-    }
-    checking_ = true;
-    inspect_file(path, false,
-                 [this, ticket = guard_.ticket(), path, format](const FileInspection& inspection) {
-                     if (gtkx::AsyncGuard<EditorPage>::take(ticket) == nullptr) {
-                         return;
-                     }
-                     checking_ = false;
-                     if (baseline_ && inspection.readable &&
-                         changed_since_baseline(*baseline_, inspection.disk)) {
-                         end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
-                         return;
-                     }
-                     begin_save(path, format);
-                 });
-}
-
-// An untitled page gets its source file here; the saver gives it the location after the save.
-void EditorPage::begin_save(const std::string& path, const TextFormat& format) {
-    saved_format_ = format;
-    if (!file_) {
-        file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
-    }
-    auto target = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
-    // GtkSourceView's own changed-on-disk check is never used: the page checks the baseline.
-    saver_ = std::make_unique<DocumentSaver>(
-        buffer_, file_.get(), target.get(), format, true,
-        DocumentSaver::Callbacks{[this](int percent) { callbacks_.save_progress(percent); },
-                                 [this](DocumentSaver::Outcome outcome, const std::string& error) {
-                                     on_saved(outcome, error);
-                                 }});
-}
-
 // The language from the file's name, as the diff panes guess it (amendment A16); null (no match)
 // means plain text.
 void EditorPage::guess_language(const std::string& path) {
     gtk_source_buffer_set_language(buffer_, guess_source_language(path));
+    look_at_indent();
 }
 
 bool EditorPage::starts_with_bom() const {
@@ -267,6 +283,8 @@ void EditorPage::set_bom(bool bom) {
 }
 
 void EditorPage::mark_modified() {
+    file_text_.reset(); // the text may be the file's, but the next save has something to write
+    other_format_ = true;
     gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
     if (!loading()) {
         callbacks_.edited();
@@ -285,6 +303,7 @@ void EditorPage::restore_text(const std::string& text) {
     GtkTextIter start;
     gtk_text_buffer_get_start_iter(buffer, &start);
     gtk_text_buffer_place_cursor(buffer, &start);
+    file_text_.reset();
     gtk_text_buffer_set_modified(buffer, TRUE);
 }
 
@@ -293,6 +312,8 @@ void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us
     stamp.mtime_us = mtime_us;
     stamp.time_only = true;
     baseline_ = Baseline{path, stamp};
+    set_merge_base(FileText{}); // the text the document was made from is not known
+    before_merge_.reset();
 }
 
 // The lock reuses the view's own editable flag, as save() does. The job edits the buffer through
@@ -314,6 +335,7 @@ void EditorPage::set_locked(bool locked) {
     }
     const HeldEvents::Pending pending = held_.release();
     gtk_text_view_set_editable(text_view, editable_before_lock_ ? TRUE : FALSE);
+    allow_history();
     if (pending.edited && !loading()) {
         callbacks_.edited();
     }
@@ -324,6 +346,11 @@ void EditorPage::set_locked(bool locked) {
 
 void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
     if (baseline_) {
+        if (stamp.hash != baseline_->stamp.hash) {
+            read_back_ = ReadBack::None; // it was about other bytes
+            file_text_.reset();          // and so was the text
+            merge_base_ = FileText{};
+        }
         baseline_->stamp = stamp;
     }
 }
@@ -339,6 +366,7 @@ EditorPage::ViewPosition EditorPage::view_position() const {
     GtkAdjustment* adjustment =
         gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scrolled_.get())); // borrowed
     position.scroll = gtk_adjustment_get_value(adjustment);
+    position.centred = typewriter_->holds();
     return position;
 }
 
@@ -359,6 +387,10 @@ void EditorPage::restore_view_position(const ViewPosition& position) {
     const int longest = gtk_text_iter_get_line_offset(&end);
     gtk_text_iter_set_line_offset(&iter, std::clamp(position.line_offset, 0, longest));
     gtk_text_buffer_place_cursor(text, &iter);
+    if (position.centred && typewriter_->holds()) {
+        return; // the line stands in the middle again, even when the lines above have changed
+    }
+    typewriter_->let_go(); // the person had scrolled away from the cursor
     pending_scroll_ = position.scroll;
     apply_scroll(position.scroll);
     g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, &EditorPage::on_restore_scroll, guard_.ticket(),
@@ -396,6 +428,7 @@ CursorStatus EditorPage::status() const {
     status.column = static_cast<int>(gtk_source_view_get_visual_column(view_, &iter)) + 1;
     status.overwrite = gtk_text_view_get_overwrite(GTK_TEXT_VIEW(view_)) != FALSE;
     status.tab_width = gtk_source_view_get_tab_width(view_);
+    status.tabs = gtk_source_view_get_insert_spaces_instead_of_tabs(view_) == FALSE;
     GtkSourceLanguage* language = gtk_source_buffer_get_language(buffer_); // borrowed
     if (language != nullptr) {
         status.language = gtkx::from_utf8(gtk_source_language_get_name(language));
@@ -417,41 +450,6 @@ std::uint64_t EditorPage::char_count() const {
     return count > 0 ? static_cast<std::uint64_t>(count) : 0;
 }
 
-// The location is borrowed. The text is copied for the worker, which reads the file back while
-// the page stays usable; the scope drops the answer when the page goes.
-void EditorPage::sync_baseline(std::function<void(std::optional<std::int64_t>)> callback) {
-    GFile* location = file_ ? gtk_source_file_get_location(file_.get()) : nullptr; // borrowed
-    char* raw = location != nullptr ? g_file_get_path(location) : nullptr;
-    if (raw == nullptr) {
-        baseline_.reset();
-        callback(std::nullopt);
-        return;
-    }
-    std::string path(raw);
-    g_free(raw);
-    syncing_ = true;
-    checks_.run<SavedCheck>(
-        [path, saved = text(), format = saved_format_](const CancelCheck& /*cancelled*/) {
-            return check_saved_file(path, saved, format);
-        },
-        [this, path, callback = std::move(callback)](SavedCheck check) {
-            syncing_ = false;
-            if (!check.readable) {
-                baseline_.reset();
-                callback(std::nullopt);
-                return;
-            }
-            if (!check.same) {
-                baseline_ = Baseline{path, FileStamp{}};
-                callback(std::nullopt);
-                return;
-            }
-            baseline_ = Baseline{path, check.stamp};
-            callback(check.stamp.mtime_us);
-        },
-        BackgroundPriority::Normal);
-}
-
 // Runs from the loader's own callback, which allows destroying the loader here. A load of checked
 // bytes that ended well brings its baseline. The page's callback runs last, because it may destroy
 // the page.
@@ -461,27 +459,20 @@ void EditorPage::on_loaded(DocumentLoader::Outcome outcome, const std::string& e
     loader_.reset();
     if (outcome != DocumentLoader::Outcome::Failed && loading_baseline_) {
         baseline_ = std::move(loading_baseline_);
+        // The bytes of a UTF-8 file are the bytes of its text, and their hash is known already.
+        const bool as_bytes = outcome == DocumentLoader::Outcome::Loaded &&
+                              loading_format_.encoding == TextEncoding::Utf8;
+        file_text_ = as_bytes ? TextMark{gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_)),
+                                         baseline_->stamp.hash.value_or(0)}
+                              : text_mark();
+        // A text of more characters has more bytes still, and set_merge_base() would drop it.
+        if (outcome == DocumentLoader::Outcome::Loaded && char_count() <= kDiffMaxBytes) {
+            set_merge_base(FileText{std::make_shared<const std::string>(text()), loading_format_});
+        }
     }
     loading_baseline_.reset();
     std::function<void(DocumentLoader::Outcome, const std::string&)> loaded = callbacks_.loaded;
     loaded(outcome, error);
-}
-
-// Runs from the saver's own callback, which allows destroying the saver here.
-void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& error) {
-    saver_.reset();
-    if (outcome == DocumentSaver::Outcome::Saved) {
-        baseline_.reset();
-    }
-    end_save(outcome, error);
-}
-
-// Saving is never started for a read-only page, so the page is editable again afterwards. The
-// page's callback runs last, because it may destroy the page.
-void EditorPage::end_save(DocumentSaver::Outcome outcome, const std::string& error) {
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), TRUE);
-    std::function<void(DocumentSaver::Outcome, const std::string&)> saved = callbacks_.saved;
-    saved(outcome, error);
 }
 
 } // namespace vermilion::ui

@@ -20,21 +20,24 @@ namespace {
 namespace fs = std::filesystem;
 using open_test::OpenTestDir;
 using vermilion::Answer;
-using vermilion::classify_path;
 using vermilion::look_at_path;
 using vermilion::PathKind;
 using Size = std::optional<std::uint64_t>;
 
+PathKind kind_at(const std::string& path) {
+    return vermilion::look_at_path(path).kind;
+}
+
 TEST_F(OpenTestDir, AMissingNameIsMissing) {
-    EXPECT_EQ(classify_path(path_of("nothing.txt")), PathKind::Missing);
+    EXPECT_EQ(kind_at(path_of("nothing.txt")), PathKind::Missing);
 }
 
 TEST_F(OpenTestDir, AFileIsAFile) {
-    EXPECT_EQ(classify_path(make_file("a.txt")), PathKind::File);
+    EXPECT_EQ(kind_at(make_file("a.txt")), PathKind::File);
 }
 
 TEST_F(OpenTestDir, AFolderIsADirectory) {
-    EXPECT_EQ(classify_path(make_dir("sub")), PathKind::Directory);
+    EXPECT_EQ(kind_at(make_dir("sub")), PathKind::Directory);
 }
 
 TEST_F(OpenTestDir, ALinkIsJudgedByItsTarget) {
@@ -44,25 +47,25 @@ TEST_F(OpenTestDir, ALinkIsJudgedByItsTarget) {
     fs::create_symlink(file, root_ / "link_to_file", ec);
     fs::create_symlink(dir, root_ / "link_to_dir", ec);
     fs::create_symlink(path_of("gone.txt"), root_ / "dangling", ec);
-    EXPECT_EQ(classify_path(path_of("link_to_file")), PathKind::File);
-    EXPECT_EQ(classify_path(path_of("link_to_dir")), PathKind::Directory);
-    EXPECT_EQ(classify_path(path_of("dangling")), PathKind::Missing);
+    EXPECT_EQ(kind_at(path_of("link_to_file")), PathKind::File);
+    EXPECT_EQ(kind_at(path_of("link_to_dir")), PathKind::Directory);
+    EXPECT_EQ(kind_at(path_of("dangling")), PathKind::Missing);
 }
 
 TEST_F(OpenTestDir, ALinkLoopIsLeftToTheOpenToReport) {
     std::error_code ec;
     fs::create_symlink("loop", root_ / "loop", ec);
-    EXPECT_EQ(classify_path(path_of("loop")), PathKind::File);
+    EXPECT_EQ(kind_at(path_of("loop")), PathKind::File);
 }
 
 TEST_F(OpenTestDir, ANameBelowAFileIsMissing) {
     std::string file = make_file("a.txt");
-    EXPECT_EQ(classify_path(file + "/inner.txt"), PathKind::Missing);
+    EXPECT_EQ(kind_at(file + "/inner.txt"), PathKind::Missing);
 }
 
 TEST_F(OpenTestDir, APipeIsAnotherKindOfEntry) {
     ASSERT_EQ(::mkfifo(path_of("pipe").c_str(), 0600), 0);
-    EXPECT_EQ(classify_path(path_of("pipe")), PathKind::Other);
+    EXPECT_EQ(kind_at(path_of("pipe")), PathKind::Other);
 }
 
 TEST_F(OpenTestDir, ALookGivesTheSizeOfAFile) {

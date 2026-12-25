@@ -8,18 +8,21 @@
 #include <cstdint>
 #include <string>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 namespace {
 
 std::string with_commas_text(std::uint64_t n) {
     const std::string digits = std::to_string(n);
+    // Translators: the mark between the thousands of a number: 1,234,567.
+    const std::string mark = tr_in("thousands separator", ",");
     std::string result;
-    result.reserve(digits.size() + digits.size() / 3);
     const int total = static_cast<int>(digits.size());
     for (int i = 0; i < total; ++i) {
         if (i != 0 && (total - i) % 3 == 0) {
-            result.push_back(',');
+            result += mark;
         }
         result.push_back(digits[static_cast<std::size_t>(i)]);
     }

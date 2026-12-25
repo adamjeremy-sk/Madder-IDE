@@ -131,6 +131,32 @@ TEST(CollectLastTabs, ATabClosedSinceIsLeftOut) {
     EXPECT_EQ(tabs.active, 1u);
 }
 
+// A file on a slow share that comes while a quit asks its questions.
+TEST(OrderAtQuit, ATabThatOpenedSinceStandsAfterItsNeighbour) {
+    using Ids = std::vector<DocumentId>;
+    EXPECT_EQ(vermilion::order_at_quit({1, 2}, {1, 3, 2}), (Ids{1, 3, 2}));
+    EXPECT_EQ(vermilion::order_at_quit({1, 2}, {3, 1, 2, 4, 5}), (Ids{3, 1, 2, 4, 5}));
+    EXPECT_EQ(vermilion::order_at_quit({1, 2, 6}, {1, 3, 6}), (Ids{1, 3, 2, 6})) << "2 is closed";
+    EXPECT_EQ(vermilion::order_at_quit({}, {4}), (Ids{4}));
+    EXPECT_EQ(vermilion::order_at_quit({1, 2}, {}), (Ids{1, 2}));
+}
+
+TEST(MakeActive, ThePathThatIsThere) {
+    LastTabs tabs = tabs_of({"/a", "/b", "/c"}, 0);
+    vermilion::make_active(tabs, "/c");
+    EXPECT_EQ(tabs.active, 2u);
+    vermilion::make_active(tabs, "/other");
+    EXPECT_EQ(tabs.active, 2u);
+}
+
+// A quit before the tabs were reopened keeps them.
+TEST(AfterStoredTabs, TheStoredOnesStayWithTheirActiveTab) {
+    const LastTabs stored = tabs_of({"/a", "/b"}, 1);
+    EXPECT_TRUE(after_stored_tabs(stored, tabs_of({}, 0)) == stored);
+    EXPECT_TRUE(after_stored_tabs(stored, tabs_of({"/x", "/a"}, 0)) ==
+                tabs_of({"/a", "/b", "/x"}, 1));
+}
+
 TEST(CollectLastTabs, NoTabsGiveAnEmptyList) {
     DocumentList list;
     add(list, "/home/me/a.txt");

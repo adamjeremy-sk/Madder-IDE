@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "core/recovery_store.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -34,7 +35,7 @@ std::optional<std::string> uri_of(const std::string& path) {
 // the title can never break the header line.
 std::string header_title(const std::string& title) {
     if (title.empty()) {
-        return "Untitled";
+        return tr("Untitled");
     }
     std::string result = title;
     std::replace_if(

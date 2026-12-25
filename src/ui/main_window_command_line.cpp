@@ -25,16 +25,20 @@ void MainWindow::open_command_line(const std::vector<std::string>& paths,
         }
         return;
     }
-    // The files are checked one after the other; the opening and the checking show their own
+    // The files open one after the other; the opening and the checking show their own
     // lines, so what was refused waits until the queue is empty.
     if (!text.empty()) {
-        if (!pending_messages_.empty()) {
-            pending_messages_ += "; ";
-        }
-        pending_messages_ += text;
+        add_pending_message(text);
     }
     close_blank_on_open_ = true;
     opener_.open_paths(paths, remember);
+}
+
+void MainWindow::add_pending_message(const std::string& text) {
+    if (!pending_messages_.empty()) {
+        pending_messages_ += "; ";
+    }
+    pending_messages_ += text;
 }
 
 // The first file that opens replaces the blank document of the start, if it is still untouched.
@@ -45,16 +49,12 @@ void MainWindow::before_file_opens() {
     }
 }
 
-// When the reopened files of the last quit are open, the one that was active is selected.
+// The blank document goes on waiting for a file that is late.
 void MainWindow::on_open_queue_idle() {
-    close_blank_on_open_ = false;
-    if (reopen_active_) {
-        const DocumentRecord* record = list_.find_by_path(*reopen_active_); // borrowed
-        reopen_active_.reset();
-        if (record != nullptr) {
-            tabs_.select(record->id);
-        }
+    if (!opener_.waiting()) {
+        close_blank_on_open_ = false;
     }
+    end_reopen();
     messages_due_ = true;
     show_pending_messages();
 }

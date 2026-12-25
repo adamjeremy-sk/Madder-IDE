@@ -6,18 +6,20 @@
 
 #include <utility>
 
+#include "core/editor_program.h"
 #include "core/encrypted_messages.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 namespace {
 
 // Why `argument` cannot be compared, or an empty text when it can.
-std::string refusal(const ArgumentFile& argument, const KernelView& kernel) {
+std::string refusal(const ArgumentFile& argument, const std::optional<PathLook>& found) {
     if (!argument.path.has_value()) {
         return not_local_message(argument.name);
     }
-    const PathLook look = look_at_path_in(*argument.path, kernel);
+    const PathLook look = found.value_or(PathLook{});
     if (look.place) {
         return encrypted_file_message(argument.name, look.place->digits);
     }
@@ -48,17 +50,20 @@ SideSource file_side(const DiffFile& file) {
 } // namespace
 
 std::string diff_usage_message() {
-    return "--diff needs exactly two files: vermilion --diff FILE1 FILE2";
+    return fill(
+        tr("{option} needs exactly two files: {usage}"),
+        {{"option", "--diff"}, {"usage", program().command + " --diff " + tr("FILE1 FILE2")}});
 }
 
-DiffFiles make_diff_files(const std::vector<ArgumentFile>& files, const KernelView& kernel) {
+DiffFiles make_diff_files(const std::vector<ArgumentFile>& files,
+                          const std::vector<std::optional<PathLook>>& looks) {
     DiffFiles result;
     if (files.size() != 2) {
         result.messages.push_back(diff_usage_message());
         return result;
     }
-    for (const ArgumentFile& file : files) {
-        std::string message = refusal(file, kernel);
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        std::string message = refusal(files[i], i < looks.size() ? looks[i] : std::nullopt);
         if (!message.empty()) {
             result.messages.push_back(std::move(message));
         }
@@ -78,7 +83,7 @@ std::string quoted_file_name(std::string_view name) {
 }
 
 std::string file_place(std::string_view name) {
-    return "in " + quoted_file_name(name);
+    return fill(tr("in {file}"), {{"file", quoted_file_name(name)}});
 }
 
 DiffRequest files_request(const DiffFiles& files, std::uint64_t long_line_limit) {

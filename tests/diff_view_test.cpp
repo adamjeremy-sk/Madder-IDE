@@ -147,9 +147,10 @@ TEST_F(DiffViewTest, ANewViewHoldsTwoEmptyColumnsUnderTheirTitlesThenTheStatusLi
     EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.left())), 0);
     EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.right())), 0);
     const std::vector<GtkWidget*> parts = children_of(view.widget());
-    ASSERT_EQ(parts.size(), 2U);
-    GtkWidget* row = parts[0];
-    GtkWidget* status = parts[1];
+    ASSERT_EQ(parts.size(), 3U);
+    EXPECT_FALSE(gtk_widget_get_visible(parts[0])); // the note, above the titles
+    GtkWidget* row = parts[1];
+    GtkWidget* status = parts[2];
     ASSERT_TRUE(GTK_IS_BOX(row));
     EXPECT_TRUE(gtk_box_get_homogeneous(GTK_BOX(row)));
     const std::vector<GtkWidget*> columns = children_of(row);
@@ -203,7 +204,7 @@ TEST_F(DiffViewTest, ADifferentReportFillsBothPanesAndTheStatusLine) {
     view.show(report, [&done] { done = true; });
     // The status line at once, the texts later.
     EXPECT_EQ(view.message(), report.message);
-    EXPECT_EQ(view.message(), "Change 1 of 2: lines 9 to 10 in the editor, line 9 in the editor");
+    EXPECT_EQ(view.message(), "Change 1 of 2: lines 14 to 15 in the editor, line 14 in the editor");
     EXPECT_EQ(view.formats(), report.formats);
     EXPECT_EQ(view.formats(), "UTF-8, LF on both sides");
     EXPECT_TRUE(view.formats_shown());

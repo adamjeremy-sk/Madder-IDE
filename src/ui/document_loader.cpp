@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "core/invalid_text.h"
+#include "core/translate.h"
 #include "ui/gtkx/bytes.h"
 
 namespace vermilion::ui {
@@ -88,7 +89,7 @@ void DocumentLoader::on_loaded(GObject* source, GAsyncResult* result, gpointer t
         bool fallback = error && error->domain == GTK_SOURCE_FILE_LOADER_ERROR &&
                         error->code == GTK_SOURCE_FILE_LOADER_ERROR_CONVERSION_FALLBACK;
         outcome = fallback ? Outcome::LoadedWithInvalidBytes : Outcome::Failed;
-        message = error ? error->message : "Unknown error";
+        message = error ? error->message : tr("unknown error");
     }
     self->ticker_.stop();
     if (self->location_.get() != nullptr) {

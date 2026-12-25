@@ -16,6 +16,7 @@
 #include <system_error>
 #include <vector>
 
+#include "look_at_all.h"
 #include "open_test_dir.h"
 
 namespace {
@@ -41,6 +42,11 @@ ArgumentFile arg(const std::string& name, const std::string& path) {
     return ArgumentFile{name, path};
 }
 
+// Both arguments have been looked at.
+DiffFiles files_of(const std::vector<ArgumentFile>& arguments) {
+    return make_diff_files(arguments, look_at_all(arguments));
+}
+
 DiffReport run(const DiffRequest& request) {
     return compare_sides(read_sides(request, {}), {});
 }
@@ -57,7 +63,7 @@ protected:
 
     // make_diff_files() of `left` and `right`, both accepted.
     DiffFiles accepted(const std::string& left, const std::string& right) const {
-        DiffFiles files = make_diff_files({arg(left, path_of(left)), arg(right, path_of(right))});
+        DiffFiles files = files_of({arg(left, path_of(left)), arg(right, path_of(right))});
         EXPECT_TRUE(files.messages.empty());
         return files;
     }
@@ -78,7 +84,7 @@ TEST(DiffArguments, AFileIsNamedInQuotes) {
 
 TEST(DiffArguments, ANameThatIsNotALocalFileIsRefused) {
     const ArgumentFile remote{"sftp://host/a.txt", std::nullopt};
-    const DiffFiles files = make_diff_files({remote, arg("b.txt", "/nowhere/b.txt")});
+    const DiffFiles files = files_of({remote, arg("b.txt", "/nowhere/b.txt")});
     EXPECT_EQ(files.messages,
               (Strings{"Cannot open sftp://host/a.txt: only files on this computer can be opened.",
                        "b.txt does not exist"}));
@@ -89,7 +95,7 @@ TEST(DiffArguments, ANameThatIsNotALocalFileIsRefused) {
 TEST_F(DiffArgumentsFiles, TwoFilesAreAcceptedInTheirOrder) {
     const std::string b = make_file("b.txt");
     const std::string a = make_file("a.txt");
-    const DiffFiles files = make_diff_files({arg("b.txt", b), arg("dir/../a.txt", a)});
+    const DiffFiles files = files_of({arg("b.txt", b), arg("dir/../a.txt", a)});
     EXPECT_TRUE(files.messages.empty());
     EXPECT_EQ(files.left.name, "b.txt");
     EXPECT_EQ(files.left.path, b);
@@ -101,7 +107,7 @@ TEST_F(DiffArgumentsFiles, AFileNamedLikeTheOptionIsAFile) {
     // `vermilion --diff -- --diff b.txt`: the option has been left out before (LB-5).
     const std::string named = make_file("--diff");
     const std::string b = make_file("b.txt");
-    const DiffFiles files = make_diff_files({arg("--diff", named), arg("b.txt", b)});
+    const DiffFiles files = files_of({arg("--diff", named), arg("b.txt", b)});
     EXPECT_TRUE(files.messages.empty());
     EXPECT_EQ(files.left.name, "--diff");
     EXPECT_EQ(files.left.path, named);
@@ -116,7 +122,7 @@ TEST_F(DiffArgumentsFiles, AnythingButTwoFilesIsTheUsageAlone) {
          {std::vector<ArgumentFile>{}, std::vector<ArgumentFile>{arg("a.txt", a)},
           std::vector<ArgumentFile>{arg("gone.txt", gone)},
           std::vector<ArgumentFile>{arg("a.txt", a), arg("a.txt", a), arg("a.txt", a)}}) {
-        const DiffFiles files = make_diff_files(arguments);
+        const DiffFiles files = files_of(arguments);
         EXPECT_EQ(files.messages, (Strings{diff_usage_message()}));
         EXPECT_TRUE(files.left.name.empty());
         EXPECT_TRUE(files.left.path.empty());
@@ -127,8 +133,7 @@ TEST_F(DiffArgumentsFiles, AnythingButTwoFilesIsTheUsageAlone) {
 
 TEST_F(DiffArgumentsFiles, EachRefusalIsGivenInArgumentOrder) {
     const std::string folder = make_dir("folder");
-    const DiffFiles files =
-        make_diff_files({arg("gone.txt", path_of("gone.txt")), arg("folder", folder)});
+    const DiffFiles files = files_of({arg("gone.txt", path_of("gone.txt")), arg("folder", folder)});
     EXPECT_EQ(files.messages,
               (Strings{"gone.txt does not exist", "folder is a directory, not a file"}));
     EXPECT_TRUE(files.left.path.empty());
@@ -138,13 +143,12 @@ TEST_F(DiffArgumentsFiles, EachRefusalIsGivenInArgumentOrder) {
 TEST_F(DiffArgumentsFiles, OneRefusalIsEnoughToCompareNothing) {
     const std::string a = make_file("a.txt");
     ASSERT_EQ(::mkfifo(path_of("pipe").c_str(), 0600), 0);
-    const DiffFiles files = make_diff_files({arg("a.txt", a), arg("pipe", path_of("pipe"))});
+    const DiffFiles files = files_of({arg("a.txt", a), arg("pipe", path_of("pipe"))});
     EXPECT_EQ(files.messages, (Strings{"pipe is not a regular file"}));
     EXPECT_TRUE(files.left.name.empty());
     EXPECT_TRUE(files.left.path.empty());
     EXPECT_TRUE(files.right.path.empty());
-    const DiffFiles first =
-        make_diff_files({arg("gone.txt", path_of("gone.txt")), arg("a.txt", a)});
+    const DiffFiles first = files_of({arg("gone.txt", path_of("gone.txt")), arg("a.txt", a)});
     EXPECT_EQ(first.messages, (Strings{"gone.txt does not exist"}));
     EXPECT_TRUE(first.right.name.empty());
     EXPECT_TRUE(first.right.path.empty());
@@ -152,7 +156,7 @@ TEST_F(DiffArgumentsFiles, OneRefusalIsEnoughToCompareNothing) {
 
 TEST_F(DiffArgumentsFiles, TheSameFileTwiceIsAccepted) {
     const std::string a = make_file("a.txt");
-    const DiffFiles files = make_diff_files({arg("a.txt", a), arg("./a.txt", a)});
+    const DiffFiles files = files_of({arg("a.txt", a), arg("./a.txt", a)});
     EXPECT_TRUE(files.messages.empty());
     EXPECT_EQ(files.left.name, "a.txt");
     EXPECT_EQ(files.right.name, "./a.txt");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The colour mode: its text form and the decision between light and dark.
+// The colour mode: its text form, its theme and the decision between light and dark.
 
 #include "core/colour_mode.h"
 
@@ -47,6 +47,10 @@ bool ends_in_dark(const std::string& theme_name) {
 
 } // namespace
 
+bool is_dark(Theme theme) {
+    return theme == Theme::ClassicDark || theme == Theme::StandardDark;
+}
+
 const char* colour_mode_id(ColourMode mode) {
     switch (mode) {
     case ColourMode::Light:
@@ -55,6 +59,12 @@ const char* colour_mode_id(ColourMode mode) {
         return "dark";
     case ColourMode::System:
         return "system";
+    case ColourMode::StandardLight:
+        return "standard_light";
+    case ColourMode::StandardDark:
+        return "standard_dark";
+    case ColourMode::ClassicSystem:
+        return "classic_system";
     }
     return "system";
 }
@@ -66,6 +76,15 @@ ColourMode parse_colour_mode(std::string_view text) {
     }
     if (lower == "dark") {
         return ColourMode::Dark;
+    }
+    if (lower == "standard_light") {
+        return ColourMode::StandardLight;
+    }
+    if (lower == "standard_dark") {
+        return ColourMode::StandardDark;
+    }
+    if (lower == "classic_system") {
+        return ColourMode::ClassicSystem;
     }
     return ColourMode::System;
 }
@@ -80,13 +99,31 @@ std::optional<bool> portal_dark_from_color_scheme(std::uint32_t value) {
     return std::nullopt;
 }
 
+Theme resolve_theme(ColourMode mode, const SystemHints& hints) {
+    const bool dark = resolve_dark(mode, hints);
+    switch (mode) {
+    case ColourMode::Light:
+    case ColourMode::Dark:
+    case ColourMode::ClassicSystem:
+        return dark ? Theme::ClassicDark : Theme::ClassicLight;
+    case ColourMode::System:
+    case ColourMode::StandardLight:
+    case ColourMode::StandardDark:
+        break;
+    }
+    return dark ? Theme::StandardDark : Theme::StandardLight;
+}
+
 bool resolve_dark(ColourMode mode, const SystemHints& hints) {
     switch (mode) {
     case ColourMode::Light:
+    case ColourMode::StandardLight:
         return false;
     case ColourMode::Dark:
+    case ColourMode::StandardDark:
         return true;
     case ColourMode::System:
+    case ColourMode::ClassicSystem:
         break;
     }
     if (hints.portal_dark.has_value()) {

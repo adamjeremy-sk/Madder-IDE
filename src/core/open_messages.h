@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "core/document_list.h"
 #include "core/text_scan.h"
@@ -16,9 +17,6 @@ struct OpenQuestion {
     std::string message;
     std::string detail;
 };
-
-// The title in curly double quotes: \u201ctitle\u201d.
-std::string quoted(const std::string& title);
 
 // The question before opening a file that open_warning() flags; both texts empty for None.
 // Binary: "\u201cT\u201d looks like a binary file." / "It contains NUL characters. If you open it
@@ -36,6 +34,12 @@ OpenQuestion large_file_question(const std::string& title, std::uint64_t size);
 
 // "Checking \u201cT\u201d\u2026 P%" while the file is read before opening.
 std::string checking_message(const std::string& title, int percent);
+
+// The line for files whose disk or network share has been silent for 5 seconds (LB-31), named by
+// their last part: "Waiting for \u201cT\u201d: its disk or network share does not answer yet." or,
+// for more than one, "Waiting for \u201cT\u201d and N more: their disk or network share does not
+// answer yet." Empty for no path.
+std::string waiting_message(const std::vector<std::string>& paths);
 
 // "Loading \u201cT\u201d\u2026 P%" while the editor loads it.
 std::string loading_message(const std::string& title, int percent);

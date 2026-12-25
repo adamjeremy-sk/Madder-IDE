@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "core/document_list.h"
 #include "core/last_tabs.h"
 #include "core/open_arguments.h"
 #include "open_test_dir.h"
@@ -22,7 +23,6 @@
 namespace {
 
 using open_test::OpenTestDir;
-using vermilion::classify_path;
 using vermilion::kReopenLimit;
 using vermilion::LastTabs;
 using vermilion::PathKind;
@@ -41,10 +41,12 @@ LastTabs tabs_of(const Strings& paths, std::size_t active) {
 
 // Plans with a made-up file system: a path not in `kinds` is a regular file.
 ReopenPlan plan(const LastTabs& tabs, const Kinds& kinds = {}) {
-    return plan_reopen(tabs, [&kinds](const std::string& path) {
-        auto found = kinds.find(path);
-        return found == kinds.end() ? PathKind::File : found->second;
-    });
+    ReopenPlan plan = plan_reopen(tabs);
+    for (const std::string& path : Strings(plan.paths)) {
+        const auto found = kinds.find(path);
+        not_reopened(plan, path, found == kinds.end() ? PathKind::File : found->second);
+    }
+    return plan;
 }
 
 TEST(PlanReopen, EveryRegularFileOpensInOrder) {
@@ -120,12 +122,11 @@ Strings numbered(std::size_t count) {
     return paths;
 }
 
-// Plans with every path a regular file, keeping each path classified in `looked_at`.
+// The plan before anything was looked at, with the paths that will be.
 ReopenPlan plan_looking(const LastTabs& tabs, Strings& looked_at) {
-    return plan_reopen(tabs, [&looked_at](const std::string& path) {
-        looked_at.push_back(path);
-        return PathKind::File;
-    });
+    const ReopenPlan plan = plan_reopen(tabs);
+    looked_at = plan.paths;
+    return plan;
 }
 
 TEST(PlanReopen, OnlyTheFirstFiftyTabsAreLookedAtAndTheRestCounted) {
@@ -206,20 +207,111 @@ TEST(ReopenMessage, OpenedFilesAreNotNamed) {
     EXPECT_EQ(reopen_message(result), std::string("Not reopened: /d/gone.txt does not exist"));
 }
 
-// A real folder, for classify_path.
+// The opener's answers for real files.
 class ReopenPlanDir : public OpenTestDir {};
 
-TEST_F(ReopenPlanDir, TheProgramsClassifySortsRealFiles) {
+TEST_F(ReopenPlanDir, TheOpenersLooksSortRealFiles) {
     const std::string kept = make_file("kept.txt");
     const std::string folder = make_dir("old");
     const std::string gone = path_of("gone.txt");
-    const ReopenPlan result = plan_reopen(tabs_of({gone, kept, folder}, 0), classify_path);
+    ReopenPlan result = plan_reopen(tabs_of({gone, kept, folder}, 0));
+    EXPECT_EQ(result.active, std::optional<std::string>(gone));
+    for (const std::string& path : {gone, kept, folder}) {
+        not_reopened(result, path, vermilion::look_at_path(path).kind);
+    }
     EXPECT_EQ(result.paths, (Strings{kept}));
     EXPECT_EQ(result.messages,
               (Strings{gone + " does not exist", folder + " is a directory, not a file"}));
     EXPECT_EQ(result.active, std::optional<std::string>(kept));
     EXPECT_EQ(reopen_message(result), "Not reopened: " + gone + " does not exist; " + folder +
                                           " is a directory, not a file");
+}
+
+// Which tab a start selects, with the files that come and the ones that are still waited for.
+class TabToSelectTest : public ::testing::Test {
+protected:
+    vermilion::DocumentId open(const std::string& path) {
+        const std::optional<vermilion::DocumentId> front = list_.active();
+        const vermilion::DocumentId id = list_.add_file(path, path, {}, false);
+        if (front) {
+            list_.set_active(*front); // it opened behind
+        }
+        return id;
+    }
+
+    // As the window does: the chosen tab is in front afterwards.
+    std::optional<vermilion::DocumentId> ask(const Strings& waiting) {
+        const std::optional<vermilion::DocumentId> chosen = tab_to_select(plan_, list_, waiting);
+        if (chosen) {
+            list_.set_active(*chosen);
+        }
+        return chosen;
+    }
+
+    using Id = std::optional<vermilion::DocumentId>;
+    using Path = std::optional<std::string>;
+    vermilion::DocumentList list_;
+    ReopenPlan plan_ = plan_reopen(tabs_of({"/one", "/slow", "/two"}, 1));
+};
+
+TEST_F(TabToSelectTest, TheActiveTabOnce) {
+    open("/one");
+    const Id slow = open("/slow");
+    open("/two");
+    EXPECT_EQ(ask({}), slow);
+    EXPECT_EQ(ask({}), std::nullopt);
+}
+
+TEST_F(TabToSelectTest, ALateActiveTabComesToTheFront) {
+    const Id one = open("/one");
+    open("/two");
+    EXPECT_EQ(ask({"/slow"}), one);
+    EXPECT_EQ(active_not_come(plan_, list_), Path("/slow"));
+    EXPECT_EQ(ask({"/slow"}), std::nullopt);
+    const Id slow = open("/slow");
+    EXPECT_EQ(ask({}), slow);
+    EXPECT_EQ(active_not_come(plan_, list_), std::nullopt);
+}
+
+TEST_F(TabToSelectTest, ThePersonWhoTypedOrChangedTheTabKeepsIt) {
+    const Id one = open("/one");
+    const Id two = open("/two");
+    ReopenPlan other = plan_;
+    EXPECT_EQ(ask({"/slow"}), one);
+    list_.set_modified(*one, true);
+    EXPECT_EQ(active_not_come(plan_, list_), std::nullopt);
+    open("/slow");
+    EXPECT_EQ(ask({}), std::nullopt);
+    list_.set_modified(*one, false);
+    EXPECT_EQ(ask({}), std::nullopt) << "given up for good";
+    other.stand_in = one;
+    list_.set_active(*two);
+    EXPECT_EQ(active_not_come(other, list_), std::nullopt);
+    EXPECT_EQ(tab_to_select(other, list_, {}), std::nullopt);
+}
+
+// Every tab is silent: the blank page stands in, and the first file that comes takes its place.
+TEST_F(TabToSelectTest, TheBlankPageStandsInUntilAFileComes) {
+    const Id blank = list_.add_untitled();
+    EXPECT_EQ(active_not_come(plan_, list_), Path("/slow")) << "before the opener is idle";
+    EXPECT_EQ(ask({"/one", "/slow", "/two"}), std::nullopt);
+    EXPECT_EQ(active_not_come(plan_, list_), Path("/slow"));
+    const Id two = open("/two");
+    list_.close(*blank);
+    ASSERT_EQ(list_.active(), two);
+    EXPECT_EQ(ask({"/one", "/slow"}), std::nullopt);
+    EXPECT_EQ(active_not_come(plan_, list_), Path("/slow"));
+    const Id slow = open("/slow");
+    EXPECT_EQ(ask({"/one"}), slow);
+}
+
+TEST_F(TabToSelectTest, AnActiveTabThatIsGoneIsNotWaitedFor) {
+    const Id one = open("/one");
+    EXPECT_EQ(ask({"/slow", "/two"}), one);
+    not_reopened(plan_, "/slow", PathKind::Missing);
+    open("/two");
+    EXPECT_EQ(ask({}), one);
+    EXPECT_FALSE(plan_.active.has_value());
 }
 
 } // namespace

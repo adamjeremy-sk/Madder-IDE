@@ -12,6 +12,7 @@
 #include "core/open_messages.h"
 #include "core/save_messages.h"
 #include "core/text_scan.h"
+#include "core/translate.h"
 #include "ui/close_dialog.h"
 #include "ui/editor_page.h"
 
@@ -45,7 +46,7 @@ void FormatCommands::reopen_as(DocumentId id, const std::string& encoding_id) {
         return;
     }
     const OpenQuestion question = large_file_question(record->title, size);
-    put_question(question.message, question.detail, {"Reopen Anyway", "Cancel"},
+    put_question(question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
                  [this, id, chosen = *format](int button) {
                      if (button == 0) {
                          reopen_checked(id, chosen);
@@ -71,7 +72,7 @@ void FormatCommands::reopen_checked(DocumentId id, const TextFormat& chosen) {
     }
     OpenQuestion question = reopen_question(record->title, encoding_label(chosen));
     put_question(question.message, question.detail,
-                 {"Save and Reopen", "Discard Changes and Reopen", "Cancel"},
+                 {tr("Save and Reopen"), tr("Discard Changes and Reopen"), tr("Cancel")},
                  [this, id, reload](int button) {
                      if (button == 0) {
                          callbacks_.save(id, [reload](bool saved) {

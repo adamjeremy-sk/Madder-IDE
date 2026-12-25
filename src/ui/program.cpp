@@ -17,7 +17,6 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
@@ -38,6 +37,7 @@
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
 #include "ui/program.h"
+#include "ui/start_language.h"
 #include "ui/start_report.h"
 #include "ui/style.h"
 #include "vermilion_manual.h"
@@ -79,11 +79,11 @@ vermilion::EditorSettings saved_settings() {
     return vermilion::load_settings(file);
 }
 
-// Whether the program starts dark: the colour mode of settings.ini. Follow system counts as light
-// here; the main window or the diff window's own look gives the desktop's answer (SystemTheme)
-// before the first window is shown.
-bool start_dark() {
-    return vermilion::resolve_dark(saved_settings().colour_mode, vermilion::SystemHints{});
+// The theme the program starts in: the choice of settings.ini. The two system choices count as
+// light here; the main window or the diff window's own look gives the desktop's answer
+// (SystemTheme) before the first window is shown.
+vermilion::Theme start_theme() {
+    return vermilion::resolve_theme(saved_settings().colour_mode, vermilion::SystemHints{});
 }
 
 // The stylesheet, the editor font and the icon, once, before the program's first window (the
@@ -94,7 +94,7 @@ void prepare_look(GtkApplication* app, AppState& state) {
     }
     state.prepared = true;
     // Null when a stylesheet is missing (logged): the program then runs with the desktop's look.
-    state.style = vermilion::ui::Style::install(start_dark());
+    state.style = vermilion::ui::Style::install(start_theme());
     // Null without a display (logged): the text then keeps the system monospace font.
     state.font_style = vermilion::ui::FontStyle::install();
     // The icon is named after the application ID; GTK picks the size (badge in the title bar).
@@ -123,9 +123,9 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     // The window shows File > Open Recent in the section of the menu bar just installed.
     vermilion::gtkx::ObjectPtr<GMenu> recent_section =
         vermilion::ui::MainWindow::install_menus_and_shortcuts(app);
-    state.window = std::make_unique<vermilion::ui::MainWindow>(
-        app, state.style.get(), state.font_style.get(), state.manual, *state.diff,
-        recent_section.get(), state.info->program);
+    state.window = std::make_unique<vermilion::ui::MainWindow>(app, state.style.get(),
+                                                               state.font_style.get(), state.manual,
+                                                               *state.diff, recent_section.get());
     // The C++ side of the window goes when GTK destroys the window. An open diff window that is
     // not transient for it (one that `vermilion --diff` opened alone) stays, and the program with
     // it, so it takes its own look again.
@@ -164,19 +164,6 @@ void on_activate(GtkApplication* app, AppState& state) {
     show_window(app, state, true);
 }
 
-// Files handed over on the session bus (GApplication's Open; the IDE only, from the light
-// editor's hand-over): opened as files of the command line are, so each is looked at first.
-void on_open(GtkApplication* app, GFile** files, int count, AppState& state) {
-    std::vector<std::string> paths;
-    for (int i = 0; i < count; ++i) {
-        std::unique_ptr<char, decltype(&g_free)> path(g_file_get_path(files[i]), &g_free);
-        if (path) {
-            paths.emplace_back(path.get());
-        }
-    }
-    show_window(app, state, false).open_command_line(paths, {});
-}
-
 // An accepted `vermilion --diff FILE1 FILE2` (amendment A2): the diff window shows the two files,
 // over the main window when there is one (as Compare with Disk), else alone with its own look.
 // Each comparison (the first and every Refresh) reads both paths again with the launcher's
@@ -210,7 +197,8 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
     const vermilion::LaunchArguments launch = vermilion::split_launch_arguments(argc, argv);
     g_strfreev(argv);
     if (launch.diff) {
-        return state.command_line->compare(cmdline);
+        state.command_line->compare(cmdline);
+        return 0;
     }
     if (launch.files.empty()) {
         g_application_activate(app);
@@ -225,24 +213,23 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    // First of all: the settings, their language and every folder follow from it.
+    set_program(info.program);
+    start_language();
     // Before GTK starts, so these need no display and never reach a running editor.
     const vermilion::EarlyOption early = vermilion::early_option(argc, argv);
     if (early != vermilion::EarlyOption::None) {
         return answer_early(early, info);
     }
     // The name every window shows (ui/window_title.h), set once for the process.
-    g_set_application_name(vermilion::program_name(info.program));
+    g_set_application_name(info.program.name.c_str());
     vermilion_register_resource();
     vermilion_manual_register_resource();
     AppState state;
     state.info = &info;
     vermilion::gtkx::ObjectPtr<GtkApplication> app =
-        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(gtk_application_new(
-            info.application_id,
-            static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_COMMAND_LINE |
-                                           (vermilion::takes_handed_over_files(info.program)
-                                                ? G_APPLICATION_HANDLES_OPEN
-                                                : 0))));
+        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(
+            gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE));
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
     state.diff = std::make_unique<vermilion::ui::DiffLauncher>(application);
@@ -256,12 +243,6 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         });
     vermilion::gtkx::SignalConnection activate = vermilion::gtkx::connect<void(GtkApplication*)>(
         application, "activate", [&state](GtkApplication* active) { on_activate(active, state); });
-    vermilion::gtkx::SignalConnection open =
-        vermilion::gtkx::connect<void(GtkApplication*, GFile**, int, const char*)>(
-            application, "open",
-            [&state](GtkApplication* active, GFile** files, int count, const char*) {
-                on_open(active, files, count, state);
-            });
     vermilion::gtkx::SignalConnection command_line =
         vermilion::gtkx::connect<int(GApplication*, GApplicationCommandLine*)>(
             application, "command-line",
@@ -269,6 +250,9 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
                 return on_command_line(launched, cmdline, state);
             });
     int status = g_application_run(G_APPLICATION(application), argc, argv);
+    if (status == 0) {
+        status = state.command_line->exit_status();
+    }
     // Its launches hold the application; they let go while the application still exists.
     state.command_line.reset();
     // The diff window's own look goes before the launcher it borrows.

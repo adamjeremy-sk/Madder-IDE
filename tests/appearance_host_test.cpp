@@ -124,13 +124,13 @@ protected:
     std::unique_ptr<DocumentTabs> tabs_; // after list_, which it uses
 };
 
-TEST_F(HostTest, ThePaletteGoesToTheStyle) {
-    std::unique_ptr<Style> style = Style::install(false);
+TEST_F(HostTest, TheThemeGoesToTheStyle) {
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     ASSERT_NE(style, nullptr);
     AppearanceHost host(style.get(), nullptr, *tabs_, nullptr);
-    host.apply_palette(true);
+    host.apply_theme(vermilion::Theme::ClassicDark);
     EXPECT_TRUE(style->dark());
-    host.apply_palette(false);
+    host.apply_theme(vermilion::Theme::ClassicLight);
     EXPECT_FALSE(style->dark());
 }
 
@@ -192,21 +192,34 @@ TEST_F(HostTest, TheLookAlsoGoesToTheLookCallbackAfterTheTabs) {
     ASSERT_EQ(looks.size(), std::size_t{1});
     EXPECT_TRUE(looks[0] == dark_look());
     EXPECT_TRUE(tabs_had_it);
-    host.apply_palette(true);
+    host.apply_theme(vermilion::Theme::ClassicDark);
     host.apply_long_line_limit(20000);
     EXPECT_EQ(looks.size(), std::size_t{1});
 }
 
+// What reads its colours by name (the Help page) is told of every theme, once the style has it.
+TEST_F(HostTest, TheThemedCallbackComesAfterTheStyle) {
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
+    ASSERT_NE(style, nullptr);
+    std::vector<vermilion::Theme> seen;
+    AppearanceHost host(style.get(), nullptr, *tabs_, nullptr, {}, {},
+                        [&] { seen.push_back(style->theme()); });
+    host.apply_theme(vermilion::Theme::StandardLight);
+    host.apply_theme(vermilion::Theme::StandardDark);
+    EXPECT_EQ(seen, (std::vector<vermilion::Theme>{vermilion::Theme::StandardLight,
+                                                   vermilion::Theme::StandardDark}));
+}
+
 TEST_F(HostTest, MissingPartsAreLeftAlone) {
     AppearanceHost host(nullptr, nullptr, *tabs_, nullptr);
-    host.apply_palette(true);
+    host.apply_theme(vermilion::Theme::ClassicDark);
     host.apply_look(dark_look());
     host.apply_long_line_limit(20000);
     EXPECT_TRUE(tabs_->look() == dark_look());
 }
 
 TEST_F(HostTest, TheControllerDrivesEveryPart) {
-    std::unique_ptr<Style> style = Style::install(false);
+    std::unique_ptr<Style> style = Style::install(vermilion::Theme::ClassicLight);
     std::unique_ptr<FontStyle> font = FontStyle::install();
     ASSERT_NE(style, nullptr);
     ASSERT_NE(font, nullptr);

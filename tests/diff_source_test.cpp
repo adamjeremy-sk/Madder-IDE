@@ -104,6 +104,16 @@ TEST(DiffSource, Windows1252AndLatin1AreDecoded) {
     EXPECT_EQ(latin.text, "a\xC2\x81");
 }
 
+// The byte-order mark says UTF-8, so the scanner asks no further; a text buffer would refuse the
+// text, and a merge would lose the lines it was to put in.
+TEST(DiffSource, InvalidBytesAfterAByteOrderMarkCannotBeDecoded) {
+    const DiffSide side = file("\xEF\xBB\xBFone\ntw\xFFo\n");
+    EXPECT_EQ(side.problem, SideProblem::CannotDecode);
+    EXPECT_EQ(side.format.encoding, TextEncoding::Utf8);
+    EXPECT_TRUE(side.text.empty());
+    EXPECT_EQ(file("\xEF\xBB\xBFone\n").problem, SideProblem::None);
+}
+
 TEST(DiffSource, ALoneSurrogateCannotBeDecoded) {
     const DiffSide side = file(std::string("\xFF\xFE\x00\xD8"
                                            "a\0",

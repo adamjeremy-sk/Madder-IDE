@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// AppearanceHost: the palette, the look of the pages, the font and the two limits on opening.
+// AppearanceHost: the theme, the look of the pages, the font and the two limits on opening.
 
 #include "ui/appearance_host.h"
 
@@ -11,14 +11,18 @@ namespace vermilion::ui {
 AppearanceHost::AppearanceHost(Style* style, FontStyle* font_style, DocumentTabs& tabs,
                                std::function<void(std::uint64_t)> long_line_limit,
                                std::function<void(const EditorLook&)> look,
-                               std::function<void(std::uint64_t)> large_file_limit)
+                               std::function<void(std::uint64_t)> large_file_limit,
+                               std::function<void()> themed)
     : style_(style), font_style_(font_style), tabs_(tabs),
       long_line_limit_(std::move(long_line_limit)), look_(std::move(look)),
-      large_file_limit_(std::move(large_file_limit)) {}
+      large_file_limit_(std::move(large_file_limit)), themed_(std::move(themed)) {}
 
-void AppearanceHost::apply_palette(bool dark) {
+void AppearanceHost::apply_theme(Theme theme) {
     if (style_ != nullptr) {
-        style_->set_dark(dark);
+        style_->set_theme(theme);
+    }
+    if (themed_) {
+        themed_();
     }
 }
 

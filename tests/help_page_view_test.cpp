@@ -90,7 +90,7 @@ TEST_F(HelpPageViewTest, AListItemHangsByTwoColumns) {
     ManualText page = build("-" + item + "\n");
     ASSERT_EQ(page.list_items.size(), std::size_t{1});
     shown.view->show(page);
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     const int line = shown.first_line_chars();
     EXPECT_GT(line, 50);
     EXPECT_LT(line, 200);
@@ -109,7 +109,7 @@ TEST_F(HelpPageViewTest, LinesBreakBetweenWordsNotInsideThem) {
         words += "wrapping "; // nine characters, so every word starts at a multiple of 9
     }
     shown.view->show(build(words + "\n"));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     GtkTextIter at;
     gtk_text_buffer_get_start_iter(gtk_text_view_get_buffer(shown.text()), &at);
     int lines = 1;
@@ -145,7 +145,13 @@ TEST_F(HelpPageViewTest, ShowScrollsToTheTop) {
         lines += "line " + std::to_string(i) + "\n";
     }
     shown.view->show(bare(lines));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
+    // GTK measures the lines below the window when it is idle, and the page can scroll only as far
+    // as it has: on a busy computer that took longer than the 300 ms this test once waited (LB-21).
+    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    while (gtk_adjustment_get_upper(shown.vadjustment()) < 2000.0 && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
     gtk_adjustment_set_value(shown.vadjustment(), 400.0);
     EXPECT_GT(gtk_adjustment_get_value(shown.vadjustment()), 300.0);
     shown.view->show(bare(lines));

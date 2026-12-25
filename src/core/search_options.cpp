@@ -10,6 +10,8 @@
 #include <optional>
 #include <string>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 namespace {
@@ -27,7 +29,7 @@ std::optional<std::string> compile_error(const std::string& text, bool match_cas
     }
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
     if (error == nullptr) {
-        return std::string("Not a valid regular expression.");
+        return std::string(tr("Not a valid regular expression."));
     }
     return std::string(error->message);
 }

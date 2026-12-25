@@ -128,16 +128,16 @@ TEST(DiffFill, SameRowsAndNoRowsGiveNoRuns) {
 }
 
 TEST(DiffFill, TheRunsOfALaidOutChangeIncludeTheMarkers) {
-    // 10 same lines, 2 left lines replaced by 3 right lines, 10 same lines: each stretch keeps 3
-    // rows of context next to the change and hides the other 7 behind a marker row.
+    // 14 same lines, 2 left lines replaced by 3 right lines, 14 same lines: each stretch keeps 3
+    // rows of context next to the change and hides the other 11 behind a marker row.
     std::vector<DiffBlock> blocks(3);
-    blocks[0] = DiffBlock{BlockKind::Same, 0, 10, 0, 10, false};
-    blocks[1] = DiffBlock{BlockKind::Changed, 10, 12, 10, 13, false};
-    blocks[2] = DiffBlock{BlockKind::Same, 12, 22, 13, 23, false};
+    blocks[0] = DiffBlock{BlockKind::Same, 0, 14, 0, 14, false};
+    blocks[1] = DiffBlock{BlockKind::Changed, 14, 16, 14, 17, false};
+    blocks[2] = DiffBlock{BlockKind::Same, 16, 30, 17, 31, false};
     const DiffLayout layout = vermilion::diff_layout(blocks);
-    ASSERT_EQ(layout.rows.size(), 25u);
-    EXPECT_EQ(describe(shade_runs(layout, PaneSide::Left)), "M0-1 C11-13 F13-14 M17-18");
-    EXPECT_EQ(describe(shade_runs(layout, PaneSide::Right)), "M0-1 C11-13 A13-14 M17-18");
+    ASSERT_EQ(layout.rows.size(), 33u);
+    EXPECT_EQ(describe(shade_runs(layout, PaneSide::Left)), "M0-1 C15-17 F17-18 M21-22");
+    EXPECT_EQ(describe(shade_runs(layout, PaneSide::Right)), "M0-1 C15-17 A17-18 M21-22");
 }
 
 TEST(DiffFill, TheColourAtARowIsThatOfTheRunHoldingIt) {

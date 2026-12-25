@@ -8,29 +8,32 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "core/diff_engine.h"
 #include "core/diff_rows.h"
 #include "core/diff_source.h"
 #include "core/settings_keys.h"
 #include "core/text_format.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
 // The names of the sides of the file on disk against the editor's text: in a sentence, and after
 // line numbers.
-inline constexpr std::string_view kDiskName = "the file on disk";
-inline constexpr std::string_view kDiskPlace = "on disk";
-inline constexpr std::string_view kEditorName = "the text in the editor";
-inline constexpr std::string_view kEditorPlace = "in the editor";
+inline constexpr const char* kDiskName = tr_later("the file on disk");
+inline constexpr const char* kDiskPlace = tr_later("on disk");
+inline constexpr const char* kEditorName = tr_later("the text in the editor");
+inline constexpr const char* kEditorPlace = tr_later("in the editor");
 
 // A file is read in blocks of this many bytes.
 inline constexpr std::size_t kDiffReadBlock = 64 * 1024;
 
 // The reason given for a path that is neither a regular file nor a folder (a pipe, a device).
-inline constexpr std::string_view kNotRegularFile = "Not a regular file";
+inline constexpr const char* kNotRegularFile = tr_later("Not a regular file");
 
 enum class SourceKind {
     File, // the bytes of the file at `path`, read by read_sides()
@@ -55,6 +58,10 @@ struct SideSource {
 struct DiffRequest {
     SideSource left;
     SideSource right;
+    // The places that a merge left open in the right text, for the left text `places_of`: when the
+    // left side turns out to be another text, they say nothing about it and are not used.
+    std::shared_ptr<const std::string> places_of;
+    std::vector<DiffPlace> places;
     std::uint64_t long_line_limit = settings::kLongLineLimitDefault; // from Settings
     DiffLimits limits; // the program keeps the defaults; tests use small values
 };
@@ -79,6 +86,8 @@ struct DiffSnapshot {
     bool cancelled = false; // set: everything else is left as default
     SnapshotSide left;
     SnapshotSide right;
+    std::shared_ptr<const std::string> places_of; // these two are the request's
+    std::vector<DiffPlace> places;
     std::uint64_t long_line_limit = settings::kLongLineLimitDefault;
     DiffLimits limits;
 };
@@ -93,12 +102,26 @@ struct DiffSnapshot {
 // set.
 DiffSnapshot read_sides(const DiffRequest& request, const std::function<bool()>& cancelled);
 
+// Whether the left side is the text that the places name, so that they say something about it.
+bool places_hold(const DiffSnapshot& snapshot);
+
 enum class ReportKind {
     Cancelled, // the job was stopped: nothing else is filled in
     Problem,   // a side cannot be compared: only `message` is filled in
     Identical, // the two texts are the same
     Different, // at least one change
 };
+
+// Characters `begin` to `end` of row `row` that differ from the row beside it.
+struct RowMark {
+    std::size_t row = 0;
+    std::size_t begin = 0;
+    std::size_t end = 0;
+};
+
+// The most marks of one report, and the most rows looked at for them: a text formatted anew has one
+// for nearly every word, which would tell nobody anything and take GTK seconds.
+inline constexpr std::size_t kMostRowMarks = 20000;
 
 // What the diff window shows. Identical and Different set every field below. Each pane's
 // text is its rows joined by LF, with no LF after the last row, so row r is line r of the pane:
@@ -118,6 +141,10 @@ struct DiffReport {
     // Different: when exactly one side's text is not empty and does not end with an LF,
     // no_newline_note() of that side's name; otherwise empty.
     std::string newline_note;
+    // Different: the words that differ (core/changed_words.h) in each Changed row, in row order, up
+    // to kMostRowMarks.
+    std::vector<RowMark> left_marks;
+    std::vector<RowMark> right_marks;
 };
 
 // Compares the two sides of `snapshot`. A cancelled snapshot gives a Cancelled report. Then the
@@ -126,12 +153,18 @@ struct DiffReport {
 // side_problem_message(side, name, long_line_limit). Otherwise diff_texts() compares the two
 // texts with the snapshot's limits and `cancelled` (may be empty; nothing else asks it); when it
 // is cancelled the report is Cancelled. Otherwise the report is Identical when the texts are the
-// same, else Different.
+// same, else Different. The places count as such (diff_around(), DiffChange::place) only when the
+// left text is `places_of`.
 DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool()>& cancelled);
 
 // The status line text of change `index` (from 0) of `report`: change_text() of its layout and
 // places, then, for the last change when `newline_note` is not empty, ". " and the note. Empty
 // when `index` is not below the number of changes.
+// A change that is an open place counts among those: "Undecided 1 of 2: line 6 on disk, ...".
 std::string change_status(const DiffReport& report, std::size_t index);
+
+// The changes that Next and Previous Change step through: the open places while there are any, else
+// every change; in order.
+std::vector<std::size_t> changes_to_visit(const DiffLayout& layout);
 
 } // namespace vermilion

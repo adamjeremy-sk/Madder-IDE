@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "core/count_text.h"
+#include "core/translate.h"
 
 namespace vermilion {
 namespace {
@@ -51,6 +52,7 @@ public:
         change.b_begin = block.b_begin;
         change.b_end = block.b_end;
         change.limited = block.limited;
+        change.place = block.place;
         for (std::size_t i = 0; i < paired; ++i) {
             add_row(RowKind::Changed, block.a_begin + i, block.b_begin + i);
         }
@@ -79,19 +81,18 @@ private:
     DiffLayout layout_;
 };
 
-// The words of one side of the status text: "no lines", "line N" or "lines N to M", then the place.
+// The words of one side of the status text: "no lines", "line N" or "lines N to M", and the place.
 std::string side_words(std::size_t begin, std::size_t end, std::string_view place) {
-    std::string words;
+    const char* text = tr("lines {first} to {last} {place}");
     if (begin == end) {
-        words = "no lines";
+        text = tr("no lines {place}");
     } else if (end - begin == 1) {
-        words = "line " + with_commas(begin + 1);
-    } else {
-        words = "lines " + with_commas(begin + 1) + " to " + with_commas(end);
+        // Translators: "line 7 on disk"; {place} is one of the texts "on disk", "in the editor"...
+        text = tr("line {first} {place}");
     }
-    words += ' ';
-    words += place;
-    return words;
+    return fill(text, {{"first", with_commas(begin + 1)},
+                       {"last", with_commas(end)},
+                       {"place", std::string(place)}});
 }
 
 } // namespace
@@ -112,7 +113,8 @@ DiffLayout diff_layout(const std::vector<DiffBlock>& blocks) {
 }
 
 std::string fold_marker_text(std::size_t lines) {
-    return with_commas(lines) + (lines == 1 ? " unchanged line" : " unchanged lines");
+    return fill(tr_count("{count} unchanged line", "{count} unchanged lines", lines),
+                {{"count", with_commas(lines)}});
 }
 
 std::string change_text(const DiffLayout& layout, std::size_t index, std::string_view left_place,
@@ -121,15 +123,28 @@ std::string change_text(const DiffLayout& layout, std::size_t index, std::string
         return "";
     }
     const DiffChange& change = layout.changes[index];
-    std::string text = "Change " + with_commas(index + 1) + " of " +
-                       with_commas(layout.changes.size()) + ": " +
-                       side_words(change.a_begin, change.a_end, left_place) + ", " +
-                       side_words(change.b_begin, change.b_end, right_place);
-    if (change.limited) {
-        text += ". ";
-        text += kDiffLimitedNote;
+    std::string number =
+        fill(tr("Change {number} of {total}"),
+             {{"number", with_commas(index + 1)}, {"total", with_commas(layout.changes.size())}});
+    if (change.place != kNoPlace) {
+        std::size_t before = 0;
+        std::size_t all = 0;
+        for (std::size_t i = 0; i < layout.changes.size(); ++i) {
+            if (layout.changes[i].place != kNoPlace) {
+                ++all;
+                before += i < index ? 1 : 0;
+            }
+        }
+        number = fill(tr("Undecided {number} of {total}"),
+                      {{"number", with_commas(before + 1)}, {"total", with_commas(all)}});
     }
-    return text;
+    // Translators: "Change 2 of 5: lines 3 to 5 in the editor, no lines on disk".
+    const std::string text =
+        fill(tr("{change}: {left}, {right}"),
+             {{"change", number},
+              {"left", side_words(change.a_begin, change.a_end, left_place)},
+              {"right", side_words(change.b_begin, change.b_end, right_place)}});
+    return change.limited ? text + ". " + tr(kDiffLimitedNote) : text;
 }
 
 } // namespace vermilion

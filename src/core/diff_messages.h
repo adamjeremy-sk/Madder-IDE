@@ -43,4 +43,8 @@ std::string no_newline_note(std::string_view name);
 std::string formats_text(const DiffSide& left, const DiffSide& right, std::string_view left_place,
                          std::string_view right_place);
 
+// The line above the panes once a side is not as it was compared, for its name ("the file on
+// disk"): "The file on disk has changed since this comparison. Refresh (F5) compares again."
+std::string changed_note(std::string_view name);
+
 } // namespace vermilion

@@ -3,24 +3,28 @@
 // The main window's File > Open Recent: the list read from state.ini, its entries and Clear Recent.
 
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "core/batch_place.h"
+#include "core/editor_program.h"
 #include "core/last_tabs.h"
 #include "core/log.h"
 #include "core/open_arguments.h"
+#include "core/open_queue.h"
 #include "core/recent_files.h"
-#include "core/recovery_store.h"
 #include "ui/main_window.h"
 
 namespace vermilion::ui {
 
 namespace {
 
-// The group of state.ini that holds the recent files of `program`: its recovery folder, the
-// same group that holds its tabs.
-const char* recent_group(RecoveryProgram program) {
-    return recovery_program_name(program);
+// The program's group of state.ini, which holds its recent files and its tabs.
+const char* recent_group() {
+    return program().group.c_str();
 }
 
 // True while the keyboard focus is in a menu: the window's focus widget has a popover ancestor
@@ -42,7 +46,7 @@ void MainWindow::start_recent() {
         gtkx::connect<void(GObject*, GParamSpec*)>(window_, "notify::focus-widget", on_focus);
     SettingsFile state(default_state_path());
     state.load();
-    recent_ = load_recent(state, recent_group(program_));
+    recent_ = load_recent(state, recent_group());
     show_recent();
 }
 
@@ -60,7 +64,7 @@ std::string MainWindow::keep_recent() {
     show_recent();
     SettingsFile state(default_state_path());
     state.load();
-    store_recent(recent_, state, recent_group(program_));
+    store_recent(recent_, state, recent_group());
     const Status saved = state.save();
     if (saved.is_ok()) {
         return {};
@@ -85,13 +89,15 @@ void MainWindow::open_recent(const std::string& uri) {
         tabs_.select(open->id);
         return;
     }
-    const PathKind kind = classify_path(*path);
-    if (kind == PathKind::File) {
-        opener_.open_path(*path);
-        return;
-    }
-    std::string message = recent_gone_message(*path, kind);
-    if (recent_.remove(*path)) {
+    OpenBatch batch;
+    batch.paths = {*path};
+    batch.refused = [this](const std::string& gone, PathKind kind) { forget_recent(gone, kind); };
+    opener_.open_batch(std::move(batch));
+}
+
+void MainWindow::forget_recent(const std::string& path, PathKind kind) {
+    std::string message = recent_gone_message(path, kind);
+    if (recent_.remove(path)) {
         const std::string failed = keep_recent();
         if (!failed.empty()) {
             message += "; " + failed;
@@ -114,7 +120,15 @@ void MainWindow::open_checked_file(const std::string& path, const std::string& t
                                    const ScanResult& scan, bool remember) {
     open_report_.checked(title, opener_.check_us());
     before_file_opens();
-    const std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
+    std::optional<std::size_t> behind;
+    if (const OpenBatch* batch = opener_.late()) {
+        std::vector<std::string> tabs;
+        for (const DocumentRecord& record : list_.records()) {
+            tabs.push_back(record.path);
+        }
+        behind = batch_place(tabs, batch->paths, path);
+    }
+    const std::optional<DocumentId> id = tabs_.add_file(path, title, scan, behind);
     if (id && remember) {
         recent_waiting_.push_back(*id);
     }

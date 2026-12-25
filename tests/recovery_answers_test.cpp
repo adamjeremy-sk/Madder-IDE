@@ -11,10 +11,10 @@
 #include <string_view>
 #include <vector>
 
-#include "core/open_messages.h"
 #include "core/recovery_answers.h"
 #include "core/recovery_file.h"
 #include "core/recovery_offer.h"
+#include "quoted.h"
 
 namespace {
 
@@ -162,7 +162,7 @@ TEST(RecoveryTextCheck, ANulByteIsReportedBeforeBadUtf8) {
 TEST(RecoveryDiscardQuestion, NamesAValidCopysDocument) {
     vermilion::RecoveryQuestion question = vermilion::recovery_discard_question(valid_item());
     EXPECT_EQ(question.message, "Delete this copy?");
-    EXPECT_EQ(question.detail, "The recovery copy of " + vermilion::quoted("todo.txt") +
+    EXPECT_EQ(question.detail, "The recovery copy of " + vermilion_test::quoted("todo.txt") +
                                    " will be deleted. This cannot be undone.");
 }
 
@@ -171,7 +171,7 @@ TEST(RecoveryDiscardQuestion, NamesAnUntitledCopyByItsTitle) {
     item.header.uri = std::nullopt;
     item.header.title = "Untitled 3";
     EXPECT_EQ(vermilion::recovery_discard_question(item).detail,
-              "The recovery copy of " + vermilion::quoted("Untitled 3") +
+              "The recovery copy of " + vermilion_test::quoted("Untitled 3") +
                   " will be deleted. This cannot be undone.");
 }
 
@@ -184,7 +184,7 @@ TEST(RecoveryDiscardQuestion, NamesADamagedCopyByItsFile) {
 
 TEST(RecoveredUntitledMessage, NamesTheFile) {
     EXPECT_EQ(vermilion::recovered_untitled_message(valid_item().header),
-              "Recovered the text of " + vermilion::quoted("todo.txt") +
+              "Recovered the text of " + vermilion_test::quoted("todo.txt") +
                   " as an untitled document, because that file is already open.");
 }
 

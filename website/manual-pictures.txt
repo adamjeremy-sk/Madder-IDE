@@ -1,6 +1,7 @@
 # The pictures that tools/site_docs.py adds to the website's manual pages, one per line:
 # TOPIC IMAGE CAPTION, where TOPIC is a file of docs/manual/ without .md and IMAGE a file of
-# website/images/ (its -small.png beside it, when there is one, is the thumbnail). Each picture
+# website/images/ (its -small.png beside it, when there is one, is the thumbnail; its -dark, -gtk and
+# -gtk-dark twins show in the site's other looks). Each picture
 # goes after its topic's first paragraph. The manual's Markdown, which the program shows in Help,
 # has no pictures.
 window-and-tabs main-window.png The main window with three files open in tabs
@@ -8,4 +9,4 @@ search-and-replace find-replace.png The Replace window over the main window, at 
 spell-checking spell-check.png The right-click menu on a misspelt word in a comment, with its corrections
 settings settings.png The Settings window at its Appearance tab
 comparing-with-disk compare.png The Compare window on two versions of a file
-help help.png The Help window at the topic on comparing with the file on disk
+help help.png The Help window at the topic on comparing texts

@@ -8,11 +8,12 @@ topic per page, and opens inside the application from Help → Index or with F1.
 - [Edit commands](edit-commands.md)
 - [Find, Replace and Go to Line](search-and-replace.md)
 - [Spell checking](spell-checking.md)
+- [Printing](printing.md)
 
 ## Files and safety
 - [Encodings and line endings](encodings-and-line-endings.md)
 - [Files changed on disk](files-changed-on-disk.md)
-- [Comparing with the file on disk](comparing-with-disk.md)
+- [Comparing texts](comparing-with-disk.md)
 - [Crash recovery](crash-recovery.md)
 
 ## Settings and reference

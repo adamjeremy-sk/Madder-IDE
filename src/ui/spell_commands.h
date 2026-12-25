@@ -6,12 +6,13 @@
 
 #include <gtk/gtk.h>
 
+#include "core/translate.h"
 #include "ui/spell_adapter.h"
 
 namespace vermilion::ui {
 
 // The status line when there is no misspelt word to go to.
-inline constexpr const char* kNoMisspeltWords = "No misspelt words";
+inline constexpr const char* kNoMisspeltWords = tr_later("No misspelt words");
 
 // Tools > Next Misspelt Word (F7) and Previous (Shift+F7) in `view` (the page's view, whose
 // buffer `adapter` checks): the next misspelt word after the cursor (or before it), round the

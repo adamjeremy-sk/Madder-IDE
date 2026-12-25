@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <string>
 
+#include "core/languages.h"
+
 namespace vermilion {
 
 namespace {
@@ -46,6 +48,7 @@ EditorSettings normalise_settings(EditorSettings settings) {
         std::clamp(settings.window_width, settings::kWindowWidthMin, settings::kWindowWidthMax);
     settings.window_height =
         std::clamp(settings.window_height, settings::kWindowHeightMin, settings::kWindowHeightMax);
+    settings.language = known_language(settings.language);
     settings.font = trim_blanks(settings.font);
     settings.spelling_language = trim_blanks(settings.spelling_language);
     return settings;
@@ -55,17 +58,25 @@ EditorSettings load_settings(const SettingsFile& file) {
     EditorSettings result;
     result.colour_mode = parse_colour_mode(file.get_string(
         settings::kAppearanceGroup, settings::kColourMode, settings::kColourModeDefault));
+    result.language = file.get_string(settings::kAppearanceGroup, settings::kLanguage,
+                                      settings::kLanguageDefault);
     result.highlight_current_line =
         file.get_bool(settings::kAppearanceGroup, settings::kHighlightCurrentLine,
                       settings::kHighlightCurrentLineDefault);
     result.font = file.get_string(settings::kEditorGroup, settings::kFont, settings::kFontDefault);
     result.tab_width =
         file.get_int(settings::kEditorGroup, settings::kTabWidth, settings::kTabWidthDefault);
+    result.indent_with = parse_indent_style(file.get_string(
+        settings::kEditorGroup, settings::kIndentWith, settings::kIndentWithDefault));
     result.auto_indent =
         file.get_bool(settings::kEditorGroup, settings::kAutoIndent, settings::kAutoIndentDefault);
     result.highlight_matching_brackets =
         file.get_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       settings::kHighlightMatchingBracketsDefault);
+    result.typewriter_mode = file.get_bool(settings::kEditorGroup, settings::kTypewriterMode,
+                                           settings::kTypewriterModeDefault);
+    result.typewriter_click = file.get_bool(settings::kEditorGroup, settings::kTypewriterClick,
+                                            settings::kTypewriterClickDefault);
     result.check_spelling = file.get_bool(settings::kEditorGroup, settings::kCheckSpelling,
                                           settings::kCheckSpellingDefault);
     result.spelling_language = file.get_string(settings::kEditorGroup, settings::kSpellingLanguage,
@@ -102,6 +113,9 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
         file.set_string(settings::kAppearanceGroup, settings::kColourMode,
                         colour_mode_id(next.colour_mode));
     }
+    if (next.language != now.language) {
+        file.set_string(settings::kAppearanceGroup, settings::kLanguage, next.language);
+    }
     if (next.highlight_current_line != now.highlight_current_line) {
         file.set_bool(settings::kAppearanceGroup, settings::kHighlightCurrentLine,
                       next.highlight_current_line);
@@ -112,12 +126,22 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     if (next.tab_width != now.tab_width) {
         file.set_int(settings::kEditorGroup, settings::kTabWidth, next.tab_width);
     }
+    if (next.indent_with != now.indent_with) {
+        file.set_string(settings::kEditorGroup, settings::kIndentWith,
+                        indent_style_id(next.indent_with));
+    }
     if (next.auto_indent != now.auto_indent) {
         file.set_bool(settings::kEditorGroup, settings::kAutoIndent, next.auto_indent);
     }
     if (next.highlight_matching_brackets != now.highlight_matching_brackets) {
         file.set_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       next.highlight_matching_brackets);
+    }
+    if (next.typewriter_mode != now.typewriter_mode) {
+        file.set_bool(settings::kEditorGroup, settings::kTypewriterMode, next.typewriter_mode);
+    }
+    if (next.typewriter_click != now.typewriter_click) {
+        file.set_bool(settings::kEditorGroup, settings::kTypewriterClick, next.typewriter_click);
     }
     if (next.check_spelling != now.check_spelling) {
         file.set_bool(settings::kEditorGroup, settings::kCheckSpelling, next.check_spelling);

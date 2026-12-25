@@ -85,9 +85,10 @@ public:
     // The dictionaries, for the worker jobs and the menu.
     const std::shared_ptr<SpellPool>& pool() const { return pool_; }
 
-    // The project's dictionary (the IDE inside a project, from M3.3) in place of Vermilion's list:
-    // its words, and the function that adds a word to its file (add_to_project_dictionary()).
-    // nullopt goes back to Vermilion's list. Tells every listener ("").
+    // The project's dictionary (an IDE built on the editor, inside a project) in place of
+    // Vermilion's list: its words, and the function that adds a word to its file
+    // (add_to_project_dictionary()). nullopt goes back to Vermilion's list. Tells every listener
+    // ("").
     void set_project_words(std::optional<WordList> words,
                            std::function<Status(const std::string&)> add);
     bool in_project() const { return project_words_.has_value(); }

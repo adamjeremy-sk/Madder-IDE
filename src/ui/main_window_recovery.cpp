@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "core/diff_job.h"
+#include "core/editor_program.h"
 #include "core/recovery_blank.h"
 #include "core/recovery_store.h"
 #include "ui/close_dialog.h"
@@ -41,8 +42,8 @@ void MainWindow::offer_recovery() {
         compare_recovered(std::move(comparison));
     };
     host.ended = [this] { on_recovery_ended(); };
-    prompt_ = std::make_unique<RecoveryPrompt>(RecoveryStore(default_recovery_root(), program_),
-                                               std::move(host));
+    prompt_ = std::make_unique<RecoveryPrompt>(
+        RecoveryStore(default_recovery_root(), program().group), std::move(host));
     prompt_->start();
 }
 

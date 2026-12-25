@@ -7,6 +7,7 @@
 #include <glib.h>
 
 #include <cstddef>
+#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -54,6 +55,22 @@ bool decode(const std::string& bytes, TextEncoding encoding, std::string& decode
     std::unique_ptr<gchar, decltype(&g_free)> result(converted, &g_free);
     decoded.assign(result.get(), written);
     return true;
+}
+
+// Whether `bytes` are the beginning of `written` (UTF-8) in `encoding`. False as well for a text
+// that the encoding cannot hold.
+bool begins_with(const std::string& written, TextEncoding encoding, const std::string& bytes) {
+    if (encoding == TextEncoding::Utf8) {
+        return written.compare(0, bytes.size(), bytes) == 0;
+    }
+    gsize size = 0;
+    gchar* converted = g_convert(written.data(), static_cast<gssize>(written.size()),
+                                 charset_name(encoding), "UTF-8", nullptr, &size, nullptr);
+    if (converted == nullptr) {
+        return bytes.empty();
+    }
+    std::unique_ptr<gchar, decltype(&g_free)> result(converted, &g_free);
+    return bytes.size() <= size && std::memcmp(converted, bytes.data(), bytes.size()) == 0;
 }
 
 } // namespace
@@ -107,8 +124,9 @@ SavedCheck check_saved_file(const std::string& path, const std::string& text,
     check.stamp.size = bytes.size();
     check.stamp.hash = hash_bytes(bytes.data(), bytes.size());
     std::string decoded;
-    check.same = decode(bytes, format.encoding, decoded) &&
-                 decoded == with_line_ending(text, format.line_ending);
+    const std::string written = with_line_ending(text, format.line_ending);
+    check.same = decode(bytes, format.encoding, decoded) && decoded == written;
+    check.cut_off = !check.same && begins_with(written, format.encoding, bytes);
     return check;
 }
 

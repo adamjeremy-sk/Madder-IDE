@@ -29,6 +29,12 @@ DiffScroll::DiffScroll(GtkTextView* left, GtkTextView* right) {
     view_[1] = right;
     connect(vertical_, true);
     connect(horizontal_, false);
+    for (int side = 0; side < 2; ++side) {
+        // The view leaves the screen before its scrolled window does, which is where GTK ends the
+        // scrolls. `this` owns the connection and outlives it.
+        unmapped_[side] = gtkx::connect<void(GtkWidget*)>(view_[side], "unmap",
+                                                          [this, side](GtkWidget*) { stop(side); });
+    }
 }
 
 void DiffScroll::connect(Axis& axis, bool vertical) {
@@ -66,6 +72,14 @@ void DiffScroll::bounds_changed(Axis& axis, int side) {
         return;
     }
     set(axis, side);
+}
+
+void DiffScroll::stop(int side) {
+    for (const Axis* axis : {&vertical_, &horizontal_}) {
+        // The value it has already: GTK ends the animation and reports no change.
+        GtkAdjustment* adjustment = axis->adjustment[side];
+        gtk_adjustment_set_value(adjustment, gtk_adjustment_get_value(adjustment));
+    }
 }
 
 bool DiffScroll::mapped() const {

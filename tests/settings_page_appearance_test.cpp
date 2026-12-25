@@ -11,15 +11,19 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "core/colour_mode.h"
 #include "core/editor_settings.h"
+#include "core/languages.h"
 #include "ui/settings_page_appearance.h"
 
 namespace {
 
 using vermilion::ColourMode;
 using vermilion::EditorSettings;
+using vermilion::kLanguages;
+using vermilion::Language;
 using vermilion::ui::AppearancePage;
 
 bool g_display = false;
@@ -126,16 +130,17 @@ protected:
 };
 
 TEST(AppearancePageIndex, EveryColourModeHasItsPlaceInTheDropDown) {
-    EXPECT_EQ(AppearancePage::colour_mode_index(ColourMode::Light), 0u);
-    EXPECT_EQ(AppearancePage::colour_mode_index(ColourMode::Dark), 1u);
-    EXPECT_EQ(AppearancePage::colour_mode_index(ColourMode::System), 2u);
-    EXPECT_EQ(AppearancePage::colour_mode_at(0), ColourMode::Light);
-    EXPECT_EQ(AppearancePage::colour_mode_at(1), ColourMode::Dark);
-    EXPECT_EQ(AppearancePage::colour_mode_at(2), ColourMode::System);
+    const ColourMode order[] = {ColourMode::System,        ColourMode::ClassicSystem,
+                                ColourMode::StandardLight, ColourMode::Light,
+                                ColourMode::StandardDark,  ColourMode::Dark};
+    for (unsigned index = 0; index < 6; ++index) {
+        EXPECT_EQ(AppearancePage::colour_mode_index(order[index]), index);
+        EXPECT_EQ(AppearancePage::colour_mode_at(index), order[index]);
+    }
 }
 
 TEST(AppearancePageIndex, AnIndexOutsideTheListGivesFollowSystem) {
-    EXPECT_EQ(AppearancePage::colour_mode_at(3), ColourMode::System);
+    EXPECT_EQ(AppearancePage::colour_mode_at(6), ColourMode::System);
     EXPECT_EQ(AppearancePage::colour_mode_at(GTK_INVALID_LIST_POSITION), ColourMode::System);
 }
 
@@ -153,7 +158,7 @@ TEST_F(AppearancePageTest, NothingAndNonFontsAreNotMonospace) {
 
 TEST_F(AppearancePageTest, ItStartsWithTheSystemFontBoxCheckedAndTheGenericFontGreyedOut) {
     load(vermilion::default_settings());
-    EXPECT_EQ(selected(), 2u);
+    EXPECT_EQ(selected(), 0u);
     EXPECT_TRUE(active(page_->highlight_check()));
     EXPECT_TRUE(active(page_->system_font_check()));
     EXPECT_FALSE(font_enabled());
@@ -180,17 +185,71 @@ TEST_F(AppearancePageTest, AnEmptyFontShowsTheSystemFontBox) {
     EXPECT_FALSE(font_enabled());
 }
 
+TEST_F(AppearancePageTest, TheDropDownNamesTheSixThemes) {
+    GListModel* model = gtk_drop_down_get_model(GTK_DROP_DOWN(page_->colour_dropdown()));
+    std::vector<std::string> names;
+    for (guint i = 0; i < g_list_model_get_n_items(model); ++i) {
+        names.emplace_back(gtk_string_list_get_string(GTK_STRING_LIST(model), i));
+    }
+    EXPECT_EQ(names, (std::vector<std::string>{"System", "Classic System", "Light", "Classic Light",
+                                               "Dark", "Classic Dark"}));
+}
+
 TEST_F(AppearancePageTest, LoadShowsEveryColourMode) {
     EditorSettings settings;
     settings.colour_mode = ColourMode::Light;
     load(settings);
-    EXPECT_EQ(selected(), 0u);
+    EXPECT_EQ(selected(), 3u);
     settings.colour_mode = ColourMode::Dark;
     load(settings);
-    EXPECT_EQ(selected(), 1u);
+    EXPECT_EQ(selected(), 5u);
     settings.colour_mode = ColourMode::System;
     load(settings);
+    EXPECT_EQ(selected(), 0u);
+    settings.colour_mode = ColourMode::StandardLight;
+    load(settings);
     EXPECT_EQ(selected(), 2u);
+    settings.colour_mode = ColourMode::StandardDark;
+    load(settings);
+    EXPECT_EQ(selected(), 4u);
+    settings.colour_mode = ColourMode::ClassicSystem;
+    load(settings);
+    EXPECT_EQ(selected(), 1u);
+}
+
+// Each language by the name its own speakers use, so that anyone finds theirs (2026-12-24).
+TEST_F(AppearancePageTest, TheLanguagesAreNamedAsTheirSpeakersDo) {
+    GListModel* model = gtk_drop_down_get_model(GTK_DROP_DOWN(page_->language_dropdown()));
+    std::vector<std::string> names;
+    for (guint i = 0; i < g_list_model_get_n_items(model); ++i) {
+        names.emplace_back(gtk_string_list_get_string(GTK_STRING_LIST(model), i));
+    }
+    EXPECT_EQ(names,
+              (std::vector<std::string>{"System", "English", "Bahasa Indonesia", "Deutsch",
+                                        "Español", "Français", "Português (Brasil)", "Русский"}));
+}
+
+TEST_F(AppearancePageTest, TheLanguageIsShownAndStored) {
+    GtkDropDown* dropdown = GTK_DROP_DOWN(page_->language_dropdown());
+    EditorSettings settings;
+    load(settings);
+    EXPECT_EQ(gtk_drop_down_get_selected(dropdown), 0u);
+    EXPECT_EQ(stored().language, "");
+    unsigned index = 1;
+    for (const Language& language : kLanguages) {
+        settings.language = language.id;
+        load(settings);
+        EXPECT_EQ(gtk_drop_down_get_selected(dropdown), index) << language.id;
+        EXPECT_EQ(stored().language, language.id);
+        ++index;
+    }
+    EXPECT_EQ(changes_, 0);
+    gtk_drop_down_set_selected(dropdown, 0);
+    EXPECT_EQ(changes_, 1);
+    EXPECT_EQ(stored().language, "");
+    settings.language = "xx"; // from a newer Vermilion, or a slip in the file
+    load(settings);
+    EXPECT_EQ(gtk_drop_down_get_selected(dropdown), 0u);
 }
 
 TEST_F(AppearancePageTest, LoadShowsTheCurrentLineSetting) {
@@ -240,9 +299,9 @@ TEST_F(AppearancePageTest, StoreLeavesTheOtherFieldsAlone) {
 
 TEST_F(AppearancePageTest, ChoosingAColourModeIsStored) {
     load(EditorSettings{});
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 1);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 5);
     EXPECT_EQ(stored().colour_mode, ColourMode::Dark);
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 0);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 3);
     EXPECT_EQ(stored().colour_mode, ColourMode::Light);
 }
 
@@ -312,7 +371,7 @@ TEST_F(AppearancePageTest, EveryControlTellsWhenThePersonChangesIt) {
     EditorSettings settings;
     settings.font = font_a_ + " 9";
     load(settings);
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 0);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->colour_dropdown()), 1);
     const int after_mode = changes_;
     EXPECT_GE(after_mode, 1);
     set_active(page_->highlight_check(), false);

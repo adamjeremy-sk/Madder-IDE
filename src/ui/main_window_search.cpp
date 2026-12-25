@@ -136,12 +136,20 @@ void MainWindow::open_replace(const std::optional<std::string>& selection) {
         find_->hide();
     }
     if (!replace_window_) {
+        replace_.set_read_only([this] {
+            const EditorPage* editor = tabs_.active_editor(); // borrowed
+            return editor != nullptr && !editor->busy() && !editor->editable();
+        });
         ReplaceWindow::Host host;
         host.active_view = [this] { return active_text_view(); };
         host.closed = [this] { focus_active_view(); };
         host.show_find = [this] { open_find(std::nullopt); };
         host.job_started = [this] { replace_job_started(); };
         host.job_ended = [this] { replace_job_ended(); };
+        host.may_edit = [this] {
+            const EditorPage* editor = tabs_.active_editor(); // borrowed
+            return editor != nullptr && !editor->busy();
+        };
         host.message = [this](const std::string& message) { status_.show_message(message); };
         replace_window_ =
             std::make_unique<ReplaceWindow>(window_, search_, replace_, std::move(host));

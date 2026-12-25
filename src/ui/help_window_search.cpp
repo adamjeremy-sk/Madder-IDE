@@ -8,6 +8,7 @@
 
 #include "core/manual_results.h"
 #include "core/search_messages.h"
+#include "core/translate.h"
 #include "ui/help_window.h"
 
 namespace vermilion::ui {
@@ -33,7 +34,7 @@ void HelpWindow::set_status(const std::string& text) {
 void HelpWindow::run_search(const SearchOptions& options) {
     const ManualData* manual = library_.data();
     if (manual == nullptr) {
-        set_status("The manual is still loading.");
+        set_status(tr("The manual is still loading."));
         return;
     }
     page_view_->set_search(options);

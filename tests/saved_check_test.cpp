@@ -133,6 +133,28 @@ TEST_F(SavedCheckTest, OneOtherByteIsNotTheSame) {
     EXPECT_EQ(check.stamp.hash, vermilion::hash_bytes(bytes.data(), bytes.size()));
 }
 
+// A save that stopped half way leaves the beginning of what it wrote, also half a character.
+TEST_F(SavedCheckTest, TheBeginningOfTheTextIsCutOff) {
+    const std::string text = "one\nh\xc3\xb6he\nthree\n";
+    const TextFormat utf8 = format_of(TextEncoding::Utf8, LineEnding::CrLf);
+    const TextFormat utf16 = format_of(TextEncoding::Utf16Le, LineEnding::Lf);
+    const std::string wide("o\0n\0e\0\n\0h\0\xf6", 11);
+    for (const std::string& bytes : {std::string(), std::string("one\r\nh\xc3")}) {
+        const SavedCheck check = check_saved_file(write_file("cut.txt", bytes), text, utf8);
+        EXPECT_TRUE(check.readable);
+        EXPECT_FALSE(check.same);
+        EXPECT_TRUE(check.cut_off) << bytes.size();
+    }
+    EXPECT_TRUE(check_saved_file(write_file("wide.txt", wide), text, utf16).cut_off);
+    const std::string whole = "one\r\nh\xc3\xb6he\r\nthree\r\n";
+    EXPECT_FALSE(check_saved_file(write_file("whole.txt", whole), text, utf8).cut_off);
+    for (const std::string& bytes :
+         {std::string("theirs\r\n"), std::string("one\r\ntheirs\r\n"), whole + "more\r\n"}) {
+        EXPECT_FALSE(check_saved_file(write_file("other.txt", bytes), text, utf8).cut_off) << bytes;
+        EXPECT_FALSE(check_saved_file(write_file("other.txt", bytes), text, utf16).cut_off);
+    }
+}
+
 TEST_F(SavedCheckTest, OtherLineEndsAreNotTheSame) {
     const std::string p = write_file("ends.txt", "one\ntwo\n");
     EXPECT_FALSE(

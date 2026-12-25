@@ -280,9 +280,9 @@ TEST_F(DiffJobCompare, AFillerIsAnEmptyLine) {
 TEST_F(DiffJobCompare, EachMarkerRowNamesItsOwnFoldInBothPanes) {
     std::string left;
     std::string right;
-    std::string left_pane = "7 unchanged lines";
-    std::string right_pane = "7 unchanged lines";
-    for (int i = 0; i < 10; ++i) {
+    std::string left_pane = "11 unchanged lines";
+    std::string right_pane = "11 unchanged lines";
+    for (int i = 0; i < 14; ++i) {
         left += "s" + std::to_string(i) + "\n";
         left_pane += "\ns" + std::to_string(i);
     }
@@ -307,7 +307,38 @@ TEST_F(DiffJobCompare, EachMarkerRowNamesItsOwnFoldInBothPanes) {
     ASSERT_EQ(report.layout.folds.size(), 2u);
     EXPECT_EQ(report.left_text, left_pane);
     EXPECT_EQ(report.right_text, right_pane);
-    EXPECT_EQ(report.message, "Change 1 of 2: line 11 on disk, line 11 in the editor");
+    EXPECT_EQ(report.message, "Change 1 of 2: line 15 on disk, line 15 in the editor");
+}
+
+// The places are those of a merge with one text of the file: about another they say nothing.
+TEST_F(DiffJobCompare, PlacesCountOnlyForTheTextTheyWereFoundWith) {
+    const std::string file = "1\ntheirs\n3\nfour\n";
+    DiffRequest job = request(disk(put("a.txt", file)), editor("1\nmine\n3\n4\n"));
+    job.places_of = std::make_shared<const std::string>(file);
+    job.places = {{1, 2, 1, 2}};
+    const DiffReport report = compare(job);
+    ASSERT_EQ(report.layout.changes.size(), 2u);
+    EXPECT_EQ(report.layout.changes[0].place, 0u);
+    EXPECT_EQ(report.layout.changes[1].place, vermilion::kNoPlace);
+    EXPECT_EQ(report.message, "Undecided 1 of 1: line 2 on disk, line 2 in the editor");
+    // Next and Previous Change go to the places as long as there are any.
+    EXPECT_EQ(vermilion::changes_to_visit(report.layout), (std::vector<std::size_t>{0}));
+    put("a.txt", file + "5\n");
+    const DiffReport later = compare(job);
+    ASSERT_EQ(later.layout.changes.size(), 2u);
+    EXPECT_EQ(later.layout.changes[0].place, vermilion::kNoPlace);
+    EXPECT_EQ(vermilion::changes_to_visit(later.layout), (std::vector<std::size_t>{0, 1}));
+}
+
+TEST_F(DiffJobCompare, TheWordsThatDifferAreMarkedInTheirRows) {
+    const DiffReport report = compare(request(disk(put("a.txt", "one\nport = 80\nx\n")),
+                                              editor("one\nport = 443\nnothing alike\n")));
+    ASSERT_EQ(report.left_marks.size(), 1u);
+    EXPECT_EQ(report.left_marks[0].row, 1u);
+    EXPECT_EQ(report.left_marks[0].begin, 7u);
+    EXPECT_EQ(report.left_marks[0].end, 9u);
+    ASSERT_EQ(report.right_marks.size(), 1u);
+    EXPECT_EQ(report.right_marks[0].end, 10u);
 }
 
 TEST_F(DiffJobCompare, TheFirstProblemDecidesAndTheReportHoldsOnlyItsMessage) {

@@ -1,3 +1,0 @@
-slot update_slots: id  0 | task 3 | prompt processing progress, n_past = 512, n_tokens = 512, progress = 0.25
-slot update_slots: id  0 | task 3 | prompt processing progress, n_past = 1024, n_tokens = 512, progress = 0.50
-slot      release: id  0 | task 3 | stop processing: n_past = 1100, truncated = 0

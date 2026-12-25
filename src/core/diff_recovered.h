@@ -11,16 +11,13 @@
 
 #include "core/diff_job.h"
 #include "core/recovery_file.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
-// The start of the right pane's label; the copy's name follows it. The left pane's label is
-// disk_label() of core/diff_disk.h.
-inline constexpr std::string_view kRecoveredLabelStart = "Recovered copy: ";
-
 // The names of the copy's side: in the middle of a sentence, and after line numbers.
-inline constexpr std::string_view kRecoveredName = "the recovered copy";
-inline constexpr std::string_view kRecoveredPlace = "in the recovered copy";
+inline constexpr const char* kRecoveredName = tr_later("the recovered copy");
+inline constexpr const char* kRecoveredPlace = tr_later("in the recovered copy");
 
 // "Recovered copy: NAME": the label of the right pane.
 std::string recovered_label(std::string_view name);

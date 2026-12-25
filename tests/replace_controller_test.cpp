@@ -177,6 +177,29 @@ TEST_F(ReplaceControllerTest, WithoutABufferNothingHappens) {
     EXPECT_FALSE(replace_->status_is_problem());
 }
 
+// Only the view of a read-only document is locked: its text would change, and could not be saved
+// (LB-66). Find goes on working.
+TEST_F(ReplaceControllerTest, AReadOnlyDocumentIsLeftAsItIs) {
+    open("one two one");
+    search("one");
+    replace_->set_replacement("three");
+    bool read_only = true;
+    replace_->set_read_only([&read_only] { return read_only; });
+    select(0, 3); // a match, as Find Next leaves it
+    const ReplaceResult result = replace_->replace();
+    EXPECT_TRUE(result.refused);
+    EXPECT_FALSE(result.replaced);
+    EXPECT_EQ(replace_->status(), vermilion::replace_read_only_message());
+    EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
+    EXPECT_FALSE(replace_->job_active());
+    EXPECT_EQ(text(), "one two one");
+    EXPECT_TRUE(search_->find_next().found);
+    EXPECT_EQ(start(), 8);
+    read_only = false;
+    EXPECT_EQ(replace_all_now(), 2U);
+    EXPECT_EQ(text(), "three two three");
+}
+
 TEST_F(ReplaceControllerTest, ReplaceReplacesTheSelectedMatchAndSelectsTheNext) {
     open("ab ab ab");
     search("ab");

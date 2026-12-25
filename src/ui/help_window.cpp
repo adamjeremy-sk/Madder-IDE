@@ -13,6 +13,7 @@
 
 #include "core/manual_page.h"
 #include "core/manual_spans.h"
+#include "core/translate.h"
 #include "ui/gtkx/signal.h"
 #include "ui/window_title.h"
 
@@ -45,9 +46,11 @@ GtkWidget* action_button(const char* label, const char* action, const char* tool
 GtkWidget* build_bar() {
     GtkWidget* bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(bar, "vm-help-bar");
-    gtk_box_append(GTK_BOX(bar), action_button("Hide", "win.toggle-pane", "Hide the side pane"));
-    gtk_box_append(GTK_BOX(bar), action_button("Back", "win.back", "Back (Alt+Left)"));
-    gtk_box_append(GTK_BOX(bar), action_button("Forward", "win.forward", "Forward (Alt+Right)"));
+    gtk_box_append(GTK_BOX(bar),
+                   action_button(tr("Hide"), "win.toggle-pane", tr("Hide the side pane")));
+    gtk_box_append(GTK_BOX(bar), action_button(tr("Back"), "win.back", tr("Back (Alt+Left)")));
+    gtk_box_append(GTK_BOX(bar),
+                   action_button(tr("Forward"), "win.forward", tr("Forward (Alt+Right)")));
     return bar;
 }
 
@@ -55,8 +58,8 @@ GtkWidget* build_bar() {
 // widget takes it over.
 GtkWidget* build_tabs(GtkWidget* contents, GtkWidget* search) {
     GtkWidget* tabs = gtk_notebook_new();
-    gtk_notebook_append_page(GTK_NOTEBOOK(tabs), contents, gtk_label_new("Contents"));
-    gtk_notebook_append_page(GTK_NOTEBOOK(tabs), search, gtk_label_new("Search"));
+    gtk_notebook_append_page(GTK_NOTEBOOK(tabs), contents, gtk_label_new(tr("Contents")));
+    gtk_notebook_append_page(GTK_NOTEBOOK(tabs), search, gtk_label_new(tr("Search")));
     return tabs;
 }
 
@@ -108,7 +111,7 @@ HelpWindow::HelpWindow(GtkApplication* app, GtkWindow* parent, ManualLibrary& li
     : window_(GTK_WINDOW(gtk_application_window_new(app))), // GTK owns the window; it is borrowed
       library_(library) {
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), FALSE);
-    gtk_window_set_title(window_, window_title("Help").c_str());
+    gtk_window_set_title(window_, window_title(tr("Help")).c_str());
     gtk_window_set_transient_for(window_, parent);
     gtk_window_set_destroy_with_parent(window_, TRUE);
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
@@ -216,22 +219,24 @@ bool HelpWindow::pane_shown() const {
 
 void HelpWindow::set_pane_shown(bool shown) {
     gtk_widget_set_visible(tabs_, shown ? TRUE : FALSE);
-    gtk_button_set_label(GTK_BUTTON(pane_button_), shown ? "Hide" : "Show");
-    gtk_widget_set_tooltip_text(pane_button_, shown ? "Hide the side pane" : "Show the side pane");
+    gtk_button_set_label(GTK_BUTTON(pane_button_), shown ? tr("Hide") : tr("Show"));
+    gtk_widget_set_tooltip_text(pane_button_,
+                                shown ? tr("Hide the side pane") : tr("Show the side pane"));
 }
 
 void HelpWindow::show(const std::string& name) {
     contents_->set_current(name);
     const ManualData* manual = library_.data();
     if (manual == nullptr) {
-        page_view_->show_source(note_page("Loading..."));
+        page_view_->show_source(note_page(tr("Loading...")));
         return;
     }
     const auto found = manual->pages.find(name);
     if (found != manual->pages.end()) {
         page_view_->show_source(found->second);
     } else {
-        page_view_->show_source(note_page("This topic is not available: " + name));
+        page_view_->show_source(
+            note_page(fill(tr("This topic is not available: {name}"), {{"name", name}})));
     }
     update_match_status();
 }

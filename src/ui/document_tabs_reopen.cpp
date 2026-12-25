@@ -9,6 +9,7 @@
 #include <string>
 
 #include "core/open_messages.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 
@@ -43,8 +44,9 @@ void DocumentTabs::on_reopen_probed(DocumentId id, TextEncoding encoding,
     page->set_locked(false);
     if (!probed.ok) {
         const std::string title = record->title;
-        callbacks_.message("Could not reopen " + quoted(title) + ".");
-        callbacks_.load_failed("Could not reopen " + quoted(title), probed.error);
+        callbacks_.message(fill(tr("Could not reopen “{title}”."), {{"title", title}}));
+        callbacks_.load_failed(fill(tr("Could not reopen “{title}”"), {{"title", title}}),
+                               probed.error);
         callbacks_.changed();
         return;
     }

@@ -15,7 +15,9 @@ namespace vermilion::ui {
 // How much the worker may take from the main thread. Normal runs the job on a GIO worker thread.
 // Low runs it on a thread of its own, in the idle scheduling class (it gets the processor only
 // when nothing else wants it); if the system refuses that, it runs as Normal on that thread.
-enum class BackgroundPriority { Normal, Low };
+// Own runs it on a thread of its own in the ordinary class: for a job that may hang (a look at a
+// path on a network share), so that it never holds one of the few worker threads GIO shares out.
+enum class BackgroundPriority { Normal, Low, Own };
 
 // The question a job asks now and then, so that it can stop early: true once its scope is gone.
 using CancelCheck = std::function<bool()>;

@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "core/editor_program.h"
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -65,6 +67,7 @@ SpellMenu::SpellMenu(GtkWidget* view, SpellAdapter& adapter, SpellChecker& check
                      std::function<void(const std::string&)> message)
     : view_(view), adapter_(adapter), checker_(checker), message_(std::move(message)),
       menu_(gtkx::ObjectPtr<GMenu>::adopt(g_menu_new())),
+      languages_(gtkx::ObjectPtr<GMenu>::adopt(g_menu_new())),
       actions_(gtkx::ObjectPtr<GSimpleActionGroup>::adopt(g_simple_action_group_new())) {
     static const GActionEntry kEntries[] = {
         {"correct", SpellMenuActions::correct, "s", nullptr, nullptr, {0, 0, 0}},
@@ -133,11 +136,18 @@ SpellMenu::~SpellMenu() {
     }
 }
 
+// GTK builds the menu's window once and brings it up to date. A submenu that goes leaves its page
+// there, and the same submenu put in again adds a second one, so "Language" stays in its place and
+// only what stands above it changes.
 void SpellMenu::prepare(const GtkTextIter& at) {
-    g_menu_remove_all(menu_.get());
     word_.clear();
     if (!adapter_.checking()) {
+        g_menu_remove_all(menu_.get());
+        language_shown_ = false;
         return;
+    }
+    while (g_menu_model_get_n_items(G_MENU_MODEL(menu_.get())) > (language_shown_ ? 1 : 0)) {
+        g_menu_remove(menu_.get(), 0);
     }
     GtkTextIter start;
     GtkTextIter end;
@@ -163,43 +173,55 @@ void SpellMenu::fill_word_sections() {
         append_target(fixes.get(), correction, "spell.correct", correction);
     }
     if (corrections.empty()) {
-        g_menu_append(fixes.get(), "No corrections", "spell.none"); // no such action: greyed out
+        g_menu_append(fixes.get(), tr("No corrections"),
+                      "spell.none"); // no such action: greyed out
     }
-    g_menu_append_section(menu_.get(), nullptr, G_MENU_MODEL(fixes.get()));
+    g_menu_insert_section(menu_.get(), 0, nullptr, G_MENU_MODEL(fixes.get()));
     auto adds = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
     if (checker_.options().vermilion_words) {
-        g_menu_append(adds.get(), checker_.in_project() ? kAddProject : kAddVermilion,
+        g_menu_append(adds.get(),
+                      fill(tr(checker_.in_project() ? kAddProject : kAddVermilion),
+                           {{"program", program().short_name}})
+                          .c_str(),
                       "spell.add-vermilion");
     }
     if (checker_.options().personal_words) {
-        g_menu_append(adds.get(), kAddPersonal, "spell.add-personal");
+        g_menu_append(adds.get(), tr(kAddPersonal), "spell.add-personal");
     }
-    g_menu_append(adds.get(), "Ignore All", "spell.ignore-all");
-    g_menu_append_section(menu_.get(), nullptr, G_MENU_MODEL(adds.get()));
+    g_menu_append(adds.get(), tr("Ignore All"), "spell.ignore-all");
+    g_menu_insert_section(menu_.get(), 1, nullptr, G_MENU_MODEL(adds.get()));
 }
 
 void SpellMenu::fill_language_section() {
-    auto languages = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
     const std::vector<std::string>& installed = checker_.languages();
-    if (installed.empty()) {
-        g_menu_append(languages.get(), "No dictionary is installed", "spell.none");
-    } else {
-        append_target(languages.get(), "Default", "spell.language", "");
-        for (const std::string& tag : installed) {
-            append_target(languages.get(), tag, "spell.language", tag);
+    if (g_menu_model_get_n_items(G_MENU_MODEL(languages_.get())) == 0 || installed != listed_) {
+        g_menu_remove_all(languages_.get());
+        if (installed.empty()) {
+            g_menu_append(languages_.get(), tr("No dictionary is installed"), "spell.none");
+        } else {
+            append_target(languages_.get(), tr("Default"), "spell.language", "");
+            for (const std::string& tag : installed) {
+                append_target(languages_.get(), tag, "spell.language", tag);
+            }
         }
+        listed_ = installed;
     }
     GAction* language = g_action_map_lookup_action(G_ACTION_MAP(actions_.get()), "language");
     g_simple_action_set_state(G_SIMPLE_ACTION(language),
                               g_variant_new_string(adapter_.own_language().c_str()));
+    if (language_shown_) {
+        return;
+    }
     auto section = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
-    g_menu_append_submenu(section.get(), "Language", G_MENU_MODEL(languages.get()));
+    g_menu_append_submenu(section.get(), tr("Language"), G_MENU_MODEL(languages_.get()));
     g_menu_append_section(menu_.get(), nullptr, G_MENU_MODEL(section.get()));
+    language_shown_ = true;
 }
 
 // One edit, which Undo takes back whole.
 void SpellMenu::correct(const std::string& correction) {
-    if (word_.empty() || word_start_ == nullptr) {
+    if (word_.empty() || word_start_ == nullptr ||
+        gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) == FALSE) {
         return;
     }
     GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed

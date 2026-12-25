@@ -26,6 +26,7 @@
 #include "core/diff_rows.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "still_frames.h"
 #include "test_resource.h"
 #include "ui/diff_pane.h"
 
@@ -35,7 +36,6 @@ using diff_pane_harness::report_of;
 using diff_pane_harness::run_until;
 using diff_pane_harness::Shown;
 using diff_pixels::row_place;
-using diff_pixels::spin;
 using diff_pixels::spin_until;
 using vermilion::DiffReport;
 using vermilion::ReportKind;
@@ -134,11 +134,24 @@ void show_all(DiffView& view, const DiffReport& report) {
     EXPECT_TRUE(done);
 }
 
+// Waits until both panes have stopped moving (still_frames.h).
+bool still(DiffView& view) {
+    const auto read = [&view] {
+        still_frames::Numbers numbers =
+            still_frames::numbers_of(GTK_SCROLLABLE(view.left().view()));
+        for (double number : still_frames::numbers_of(GTK_SCROLLABLE(view.right().view()))) {
+            numbers.push_back(number);
+        }
+        return numbers;
+    };
+    return still_frames::wait_still(view.left().view(), read);
+}
+
 // Shows `report` in a view on the screen and waits until the scroll to its first change has ended.
 void show_settled(DiffView& view, const DiffReport& report) {
     show_all(view, report);
     ASSERT_TRUE(spin_until([&] { return !view.left().scrolling() && !view.right().scrolling(); }));
-    spin(300); // the end of GTK's scroll animation
+    ASSERT_TRUE(still(view)); // the end of GTK's scroll animation
 }
 
 // "3 folded" or "3 shown": the view's fold_count() and folds_shown().
@@ -362,14 +375,13 @@ TEST_F(DiffViewFoldTest, BothPanesKeepTheSameTopRowWhenFoldsOpenOrClose) {
     ASSERT_TRUE(spin_until([&] { return on_top(view, row); }));
     const int folded_top = top_of(left, row);
     // The panes do not scroll: no scroll waits, and `row` comes to the top of both and stays
-    // there after the time a scroll animation of GTK takes.
+    // there once nothing moves any more.
     const auto stays_on_top = [&] {
         if (view.left().scrolling() || view.right().scrolling() ||
             !spin_until([&] { return on_top(view, row); })) {
             return false;
         }
-        spin(300);
-        return on_top(view, row);
+        return still(view) && on_top(view, row);
     };
     view.open_fold(2); // above the top
     EXPECT_TRUE(stays_on_top());

@@ -26,7 +26,6 @@ namespace {
 using vermilion::DocumentId;
 using vermilion::DocumentList;
 using vermilion::RecoveryHeader;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::ui::RecoveryClock;
 using vermilion::ui::RecoveryController;
@@ -54,7 +53,7 @@ struct Folder {
 };
 
 RecoveryStore store_of(const Folder& folder) {
-    return RecoveryStore(folder.root, RecoveryProgram::Light);
+    return RecoveryStore(folder.root, "light");
 }
 
 void put_copy(const Folder& folder, const std::string& id, const std::string& text) {
@@ -90,7 +89,7 @@ bool run_until(Done done, int limit_ms) {
 struct Session {
     explicit Session(const std::string& root, RecoveryClock* clock = nullptr)
         : controller(std::make_unique<RecoveryController>(
-              list, root, RecoveryProgram::Light,
+              list, root, "light",
               RecoveryController::Callbacks{[this](DocumentId id) -> std::optional<std::string> {
                                                 auto found = texts.find(id);
                                                 if (found == texts.end()) {

@@ -12,6 +12,7 @@
 
 #include "core/count_text.h"
 #include "core/search_messages.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 namespace {
@@ -24,9 +25,8 @@ std::size_t id_of(gpointer item) {
         std::strtoull(gtk_string_object_get_string(GTK_STRING_OBJECT(item)), nullptr, 10));
 }
 
-// "1 match", "3 matches": the count and its noun.
-std::string counted(std::uint64_t count, const char* one, const char* many) {
-    return with_commas(count) + " " + (count == 1 ? one : many);
+std::string counted(const char* text, std::uint64_t count) {
+    return fill(text, {{"count", with_commas(count)}});
 }
 
 // Floating until a box takes it over.
@@ -47,23 +47,28 @@ std::string results_message(const std::vector<PageResult>& results) {
     for (const PageResult& page : results) {
         matches += page.count;
     }
-    return counted(matches, "match", "matches") + " on " + counted(results.size(), "page", "pages");
+    // Translators: "12 matches on 3 pages" of the manual.
+    return fill(
+        tr("{matches} on {pages}"),
+        {{"matches", counted(tr_count("{count} match", "{count} matches", matches), matches)},
+         {"pages",
+          counted(tr_count("{count} page", "{count} pages", results.size()), results.size())}});
 }
 
 HelpSearch::HelpSearch(RunHandler on_run, OpenHandler on_open, StepHandler on_step)
     : on_run_(std::move(on_run)), on_open_(std::move(on_open)), on_step_(std::move(on_step)) {
     entry_ = gtk_entry_new();
-    gtk_entry_set_placeholder_text(GTK_ENTRY(entry_), "Search the manual");
+    gtk_entry_set_placeholder_text(GTK_ENTRY(entry_), tr("Search the manual"));
     gtk_editable_set_width_chars(GTK_EDITABLE(entry_), 1); // the pane decides how wide it is
     gtk_widget_set_hexpand(entry_, TRUE);
     entry_signal_ = gtkx::connect<void(GObject*)>(entry_, "activate", [this](GObject*) { run(); });
 
-    match_case_ = gtk_check_button_new_with_label("Match case");
-    whole_word_ = gtk_check_button_new_with_label("Whole word");
-    regex_ = gtk_check_button_new_with_label("Regex");
+    match_case_ = gtk_check_button_new_with_label(tr("Match case"));
+    whole_word_ = gtk_check_button_new_with_label(tr("Whole word"));
+    regex_ = gtk_check_button_new_with_label(tr("Regex"));
 
-    GtkWidget* previous = button("Previous", "Previous match (Shift+F3)");
-    GtkWidget* next = button("Next", "Next match (F3)");
+    GtkWidget* previous = button(tr("Previous"), tr("Previous match (Shift+F3)"));
+    GtkWidget* next = button(tr("Next"), tr("Next match (F3)"));
     previous_signal_ =
         gtkx::connect<void(GObject*)>(previous, "clicked", [this](GObject*) { step(false); });
     next_signal_ = gtkx::connect<void(GObject*)>(next, "clicked", [this](GObject*) { step(true); });

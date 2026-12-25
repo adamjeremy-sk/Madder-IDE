@@ -41,8 +41,20 @@ void on_save_as(GSimpleAction*, GVariant*, gpointer data) {
 void on_reload_from_disk(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->reload_from_disk();
 }
+void on_print(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->print();
+}
+void on_print_preview(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->print_preview();
+}
 void on_compare_with_disk(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->compare_with_disk();
+}
+void on_rearview_diff(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->rearview_diff();
+}
+void on_compare_with_clipboard(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->compare_with_clipboard();
 }
 void on_close_tab(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->close_active();
@@ -67,6 +79,24 @@ void on_paste(GSimpleAction*, GVariant*, gpointer data) {
 }
 void on_select_all(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->edit("selection.select-all");
+}
+void on_move_line_up(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->move_line(false);
+}
+void on_move_line_down(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->move_line(true);
+}
+void on_insert_page_break(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->insert_page_break();
+}
+void on_zoom_in(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->zoom_in();
+}
+void on_zoom_out(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->zoom_out();
+}
+void on_zoom_normal(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->zoom_normal();
 }
 void on_find(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->find();
@@ -135,7 +165,11 @@ const GActionEntry kActions[] = {
     {"save", on_save, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"save-as", on_save_as, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"reload-from-disk", on_reload_from_disk, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"print", on_print, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"print-preview", on_print_preview, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"compare-with-disk", on_compare_with_disk, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"rearview-diff", on_rearview_diff, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"compare-with-clipboard", on_compare_with_clipboard, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"close-tab", on_close_tab, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"quit", on_quit, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"undo", on_undo, nullptr, nullptr, nullptr, {0, 0, 0}},
@@ -144,6 +178,12 @@ const GActionEntry kActions[] = {
     {"copy", on_copy, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"paste", on_paste, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"select-all", on_select_all, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"move-line-up", on_move_line_up, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"move-line-down", on_move_line_down, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"insert-page-break", on_insert_page_break, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"zoom-in", on_zoom_in, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"zoom-out", on_zoom_out, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"zoom-normal", on_zoom_normal, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find", on_find, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find-next", on_find_next, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"find-previous", on_find_previous, nullptr, nullptr, nullptr, {0, 0, 0}},

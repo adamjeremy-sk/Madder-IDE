@@ -226,13 +226,13 @@ TEST_F(DiffPaneFoldTest, ATextIsShownWithEveryFoldClosed) {
 }
 
 TEST_F(DiffPaneFoldTest, TheFoldsAreTaggedInBatchesAfterTheText) {
-    // 1,200 changes, one every 12 lines: 1,201 folds of 5 rows or more, after a text that fills
+    // 1,200 changes, one every 17 lines: 1,201 folds of 10 rows or more, after a text that fills
     // in one slice.
     std::string left;
     std::string right;
-    for (int n = 0; n < 1200 * 12 + 11; ++n) {
+    for (int n = 0; n < 1200 * 17 + 16; ++n) {
         left += "line " + std::to_string(n) + "\n";
-        right += (n % 12 == 11 ? "changed " : "line ") + std::to_string(n) + "\n";
+        right += (n % 17 == 16 ? "changed " : "line ") + std::to_string(n) + "\n";
     }
     const DiffReport report = report_of(left, right);
     ASSERT_EQ(report.layout.folds.size(), 1201U);

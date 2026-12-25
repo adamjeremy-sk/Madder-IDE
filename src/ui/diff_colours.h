@@ -59,4 +59,8 @@ GdkRGBA diff_band_fallback(RowShade shade, bool dark);
 // diff_shade_fallback(); None and Marker give the clear colour without asking the scheme.
 std::array<GdkRGBA, kRowShadeCount> diff_band_colours(GtkSourceStyleScheme* scheme, bool dark);
 
+// What is laid over the words that differ in a Changed row: see-through, so that it shows on the
+// row's own colour and on the band's alike.
+GdkRGBA diff_word_colour(bool dark);
+
 } // namespace vermilion::ui

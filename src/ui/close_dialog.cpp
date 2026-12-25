@@ -7,6 +7,7 @@
 #include <memory>
 #include <utility>
 
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -70,7 +71,7 @@ void ask(GtkWindow* parent, const std::string& message, const std::string& detai
 
 void ask_discard(GtkWindow* parent, const std::string& message, const std::string& detail,
                  const std::string& discard_label, std::function<void()> on_discard) {
-    ask(parent, message, detail, {discard_label, "Cancel"},
+    ask(parent, message, detail, {discard_label, tr("Cancel")},
         [callback = std::move(on_discard)](int button) {
             if (button == 0) {
                 callback();

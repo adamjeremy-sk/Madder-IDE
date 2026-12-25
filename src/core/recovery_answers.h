@@ -46,8 +46,8 @@ std::optional<std::string> recovery_text_problem(std::string_view text);
 
 // The second question, asked after Discard and before a file is deleted: the message is "Delete
 // this copy?". The detail of a valid copy is "The recovery copy of <quoted name> will be deleted.
-// This cannot be undone." (name from recovery_name(), quoted by quoted() of open_messages.h); of
-// a damaged copy "The damaged recovery copy <id>.vrec will be deleted. This cannot be undone.".
+// This cannot be undone." (name from recovery_name(), in curly quotes); of a damaged copy "The
+// damaged recovery copy <id>.vrec will be deleted. This cannot be undone.".
 RecoveryQuestion recovery_discard_question(const RecoveryItem& item);
 
 // The status line when a copy of a file that is already open becomes an untitled document:

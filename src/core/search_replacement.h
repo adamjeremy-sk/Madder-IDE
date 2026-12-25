@@ -30,8 +30,7 @@ namespace vermilion {
 //   "The replacement uses group N, but the pattern has no groups." (count 0), "... has only 1
 //   group." (count 1), "... has only C groups." (count 2 or more).
 //   By name (\g<name>), looked up with g_regex_get_string_number(): "The replacement names the
-//   group " + quoted(name) + ", but the pattern has no group with that name." (quoted() is in
-//   core/open_messages.h; it wraps the name in curly double quotes).
+//   group <name in curly quotes>, but the pattern has no group with that name."
 // The first problem found, reading the replacement from the left, is the one returned.
 std::optional<std::string> replacement_error(const SearchOptions& options,
                                              const std::string& replacement);

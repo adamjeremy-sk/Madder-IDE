@@ -71,21 +71,28 @@ protected:
 TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     GtkWidget* grid = page_->widget();
     ASSERT_TRUE(GTK_IS_GRID(grid));
-    ASSERT_EQ(page_->left_cells().size(), 2u); // and the spelling Language row (LB-34)
+    ASSERT_EQ(page_->left_cells().size(), 3u); // and the spelling Language row (LB-34)
     GtkWidget* label = page_->left_cells()[0];
     ASSERT_TRUE(GTK_IS_LABEL(label));
     EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(label))), std::string("_Tab width:"));
     EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(label)), page_->tab_width_dropdown());
     EXPECT_EQ(cell_of(grid, label), std::vector<int>({0, 0, 1}));
     EXPECT_EQ(cell_of(grid, page_->tab_width_dropdown()), std::vector<int>({1, 0, 1}));
-    EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 1, 2}));
-    EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 2, 2}));
+    GtkWidget* with = page_->left_cells()[1];
+    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(with))), std::string("Indent _with:"));
+    EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(with)), page_->indent_with_dropdown());
+    EXPECT_EQ(cell_of(grid, with), std::vector<int>({0, 1, 1}));
+    EXPECT_EQ(cell_of(grid, page_->indent_with_dropdown()), std::vector<int>({1, 1, 1}));
+    EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 2, 2}));
+    EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 3, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 4, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 5, 2}));
     // Spell checking below them (LB-34); without a dictionary the Language row says so.
-    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 3, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[1]), std::vector<int>({0, 4, 1}));
-    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 4, 1}));
-    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 5, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 6, 2}));
+    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 6, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 7, 1}));
+    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 7, 1}));
+    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 8, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 9, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -94,7 +101,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 9); // four of the editing settings, five of spell checking
+    EXPECT_EQ(children, 13); // eight of the editing settings, five of spell checking
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
@@ -103,6 +110,48 @@ TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
     EXPECT_EQ(std::string(gtk_check_button_get_label(brackets())),
               std::string("_Matching brackets"));
     EXPECT_TRUE(gtk_check_button_get_use_underline(brackets()));
+}
+
+// The second box is about the first, so it can only be ticked with that one (Adam, 2026-12-23).
+TEST_F(EditingPageTest, TypewriterModeHasABoxAndItsClickAnother) {
+    GtkCheckButton* mode = GTK_CHECK_BUTTON(page_->typewriter_check());
+    GtkCheckButton* click = GTK_CHECK_BUTTON(page_->typewriter_click_check());
+    EXPECT_EQ(std::string(gtk_check_button_get_label(mode)), std::string("T_ypewriter mode"));
+    EXPECT_EQ(std::string(gtk_check_button_get_label(click)), std::string("Centre on a clic_k"));
+    page_->load(vermilion::default_settings());
+    EXPECT_FALSE(ticked(mode));
+    EXPECT_FALSE(ticked(click));
+    EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
+    changes_ = 0;
+    gtk_check_button_set_active(mode, TRUE);
+    EXPECT_EQ(changes_, 1);
+    EXPECT_TRUE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
+    EXPECT_TRUE(stored().typewriter_mode);
+    EXPECT_FALSE(stored().typewriter_click);
+    gtk_check_button_set_active(click, TRUE);
+    EXPECT_EQ(changes_, 2);
+    EXPECT_TRUE(stored().typewriter_click);
+    EditorSettings settings;
+    settings.typewriter_click = true;
+    page_->load(settings);
+    EXPECT_FALSE(ticked(mode));
+    EXPECT_TRUE(ticked(click)); // kept while the first is off
+    EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
+}
+
+TEST_F(EditingPageTest, WhatToIndentWithIsStoredAndLoaded) {
+    GtkDropDown* with = GTK_DROP_DOWN(page_->indent_with_dropdown());
+    page_->load(vermilion::default_settings());
+    EXPECT_EQ(gtk_drop_down_get_selected(with), 0u);
+    changes_ = 0;
+    gtk_drop_down_set_selected(with, 1);
+    EXPECT_EQ(changes_, 1);
+    const EditorSettings tabs = stored();
+    EXPECT_EQ(tabs.indent_with, vermilion::IndentStyle::Tabs);
+    page_->load(vermilion::default_settings());
+    EXPECT_EQ(gtk_drop_down_get_selected(with), 0u);
+    page_->load(tabs);
+    EXPECT_EQ(gtk_drop_down_get_selected(with), 1u);
 }
 
 TEST_F(EditingPageTest, TheDefaultsTickAutoIndentOnly) {

@@ -1,72 +1,59 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// What tells the two editors apart beyond their application ID: the rules of the light editor and
-// of the IDE, as pure functions of the program, so they are tested without a display (M3.0).
+// What a program built on the editor says of itself: its names, its folders and its rules. The
+// editor knows no program by name but its own, whose values are the defaults here; another one
+// states its own when it starts (ui/program.h), so its differences live with it and not here.
 
 #pragma once
 
-#include <optional>
 #include <string>
 #include <string_view>
 
-#include "core/recovery_store.h"
 #include "core/start_choice.h"
 
 namespace vermilion {
 
-// The name the program shows in its windows and in --version: "Vermilion Editor" for the light
-// editor, "Vermilion IDE" for the IDE.
-const char* program_name(RecoveryProgram program);
+struct EditorProgram {
+    // The name in its windows and in --version.
+    std::string name = "Vermilion Editor";
+    // The short name, for the middle of a sentence and the labels of Settings.
+    std::string short_name = "Vermilion";
+    // Its version (--version, About); empty for the version of this build (core/version.h).
+    std::string version;
+    // Its website, in About.
+    std::string website = "https://github.com/adamjeremy-sk/Vermilion-Editor";
+    // The command that starts it.
+    std::string command = "vermilion";
+    // The name of its folder below each of the person's folders (settings, state, cache) and of
+    // its translations (FOLDER.mo): two programs with different ones share nothing.
+    std::string folder = "vermilion";
+    // Its recovery folder (core/recovery_store.h) and its group in state.ini. Never changed for a
+    // program that has been released: the copies and the tabs people have lie under it.
+    std::string group = "light";
+    // Whether the main window starts with one untitled document, or else empty, with no tab.
+    bool starts_with_blank_page = true;
+    // Whether it keeps its file tabs at a quit, and so can reopen them at a start and shows the
+    // On start setting. One that does not leaves [files] on_start and its tabs as it finds them.
+    bool keeps_tabs = true;
+    // Whether it takes --make-default and --revert-default, or else refuses them with
+    // default_option_refusal().
+    bool takes_default_options = true;
+};
 
-// The command that starts the program: "vermilion" or "vermilion-ide".
-const char* program_command(RecoveryProgram program);
+// The program that is running: Vermilion Editor until set_program() has named another, as in the
+// tests. The reference holds as long as the process.
+const EditorProgram& program();
 
-// Whether the main window starts with one untitled document. The light editor does; the IDE starts
-// with the empty window, with no tab.
-bool starts_with_blank_page(RecoveryProgram program);
+// Names the running program. Once, before anything else of the program runs (run_program() does
+// it), since other threads read it later without a lock.
+void set_program(EditorProgram program);
 
-// Whether a start reopens the file tabs of the last quit: in the light editor, a plain start (no
-// file on the command line) when `choice` is ReopenTabs; in the IDE, never.
-bool reopens_last_tabs(RecoveryProgram program, StartChoice choice, bool plain);
+// Whether a start of `program` reopens the file tabs of the last quit: a plain start (no file on
+// the command line) of a program that keeps them, when `choice` is ReopenTabs.
+bool reopens_tabs(const EditorProgram& program, StartChoice choice, bool plain);
 
-// Whether a confirmed quit writes the program's tabs and its active tab into state.ini. The light
-// editor does; the IDE never writes them.
-bool keeps_last_tabs(RecoveryProgram program);
-
-// Whether Settings show the On start row: the start choice is the light editor's alone, and the
-// IDE keeps [files] on_start as it finds it.
-bool has_start_setting(RecoveryProgram program);
-
-// Whether the program takes --make-default and --revert-default. The light editor does; the IDE
-// refuses them with default_option_refusal().
-bool takes_default_options(RecoveryProgram program);
-
-// The line, with its newline, that refuses `option` in a program that does not take it: the
-// program's command, " has no ", the option, ": run ", the light editor's command, a space, the
-// option and " instead.", as in "vermilion-ide has no --make-default: run vermilion --make-default
-// instead.".
-std::string default_option_refusal(RecoveryProgram program, std::string_view option);
-
-// What a program does with a file inside an open encrypted project (core/encrypted_place.h),
-// whichever way the file comes: the light editor hands it to the IDE (HandOver) on the session
-// bus; the IDE refuses it (Refuse) until it can open the project the file belongs to (M3.3).
-// Either way nothing about the file is written: no tab, no recent entry, no recovery copy.
-enum class EncryptedFileAction { HandOver, Refuse };
-
-EncryptedFileAction encrypted_file_action(RecoveryProgram program);
-
-// The IDE's application ID: the name it owns on the session bus while it runs.
-inline constexpr const char* kIdeApplicationId = "io.github.adamjeremy_sk.VermilionIde";
-
-// Whether the program takes files handed to it on the session bus (GApplication's Open, which
-// needs G_APPLICATION_HANDLES_OPEN): the IDE does, from the light editor's hand-over, which never
-// puts the file's path on a command line; the light editor does not.
-bool takes_handed_over_files(RecoveryProgram program);
-
-// The IDE's program file found on `search_path`, the value of PATH: the first of its folders, in
-// order, that holds a regular, executable file named program_command(RecoveryProgram::Ide). Only
-// absolute folders are searched, since an empty or relative element names the working folder,
-// where anyone may have left a program of that name. Nothing when no folder holds one.
-std::optional<std::string> find_ide(std::string_view search_path);
+// The line, with its newline, that refuses `option` in a program that does not take it: its
+// command, " has no " and the option, as in "other-editor has no --make-default.".
+std::string default_option_refusal(const EditorProgram& program, std::string_view option);
 
 } // namespace vermilion

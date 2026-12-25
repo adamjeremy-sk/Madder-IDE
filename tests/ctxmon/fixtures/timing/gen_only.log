@@ -1,3 +1,0 @@
-       eval time =     800.00 ms /    64 runs   (   12.50 ms per token,    80.00 tokens per second)
-slot update_slots: id  0 | task 30 | prompt processing done, n_tokens = 700, batch.n_tokens = 12
-slot      release: id  0 | task 30 | stop processing: n_tokens = 764, truncated = 0

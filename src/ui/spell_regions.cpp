@@ -4,21 +4,31 @@
 
 #include "ui/spell_regions.h"
 
-#include <cstring>
-
 namespace vermilion::ui {
+
+namespace {
+
+// Whether `language` is in the section of the one with this id. GtkSourceView gives a section's
+// name in the language of the system, so two names from it are compared and none with a word here.
+bool same_section(GtkSourceLanguage* language, const char* id) {
+    GtkSourceLanguage* other = gtk_source_language_manager_get_language(
+        gtk_source_language_manager_get_default(), id); // borrowed; may be null
+    if (other == nullptr) {
+        return false;
+    }
+    return g_strcmp0(gtk_source_language_get_section(language),
+                     gtk_source_language_get_section(other)) == 0;
+}
+
+} // namespace
 
 SpellRules spell_rules_of(GtkSourceBuffer* buffer) {
     GtkSourceLanguage* language = gtk_source_buffer_get_language(buffer); // borrowed; may be null
     if (language == nullptr) {
         return SpellRules::Text;
     }
-    const char* section = gtk_source_language_get_section(language);
-    if (section != nullptr &&
-        (std::strcmp(section, "Source") == 0 || std::strcmp(section, "Script") == 0)) {
-        return SpellRules::Code;
-    }
-    return SpellRules::Text;
+    return same_section(language, "c") || same_section(language, "sh") ? SpellRules::Code
+                                                                       : SpellRules::Text;
 }
 
 bool has_context_classes(GtkSourceBuffer* buffer) {

@@ -21,19 +21,19 @@ When there is no terminal to ask (the command was started from a launcher, or it
 created, and the status bar reports "name does not exist".
 
 A name whose directory does not exist cannot be created: the terminal and the status bar report "Could not create
-name" and give the reason.
+name" and give the reason. A name on a network share that does not answer within half a second is not asked about
+either: the other files open, and that one follows when the share answers, or is reported as missing then.
 
 ## What is refused
 A folder ("name is a directory, not a file"), a device or any other entry that is not a regular file, and a location
 that is not on this computer, are not opened; the reason appears in the terminal and, once every other file is
-finished, in the status bar. A file inside an open LUKS2 disk image is handed to Vermilion IDE instead, and a name
-inside one that does not exist is handed over too, never created (see [Opening and saving files](open-and-save.md)).
+finished, in the status bar.
 In the terminal, a control character within a name appears as a backslash code, such as `\u001b` for Escape, so that
 a file name cannot send commands to the terminal.
 
 ## Comparing two files
-`vermilion --diff FILE1 FILE2` displays FILE1 beside FILE2 in the Compare window (see [Comparing with the file on
-disk](comparing-with-disk.md)) instead of opening them in tabs, with FILE1 on the left and FILE2 on the right.
+`vermilion --diff FILE1 FILE2` displays FILE1 beside FILE2 in the Compare window (see [Comparing
+texts](comparing-with-disk.md)) instead of opening them in tabs, with FILE1 on the left and FILE2 on the right.
 `--diff` may appear before, between or after the two names, and relative names are resolved from the directory in
 which the command was typed.
 
@@ -45,9 +45,10 @@ which the command was typed.
   missing."
 - Nothing opens, nothing is asked or created, and the command ends with exit status 1 when the files cannot be
   compared: not exactly two names ("--diff needs exactly two files: vermilion --diff FILE1 FILE2"), a nonexistent name
-  ("name does not exist"), a folder, another entry that is not a regular file, a location that is not on this
-  computer, or a file inside an open LUKS2 disk image ("name is in the encrypted project" and its eight digits). The
-  reason appears in the terminal.
+  ("name does not exist"), a folder, another entry that is not a regular file, or a location that is not on this
+  computer. The reason appears in the terminal.
+- When one of the names lies on a network share that does not answer, the command waits for it, and after 5 seconds
+  says so in the terminal.
 - A file that is too large, resembles a binary file or contains an excessively long line still opens the window, which
   explains why it cannot compare.
 - It is not a replacement for `git difftool`: when Vermilion is already running, the command does not wait until you

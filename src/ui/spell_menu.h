@@ -9,7 +9,9 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
+#include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
 #include "ui/spell_adapter.h"
@@ -51,9 +53,9 @@ public:
     GtkEventController* key_controller() const { return keys_; }
 
     // The labels of the Add entries.
-    static constexpr const char* kAddVermilion = "Add to Vermilion's Dictionary";
-    static constexpr const char* kAddProject = "Add to Project Dictionary";
-    static constexpr const char* kAddPersonal = "Add to Personal Dictionary";
+    static constexpr const char* kAddVermilion = tr_later("Add to {program}'s Dictionary");
+    static constexpr const char* kAddProject = tr_later("Add to Project Dictionary");
+    static constexpr const char* kAddPersonal = tr_later("Add to Personal Dictionary");
 
 private:
     friend struct SpellMenuActions; // the C handlers of the group "spell"
@@ -70,7 +72,10 @@ private:
     SpellAdapter& adapter_;
     SpellChecker& checker_;
     std::function<void(const std::string&)> message_;
-    gtkx::ObjectPtr<GMenu> menu_;                 // the view holds a reference too
+    gtkx::ObjectPtr<GMenu> menu_;      // the view holds a reference too
+    gtkx::ObjectPtr<GMenu> languages_; // the submenu "Language", filled again when they change
+    std::vector<std::string> listed_;  // the dictionaries it lists
+    bool language_shown_ = false;      // it is the last section of menu_
     gtkx::ObjectPtr<GSimpleActionGroup> actions_; // the view holds a reference too
     GtkTextMark* word_start_ = nullptr;           // owned by the buffer: the word prepared for
     GtkTextMark* word_end_ = nullptr;

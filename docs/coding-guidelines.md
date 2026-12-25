@@ -13,25 +13,21 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/ui/gtkx/`.
 
 ## Layers
-- `src/core`, `src/project`, `src/agent` and `src/ctxmon/core` never include GTK, Gdk, Pango, GtkSourceView or VTE headers, which keeps their logic testable without a display, although GLib, GIO and json-glib are allowed there, and expat in `src/project`, which only the IDE links.
-- The guard, `src/apps/vermilion-guard`, includes none of these headers either, since it runs without a window from the start of the computer; it alone includes X11 and Wayland headers, and `LinkCheck.Guard` checks what it links.
-- The interface lives in `src/ui` and `src/ctxmon/ui`, each program's `main()` lives in `src/apps/<program>/` beside its desktop entry and install rules, and a window only assembles its panels.
+- `src/core` never includes GTK, Gdk, Pango or GtkSourceView headers, which keeps its logic testable without a display, although GLib and GIO are allowed there.
+- The interface lives in `src/ui`, the program's `main()` lives in `src/apps/vermilion/` beside its desktop entry and install rules, and a window only assembles its parts.
+- What a program built on the editor does differently is stated by that program (`src/core/editor_program.h`), and the editor never names one or asks which one it runs in.
 
 ## Text, paths and threads
 - Text is UTF-8 inside the program, and a file's encoding and line endings are converted only at the file boundary, where they are stated explicitly and never guessed.
 - Paths go through `std::filesystem` or GIO rather than separators joined by hand, settings and data go to their XDG locations, and nothing is ever written beside the executable.
 - The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
-- A file in a project's `.vermilion/` folder is read and written only through `ProjectFolder`, which follows no link, and a place in a project is judged by where it really leads, so that nothing planted in a project reaches a file outside it.
 - A file's time is read only through `file_time_us()`, since an archive can give a file a time that overflows, and a path that a person names is looked at on a worker thread, since a network share that does not answer would otherwise freeze the window.
+- Every text that a person reads goes through one of the functions of `core/translate.h` as a whole sentence, never put together from pieces, with a name in braces where a value stands, since other languages order their words differently; `tools/update_translations.sh` then collects it, and its translations are added before the release.
 - Text from outside, such as a file name, passes through `terminal_text()` before it is printed on a terminal, and a file read at a start goes through `RegularFile` with a size limit, so that a name cannot send the terminal commands and a pipe or a huge file cannot stall the start.
-
-## Agent safety
-- Vermilion stores no API key, since the coding agent in the Agent tab keeps its own and its permission rules govern its tools, while Vermilion's MCP server answers only on the loopback address, only with the token generated at each start, and never modifies a file itself.
 
 ## Names and formats
 - Functions, symbols, configuration keys, file formats, command names and widget identifiers keep their names whenever only the text shown to the user changes.
-- A change to a configuration format, the project file, the MCP server's tools or the way Vermilion speaks to an agent is agreed in its issue, with the options set out, before any code is written.
-- An element or attribute of a project file never changes its meaning, since a new meaning gets a new name, and every release that adds anything to one of these files raises the file's format version, so that an older Vermilion knows which parts it cannot read and leaves them alone.
+- A change to a configuration format is agreed in its issue, with the options set out, before any code is written.
 
 ## Files and functions
 - Every file carries its licence information from the moment it is created, and a source file's purpose comment, after its copyright lines, states in one sentence what the file is for ([CONTRIBUTING.md](CONTRIBUTING.md#copyright-lines) gives the form).

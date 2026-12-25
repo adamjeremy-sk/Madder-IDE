@@ -31,18 +31,17 @@ body:
     id: parts
     attributes:
       label: The parts it touches
-      description: The roadmap's milestones whose parts the change would touch.
+      description: The parts of the editor that the change would touch.
       multiple: true
       options:
-        - "M0: the foundation (build, checks, logging)"
-        - "M1: the model monitor's logic"
-        - "M2: the light editor"
-        - "M3: projects, the Panel and Explorer"
-        - "M4: build, Output and Problems"
-        - "M5: the agent"
-        - "M6: the model monitor (ctxmon)"
-        - "M7: the debugger"
-        - "M8: cost display, the New Project wizard and gate framework"
+        - Opening, saving and encodings
+        - Editing and spell checking
+        - Search and replace
+        - Compare and Merge
+        - Printing
+        - The windows, Settings and languages
+        - The manual and the documents
+        - Packages, the build and the checks
         - Not sure
     validations:
       required: true

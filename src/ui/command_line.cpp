@@ -16,7 +16,10 @@
 #include "core/create_questions.h"
 #include "core/launch_arguments.h"
 #include "core/open_arguments.h"
+#include "core/open_messages.h"
 #include "core/terminal_text.h"
+#include "core/translate.h"
+#include "ui/argument_looks.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/string.h"
@@ -96,6 +99,8 @@ public:
 private:
     static void on_line(GObject* source, GAsyncResult* result, gpointer ticket);
 
+    // The names have been looked at: sorts them and asks the first question.
+    void on_looked();
     void step();
     void create_current();
     void note(const std::string& message);
@@ -105,6 +110,7 @@ private:
     CommandLineHandler& owner_;
     gtkx::ObjectPtr<GApplicationCommandLine> cmdline_;
     gtkx::ObjectPtr<GDataInputStream> input_; // empty without a terminal
+    std::unique_ptr<ArgumentLooks> looks_;    // until on_looked()
     OpenRequest request_;
     std::unique_ptr<CreateQuestions> questions_;
     std::vector<std::string> messages_;
@@ -114,7 +120,15 @@ private:
 };
 
 void CommandLineHandler::Launch::start() {
-    request_ = make_open_request(argument_files(cmdline_.get()));
+    looks_ = std::make_unique<ArgumentLooks>(
+        argument_files(cmdline_.get()), kSilentLaunchMs,
+        ArgumentLooks::Callbacks{[this] { on_looked(); }, [this] { on_looked(); }});
+    looks_->start();
+}
+
+void CommandLineHandler::Launch::on_looked() {
+    request_ = make_open_request(looks_->arguments(), looks_->looks());
+    looks_.reset(); // a late answer is not needed: the opener looks at a silent name itself
     for (const std::string& message : request_.messages) {
         note(message);
     }
@@ -182,7 +196,8 @@ void CommandLineHandler::Launch::create_current() {
         g_file_create(file.get(), G_FILE_CREATE_NONE, nullptr, &raw));
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
     if (!stream) {
-        note("Could not create " + name + ": " + (error ? error->message : "unknown error"));
+        note(fill(tr("Could not create {path}: {reason}"),
+                  {{"path", name}, {"reason", error ? error->message : tr("unknown error")}}));
         questions_->created(false);
         return;
     }
@@ -218,33 +233,83 @@ void CommandLineHandler::Launch::release() {
     }
 }
 
+// One launch with --diff, until both names have answered.
+class CommandLineHandler::Comparison {
+public:
+    Comparison(CommandLineHandler& owner, GApplicationCommandLine* cmdline)
+        : owner_(owner), cmdline_(gtkx::ObjectPtr<GApplicationCommandLine>::ref(cmdline)),
+          looks_(argument_files(cmdline), kSilentCompareMs,
+                 ArgumentLooks::Callbacks{[this] { on_looked(); }, [this] { on_silent(); }}) {
+        g_application_hold(owner_.app_);
+        looks_.start();
+    }
+
+    ~Comparison() { release(); }
+
+    Comparison(const Comparison&) = delete;
+    Comparison& operator=(const Comparison&) = delete;
+
+    bool finished() const { return !held_; }
+
+private:
+    void on_silent() { print_line(cmdline_.get(), true, waiting_message(looks_.waiting()), "\n"); }
+    void on_looked();
+    void release();
+
+    CommandLineHandler& owner_;
+    gtkx::ObjectPtr<GApplicationCommandLine> cmdline_;
+    bool held_ = true;
+    ArgumentLooks looks_; // last, so that no answer comes while the rest goes
+};
+
+void CommandLineHandler::Comparison::on_looked() {
+    const DiffFiles files = make_diff_files(looks_.arguments(), looks_.looks());
+    if (files.messages.empty()) {
+        // The launching process waits while a reference on its command line is held.
+        auto held = std::make_shared<gtkx::ObjectPtr<GApplicationCommandLine>>(std::move(cmdline_));
+        owner_.compare_(files, [held] { held->reset(); });
+        release();
+        return;
+    }
+    for (const std::string& message : files.messages) {
+        print_line(cmdline_.get(), true, message, "\n");
+    }
+    g_application_command_line_set_exit_status(cmdline_.get(), 1);
+    if (g_application_command_line_get_is_remote(cmdline_.get()) == FALSE) {
+        owner_.exit_status_ = 1;
+    }
+    cmdline_.reset();
+    release();
+}
+
+void CommandLineHandler::Comparison::release() {
+    if (held_) {
+        held_ = false;
+        g_application_release(owner_.app_);
+    }
+}
+
 CommandLineHandler::CommandLineHandler(GApplication* app, Done done, Compare compare)
     : app_(app), done_(std::move(done)), compare_(std::move(compare)) {}
 
 CommandLineHandler::~CommandLineHandler() = default;
 
+void CommandLineHandler::drop_finished() {
+    const auto finished = [](const auto& launch) { return launch->finished(); };
+    launches_.erase(std::remove_if(launches_.begin(), launches_.end(), finished), launches_.end());
+    comparisons_.erase(std::remove_if(comparisons_.begin(), comparisons_.end(), finished),
+                       comparisons_.end());
+}
+
 void CommandLineHandler::handle(GApplicationCommandLine* cmdline) {
-    launches_.erase(
-        std::remove_if(launches_.begin(), launches_.end(),
-                       [](const std::unique_ptr<Launch>& launch) { return launch->finished(); }),
-        launches_.end());
+    drop_finished();
     launches_.push_back(std::make_unique<Launch>(*this, cmdline));
     launches_.back()->start();
 }
 
-int CommandLineHandler::compare(GApplicationCommandLine* cmdline) {
-    const DiffFiles files = make_diff_files(argument_files(cmdline));
-    if (!files.messages.empty()) {
-        for (const std::string& message : files.messages) {
-            print_line(cmdline, true, message, "\n");
-        }
-        return 1;
-    }
-    // The launching process waits while a reference on its command line is held.
-    auto held = std::make_shared<gtkx::ObjectPtr<GApplicationCommandLine>>(
-        gtkx::ObjectPtr<GApplicationCommandLine>::ref(cmdline));
-    compare_(files, [held] { held->reset(); });
-    return 0;
+void CommandLineHandler::compare(GApplicationCommandLine* cmdline) {
+    drop_finished();
+    comparisons_.push_back(std::make_unique<Comparison>(*this, cmdline));
 }
 
 } // namespace vermilion::ui

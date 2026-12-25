@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <utility>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 DocumentId DocumentList::add_untitled() {
@@ -18,7 +20,7 @@ DocumentId DocumentList::add_untitled() {
     }
     DocumentRecord record;
     record.id = next_id_++;
-    record.title = "Untitled " + std::to_string(number);
+    record.title = fill(tr("Untitled {number}"), {{"number", std::to_string(number)}});
     record.untitled_number = number;
     records_.push_back(record);
     active_ = record.id;

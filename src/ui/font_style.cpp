@@ -51,8 +51,16 @@ void FontStyle::set_font(const std::string& description) {
     if (description == font_) {
         return;
     }
-    gtk_css_provider_load_from_string(provider_.get(), font_css(description).c_str());
+    gtk_css_provider_load_from_string(provider_.get(), font_css(description, zoom_).c_str());
     font_ = description;
+}
+
+void FontStyle::set_zoom(int percent) {
+    if (percent == zoom_) {
+        return;
+    }
+    gtk_css_provider_load_from_string(provider_.get(), font_css(font_, percent).c_str());
+    zoom_ = percent;
 }
 
 } // namespace vermilion::ui

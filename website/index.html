@@ -1,28 +1,32 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<html lang="en">
+<html lang="en" class="gtk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vermilion Editor: a text and code editor for Linux</title>
-<meta name="description" content="Vermilion Editor: a native text and source-code editor for Linux, written in C++17 on GTK 4.">
+<title>Vermilion Editor: a text editor for Linux with real menus</title>
+<meta name="description" content="A small text and code editor for Linux with a menu bar and tabs. Free software, for Ubuntu 24.04 and later.">
 <link rel="canonical" href="https://www.vermilioneditor.org/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vermilion Editor">
 <meta property="og:title" content="Vermilion Editor">
-<meta property="og:description" content="Vermilion Editor: a native text and source-code editor for Linux, written in C++17 on GTK 4.">
+<meta property="og:description" content="A text editor for Linux with real menus, the way they used to be.">
 <meta property="og:url" content="https://www.vermilioneditor.org/">
-<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window.png">
+<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window-gtk.png">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>
-// The dark palette, when this browser chose it with the switch (site.js), before the page is drawn.
+// The dark palette and the classic look, when this browser chose them (site.js), before the page
+// is drawn.
 try {
   if (localStorage.getItem("vermilion-theme") === "dark") {
     document.documentElement.classList.add("dark");
+  }
+  if (localStorage.getItem("vermilion-look") === "classic") {
+    document.documentElement.classList.remove("gtk");
   }
 } catch (e) {}
 </script>
@@ -30,136 +34,153 @@ try {
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page's text</a>
-<div class="sheet">
 <header class="top">
-<div class="disc"><img src="images/vermilion-icon.svg" alt="" width="42" height="42"></div>
-<div>
-<p class="name"><a href="index.html">Vermilion Editor</a></p>
-<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
-</div>
-</header>
+<div class="wide">
+<a class="name" href="index.html"><img src="images/vermilion-icon.svg" alt="" width="38" height="38"><span>Vermilion Editor</span></a>
 <nav class="strip" aria-label="Site">
 <ul>
-<li><a href="index.html" aria-current="page">Home</a></li>
 <li><a href="download.html">Download</a></li>
 <li><a href="features.html">Features</a></li>
-<li><a href="encrypted-projects.html">Encrypted projects</a></li>
-<li><a href="comparison.html">Comparison</a></li>
-<li><a href="screenshots.html">Screenshots</a></li>
-<li><a href="news.html">News</a></li>
-<li><a href="blog/">Blog</a></li>
-<li><a href="manual/">Manual</a></li>
-<li><a href="guides/">Guides</a></li>
-<li><a href="roadmap.html">Roadmap</a></li>
+<li data-only="en"><a href="manual/">Manual</a></li>
+<li data-only="en"><a href="blog/">Blog</a></li>
+<li data-only="en"><a href="roadmap.html">What’s next</a></li>
+<li data-only="translated"><a href="../">More in English</a></li>
 </ul>
 </nav>
-<div class="cols">
-<main id="main">
-<h1>Welcome</h1>
-<p>Vermilion Editor is a text and source-code editor for Linux, written in C++17 directly on GTK 4
-and GtkSourceView 5, with no Electron, browser engine or language binding between it and your
-desktop. It is three separate programs, each installed on its own: the light editor, available
-now, the IDE from version 0.2.0 and the model monitor ctxmon from version 0.4.0. The IDE, with
-projects, a build, code intelligence, an AI agent tab and a debugger, comes beside the light
-editor, not in its place.</p>
-<ul class="points">
-<li><strong>Immediate:</strong> its window appears about 0.2 seconds after you start it, since it is
-native code with no browser engine or runtime of its own to load.</li>
-<li><strong>Your work survives a crash:</strong> every edited document is copied a moment after you stop
-typing and offered back at the next start, and a failed save cannot damage your file.</li>
-<li><strong>Your files stay as they were:</strong> encodings and line endings are kept as found, a
-file that another program changes reloads by itself, and a document can be compared with its file
-on disk.</li>
-<li><strong>Its manual inside:</strong> Help (F1) opens the complete manual in a window of its own,
-with its contents, a search, and Back and Forward.</li>
-</ul>
-<p class="cta"><a class="button" href="download.html">Download</a> for Ubuntu 24.04 and later</p>
-<section class="callout" aria-labelledby="enc-h">
-<h2 id="enc-h">Encrypted projects, coming in 0.2.0</h2>
-<p>The IDE will keep a project encrypted if you ask, in a container of its own that locks when you
-close the project, leave it idle or put the computer to sleep, and
-<a href="encrypted-projects.html">a page of its own</a> describes how it is secured and how it has
-been tested.</p>
+<!-- languages -->
+<div class="modes" hidden>
+<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+</div>
+</div>
+</header>
+<main id="main" class="front">
+<section class="band hero on-red">
+<div class="wide">
+<div class="say stack">
+<h1>A text editor with real menus, the way they used to be.</h1>
+<p>Vermilion is a small text and code editor for Linux. What it can do is in the menus, by name, where you’d look for it.</p>
+</div>
+<div class="get stack">
+<div class="cmd" data-title="Install it on Ubuntu"><pre>sudo add-apt-repository ppa:adamjeremy-sk/vermilion
+sudo apt install vermilion</pre></div>
+<p>For 24.04, 26.04 and 26.10. <a href="download.html">On another Linux?</a><br>Free software. No account, and it never reports on you.</p>
+</div>
+<div class="show stack">
+<div class="screen" data-names="File, Edit, Search, View, Tools, Help">
+<div class="film">
+<img class="in-gtk" src="images/menus-gtk.png" width="762" height="3955" alt="Vermilion with three files open in tabs and its Tools menu open">
+<img class="in-gtk-dark" src="images/menus-gtk-dark.png" width="762" height="3955" loading="lazy" alt="Vermilion with three files open in tabs and its Tools menu open, in the dark look">
+<img class="in-light" src="images/menus.png" width="762" height="3955" loading="lazy" alt="Vermilion with three files open in tabs and its Tools menu open, in the classic look">
+<img class="in-dark" src="images/menus-dark.png" width="762" height="3955" loading="lazy" alt="Vermilion with three files open in tabs and its Tools menu open, in the dark classic look">
+</div>
+</div>
+<div class="choices" data-choose="menu" hidden><strong>Go on, open one:</strong><div role="group" aria-label="Open a menu in the picture"></div></div>
+<div class="choices" data-choose="look" hidden><strong>It has four looks:</strong><div role="group" aria-label="The look of the program, and of this page">
+<button type="button" data-look="gtk">Light</button>
+<button type="button" data-look="gtk dark">Dark</button>
+<button type="button" data-look="">Classic Light</button>
+<button type="button" data-look="dark">Classic Dark</button>
+</div></div>
+</div>
+</div>
 </section>
-<figure class="shot">
-<a href="screenshots.html"><img class="in-light" src="images/main-window.png" width="902" height="615" loading="lazy"
-alt="The Vermilion Editor main window with three files open in tabs and a C++ file in front"><img class="in-dark" src="images/main-window-dark.png" width="902" height="615" loading="lazy"
-alt="The Vermilion Editor main window with three files open in tabs and a C++ file in front"></a>
-<figcaption>The main window with three files open. <a href="screenshots.html">More screenshots</a></figcaption>
-</figure>
-<h2>Latest news</h2>
-<ul class="news">
-<li><span class="date">2026-12-20</span>: Vermilion Editor 0.1.8 released: spell checking, off until you turn it on, marks misspelt words in the comments and strings of code and in plain text, and the light editor is now a beta. <a href="news.html#v0.1.8">Read more</a></li>
-<li><span class="date">2026-12-15</span>: Vermilion Editor 0.1.7 released: a UTF-16 or Windows-1252 file with an invalid part opens read-only instead of failing, File &gt; Open no longer freezes on a network share that does not answer, and crash recovery refuses a link in place of its own folders. <a href="news.html#v0.1.7">Read more</a></li>
-<li><span class="date">2026-12-13</span>: Vermilion Editor 0.1.6 released: a file name can no longer send commands to the terminal, a start reopens at most 50 tabs, and the settings files are read only when they are small, ordinary files. <a href="news.html#v0.1.6">Read more</a></li>
-<li><span class="date">2026-12-12</span>: Vermilion Editor 0.1.5 released: a file rewritten between the editor's reads of it is now detected, and reloading or reopening an enormous file asks first, as opening it does. <a href="news.html#v0.1.5">Read more</a></li>
-<li><span class="date">2026-12-11</span>: Vermilion Editor 0.1.4 released: a deliberately forged change to an open file is now detected, a named pipe no longer hangs the editor, and an enormous file asks before it opens. <a href="news.html#v0.1.4">Read more</a></li>
+<div class="new"><p><strong>New in 0.9.0:</strong> a fresh look, typewriter mode and Merge. <a href="news.html" data-only="en">What’s new</a></p></div>
+<section class="band">
+<div class="wide beside">
+<div class="stack">
+<h2>It hangs on to your work.</h2>
+<p>If something crashes, Vermilion offers back the text you hadn’t saved.</p>
+<p>And when you do save, it reads the file again, to make sure your words are really in it.</p>
+</div>
+<div class="desk">
+<img class="in-gtk" src="images/recover-gtk.png" width="500" height="166" loading="lazy" alt="Vermilion’s question after a crash: Recover unsaved changes to forecast.cpp? The buttons are Recover, Compare, Discard and Decide Later.">
+<img class="in-gtk-dark" src="images/recover-gtk-dark.png" width="500" height="166" loading="lazy" alt="Vermilion’s question after a crash: Recover unsaved changes to forecast.cpp? The buttons are Recover, Compare, Discard and Decide Later.">
+<img class="in-light" src="images/recover.png" width="500" height="166" loading="lazy" alt="Vermilion’s question after a crash: Recover unsaved changes to forecast.cpp? The buttons are Recover, Compare, Discard and Decide Later.">
+<img class="in-dark" src="images/recover-dark.png" width="500" height="166" loading="lazy" alt="Vermilion’s question after a crash: Recover unsaved changes to forecast.cpp? The buttons are Recover, Compare, Discard and Decide Later.">
+</div>
+</div>
+</section>
+<section class="band on-grey">
+<div class="wide">
+<div class="above">
+<h2>Something else changed your file?<br>You choose what stays.</h2>
+<p>Git does it, and so do scripts and synced folders. Vermilion puts both versions side by side. Take the parts you want with a click, and keep the rest as you wrote it.</p>
+</div>
+<img class="pair in-gtk" src="images/compare-gtk.png" width="1082" height="615" loading="lazy" alt="The Compare window: the file on disk on the left and the text in the editor on the right, with the changed lines in yellow, the new ones in green, and an arrow and a plus beside each change.">
+<img class="pair in-gtk-dark" src="images/compare-gtk-dark.png" width="1082" height="615" loading="lazy" alt="The Compare window: the file on disk on the left and the text in the editor on the right, with the changed lines in yellow, the new ones in green, and an arrow and a plus beside each change.">
+<img class="pair in-light" src="images/compare.png" width="1082" height="615" loading="lazy" alt="The Compare window: the file on disk on the left and the text in the editor on the right, with the changed lines in yellow, the new ones in green, and an arrow and a plus beside each change.">
+<img class="pair in-dark" src="images/compare-dark.png" width="1082" height="615" loading="lazy" alt="The Compare window: the file on disk on the left and the text in the editor on the right, with the changed lines in yellow, the new ones in green, and an arrow and a plus beside each change.">
+</div>
+</section>
+<section class="band on-navy">
+<div class="wide">
+<h2>Is it for you?</h2>
+<div class="two" style="margin-top: 26px">
+<div class="stack">
+<h3>You’ll probably like it if</h3>
+<ul>
+<li>you’re on Linux, and you like a menu bar and tabs.</li>
+<li>you write code, notes and settings files, and want one small editor for all three.</li>
+<li>other programs work on the same files as you: git, a script, a synced folder.</li>
 </ul>
-<p><a href="news.html">All news</a></p>
+</div>
+<div class="stack">
+<h3>Something else suits you better if</h3>
+<ul>
+<li>you live by plugins. Vermilion has none.</li>
+<li>you want several cursors or a split view.</li>
+<li>you need something finished. This is a beta, and still growing.</li>
+</ul>
+</div>
+</div>
+<p class="last">Adam uses it every day, and we fix what we find.</p>
+</div>
+</section>
+<section class="band">
+<div class="wide two">
+<div class="stack">
+<h2>Made because someone got annoyed.</h2>
+<p>Adam Hainstock got annoyed enough with modern editors to want his own. He decides what goes in, and he tries it by hand.</p>
+<p>All of it is <a href="https://github.com/adamjeremy-sk/Vermilion-Editor">open to read</a>, and the blog tells how it’s made, mistakes included.</p>
+</div>
+<div data-only="en">
+<h3 style="margin-bottom: 12px">From the blog</h3>
+<div class="posts">
+<!-- newest posts -->
+<a href="blog/away-from-the-keyboard.html"><strong>Away from the keyboard</strong><span>How does a program know that you’ve left? It’s harder than it sounds.</span></a>
+<!-- /newest posts -->
+</div>
+</div>
+</div>
+</section>
+<section class="band try on-red">
+<div class="wide">
+<div class="stack">
+<h2>Give it a try.</h2>
+<p>If it isn’t for you, tell us what put you off. That helps as much as a bug report.</p>
+</div>
+<div class="links"><a class="plain" href="download.html">Download</a><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/discussions">Tell us</a></div>
+</div>
+</section>
 </main>
-<aside>
-<section class="box status" aria-labelledby="status-h">
-<h2 id="status-h">Status</h2>
-<div class="body">
-<dl>
-<dt>Version</dt><dd><a href="news.html#v0.1.8">0.1.8</a>, 2026-12-20</dd>
-<dt>Light editor</dt><dd>beta</dd>
-<dt>IDE</dt><dd>pre-alpha</dd>
-<dt>Progress</dt><dd><a href="roadmap.html">40% to 1.0</a></dd>
-<dd class="barrow"><span class="bar" aria-hidden="true">████████░░░░░░░░░░░░</span></dd>
-<dt>Tests</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests">3849</a></dd>
-<dt>Builds</dt><dd><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml">CI on GitHub</a></dd>
-</dl>
-</div>
-</section>
-<section class="box get" aria-labelledby="get-h">
-<h2 id="get-h">Download</h2>
-<div class="body">
-<p><a class="big" href="download.html">Vermilion Editor 0.1.8</a></p>
-<p>Through the PPA or a <code>.tar.gz</code>.</p>
-</div>
-</section>
-<section class="box os" aria-labelledby="os-h">
-<h2 id="os-h">Supported</h2>
-<div class="body">
-<ul class="os">
-<li>Ubuntu 26.10</li>
-<li>Ubuntu 26.04 LTS</li>
-<li>Ubuntu 24.04 LTS</li>
-</ul>
-<p>On 64-bit PCs.</p>
-<p><strong>Next targeted:</strong></p>
-<ul class="os">
-<li>Debian 13</li>
-<li>Fedora</li>
-<li>RHEL 10</li>
-<li>openSUSE Leap 16</li>
-<li>openSUSE Tumbleweed</li>
-<li>Arch Linux</li>
-<li>NixOS</li>
-</ul>
-</div>
-</section>
-<section class="box kofi" aria-labelledby="kofi-h">
-<h2 id="kofi-h">Support</h2>
-<div class="body">
-<p>Vermilion Editor is free software. If it helps your work, you can support its development on <a href="https://ko-fi.com/adamjeremy">Ko-fi</a>.</p>
-</div>
-</section>
-</aside>
-</div>
 <footer>
-<div class="buttons">
-<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
-<a class="b80 gtk" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
-<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
-<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
-<a class="b80 feed" href="feed.xml"><span>Atom</span><span>feed</span></a>
+<div class="wide">
+<ul>
+<li><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a></li>
+<li data-only="en"><a href="news.html">News</a></li>
+<li data-only="en"><a href="changelog.html">Changelog</a></li>
+<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
+<li data-only="en"><a href="guides/">Linux guides</a></li>
+<li data-only="en"><a href="contributing.html">Contributing</a></li>
+<li data-only="en"><a href="feed.xml">Feed</a></li>
+<li><a href="https://ko-fi.com/adamjeremy">Ko-fi</a></li>
+<li data-only="translated"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></li>
+</ul>
+<section class="box status" aria-label="Status"><p>The newest version is <a href="news.html#v0.9.0">0.9.0</a>, a beta from 24 December 2026.</p></section>
+<p>© 2026 Adam Hainstock. Vermilion Editor is free software under the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE">GNU GPL</a>, version 3 or later.</p>
 </div>
-<p class="links"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a> &middot; <a href="contributing.html">Contributing</a> &middot; <a href="changelog.html">Changelog</a> &middot; <a href="comparison.html">Comparison</a></p>
-<p>Copyright &copy; 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
 </footer>
-</div>
 <script src="site.js"></script>
 </body>
 </html>

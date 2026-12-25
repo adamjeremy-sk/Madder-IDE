@@ -28,6 +28,9 @@ const std::vector<Expected>& expected_table() {
         {"win.save-as", {"<Control><Shift>s"}},
         {"win.reload-from-disk", {"<Control>r"}},
         {"win.compare-with-disk", {"<Control>d"}},
+        {"win.rearview-diff", {"<Control><Shift>d"}},
+        {"win.print", {"<Control>p"}},
+        {"win.print-preview", {"<Control><Shift>p"}},
         {"win.close-tab", {"<Control>w"}},
         {"win.quit", {"<Control>q"}},
         {"win.undo", {"<Control>z"}},
@@ -36,11 +39,17 @@ const std::vector<Expected>& expected_table() {
         {"win.copy", {"<Control>c"}},
         {"win.paste", {"<Control>v"}},
         {"win.select-all", {"<Control>a"}},
+        {"win.move-line-up", {"<Alt>Up"}},
+        {"win.move-line-down", {"<Alt>Down"}},
+        {"win.insert-page-break", {"<Control>Return", "<Control>KP_Enter"}},
         {"win.find", {"<Control>f"}},
         {"win.find-next", {"F3"}},
         {"win.find-previous", {"<Shift>F3"}},
         {"win.replace", {"<Control>h"}},
         {"win.go-to-line", {"<Control>g"}},
+        {"win.zoom-in", {"<Control>plus", "<Control>equal", "<Control>KP_Add"}},
+        {"win.zoom-out", {"<Control>minus", "<Control>KP_Subtract"}},
+        {"win.zoom-normal", {"<Control>0", "<Control>KP_0"}},
         {"win.next-tab", {"<Control>Page_Down"}},
         {"win.previous-tab", {"<Control>Page_Up"}},
         {"win.next-misspelt", {"F7"}},
@@ -108,6 +117,13 @@ TEST_F(WindowShortcutsTest, ControlDComparesWithDisk) {
     EXPECT_EQ(actions_of("<Control>d"), std::vector<std::string>{"win.compare-with-disk"});
 }
 
+// Compare with Clipboard has no key of its own (Adam, 2026-12-22): Alt+T, then B.
+TEST_F(WindowShortcutsTest, OfTheQuickComparesOnlyRearviewDiffHasAKey) {
+    EXPECT_EQ(accels_of("win.rearview-diff"),
+              std::vector<std::string>{spelled("<Control><Shift>d")});
+    EXPECT_TRUE(accels_of("win.compare-with-clipboard").empty());
+}
+
 TEST_F(WindowShortcutsTest, EveryKeyOfTheTableIsSet) {
     for (const Expected& entry : expected_table()) {
         SCOPED_TRACE(entry.action);
@@ -134,6 +150,24 @@ TEST_F(WindowShortcutsTest, EachKeyStartsOneCommand) {
 TEST_F(WindowShortcutsTest, CommandsWithoutAKeyStayWithoutOne) {
     EXPECT_TRUE(accels_of("win.about").empty());
     EXPECT_TRUE(accels_of("win.word-wrap").empty());
+}
+
+// GTK's Inspector asks first whether to open, in a window of its own.
+TEST(WindowShortcuts, GtksInspectorDoesNotTakeTheKeyOfRearviewDiff) {
+    if (!gtk_init_check()) {
+        GTEST_SKIP() << "no display";
+    }
+    GtkApplication* app = gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE); // full reference
+    vermilion::ui::set_shortcuts(app);
+    GtkWidget* window = gtk_window_new(); // toplevel; destroyed below
+    GListModel* windows = gtk_window_get_toplevels();
+    const guint before = g_list_model_get_n_items(windows);
+    gboolean taken = FALSE;
+    g_signal_emit_by_name(window, "enable-debugging", TRUE, &taken); // Ctrl+Shift+D
+    EXPECT_TRUE(taken);
+    EXPECT_EQ(g_list_model_get_n_items(windows), before);
+    gtk_window_destroy(GTK_WINDOW(window));
+    g_object_unref(app);
 }
 
 } // namespace

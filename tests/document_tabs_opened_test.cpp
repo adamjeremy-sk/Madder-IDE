@@ -426,4 +426,39 @@ TEST_F(TabsOpenedTest, TheObserverGetsTheTimeOfTheCheckedBytes) {
     tabs->set_observer(nullptr);
 }
 
+// A file that comes late (LB-31) opens at its place among the tabs, and neither the tab in front
+// nor the keyboard moves.
+TEST_F(TabsOpenedTest, AFileThatOpensBehindLeavesTheTabInFront) {
+    GtkWidget* window = gtk_window_new(); // destroyed below
+    gtk_window_set_child(GTK_WINDOW(window), tabs->widget());
+    const std::string first = write_file("behind1.txt", "one\n");
+    const std::string second = write_file("behind2.txt", "two\n");
+    const std::string late = write_file("late.txt", "late\n");
+    tabs->add_file(first, "behind1.txt", probe(first));
+    tabs->add_file(second, "behind2.txt", probe(second));
+    const std::optional<DocumentId> active = list.active();
+    ASSERT_TRUE(active.has_value());
+    GtkWidget* focus = gtk_root_get_focus(GTK_ROOT(window));
+    const std::optional<DocumentId> opened = tabs->add_file(late, "late.txt", probe(late), 1);
+    ASSERT_TRUE(opened.has_value());
+    EXPECT_EQ(list.active(), active);
+    EXPECT_EQ(list.index_of(*opened), std::optional<std::size_t>(1));
+    GtkNotebook* notebook = GTK_NOTEBOOK(gtk_widget_get_first_child(tabs->widget()));
+    EXPECT_EQ(gtk_notebook_get_current_page(notebook), 2);
+    EXPECT_EQ(gtk_notebook_page_num(notebook, tabs->editor(*opened)->widget()), 1);
+    EXPECT_EQ(gtk_root_get_focus(GTK_ROOT(window)), focus);
+    ASSERT_TRUE(pump_until([&] { return !tabs->editor(*opened)->loading(); }));
+    EXPECT_EQ(tabs->editor(*opened)->text(), "late\n");
+    EXPECT_EQ(list.active(), active);
+    tabs.reset();
+    gtk_window_destroy(GTK_WINDOW(window));
+}
+
+TEST_F(TabsOpenedTest, AFileThatWouldOpenBehindNothingIsInFront) {
+    const std::string only = write_file("only.txt", "only\n");
+    const std::optional<DocumentId> opened = tabs->add_file(only, "only.txt", probe(only), 5);
+    ASSERT_TRUE(opened.has_value());
+    EXPECT_EQ(list.active(), opened);
+}
+
 } // namespace

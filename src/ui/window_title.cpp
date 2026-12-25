@@ -9,7 +9,7 @@
 #include <string>
 
 #include "core/editor_program.h"
-#include "core/recovery_store.h"
+#include "core/translate.h"
 
 namespace vermilion::ui {
 
@@ -18,16 +18,16 @@ const char* shown_name() {
     if (name != nullptr) {
         return name;
     }
-    return program_name(RecoveryProgram::Light);
+    return program().name.c_str();
 }
 
 std::string window_title(std::string_view what) {
-    std::string title = shown_name();
-    if (!what.empty()) {
-        title += ' ';
-        title += what;
+    if (what.empty()) {
+        return shown_name();
     }
-    return title;
+    // Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
+    return fill(tr("{program} {window}"),
+                {{"program", shown_name()}, {"window", std::string(what)}});
 }
 
 } // namespace vermilion::ui

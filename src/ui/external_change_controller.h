@@ -11,13 +11,16 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "core/baseline.h"
 #include "core/document_list.h"
 #include "core/external_change.h"
 #include "core/file_stamp.h"
 #include "core/settings_keys.h"
+#include "core/text_merge.h"
 #include "core/text_scan.h"
+#include "ui/background_task.h"
 #include "ui/banner_offer.h"
 #include "ui/debounce_timer.h"
 #include "ui/file_inspector.h"
@@ -40,6 +43,8 @@ public:
         bool quiet = false;
         // The file's path and stamp as they were when the text and the file were last equal.
         std::optional<Baseline> baseline;
+        // The file does not hold what the page last saved to it (EditorPage::read_back()).
+        bool not_as_saved = false;
     };
 
     // Nothing for an id that has no page.
@@ -51,6 +56,26 @@ public:
     // Shows the banner on the document's page with the offer's text, labels and answers, replacing
     // a banner that is already shown. The answers may be called later, from the banner's buttons.
     virtual void show_banner(DocumentId id, BannerOffer offer) = 0;
+
+    // Merging the document with its changed file (EditorPage::begin_merge() and what follows it):
+    // the text that both versions started from, null when it cannot be merged; the two texts of the
+    // document while its page is locked; and its end with the edits or without. An end is false
+    // when the text is not the one of the start. The defaults cannot merge.
+    virtual std::shared_ptr<const std::string> merge_base(DocumentId /*id*/) const {
+        return nullptr;
+    }
+    virtual std::optional<MergeTexts> begin_merge(DocumentId /*id*/) { return std::nullopt; }
+    virtual void give_up_merge(DocumentId /*id*/) {}
+    virtual bool end_merge(DocumentId /*id*/, const GatheredEdits& /*edits*/,
+                           const FileStamp& /*stamp*/, FileText /*theirs*/,
+                           const std::vector<DiffPlace>& /*places*/) {
+        return false;
+    }
+
+    // How many places of a merge still wait for a choice (EditorPage::undecided()), and all of
+    // them decided as they are.
+    virtual std::size_t undecided(DocumentId /*id*/) const { return 0; }
+    virtual void decide_all(DocumentId /*id*/) {}
 
     // Hides the banner; does nothing when none is shown.
     virtual void hide_banner(DocumentId id) = 0;
@@ -95,6 +120,9 @@ public:
     // the status bar (the change then holds until the program ends). The default does nothing.
     virtual void set_confirm_large_reload(bool /*confirm*/) {}
 
+    // The banner's Save Again: saves the document over its file. The default does nothing.
+    virtual void save_again(DocumentId /*id*/) {}
+
     // A line for the status bar.
     virtual void message(const std::string& text) = 0;
 
@@ -110,7 +138,14 @@ public:
 // loop, and drops its answer when the document or its baseline changed meanwhile. The banner's
 // buttons are banner_buttons() of its kind: Reload, Keep mine or Ignore, and on the banners Changed
 // and Returned a third, Show diff, which only asks the host's show_diff() for the document and
-// leaves the banner as it is.
+// leaves the banner as it is. Before them the banner Changed has Merge, when the document is edited
+// and the host can merge it (external_change_merge.cpp): the changes of the file go into the text,
+// and where both changed the same lines the text stays, the diff window is shown, and a banner of
+// its own stays until every such place is decided there or by its Keep mine. A merge is given up
+// when the document was saved or loaded, or its text changed, while it was worked out. The banner
+// NotAsSaved has Save Again (the host's save_again()), Reload, which asks as reload_from_disk()
+// does because the text may be the only good one, and Show diff, which is left out when the file is
+// over kLargeFileBytes: the diff window does not compare it.
 class ExternalChangeController {
 public:
     // list and host are borrowed and must outlive this object. `timer` is the watcher's debounce
@@ -170,6 +205,9 @@ public:
     // the check that was waiting for it, if any.
     void settled(DocumentId id);
 
+    // A choice was made in the diff window, or taken back: the banner of the open places follows.
+    void places_changed(DocumentId id) { check(id); }
+
     // The path being watched; empty when none.
     const std::string& watched_path() const { return watcher_.path(); }
 
@@ -195,13 +233,24 @@ private:
                    const FileInspection& seen);
     void conclude(DocumentId id, const FileStamp& stamp, const FileInspection& seen);
     void finish(DocumentId id);
-    void show_banner(DocumentId id, BannerKind kind);
+    void show_banner(DocumentId id, BannerKind kind, bool large = false);
+    void settle_banner(DocumentId id);
     void start_scan(DocumentId id, bool silent);
     void on_scanned(DocumentId id, bool silent, const FileProbe::Result& result);
     void do_reload(DocumentId id, const ScanResult& scan, bool by_hand);
     void on_banner_reload(DocumentId id);
     void on_banner_secondary(DocumentId id, BannerKind kind);
     void on_banner_diff(DocumentId id);
+    void on_banner_save(DocumentId id);
+    // The banner's Merge (external_change_merge.cpp).
+    struct Merged;
+    void on_banner_merge(DocumentId id);
+    void on_merge_read(DocumentId id, const std::shared_ptr<const std::string>& base,
+                       const FileProbe::Result& read);
+    void refuse_merge(DocumentId id, const std::string& reason);
+    static Merged work_merge(const MergeTexts& texts, const std::string& bytes,
+                             std::uint64_t long_line_limit, const CancelCheck& cancelled);
+    void on_merged(DocumentId id, const FileStamp& stamp, const Merged& merged);
     void on_looked(DocumentId id, const std::string& path, const FileStamp& used, bool hashed,
                    const FileInspection& seen, LookDone done);
     void on_reload_inspected(DocumentId id, const std::string& path, const FileInspection& seen);
@@ -220,8 +269,10 @@ private:
         static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
     std::set<DocumentId> wanted_;  // checks that wait for a quiet page
     std::set<DocumentId> running_; // documents with a check, scan or answer under way
+    std::map<DocumentId, std::size_t> merged_places_; // open places right after a merge
     std::set<DocumentId> by_hand_; // documents whose scan under way is a File > Reload from Disk
     std::map<DocumentId, std::unique_ptr<FileProbe>> probes_;
+    BackgroundScope merges_;                                 // the merges being worked out
     gtkx::AsyncGuard<ExternalChangeController> guard_{this}; // last member: it goes first
 };
 

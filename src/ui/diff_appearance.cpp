@@ -12,7 +12,7 @@ DiffAppearance::DiffAppearance(Style* style, FontStyle* font_style, DiffLauncher
                                const EditorSettings& settings, bool ask_portal)
     : style_(style), font_style_(font_style), diff_(diff),
       controller_(*this, std::make_unique<GlibTimer>()) {
-    // The hints come before start(), so Follow system is right from the start.
+    // The hints come before start(), so System is right from the start.
     theme_ =
         SystemTheme::create(style != nullptr && style->prefer_dark_at_start(), ask_portal,
                             [this](const SystemHints& hints) { controller_.set_hints(hints); });
@@ -24,9 +24,9 @@ DiffAppearance::DiffAppearance(Style* style, FontStyle* font_style, DiffLauncher
 
 DiffAppearance::~DiffAppearance() = default;
 
-void DiffAppearance::apply_palette(bool dark) {
+void DiffAppearance::apply_theme(Theme theme) {
     if (style_) {
-        style_->set_dark(dark);
+        style_->set_theme(theme);
     }
 }
 

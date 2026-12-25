@@ -3,6 +3,9 @@
 ## Opening
 - File → Open… (Ctrl+O) displays the file dialog, which starts in your home folder, and opens the selected file in a
   new tab; a file that is already open merely becomes the active tab.
+- Files that you drag from a file manager and drop anywhere on Vermilion's window open in the same way, each in its own
+  tab and in the order in which they arrive. A dragged piece of text, or a link from a web browser, is inserted into
+  the document instead.
 - In a file manager, "Open With" → Vermilion Editor opens the selected files exactly as File → Open… does, and when
   Vermilion is already running they open as new tabs in its window, which comes forward. Vermilion is offered for plain
   text, which includes most source and configuration files, and for empty files; whether it becomes the default
@@ -18,12 +21,10 @@
   unread.
 - Only regular files open: a folder, a named pipe, a device or a missing path is refused with a message, from File →
   Open… just as from the command line or Open Recent.
-- A file inside an open LUKS2 disk image, an encrypted container kept in a file, never opens in a tab, whichever way
-  it comes: Vermilion hands it to Vermilion IDE, starting the IDE if necessary, and the status bar reports "“name” is
-  in an encrypted project: Vermilion IDE opens it.", whereas "Could not open “name”" gives the reason when the IDE is
-  not installed, cannot start or does not take the file.
-  No tab, recent entry or recovery copy is made for such a file, Save As refuses a name inside the image, and
-  `vermilion --diff` refuses it too; an encrypted disk or USB stick is no such image, and its files open as usual.
+- A network share or a disk that does not answer holds up neither the window nor the other files: they open meanwhile,
+  and after 5 seconds the status bar names the file, for example "Waiting for “notes.txt”: its disk or network share
+  does not answer yet." Such a file opens once it is answered for, at its own place among the tabs and behind the
+  active one, so that it does not interrupt you.
 - A file that contains NUL characters resembles a binary file, and a file with a line longer than 350,000 characters
   (Long line limit, a setting; see [Settings](settings.md)) can make any text editor slow or unresponsive. For either,
   Vermilion first asks "Open Anyway" or "Cancel", and a binary file opened anyway is read-only.
@@ -67,12 +68,18 @@
   loads or saves.
 - Vermilion writes exactly what you see: a file without a line break at its end does not acquire one, and a byte-order
   mark is kept. The text goes into a new file beside the original, which then replaces it, so an unsuccessful save
-  leaves the previous file intact.
+  leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced; only a
+  file with several names (hard links) is written in place, so that all of them keep the same contents. Vermilion then
+  reads the file back to verify it, and a bar above the text appears if it does not hold what you saved (see [Files
+  changed on disk](files-changed-on-disk.md)).
 - If the file changed on disk since you opened it or last saved it, Vermilion asks "Save Anyway" or "Cancel", and Save
   Anyway replaces the version on disk with yours; Vermilion also reports such a modification as soon as it notices it
   (see [Files changed on disk](files-changed-on-disk.md)).
 - If saving fails (the disk is full, the folder is read-only), the document remains unsaved and a message explains the
-  reason.
+  reason. When a save in place fails halfway and leaves the file incomplete, the document counts as unsaved even without
+  modifications of your own, and Vermilion keeps a recovery copy of it.
+- A text that contains a paragraph separator (U+2029), an invisible character that sometimes arrives with pasted text,
+  cannot be saved, and the message explains how to find it with Search → Find.
 
 ## Closing and quitting
 - Closing a tab with unsaved modifications asks Save, Close Without Saving or Cancel: Save saves first and then closes

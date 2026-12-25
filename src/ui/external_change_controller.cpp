@@ -61,6 +61,7 @@ void ExternalChangeController::check(DocumentId id) {
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || record->path.empty() || !state) {
         wanted_.erase(id);
+        merged_places_.erase(id);
         return;
     }
     if (!state->quiet || running_.count(id) != 0) {
@@ -149,10 +150,12 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
     facts.edited = record->modified;
     facts.read_only = record->read_only;
     facts.deleted_on_disk = record->deleted_on_disk;
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    facts.not_as_saved = state && state->not_as_saved;
     const ExternalAction action = decide(stamp, seen.disk, seen.hash, facts);
     switch (action.action) {
     case ChangeAction::Ignore:
-        host_.hide_banner(id);
+        settle_banner(id);
         finish(id);
         break;
     case ChangeAction::UpdateStampOnly: {
@@ -161,7 +164,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
         fresh.size = seen.disk.size;
         fresh.hash = seen.hash;
         host_.set_baseline(id, fresh);
-        host_.hide_banner(id);
+        settle_banner(id);
         finish(id);
         break;
     }
@@ -169,7 +172,11 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
         start_scan(id, true);
         break;
     case ChangeAction::ShowBanner:
-        show_banner(id, action.banner);
+        if (action.banner == BannerKind::NotAsSaved && seen.hash.has_value()) {
+            // Touched only: the next save has nothing to ask.
+            host_.set_baseline(id, FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false});
+        }
+        show_banner(id, action.banner, is_large(seen.disk.size));
         finish(id);
         break;
     case ChangeAction::MarkDeleted: {
@@ -191,7 +198,29 @@ void ExternalChangeController::finish(DocumentId id) {
     }
 }
 
-void ExternalChangeController::show_banner(DocumentId id, BannerKind kind) {
+// The file has nothing to say; the places that a merge of it left open may have.
+void ExternalChangeController::settle_banner(DocumentId id) {
+    const DocumentRecord* record = list_.find(id);
+    const std::size_t places = record != nullptr ? host_.undecided(id) : 0;
+    if (places == 0) { // a choice taken back may open one again
+        host_.hide_banner(id);
+        return;
+    }
+    const auto at_first = merged_places_.emplace(id, places).first;
+    const BannerButtons buttons = banner_buttons(BannerKind::Changed);
+    BannerOffer offer;
+    offer.text = undecided_text(record->title, places, places < at_first->second);
+    offer.primary = buttons.diff;
+    offer.on_primary = [this, id] { on_banner_diff(id); };
+    offer.secondary = buttons.secondary;
+    offer.on_secondary = [this, id] {
+        host_.decide_all(id);
+        settle_banner(id);
+    };
+    host_.show_banner(id, std::move(offer));
+}
+
+void ExternalChangeController::show_banner(DocumentId id, BannerKind kind, bool large) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
         running_.erase(id);
@@ -209,6 +238,21 @@ void ExternalChangeController::show_banner(DocumentId id, BannerKind kind) {
     if (!buttons.diff.empty()) {
         offer.on_third = [this, id] { on_banner_diff(id); };
     }
+    // A document reopened in another encoding has a text that nobody else's version compares to.
+    if (!buttons.merge.empty() && record->modified && !record->read_only && !large &&
+        !record->encoding_chosen && host_.merge_base(id) != nullptr) {
+        offer.merge = buttons.merge;
+        offer.on_merge = [this, id] { on_banner_merge(id); };
+    }
+    if (kind == BannerKind::NotAsSaved) {
+        offer.primary = buttons.save;
+        offer.on_primary = [this, id] { on_banner_save(id); };
+        offer.secondary = buttons.reload;
+        offer.on_secondary = [this, id] { reload_from_disk(id); }; // asks first
+        if (large) {
+            offer.third.clear();
+        }
+    }
     host_.show_banner(id, std::move(offer));
 }
 
@@ -219,6 +263,13 @@ void ExternalChangeController::on_banner_diff(DocumentId id) {
         return;
     }
     host_.show_diff(id);
+}
+
+// The banner stays until a save goes well, in time or late (SaveController hides it).
+void ExternalChangeController::on_banner_save(DocumentId id) {
+    if (list_.find(id) != nullptr) {
+        host_.save_again(id);
+    }
 }
 
 void ExternalChangeController::start_scan(DocumentId id, bool silent) {

@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
+/* light palette of the standard stylesheet: the colours of GTK 4's own light theme. */
+@define-color vm_chassis #f6f5f4;
+@define-color vm_strip #e1dedb;
+@define-color vm_text #2e3436;
+@define-color vm_disabled_text #929595;
+@define-color vm_border #cdc7c2;
+@define-color vm_button #fbfafa;
+@define-color vm_button_hover #e8e6e3;
+@define-color vm_button_active #dad6d2;
+@define-color vm_field_bg #ffffff;
+@define-color vm_field_text #000000;
+@define-color vm_select_bg #3584e4;
+@define-color vm_select_text #ffffff;
+@define-color vm_info_bg #fdf3d0;
+/* Only the Help page uses these: code spans, table headers, links and search matches. */
+@define-color vm_light #efedeb;
+@define-color vm_table_head #e1dedb;
+@define-color vm_link #1b6acb;
+@define-color vm_match_bg #f8e45c;

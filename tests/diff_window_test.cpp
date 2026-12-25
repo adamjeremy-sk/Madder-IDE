@@ -115,8 +115,11 @@ protected:
     // The bar: the first row of the window.
     GtkWidget* bar() { return gtk_widget_get_first_child(gtk_window_get_child(diff_->window())); }
 
-    // Button `index` of the bar, from 0: Previous Change, Next Change, Refresh, the fold button,
-    // Find.
+    // Button `index` of the bar, from 0: Previous Change, Next Change, the three of the choices,
+    // then kRefresh, kFold and kFind.
+    static constexpr int kRefresh = 5;
+    static constexpr int kFold = 6;
+    static constexpr int kFind = 7;
     GtkWidget* bar_button(int index) {
         GtkWidget* button = gtk_widget_get_first_child(bar());
         for (int i = 0; i < index && button != nullptr; ++i) {
@@ -147,7 +150,7 @@ protected:
         EXPECT_EQ(gtk_widget_get_sensitive(bar_button(0)) != FALSE, on);
         EXPECT_EQ(gtk_widget_get_sensitive(bar_button(1)) != FALSE, on);
         EXPECT_TRUE(enabled("refresh"));
-        EXPECT_TRUE(gtk_widget_get_sensitive(bar_button(2)));
+        EXPECT_TRUE(gtk_widget_get_sensitive(bar_button(kRefresh)));
     }
 
     // The fold button and its action are enabled exactly when `on`, and the button names Fold
@@ -155,10 +158,10 @@ protected:
     void expect_fold_button(bool on, bool shown, const char* when) {
         SCOPED_TRACE(when);
         EXPECT_EQ(enabled("toggle-folds"), on);
-        EXPECT_EQ(gtk_widget_get_sensitive(bar_button(3)) != FALSE, on);
-        EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(bar_button(3))),
+        EXPECT_EQ(gtk_widget_get_sensitive(bar_button(kFold)) != FALSE, on);
+        EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(bar_button(kFold))),
                      shown ? "Fold Unchanged" : "Show All");
-        EXPECT_STREQ(gtk_widget_get_tooltip_text(bar_button(3)),
+        EXPECT_STREQ(gtk_widget_get_tooltip_text(bar_button(kFold)),
                      shown ? "Fold the unchanged lines (F4)" : "Show the unchanged lines (F4)");
     }
 
@@ -208,6 +211,7 @@ const BarButton kBarButtons[] = {
     {"Find", "win.find", "Find text in a pane (Ctrl+F)"},
 };
 
+// The three buttons of the choices are there too, hidden until the view offers choices.
 TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsFiveButtonsThenTheDiffView) {
     open(parent_);
     GtkWidget* root = gtk_window_get_child(diff_->window());
@@ -217,6 +221,9 @@ TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsFiveButtonsThenTheDiffView) {
     EXPECT_TRUE(gtk_widget_has_css_class(bar(), "vm-diff-bar"));
     GtkWidget* button = gtk_widget_get_first_child(bar());
     for (const BarButton& want : kBarButtons) {
+        while (button != nullptr && !gtk_widget_get_visible(button)) {
+            button = gtk_widget_get_next_sibling(button);
+        }
         ASSERT_TRUE(GTK_IS_BUTTON(button)) << want.label;
         EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(button)), want.label);
         EXPECT_STREQ(gtk_actionable_get_action_name(GTK_ACTIONABLE(button)), want.action);
@@ -230,7 +237,7 @@ TEST_F(DiffWindowTest, RefreshComesFromTheButtonFiveAndTheAction) {
     open(parent_);
     EXPECT_EQ(keys_of(app_, "win.refresh"), std::vector<std::string>{"F5"});
     EXPECT_EQ(refreshes_, 0);
-    g_signal_emit_by_name(bar_button(2), "clicked");
+    g_signal_emit_by_name(bar_button(kRefresh), "clicked");
     EXPECT_EQ(refreshes_, 1);
     activate("win.refresh");
     EXPECT_EQ(refreshes_, 2);
@@ -256,6 +263,14 @@ TEST_F(DiffWindowTest, PreviousChangeIsShiftFThreeAndNextChangeIsFThree) {
     open(parent_);
     EXPECT_EQ(keys_of(app_, "win.previous-change"), std::vector<std::string>{"<Shift>F3"});
     EXPECT_EQ(keys_of(app_, "win.next-change"), std::vector<std::string>{"F3"});
+}
+
+TEST_F(DiffWindowTest, TakeBackIsControlZ) {
+    open(parent_);
+    EXPECT_EQ(keys_of(app_, "win.take-back"), std::vector<std::string>{"<Control>z"});
+    // The choices have the letters underlined on their buttons, and no other keys: with two owners
+    // of one key GTK would take turns between them.
+    EXPECT_TRUE(keys_of(app_, "win.use-left").empty());
 }
 
 TEST_F(DiffWindowTest, TheButtonsAndTheActionsMoveThroughTheChanges) {
@@ -320,7 +335,7 @@ TEST_F(DiffWindowTest, TheFoldButtonAndFFourShowAllAndFoldAgain) {
     show_all(three_folds());
     ASSERT_EQ(view.fold_count(), 3U);
     expect_fold_button(true, false, "folded");
-    g_signal_emit_by_name(bar_button(3), "clicked");
+    g_signal_emit_by_name(bar_button(kFold), "clicked");
     EXPECT_TRUE(view.folds_shown());
     expect_fold_button(true, true, "all shown");
     activate("win.toggle-folds");
@@ -383,7 +398,7 @@ TEST_F(DiffWindowTest, FindIsControlFAndTheFindButton) {
     EXPECT_EQ(gtk_window_get_transient_for(diff_->find().find_window()->window()), diff_->window());
     diff_->find().find_window()->close();
     EXPECT_FALSE(diff_->find().is_open());
-    g_signal_emit_by_name(bar_button(4), "clicked");
+    g_signal_emit_by_name(bar_button(kFind), "clicked");
     EXPECT_TRUE(diff_->find().is_open());
     EXPECT_EQ(refreshes_, 0);
 }
@@ -502,7 +517,10 @@ TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) 
     };
     show(kDiffOpenLines, kDiffOpenColumns);
     diff_->present();
-    const int wide = view.text_width(kDiffOpenColumns);
+    // Eighty columns beside numbers of four digits and two columns of buttons: there is room to
+    // spare while there are less.
+    const int wide = view.text_width(kDiffOpenColumns) + view.right().gutter().width_for(9999, 2) -
+                     view.right().gutter().width_for(kDiffOpenLines, 0);
     const int high = view.text_height(kDiffOpenLines);
     vermilion::ui::DiffPane& left = view.left();
     vermilion::ui::DiffPane& right = view.right();
@@ -516,8 +534,8 @@ TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) 
         EXPECT_FALSE(scrolls(across_of(*pane)));
         EXPECT_FALSE(scrolls(down_of(*pane)));
     }
-    // One line more scrolls down; two columns more scroll sideways.
-    show(kDiffOpenLines + 1, kDiffOpenColumns + 2);
+    // One line more scrolls down; more columns than the room to spare scroll sideways.
+    show(kDiffOpenLines + 1, kDiffOpenColumns + 40);
     EXPECT_TRUE(spin_until([&] { return scrolls(across_of(left)) && scrolls(down_of(left)); }));
     // The window can be made smaller than it opens, two text areas wide: narrower than both (the
     // four buttons of the bar may need more than one) and lower than one.

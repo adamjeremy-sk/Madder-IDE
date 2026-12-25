@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Whether a path lies inside an open encrypted project: the device the path is on, then what the
 // kernel shows of that device under /sys and in the mount table, which any user may read. A LUKS2
-// disk image that Vermilion did not make is an ordinary place (LB-42).
+// disk image that Madder IDE did not make is an ordinary place (LB-42).
 
 #pragma once
 
@@ -43,8 +43,8 @@ struct EncryptedPlace {
 // and the device rests on exactly one other (slaves/), a loop device "loopN". The place gives that
 // one's file (`kernel.sys`/block/loopN/loop/backing_file, without the line feed and without the
 // " (deleted)" that the kernel adds once the file is gone) and the eight hexadecimal digits that
-// follow the prefix, in lower case. Such a container is a project of Vermilion's when it has the
-// digits and its file is a .pvp, or when it is mounted (`kernel.mountinfo`, by the device's
+// follow the prefix, in lower case. Such a container is a project of Madder IDE's when it has the
+// digits and its file is a .madder, or when it is mounted (`kernel.mountinfo`, by the device's
 // numbers) at a folder named by the digits, or by them and a number, as udisks mounts a project:
 // the kernel's name follows a rename, so an open project renamed to "a.img" is still one (review 2,
 // finding 1). When that cannot be told (the file, the numbers or the table cannot be read) it

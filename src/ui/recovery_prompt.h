@@ -28,7 +28,7 @@ namespace vermilion::ui {
 //
 // A copy whose file lies inside an open encrypted project (looked at on the worker thread that
 // reads it) is neither recovered into a tab nor compared, by Recover, Compare or Recover All: it
-// is kept for Vermilion IDE, and a status line says so (encrypted_copy_message()).
+// is kept for Madder IDE, and a status line says so (encrypted_copy_message()).
 //
 // Compare (M2.6, amendment A3) reads the copy on a worker thread as Recover does; a copy whose
 // text cannot be used is then asked about again as damaged, as Recover does. A whole copy goes to

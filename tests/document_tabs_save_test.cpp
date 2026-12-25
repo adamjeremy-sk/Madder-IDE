@@ -84,17 +84,12 @@ std::int64_t mtime_us(const std::string& path) {
     return static_cast<std::int64_t>(info.st_mtim.tv_sec) * 1000000 + info.st_mtim.tv_nsec / 1000;
 }
 
-// Notes the file times the tabs report; `on_saved` runs when a save has written the file, before
-// the tabs read it back.
+// Notes the file times the tabs report.
 class SaveObserver : public vermilion::ui::DocumentObserver {
 public:
     void document_edited(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
     void document_modified(DocumentId /*id*/, bool /*modified*/) override {}
-    void document_saved(DocumentId /*id*/) override {
-        if (on_saved) {
-            on_saved();
-        }
-    }
+    void document_saved(DocumentId /*id*/) override {}
     void document_reloading(DocumentId /*id*/) override {}
     void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override {
         synced.emplace_back(id, file_mtime_us);
@@ -102,7 +97,6 @@ public:
     void document_deleted_on_disk(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
     void document_closing(DocumentId /*id*/) override {}
 
-    std::function<void()> on_saved;
     std::vector<std::pair<DocumentId, std::optional<std::int64_t>>> synced;
 };
 
@@ -214,44 +208,6 @@ TEST_F(TabsSaveTest, ASaveInItsOwnFormatIsReadBackInIt) {
     ASSERT_TRUE(baseline.has_value());
     EXPECT_EQ(baseline->stamp.size, written.size());
     EXPECT_EQ(baseline->stamp.hash, vermilion::hash_bytes(written.data(), written.size()));
-}
-
-// F1: something writes over the file between the end of the save and the read back. The page
-// keeps its text, its baseline matches no file, so the next look finds the change, and the
-// observer gets no time.
-TEST_F(TabsSaveTest, AWriteRightAfterTheSaveIsNotTheBaseline) {
-    const std::string path = write_file("forged.txt", "one\n");
-    const DocumentId id = open(path);
-    observer.on_saved = [] { write_file("forged.txt", "written over\n"); };
-    edit_and_save(id, "two\n");
-    EXPECT_EQ(tabs->editor(id)->text(), "one\ntwo\n");
-    const std::optional<vermilion::Baseline>& baseline = tabs->editor(id)->baseline();
-    ASSERT_TRUE(baseline.has_value());
-    EXPECT_EQ(baseline->path, path);
-    EXPECT_EQ(baseline->stamp.mtime_us, 0);
-    EXPECT_EQ(baseline->stamp.size, 0u);
-    EXPECT_FALSE(baseline->stamp.hash.has_value());
-    vermilion::DiskState disk;
-    disk.exists = true;
-    disk.mtime_us = mtime_us(path);
-    disk.size = 13;
-    EXPECT_TRUE(vermilion::changed_since_baseline(*baseline, disk));
-    ASSERT_FALSE(observer.synced.empty());
-    EXPECT_EQ(observer.synced.back(), std::make_pair(id, std::optional<std::int64_t>()));
-}
-
-// A file that is gone right after the save leaves the page without a baseline.
-TEST_F(TabsSaveTest, AFileGoneRightAfterTheSaveLeavesNoBaseline) {
-    const std::string path = write_file("gone.txt", "one\n");
-    const DocumentId id = open(path);
-    observer.on_saved = [path] {
-        std::error_code error;
-        fs::remove(path, error);
-    };
-    edit_and_save(id, "two\n");
-    EXPECT_FALSE(tabs->editor(id)->baseline().has_value());
-    ASSERT_FALSE(observer.synced.empty());
-    EXPECT_EQ(observer.synced.back(), std::make_pair(id, std::optional<std::int64_t>()));
 }
 
 // After a save, the baseline is the file as written: a change on disk afterwards stops the next

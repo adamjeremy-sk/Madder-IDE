@@ -22,7 +22,7 @@ using vermilion::ManualText;
 // and 3 the background and the text of a table header, 4 a match, 5 and 6 the background and the
 // text of the current match); `shift` changes them all.
 std::string palette_css(int shift) {
-    const char* names[] = {"vm_link",     "vm_light",     "vm_chassis",    "vm_field_text",
+    const char* names[] = {"vm_link",     "vm_light",     "vm_table_head", "vm_field_text",
                            "vm_match_bg", "vm_select_bg", "vm_select_text"};
     std::string css;
     int n = 0;
@@ -232,7 +232,7 @@ TEST_F(HelpPageViewTest, MappingTheViewReadsThePalette) {
     Shown shown(900, 500, false);
     PaletteOnDisplay palette(0);
     gtk_window_present(GTK_WINDOW(shown.window));
-    spin(300);
+    ASSERT_TRUE(shown.settle());
     expect_colour(shown, vermilion::ui::kTagLink, "foreground", 0, 0);
     expect_colour(shown, vermilion::ui::kTagCode, "background", 1, 0);
 }

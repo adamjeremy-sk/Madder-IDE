@@ -105,4 +105,34 @@ TEST_F(TabsOrderTest, TheDocumentListFollowsADraggedTab) {
     EXPECT_EQ(std::optional<DocumentId>(made[2]), list.active());
 }
 
+// The mark of the last tab (LB-41): a style class on the notebook's tab, and a line in the tooltip.
+TEST_F(TabsOrderTest, OnlyTheLastTabCarriesTheMark) {
+    tabs->add_untitled();
+    tabs->add_untitled();
+    const DocumentId first = list.records()[0].id;
+    const DocumentId second = list.records()[1].id;
+    const auto marked = [this](DocumentId id) {
+        GtkWidget* label = tabs->editor(id)->tab();
+        const char* tooltip = gtk_widget_get_tooltip_text(label);
+        const bool told =
+            std::string(tooltip).find("\nLast tab: Rearview Diff compares with this one") !=
+            std::string::npos;
+        const bool drawn =
+            gtk_widget_has_css_class(gtk_widget_get_parent(label), "vm-last-tab") != FALSE;
+        EXPECT_EQ(told, drawn);
+        return drawn;
+    };
+    EXPECT_FALSE(marked(first));
+    tabs->set_last_tab(first);
+    EXPECT_TRUE(marked(first));
+    tabs->set_last_tab(second);
+    EXPECT_FALSE(marked(first));
+    EXPECT_TRUE(marked(second));
+    tabs->refresh_tab(second);
+    EXPECT_TRUE(marked(second));
+    tabs->close(second);
+    tabs->set_last_tab(std::nullopt);
+    EXPECT_FALSE(marked(first));
+}
+
 } // namespace

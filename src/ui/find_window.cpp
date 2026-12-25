@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 
+#include "core/translate.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -63,7 +64,7 @@ bool FindWindow::is_open() const {
 }
 
 void FindWindow::build(GtkWindow* parent) {
-    gtk_window_set_title(window_, "Find");
+    gtk_window_set_title(window_, tr("Find"));
     gtk_window_set_transient_for(window_, parent);
     gtk_window_set_destroy_with_parent(window_, TRUE);
     gtk_window_set_default_size(window_, kWindowWidth, -1);
@@ -78,7 +79,7 @@ void FindWindow::build(GtkWindow* parent) {
     gtk_widget_set_margin_start(grid, kMargin);
     gtk_widget_set_margin_end(grid, kMargin);
 
-    GtkWidget* label = gtk_label_new_with_mnemonic("_Find what:");
+    GtkWidget* label = gtk_label_new_with_mnemonic(tr("_Find what:"));
     gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
 
     entry_ = gtk_entry_new(); // floating; the grid takes it over
@@ -89,11 +90,11 @@ void FindWindow::build(GtkWindow* parent) {
     gtk_grid_attach(GTK_GRID(grid), label, 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), entry_, 1, 0, 1, 1);
 
-    find_next_ = gtk_button_new_with_mnemonic("Find _Next"); // floating; the grid takes it over
+    find_next_ = gtk_button_new_with_mnemonic(tr("Find _Next")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), find_next_, 2, 0, 1, 1);
-    find_previous_ = gtk_button_new_with_mnemonic("Find _Previous");
+    find_previous_ = gtk_button_new_with_mnemonic(tr("Find _Previous"));
     gtk_grid_attach(GTK_GRID(grid), find_previous_, 2, 1, 1, 1);
-    close_ = gtk_button_new_with_mnemonic("Cl_ose");
+    close_ = gtk_button_new_with_mnemonic(tr("Cl_ose"));
     gtk_grid_attach(GTK_GRID(grid), close_, 2, 2, 1, 1);
 
     gtk_window_set_default_widget(window_, find_next_);
@@ -103,11 +104,11 @@ void FindWindow::build(GtkWindow* parent) {
 
 void FindWindow::build_options(GtkWidget* grid) {
     match_case_ =
-        gtk_check_button_new_with_mnemonic("Match _case"); // floating; the grid takes it over
+        gtk_check_button_new_with_mnemonic(tr("Match _case")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), match_case_, 0, 1, 2, 1);
-    whole_word_ = gtk_check_button_new_with_mnemonic("Match _whole word only");
+    whole_word_ = gtk_check_button_new_with_mnemonic(tr("Match _whole word only"));
     gtk_grid_attach(GTK_GRID(grid), whole_word_, 0, 2, 2, 1);
-    regex_ = gtk_check_button_new_with_mnemonic("Regular e_xpression");
+    regex_ = gtk_check_button_new_with_mnemonic(tr("Regular e_xpression"));
     gtk_grid_attach(GTK_GRID(grid), regex_, 0, 3, 2, 1);
 
     status_ = gtk_label_new(""); // floating; the grid takes it over

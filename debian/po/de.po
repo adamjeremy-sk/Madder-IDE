@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# German. A draft made with the help of AI; nobody who speaks the language has read it yet.
+msgid ""
+msgstr ""
+"Project-Id-Version: vermilion\n"
+"Report-Msgid-Bugs-To: adamhainstock@tutamail.com\n"
+"POT-Creation-Date: 2026-12-07 04:46+0000\n"
+"PO-Revision-Date: 2026-12-24 14:00-0600\n"
+"Last-Translator: Adam Hainstock <adamhainstock@tutamail.com>\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Type: boolean
+#. Description
+#: ../templates:1001
+msgid "Keep Vermilion updated via apt through its PPA?"
+msgstr "Vermilion über sein PPA mit apt aktuell halten?"
+
+#. Type: boolean
+#. Description
+#: ../templates:1001
+msgid ""
+"Vermilion updates via its Launchpad PPA, ppa:adamjeremy-sk/vermilion. Yes "
+"adds the signing key, trusted for this PPA only, and the repository to your "
+"system sources. Purging the package removes both."
+msgstr ""
+"Vermilion wird über sein Launchpad-PPA aktualisiert, ppa:adamjeremy-"
+"sk/vermilion. »Ja« trägt den Signaturschlüssel, der nur für dieses PPA gilt,"
+" und die Paketquelle in Ihrem System ein. Beides wird beim vollständigen "
+"Entfernen (purge) des Pakets gelöscht."

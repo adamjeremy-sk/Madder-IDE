@@ -14,10 +14,12 @@
 #include "core/diff_disk.h"
 #include "core/editor_program.h"
 #include "core/editor_settings.h"
+#include "core/encrypted_messages.h"
 #include "core/recovery_store.h"
 #include "ui/editor_page.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/recent_forget.h"
 #include "ui/start_size.h"
 #include "ui/window_actions.h"
 #include "ui/window_shortcuts.h"
@@ -30,8 +32,9 @@ namespace {
 constexpr const char* kMenuResource = "/io/github/adamjeremy_sk/Vermilion/menus.ui";
 
 // Commands that need an open document; greyed out in the blank window.
-constexpr const char* kDocumentActions[] = {"close-tab", "copy",         "select-all", "replace",
-                                            "next-tab",  "previous-tab", "go-to-line"};
+constexpr const char* kDocumentActions[] = {"close-tab",  "copy",     "select-all",
+                                            "replace",    "next-tab", "previous-tab",
+                                            "go-to-line", "print",    "print-preview"};
 
 // Commands that change the text, the view or the search: also greyed out while a Replace All job
 // runs, which has locked the text and is using the search. Replace stays on, because it only
@@ -42,7 +45,9 @@ constexpr const char* kEditingActions[] = {"undo", "redo",      "cut",          
 // Commands that write the document or change its format: also greyed out while it loads or
 // saves, and for a read-only document. Reopen as and Reload from Disk are set in update_state():
 // they need a file and an idle document.
-constexpr const char* kWriteActions[] = {"save", "save-as", "save-encoding", "line-ending"};
+constexpr const char* kWriteActions[] = {
+    "save",         "save-as",        "save-encoding",    "line-ending",
+    "move-line-up", "move-line-down", "insert-page-break"};
 
 } // namespace
 
@@ -65,11 +70,9 @@ gtkx::ObjectPtr<GMenu> MainWindow::install_menus_and_shortcuts(GtkApplication* a
 // The window from _new is owned by GTK (its toplevel list and the application), so it is
 // borrowed here, not adopted.
 MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
-                       ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section,
-                       RecoveryProgram program)
+                       ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual), diff_(diff),
-      program_(program), search_(std::make_unique<GlibTimer>()),
-      replace_(search_, std::make_unique<GlibTimer>()),
+      search_(std::make_unique<GlibTimer>()), replace_(search_, std::make_unique<GlibTimer>()),
       tabs_(list_, DocumentTabs::Callbacks{
                        [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
                        [this](const std::string& message) { status_.show_message(message); },
@@ -83,13 +86,9 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                                external_->settled(id);
                            }
                        },
-                       [this](DocumentId id) { file_opened(id); }}),
-      hand_over_(program_,
-                 EncryptedHandOver::Callbacks{
-                     [this](const std::string& message) { status_.show_message(message); },
-                     [this](const std::string& message, const std::string& detail) {
-                         show_error(message, detail);
-                     }}),
+                       [this](DocumentId id) { file_opened(id); },
+                       [this](DocumentId id) { saves_.on_read_back_late(id); },
+                       [this](DocumentId id) { external_->check(id); }}),
       opener_(window_,
               FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
@@ -108,7 +107,15 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          bool remember) { open_checked_file(path, title, scan, remember); },
                   [this] { on_open_queue_idle(); },
                   [this](const std::string& path, const std::string& title,
-                         const EncryptedPlace& place) { hand_over_.take(path, title, place); }}),
+                         const EncryptedPlace& place) {
+                      // Nothing about it may stay outside its project, so a file dialog's entry in
+                      // GTK's list of recent files goes too.
+                      forget_recent_file(path);
+                      const OpenQuestion problem = encrypted_open_refusal(title, place);
+                      status_.show_message(problem.message + ".");
+                      show_error(problem.message, problem.detail);
+                  },
+                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }}),
       saves_(window_, list_, tabs_,
              SaveController::Callbacks{
                  [this] { refresh(); },
@@ -123,7 +130,13 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          done(FileLook::Unknown);
                      }
                  },
-                 [this](const std::string& path) { add_recent(path); }}),
+                 [this](const std::string& path) { add_recent(path); },
+                 [this](DocumentId id) {
+                     if (external_) {
+                         external_->check(id);
+                     }
+                 },
+                 [this](DocumentId id) { compare_document(id); }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },
@@ -131,7 +144,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                    [this](DocumentId id, std::function<void(bool)> done) {
                        saves_.save(id, std::move(done));
                    }}),
-      recovery_(list_, default_recovery_root(), program_,
+      recovery_(list_, default_recovery_root(), program().group,
                 RecoveryController::Callbacks{
                     [this](DocumentId id) -> std::optional<std::string> {
                         EditorPage* page = tabs_.editor(id); // borrowed
@@ -164,15 +177,30 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_host_ = std::make_unique<TabsExternalHost>(
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
-        [this](DocumentId id) { compare_document(id); });
+        [this](DocumentId id) { compare_document(id); },
+        [this](DocumentId id) { saves_.save(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
     start_spelling();
-    if (starts_with_blank_page(program_)) {
+    if (program().starts_with_blank_page) {
         tabs_.add_untitled();
         blank_id_ = list_.active();
     }
+    menu_focus_ = std::make_unique<MenuFocus>(window_, [this]() -> GtkWidget* {
+        EditorPage* page = tabs_.active_editor(); // borrowed
+        return page != nullptr ? page->view() : nullptr;
+    });
+    file_drop_ = std::make_unique<FileDrop>(
+        GTK_WIDGET(window_),
+        FileDrop::Callbacks{
+            [this](const std::vector<std::string>& paths) { opener_.open_paths(paths); },
+            [this](const std::string& message, const std::string& detail) {
+                show_error(message, detail);
+            }});
+    start_quick_compare();
+    start_printing();
+    start_zoom();
     start_recent();
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.
@@ -185,6 +213,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    printing_.reset();
+    menu_focus_.reset();
+    file_drop_.reset();
+    clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
@@ -209,15 +241,18 @@ void MainWindow::present() {
 // document); a cancelled quit keeps nothing.
 bool MainWindow::on_close_request() {
     end_replace_job();
+    if (wait_for_print()) {
+        return true;
+    }
     if (quit_confirmed_) {
         return false;
     }
     if (list_.empty()) {
-        remember_tabs({}, std::nullopt);
+        remember_tabs(tabs_at_quit());
         return false;
     }
-    saves_.ask_before_quit([this, order = tab_order(), active = list_.active()] {
-        remember_tabs(order, active);
+    saves_.ask_before_quit([this, quit = tabs_at_quit()] {
+        remember_tabs(quit);
         quit_confirmed_ = true;
         gtk_window_close(window_);
     });
@@ -259,6 +294,7 @@ void MainWindow::update_state() {
         g_simple_action_set_state(G_SIMPLE_ACTION(wrap),
                                   g_variant_new_boolean(editor != nullptr && editor->wraps()));
     }
+    update_quick_compare();
     update_spelling_state();
     std::optional<CursorStatus> status = tabs_.active_status();
     if (status) {

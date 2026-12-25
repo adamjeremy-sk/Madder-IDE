@@ -14,7 +14,9 @@
 #include <utility>
 #include <vector>
 
+#include "core/editor_program.h"
 #include "core/recovery_folder.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -62,22 +64,16 @@ Result<RecoveryPrefix> read_prefix(const std::string& path, const std::string& n
         return Result<RecoveryPrefix>::err(folder.error());
     }
     if (!folder.value()) {
-        return Result<RecoveryPrefix>::err(Error{"open: no folder"});
+        return Result<RecoveryPrefix>::err(Error{tr("open: no folder")});
     }
     return folder.value()->read(name, max_bytes, kRecoveryMaxFileBytes);
 }
 
 } // namespace
 
-const char* recovery_program_name(RecoveryProgram program) {
-    if (program == RecoveryProgram::Light) {
-        return "light";
-    }
-    return "ide";
-}
-
 std::string recovery_root(const std::string& state_dir) {
-    g_autofree char* path = g_build_filename(state_dir.c_str(), "vermilion", "recovery", nullptr);
+    g_autofree char* path =
+        g_build_filename(state_dir.c_str(), program().folder.c_str(), "recovery", nullptr);
     return path;
 }
 
@@ -102,9 +98,9 @@ bool valid_recovery_id(std::string_view id) {
     return true;
 }
 
-RecoveryStore::RecoveryStore(std::string root, RecoveryProgram program) {
+RecoveryStore::RecoveryStore(std::string root, const std::string& group) {
     if (!root.empty() && g_path_is_absolute(root.c_str())) {
-        folder_ = join_path(root, recovery_program_name(program));
+        folder_ = join_path(root, group);
     }
 }
 
@@ -118,12 +114,12 @@ std::string RecoveryStore::path_of(std::string_view id) const {
 Status RecoveryStore::write(std::string_view id, RecoveryHeader header,
                             std::string_view text) const {
     if (path_of(id).empty()) {
-        return Status::err(Error{"no folder or invalid id"});
+        return Status::err(Error{tr("no folder or invalid id")});
     }
     header.length = text.size();
     std::optional<std::string> head = encode_header(header);
     if (!head.has_value()) {
-        return Status::err(Error{"header cannot be written"});
+        return Status::err(Error{tr("header cannot be written")});
     }
     Result<RecoveryFolder> folder = RecoveryFolder::make(folder_);
     if (!folder.is_ok()) {
@@ -135,7 +131,7 @@ Status RecoveryStore::write(std::string_view id, RecoveryHeader header,
 Result<std::vector<std::string>> RecoveryStore::list() const {
     using Ids = Result<std::vector<std::string>>;
     if (folder_.empty()) {
-        return Ids::err(Error{"no folder"});
+        return Ids::err(Error{tr("no folder")});
     }
     Result<std::optional<RecoveryFolder>> folder = RecoveryFolder::open(folder_);
     if (!folder.is_ok()) {
@@ -165,7 +161,7 @@ Result<std::vector<std::string>> RecoveryStore::list() const {
 
 Result<RecoveryParse> RecoveryStore::read_header(std::string_view id) const {
     if (path_of(id).empty()) {
-        return Result<RecoveryParse>::err(Error{"no folder or invalid id"});
+        return Result<RecoveryParse>::err(Error{tr("no folder or invalid id")});
     }
     Result<RecoveryPrefix> prefix = read_prefix(folder_, file_name(id), kRecoveryMaxHeaderBytes);
     if (!prefix.is_ok()) {
@@ -176,7 +172,7 @@ Result<RecoveryParse> RecoveryStore::read_header(std::string_view id) const {
 
 Result<RecoveryCopy> RecoveryStore::read(std::string_view id) const {
     if (path_of(id).empty()) {
-        return Result<RecoveryCopy>::err(Error{"no folder or invalid id"});
+        return Result<RecoveryCopy>::err(Error{tr("no folder or invalid id")});
     }
     Result<RecoveryPrefix> prefix = read_prefix(folder_, file_name(id), kRecoveryMaxFileBytes);
     if (!prefix.is_ok()) {
@@ -196,7 +192,7 @@ Result<RecoveryCopy> RecoveryStore::read(std::string_view id) const {
 
 Status RecoveryStore::remove(std::string_view id) const {
     if (path_of(id).empty()) {
-        return Status::err(Error{"no folder or invalid id"});
+        return Status::err(Error{tr("no folder or invalid id")});
     }
     Result<std::optional<RecoveryFolder>> folder = RecoveryFolder::open(folder_);
     if (!folder.is_ok()) {

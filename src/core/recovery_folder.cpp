@@ -15,6 +15,8 @@
 #include <memory>
 #include <utility>
 
+#include "core/translate.h"
+
 namespace vermilion {
 
 namespace {
@@ -61,7 +63,7 @@ Status write_all(int fd, std::string_view bytes) {
             return Status::err(errno_error("write"));
         }
         if (n == 0) {
-            return Status::err(Error{"write: no bytes"});
+            return Status::err(Error{tr("write: no bytes")});
         }
         bytes.remove_prefix(static_cast<std::size_t>(n));
     }
@@ -81,9 +83,9 @@ int open_folder(int above, const char* name) {
 // The error for a folder that did not open. A link gives ELOOP or ENOTDIR, as a file does.
 Error folder_error() {
     if (errno == ELOOP || errno == ENOTDIR) {
-        return Error{kRecoveryLinkMessage};
+        return Error{tr(kRecoveryLinkMessage)};
     }
-    return errno_error("open folder");
+    return errno_error(tr("open folder"));
 }
 
 // A name for the temporary file: the prefix and six random letters or digits.
@@ -116,7 +118,7 @@ Result<RecoveryFolder> RecoveryFolder::make(const std::string& path) {
     g_autofree char* above_path = g_path_get_dirname(path.c_str());
     g_autofree char* name = g_path_get_basename(path.c_str());
     if (g_mkdir_with_parents(above_path, 0700) != 0) {
-        return Made::err(errno_error("make folder"));
+        return Made::err(errno_error(tr("make folder")));
     }
     const Fd above(open_folder(AT_FDCWD, above_path));
     if (above.value() < 0) {
@@ -132,7 +134,7 @@ Result<RecoveryFolder> RecoveryFolder::make_in(int above,
     for (const char* name : names) {
         const int from = folder.fd_ < 0 ? above : folder.fd_;
         if (::mkdirat(from, name, 0700) != 0 && errno != EEXIST) {
-            return Made::err(errno_error("make folder"));
+            return Made::err(errno_error(tr("make folder")));
         }
         const int fd = open_folder(from, name);
         if (fd < 0) {
@@ -162,11 +164,11 @@ Result<std::vector<RecoveryEntry>> RecoveryFolder::entries() const {
     using Entries = Result<std::vector<RecoveryEntry>>;
     Fd again(open_folder(fd_, "."));
     if (again.value() < 0) {
-        return Entries::err(errno_error("open folder"));
+        return Entries::err(errno_error(tr("open folder")));
     }
     const std::unique_ptr<DIR, int (*)(DIR*)> dir(::fdopendir(again.value()), &::closedir);
     if (dir == nullptr) {
-        return Entries::err(errno_error("read folder"));
+        return Entries::err(errno_error(tr("read folder")));
     }
     again.release(); // closedir() closes it
     std::vector<RecoveryEntry> entries;
@@ -185,7 +187,7 @@ Result<std::vector<RecoveryEntry>> RecoveryFolder::entries() const {
         entries.push_back(RecoveryEntry{name, S_ISREG(info.st_mode), S_ISDIR(info.st_mode)});
     }
     if (errno != 0) {
-        return Entries::err(errno_error("read folder"));
+        return Entries::err(errno_error(tr("read folder")));
     }
     return Entries::ok(std::move(entries));
 }
@@ -202,12 +204,12 @@ Result<RecoveryPrefix> RecoveryFolder::read(const std::string& name, std::uint64
         return Read::err(errno_error("fstat"));
     }
     if (!S_ISREG(info.st_mode)) {
-        return Read::err(Error{"not a regular file"});
+        return Read::err(Error{tr("not a regular file")});
     }
     RecoveryPrefix prefix;
     prefix.size = static_cast<std::uint64_t>(info.st_size);
     if (prefix.size > max_size) {
-        return Read::err(Error{"too large"});
+        return Read::err(Error{tr("too large")});
     }
     prefix.bytes.resize(prefix.size < max_bytes ? prefix.size : max_bytes);
     std::size_t done = 0;
@@ -221,7 +223,7 @@ Result<RecoveryPrefix> RecoveryFolder::read(const std::string& name, std::uint64
             return Read::err(errno_error("read"));
         }
         if (n == 0) {
-            return Read::err(Error{"changed while it was read"});
+            return Read::err(Error{tr("changed while it was read")});
         }
         done += static_cast<std::size_t>(n);
     }
@@ -241,7 +243,7 @@ Status RecoveryFolder::write(const std::string& name, std::string_view temp_pref
         }
     }
     if (made < 0) {
-        return Status::err(errno_error("make file"));
+        return Status::err(errno_error(tr("make file")));
     }
     Fd file(made);
     Status status = write_all(file.value(), head);

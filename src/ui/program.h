@@ -4,19 +4,18 @@
 
 #pragma once
 
-#include "core/recovery_store.h"
+#include "core/editor_program.h"
 
 namespace vermilion::ui {
 
-// What makes one editor program different from another. The strings are borrowed and must outlive
-// run_program() (string literals do).
+// What makes one editor program different from another. The two C strings are borrowed and must
+// outlive run_program() (string literals do).
 struct ProgramInfo {
     // The application ID: the name of the single instance, of the windows' icon and of the
     // desktop entry's file.
     const char* application_id = nullptr;
-    // The program's recovery folder and the group of state.ini that holds its tabs and recent
-    // files.
-    RecoveryProgram program = RecoveryProgram::Light;
+    // Its names, folders and rules, which the whole process then follows (vermilion::program()).
+    EditorProgram program;
     // What --help and -h print.
     const char* usage = nullptr;
 };

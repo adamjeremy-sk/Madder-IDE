@@ -15,7 +15,7 @@
 #include "core/default_apps.h"
 #include "core/early_option.h"
 #include "core/editor_program.h"
-#include "core/recovery_store.h"
+#include "core/translate.h"
 #include "core/version.h"
 #include "ui/program.h"
 
@@ -25,7 +25,10 @@ namespace {
 // output does not take the whole text.
 int print_out(const std::string& text) {
     if (std::fputs(text.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
-        std::fprintf(stderr, "Could not write to standard output: %s\n", g_strerror(errno));
+        const std::string reason = g_strerror(errno);
+        const std::string line = vermilion::fill(
+            vermilion::tr("Could not write to standard output: {reason}"), {{"reason", reason}});
+        std::fprintf(stderr, "%s\n", line.c_str());
         return 1;
     }
     return 0;
@@ -36,7 +39,7 @@ int print_out(const std::string& text) {
 // to standard output.
 int change_defaults(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
     const std::string own_id = std::string(info.application_id) + ".desktop";
-    const char* group = vermilion::recovery_program_name(info.program);
+    const char* group = info.program.group.c_str();
     const vermilion::DefaultsOutcome outcome = option == vermilion::EarlyOption::MakeDefault
                                                    ? vermilion::make_default(own_id, group)
                                                    : vermilion::revert_default(own_id, group);
@@ -65,12 +68,12 @@ namespace vermilion::ui {
 int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
     switch (option) {
     case vermilion::EarlyOption::Help:
-        return print_out(info.usage ? info.usage : "");
+        return print_out(info.usage ? vermilion::tr(info.usage) : "");
     case vermilion::EarlyOption::Version:
-        return print_out(vermilion::version_line(vermilion::program_name(info.program)) + "\n");
+        return print_out(vermilion::version_line(info.program.name.c_str()) + "\n");
     case vermilion::EarlyOption::MakeDefault:
     case vermilion::EarlyOption::RevertDefault:
-        if (!vermilion::takes_default_options(info.program)) {
+        if (!info.program.takes_default_options) {
             return refuse_default_option(option, info);
         }
         return change_defaults(option, info);

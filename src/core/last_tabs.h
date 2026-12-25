@@ -15,7 +15,7 @@
 namespace vermilion {
 
 // The names in state.ini (a name never changes). Each program keeps its tabs in a group of its
-// own, named as its recovery folder: "light" (recovery_program_name), later "ide".
+// own, named as its recovery folder (EditorProgram::group): "light".
 inline constexpr const char* kStateTabs = "tabs";     // the files' URIs, one per line
 inline constexpr const char* kStateActive = "active"; // the place of the active line, from 0
 
@@ -45,6 +45,26 @@ inline bool operator!=(const LastTabs& a, const LastTabs& b) {
 // `active_id` is empty or not one of them (an untitled tab, say).
 LastTabs collect_last_tabs(const std::vector<DocumentId>& order,
                            std::optional<DocumentId> active_id, const DocumentList& list);
+
+// The ids to keep at a quit: `started`, the tabs as they were when the quit started, and the tabs
+// of `now` that have opened since (a file on a slow share that came while a question was up), each
+// after the tab it stands behind now.
+std::vector<DocumentId> order_at_quit(const std::vector<DocumentId>& started,
+                                      const std::vector<DocumentId>& now);
+
+// Puts `path`, a tab of the last quit that has not come back (its share did not answer; LB-31),
+// into `tabs` at its place among the tabs of `batch`, the last quit's in order
+// (core/batch_place.h), so that the next start tries it again. The active tab stays the same one.
+// Nothing when it is there.
+void keep_waiting_tab(LastTabs& tabs, const std::vector<std::string>& batch,
+                      const std::string& path);
+
+// Makes the tab of `path` the active one; nothing when it is not there.
+void make_active(LastTabs& tabs, const std::string& path);
+
+// The tabs of a quit that came before the last quit's tabs were reopened: `stored`, which would be
+// lost otherwise, with its active tab, then those of `tabs` that are not among them.
+LastTabs after_stored_tabs(const LastTabs& stored, const LastTabs& tabs);
 
 // Reads the tabs kept in `group` of `file` (already load()ed). kStateTabs holds one URI per line;
 // a line that g_filename_from_uri accepts and that names no host gives its path, and any other

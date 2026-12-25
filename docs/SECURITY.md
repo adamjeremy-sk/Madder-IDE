@@ -16,11 +16,11 @@ The following problems count as security bugs and belong in a private report rat
 - an install script or package that changes more than it says it does;
 - and release files that do not match the checksums, the signature or the attestation published with them.
 
-Hangs, slowness and wrong display are ordinary bugs, so please report them in a public issue, where other users can see them and add what they know. Problems in GTK, GtkSourceView or GLib belong to those projects, a problem that needs an attacker who already controls your account is out of scope, and the IDE and the AI agent come under this policy once they are released, an alpha included.
+Hangs, slowness and wrong display are ordinary bugs, so please report them in a public issue, where other users can see them and add what they know. Problems in GTK, GtkSourceView or GLib belong to those projects, and a problem that needs an attacker who already controls your account is out of scope.
 
 ## Supported versions
 
-Only the newest release receives security fixes, and every fix arrives as a new release. So once the IDE's first release, 0.2.0, is published, the 0.1 releases stop receiving fixes, while a release candidate stops being supported once the release it leads to is published. The three programs (the light editor, the IDE and the model monitor) share one version number, so this applies to all of them together.
+Only the newest release receives security fixes, and every fix arrives as a new release. A release candidate or a beta stops being supported once the release it leads to is published.
 
 ## What happens next
 
@@ -28,4 +28,4 @@ The maintainer acknowledges every report within 7 days and publishes a fixed rel
 
 ## Weaknesses in other projects' code
 
-A weakness that the project finds in a library or tool Vermilion relies on, such as GTK, GLib, cryptsetup or udisks, is reported privately to that project and is not disclosed by Vermilion until that project has published its fix. Meanwhile, wherever such a weakness exposes Vermilion's users, Vermilion works around it in its own code, in its next release.
+A weakness that the project finds in a library or tool Vermilion relies on, such as GTK or GLib, is reported privately to that project and is not disclosed by Vermilion until that project has published its fix. Meanwhile, wherever such a weakness exposes Vermilion's users, Vermilion works around it in its own code, in its next release.

@@ -6,10 +6,14 @@
 
 #include <glib.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include "core/batch_place.h"
+#include "core/editor_program.h"
 
 namespace vermilion {
 
@@ -50,8 +54,8 @@ std::vector<std::string> split_lines(const std::string& text) {
 } // namespace
 
 std::string default_state_path() {
-    g_autofree char* built = g_build_filename(g_get_user_state_dir(), "vermilion", "state.ini",
-                                              static_cast<char*>(nullptr));
+    g_autofree char* built = g_build_filename(g_get_user_state_dir(), program().folder.c_str(),
+                                              "state.ini", static_cast<char*>(nullptr));
     return built;
 }
 
@@ -69,6 +73,46 @@ LastTabs collect_last_tabs(const std::vector<DocumentId>& order,
         tabs.paths.push_back(record->path);
     }
     return tabs;
+}
+
+std::vector<DocumentId> order_at_quit(const std::vector<DocumentId>& started,
+                                      const std::vector<DocumentId>& now) {
+    std::vector<DocumentId> order = started;
+    auto place = order.begin(); // one past the tab before, in `order`
+    for (const DocumentId id : now) {
+        const auto known = std::find(order.begin(), order.end(), id);
+        place = known == order.end() ? order.insert(place, id) + 1 : known + 1;
+    }
+    return order;
+}
+
+void keep_waiting_tab(LastTabs& tabs, const std::vector<std::string>& batch,
+                      const std::string& path) {
+    if (std::find(tabs.paths.begin(), tabs.paths.end(), path) != tabs.paths.end()) {
+        return;
+    }
+    const std::size_t place = batch_place(tabs.paths, batch, path);
+    if (!tabs.paths.empty() && place <= tabs.active) {
+        ++tabs.active;
+    }
+    tabs.paths.insert(tabs.paths.begin() + static_cast<std::ptrdiff_t>(place), path);
+}
+
+void make_active(LastTabs& tabs, const std::string& path) {
+    const auto found = std::find(tabs.paths.begin(), tabs.paths.end(), path);
+    if (found != tabs.paths.end()) {
+        tabs.active = static_cast<std::size_t>(found - tabs.paths.begin());
+    }
+}
+
+LastTabs after_stored_tabs(const LastTabs& stored, const LastTabs& tabs) {
+    LastTabs all = stored;
+    for (const std::string& path : tabs.paths) {
+        if (std::find(all.paths.begin(), all.paths.end(), path) == all.paths.end()) {
+            all.paths.push_back(path);
+        }
+    }
+    return all;
 }
 
 LastTabs load_last_tabs(const SettingsFile& file, const char* group) {

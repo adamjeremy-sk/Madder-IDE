@@ -29,7 +29,6 @@ namespace fs = std::filesystem;
 using vermilion::DiffRequest;
 using vermilion::DocumentId;
 using vermilion::RecoveryHeader;
-using vermilion::RecoveryProgram;
 using vermilion::RecoveryStore;
 using vermilion::ui::RecoveryPrompt;
 using Strings = std::vector<std::string>;
@@ -203,7 +202,7 @@ protected:
     }
 
     std::string root = make_root();
-    RecoveryStore store{root, RecoveryProgram::Light};
+    RecoveryStore store{root, "light"};
     Fake fake;
     std::unique_ptr<RecoveryPrompt> prompt; // last: it goes first
 };

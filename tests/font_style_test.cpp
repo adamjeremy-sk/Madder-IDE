@@ -58,6 +58,13 @@ protected:
         return result;
     }
 
+    static int size(bool with_class) {
+        PangoFontDescription* font = window_font(with_class);
+        int result = pango_font_description_get_size(font);
+        pango_font_description_free(font);
+        return result;
+    }
+
     static int weight(bool with_class) {
         PangoFontDescription* font = window_font(with_class);
         int result = static_cast<int>(pango_font_description_get_weight(font));
@@ -118,6 +125,23 @@ TEST_F(FontStyleTest, AnEmptyFontRemovesTheRule) {
     ASSERT_EQ(family(true), std::string(kFace) + ",monospace");
     style->set_font("");
     EXPECT_NE(family(true), std::string(kFace) + ",monospace");
+}
+
+TEST_F(FontStyleTest, TheZoomAndTheFontDoNotForgetEachOther) {
+    std::unique_ptr<FontStyle> style = FontStyle::install();
+    ASSERT_NE(style, nullptr);
+    EXPECT_EQ(style->zoom(), 100);
+    const int usual = size(true);
+    style->set_zoom(200);
+    EXPECT_NEAR(size(true), 2 * usual, 2); // a pixel has 1024 of these units
+    EXPECT_EQ(size(false), usual);
+    style->set_font(std::string(kFace) + " 10");
+    EXPECT_EQ(style->zoom(), 200);
+    const int large = size(true);
+    style->set_zoom(100);
+    EXPECT_NEAR(size(true), large / 2, 2);
+    EXPECT_EQ(style->font(), std::string(kFace) + " 10");
+    EXPECT_EQ(family(true), std::string(kFace) + ",monospace");
 }
 
 TEST_F(FontStyleTest, DestroyingTheStyleRemovesTheRule) {

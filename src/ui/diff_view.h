@@ -8,8 +8,12 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "core/diff_choice.h"
 #include "core/diff_job.h"
 #include "core/editor_look.h"
 #include "ui/diff_pane.h"
@@ -77,6 +81,31 @@ public:
     // show() or show_message() again, but must not destroy the view.
     void show(const DiffReport& report, std::function<void()> done);
 
+    // The same for a comparison made again after a choice: everything stays as it is until both
+    // panes have their new text, folds that were all shown stay so, and the change that becomes
+    // current is the first of those to visit (core/diff_job.h) at or after line `right_line` of the
+    // right text, or the first of all when none comes after. `message`, when it is not empty, is
+    // shown instead of that change's status.
+    void show_again(const DiffReport& report, std::size_t right_line, const std::string& message,
+                    std::function<void()> done);
+
+    // A line above the panes that says that a text is not as it was compared; empty hides it.
+    void set_note(const std::string& text);
+    std::string note() const;
+
+    // Whether the choices are offered (the right side is an open document), and whether they can be
+    // made now (not in one that is read-only). Off and not offered until this is called.
+    void offer_choices(bool offered, bool on);
+    bool choices_offered() const { return choices_offered_; }
+    // Whether the report shown has an open place, so that Keep Mine means something.
+    bool has_open_place() const;
+    // Whether `choice` can be made for the current change; and making it (the listener is told).
+    bool can_choose(DiffChoice choice) const;
+    void choose(DiffChoice choice);
+    // `chosen` (may be empty) gets the change, which is the current one by then, and the choice:
+    // from choose() or from a button in the gutter. It must not destroy the view.
+    void set_choice_listener(std::function<void(const DiffChange&, DiffChoice)> chosen);
+
     // Stops the fills in progress (their `done` is never called), forgets the changes, the folds
     // and the panes' scroll position, empties both panes (no text, no colours), shows `text` as the
     // message and hides the formats panel. The titles stay.
@@ -88,7 +117,8 @@ public:
     // The current change, counted from 0; 0 while change_count() is 0.
     std::size_t current_change() const;
 
-    // Next Change: the change after the current one becomes current; after the last, the first,
+    // Next Change: the change after the current one becomes current, among those to visit
+    // (changes_to_visit() in core/diff_job.h: the open places first); after the last, the first,
     // and the message then ends with ". " and wrapped_message(true) ("Wrapped to the top").
     // Otherwise the message is change_status() of the report and the new current change. Does
     // nothing while change_count() is 0.
@@ -100,6 +130,9 @@ public:
     // `changed` (may be empty; replaces the one set before) is called each time change_count()
     // changes, after the change. It must not destroy the view.
     void set_changes_listener(std::function<void()> changed);
+
+    // `moved` (may be empty) is called each time a change becomes the current one.
+    void set_current_listener(std::function<void()> moved) { current_listener_ = std::move(moved); }
 
     // The number of folds of the report shown (those of its layout), from the time both panes have
     // its text until the next show() or show_message(); otherwise 0.
@@ -119,6 +152,8 @@ public:
     // folds_shown() or the open folds change, after the change. It must not destroy the view.
     void set_folds_listener(std::function<void()> changed);
 
+    // Shows `text` as the message; the panes stay.
+    void say(const std::string& text);
     // The text of the message of the status line.
     std::string message() const;
     // The text of the formats panel, and whether the panel is shown.
@@ -138,6 +173,15 @@ private:
     // Called by each pane's `done`; when it is the second, makes the first change current (when
     // there is one), calls the folds listener (when there are folds), then calls the view's `done`.
     void pane_done();
+    // What the status of a change needs from `report` (changes_).
+    static DiffReport changes_of(const DiffReport& report);
+    void fill_panes(const DiffReport& report, bool behind);
+    // Shows what show_again() filled in behind, and gives the change to go to.
+    std::size_t take_again();
+    // The changes to visit that come after, or before, the current one; the first or the last with
+    // `wrapped` set when there is none.
+    std::size_t next_to_visit(bool forward, bool* wrapped) const;
+    void show_choices();
     // Makes change `index` current: the band over its rows and the scroll to its first row in
     // both panes.
     void make_current(std::size_t index);
@@ -163,7 +207,21 @@ private:
     bool ready_ = false; // both panes have the text of changes_
     std::size_t current_ = 0;
     std::function<void()> changes_listener_;
+    std::function<void()> current_listener_;
     std::function<void()> folds_listener_;
+    GtkWidget* note_ = nullptr; // borrowed, as the other labels
+    bool choices_offered_ = false;
+    bool choices_on_ = false;
+    std::function<void(const DiffChange&, DiffChoice)> choice_listener_;
+    // What show_again() was given, for the end of its fill.
+    struct Again {
+        std::size_t right_line = 0;
+        std::string message;
+        std::string status;
+        std::string formats;
+        DiffReport changes; // as changes_
+    };
+    std::optional<Again> again_;
     // The link of the panes' scrolling; declared after the panes, so it is made after them and
     // goes before them.
     DiffScroll scroll_{GTK_TEXT_VIEW(left_.view()), GTK_TEXT_VIEW(right_.view())};

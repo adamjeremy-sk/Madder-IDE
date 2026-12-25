@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <string_view>
 #include <vector>
 
@@ -27,6 +28,19 @@ struct DiffLimits {
     std::uint64_t step_limit = kMyersStepLimit; // Myers steps, shared by all gaps
 };
 
+// Lines of `a` and the lines of `b` that stand for them, known beforehand: a place where a merge
+// left both versions to choose from (core/text_merge.h). Positions as in DiffBlock; either may be
+// empty.
+struct DiffPlace {
+    std::size_t a_begin = 0;
+    std::size_t a_end = 0;
+    std::size_t b_begin = 0;
+    std::size_t b_end = 0;
+};
+
+// The place of a block or a change that belongs to none.
+inline constexpr std::size_t kNoPlace = std::numeric_limits<std::size_t>::max();
+
 enum class BlockKind {
     Same,    // lines both sides keep: the same number of lines on each side
     Changed, // lines of `a` replaced by lines of `b`; either side may be empty
@@ -43,6 +57,8 @@ struct DiffBlock {
     // Only for Changed: the block is shown whole because a limit stopped the search there (more
     // than the gap cap of lines differ, or the step limit is used up), not because nothing is kept.
     bool limited = false;
+    // Only for Changed: the number of the place given to diff_around() that this block is.
+    std::size_t place = kNoPlace;
 };
 
 enum class DiffStatus {
@@ -69,5 +85,12 @@ struct DiffResult {
 // Cancelled and `blocks` is empty. The views must stay valid during the call.
 DiffResult diff_texts(std::string_view a, std::string_view b, const DiffLimits& limits,
                       const std::function<bool()>& cancelled);
+
+// The same with `places`, in order and not overlapping: each is one Changed block of its own with
+// just those lines, however the lines around it could be matched, and the texts between them are
+// compared by themselves. A place whose lines are the same on both sides is no change. Two Changed
+// blocks can touch where one of them is a place. The texts' line endings are LF.
+DiffResult diff_around(std::string_view a, std::string_view b, const std::vector<DiffPlace>& places,
+                       const DiffLimits& limits, const std::function<bool()>& cancelled);
 
 } // namespace vermilion

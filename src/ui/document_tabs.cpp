@@ -10,6 +10,7 @@
 
 #include "core/log.h"
 #include "core/recovery_store.h"
+#include "core/translate.h"
 #include "ui/document_tabs_page.h"
 #include "ui/gtkx/string.h"
 
@@ -54,18 +55,29 @@ void DocumentTabs::add_untitled() {
     callbacks_.changed();
 }
 
+// The list makes a new document active and puts it last: for one that opens behind, both are undone
+// before its page is made.
 std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const std::string& title,
-                                                 const ScanResult& scan) {
+                                                 const ScanResult& scan,
+                                                 std::optional<std::size_t> behind) {
     const DocumentRecord* open = list_.find_by_path(path);
     if (open != nullptr) {
         select(open->id);
         return std::nullopt;
     }
+    const std::optional<DocumentId> active = list_.active();
     DocumentId id = list_.add_file(path, title, scan.format, scan.mixed_line_endings);
     if (scan.binary) {
         list_.set_read_only(id, true);
     }
-    Page& page = create_page(id);
+    if (!active) {
+        behind.reset();
+    }
+    if (behind) {
+        list_.move(id, *behind);
+        list_.set_active(*active);
+    }
+    Page& page = create_page(id, behind);
     page.first_load = true;
     page.editor.load(path, scan.format.encoding, scan);
     callbacks_.changed();
@@ -102,6 +114,21 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     return id;
 }
 
+// The corner is drawn by the stylesheet on the notebook's own tab widget, the label's parent.
+void DocumentTabs::set_last_tab(std::optional<DocumentId> id) {
+    if (id == last_tab_) {
+        return;
+    }
+    const std::optional<DocumentId> before = last_tab_;
+    last_tab_ = id;
+    for (const std::optional<DocumentId>& changed : {before, id}) {
+        Page* page = changed ? find_page(*changed) : nullptr;
+        if (page != nullptr) {
+            refresh_label(*page);
+        }
+    }
+}
+
 std::optional<CursorStatus> DocumentTabs::active_status() const {
     std::optional<DocumentId> active = list_.active();
     Page* page = active ? find_page(*active) : nullptr;
@@ -112,7 +139,7 @@ std::optional<CursorStatus> DocumentTabs::active_status() const {
     CursorStatus status = page->editor.status();
     status.encoding = encoding_label(record->format);
     status.line_ending =
-        record->mixed_line_endings ? "Mixed" : line_ending_label(record->format.line_ending);
+        record->mixed_line_endings ? tr("Mixed") : line_ending_label(record->format.line_ending);
     return status;
 }
 
@@ -156,9 +183,8 @@ DocumentTabs::Page* DocumentTabs::find_page_by_widget(GtkWidget* widget) const {
     return nullptr;
 }
 
-// Builds the editor for a record DocumentList has just added (and made active), appends its tab
-// and selects it.
-DocumentTabs::Page& DocumentTabs::create_page(DocumentId id) {
+// Builds the editor for a record DocumentList has just added, and its tab.
+DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::size_t> behind) {
     auto page = std::make_unique<Page>(
         id,
         EditorPage::Callbacks{
@@ -173,7 +199,12 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id) {
             [this, id](DocumentSaver::Outcome outcome, const std::string& error) {
                 on_saved(id, outcome, error);
             },
-            [this, id] { on_edited(id); }});
+            [this, id] { on_edited(id); }, [this, id] { on_read_back_late(id); },
+            [this, id] {
+                if (callbacks_.undone_after_merge) {
+                    callbacks_.undone_after_merge(id);
+                }
+            }});
     Page& added = *page;
     added.editor.apply_look(look_);
     attach_spelling(added);
@@ -181,6 +212,14 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id) {
     // In the list before it is appended: appending the first page announces it as current.
     pages_.push_back(std::move(page));
     GtkWidget* widget = added.editor.widget();
+    if (behind) {
+        // The current page gets another number, which the notebook announces like a new page.
+        changing_ = true;
+        gtk_notebook_insert_page(notebook(), widget, added.editor.tab(), static_cast<int>(*behind));
+        changing_ = false;
+        gtk_notebook_set_tab_reorderable(notebook(), widget, TRUE);
+        return added;
+    }
     int index = gtk_notebook_append_page(notebook(), widget, added.editor.tab());
     gtk_notebook_set_tab_reorderable(notebook(), widget, TRUE);
     gtk_notebook_set_current_page(notebook(), index);
@@ -196,7 +235,20 @@ void DocumentTabs::refresh_label(Page& page) {
     std::string tooltip = record->path.empty()
                               ? record->title
                               : gtkx::take_string(g_filename_display_name(record->path.c_str()));
+    const bool last = last_tab_ == page.id;
+    if (last) {
+        tooltip += std::string("\n") + tr("Last tab: Rearview Diff compares with this one");
+    }
     page.editor.set_label(record->title, tooltip, record->needs_save());
+    GtkWidget* tab = gtk_widget_get_parent(page.editor.tab()); // borrowed; null before the append
+    if (tab == nullptr) {
+        return;
+    }
+    if (last) {
+        gtk_widget_add_css_class(tab, "vm-last-tab");
+    } else {
+        gtk_widget_remove_css_class(tab, "vm-last-tab");
+    }
 }
 
 } // namespace vermilion::ui

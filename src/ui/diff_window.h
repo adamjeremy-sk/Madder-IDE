@@ -6,10 +6,12 @@
 
 #include <gtk/gtk.h>
 
+#include <array>
 #include <functional>
 
 #include "ui/diff_find.h"
 #include "ui/diff_view.h"
+#include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
 
@@ -29,6 +31,8 @@ public:
     struct Host {
         // F5 or the Refresh button: compare the two sides again. May be empty.
         std::function<void()> refresh;
+        // Ctrl+Z: take the latest choice back. May be empty.
+        std::function<void()> take_back = {};
     };
 
     // Creates the window for `app`, hidden, with no menu bar. With a `parent` (borrowed; may be
@@ -49,8 +53,14 @@ public:
     // a pane (Ctrl+F)"; amendment A17) calls find().open(). "win.close" (Escape) calls close().
     // Their keys are set on `app` here; the main window's Find, Find Next and Find Previous have
     // the same keys as Find, Next Change and Previous Change, and each window runs its own action.
-    // The window opens with the text area of each pane exactly text_width(kDiffOpenColumns) wide
-    // and text_height(kDiffOpenLines) high, and can be made smaller afterwards.
+    // Between Next Change and Refresh stand the buttons of the choices (core/diff_choice.h) while
+    // the view offers them: "Use Left" (Alt+L), "Use Both" (Alt+B) and, while a place is open,
+    // "Keep Mine" (Alt+K), the actions "win.use-left", "win.use-both" and "win.keep-mine", each
+    // enabled while the view can make it for the current change. "win.take-back" (Ctrl+Z) calls
+    // take_back().
+    // The window opens with room for kDiffOpenColumns columns and the gutter in each pane and
+    // text_height(kDiffOpenLines) high, but no larger than its screen, and can be made smaller
+    // afterwards.
     DiffWindow(GtkApplication* app, GtkWindow* parent, Host host);
 
     DiffWindow(const DiffWindow&) = delete;
@@ -66,6 +76,8 @@ public:
 
     // What "win.refresh" does: calls Host::refresh when it is set.
     void refresh();
+    // What "win.take-back" does: calls Host::take_back when it is set.
+    void take_back();
     // What "win.toggle-folds" does: the view's show_all_folds(true) when not every fold is shown,
     // otherwise its show_all_folds(false).
     void toggle_folds();
@@ -80,12 +92,16 @@ private:
     void set_opening_size();
     // Enables Previous Change and Next Change while the view has changes, else disables them.
     void update_changes();
+    // Shows the buttons of the choices that are offered, and enables those that can be made.
+    void update_choices();
     // Enables the fold button's action while the view has folds, else disables it, and gives the
     // button the label and the tooltip of what it does next.
     void update_folds();
 
-    GtkWindow* window_ = nullptr;      // borrowed; GTK owns the window
-    GtkWidget* fold_button_ = nullptr; // borrowed; the bar owns it
+    GtkWindow* window_ = nullptr;                // borrowed; GTK owns the window
+    GtkWidget* fold_button_ = nullptr;           // borrowed; the bar owns it
+    std::array<GtkWidget*, 3> choice_buttons_{}; // borrowed, too: one for each DiffChoice
+    std::array<gtkx::SignalConnection, 3> letters_;
     Host host_;
     DiffView view_;
     // Declared after the view, which it borrows, so it goes first.

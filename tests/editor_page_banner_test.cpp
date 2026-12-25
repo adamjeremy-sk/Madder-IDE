@@ -94,11 +94,12 @@ protected:
         return offer;
     }
 
-    // The banner's box is the page's first child; in it the label, then the three buttons.
-    static GtkWidget* banner_child(const EditorPage& page, int index) {
+    // The banner's box is the page's first child; in it the label, then the button for a merge (0)
+    // and the other three (1 to 3).
+    static GtkWidget* banner_button(const EditorPage& page, int index) {
         GtkWidget* banner = gtk_widget_get_first_child(page.widget()); // borrowed
         GtkWidget* at = banner != nullptr ? gtk_widget_get_first_child(banner) : nullptr;
-        for (int i = 0; at != nullptr && i < index; ++i) {
+        for (int i = 0; at != nullptr && i <= index; ++i) {
             at = gtk_widget_get_next_sibling(at);
         }
         return at;
@@ -120,23 +121,45 @@ TEST_F(PageBannerTest, TheOfferShowsItsTextAndItsThreeButtons) {
     page.show_banner(counting(answers, "a.txt changed on disk."));
     EXPECT_TRUE(page.banner_visible());
     EXPECT_EQ(page.banner_text(), "a.txt changed on disk.");
-    ASSERT_NE(banner_child(page, 3), nullptr);
-    EXPECT_EQ(button_label(banner_child(page, 1)), "Reload");
-    EXPECT_EQ(button_label(banner_child(page, 2)), "Keep mine");
-    EXPECT_EQ(button_label(banner_child(page, 3)), "Show diff");
-    EXPECT_TRUE(shown(banner_child(page, 3)));
+    ASSERT_NE(banner_button(page, 3), nullptr);
+    EXPECT_EQ(button_label(banner_button(page, 1)), "Reload");
+    EXPECT_EQ(button_label(banner_button(page, 2)), "Keep mine");
+    EXPECT_EQ(button_label(banner_button(page, 3)), "Show diff");
+    EXPECT_TRUE(shown(banner_button(page, 3)));
+    EXPECT_FALSE(shown(banner_button(page, 0)));
+}
+
+TEST_F(PageBannerTest, AMergeHasAButtonBeforeTheOthers) {
+    EditorPage page(quiet_callbacks());
+    Answers answers;
+    int merges = 0;
+    BannerOffer offer = counting(answers, "a.txt changed on disk.");
+    offer.merge = "Merge";
+    offer.on_merge = [&merges] { ++merges; };
+    page.show_banner(std::move(offer));
+    EXPECT_TRUE(shown(banner_button(page, 0)));
+    EXPECT_EQ(button_label(banner_button(page, 0)), "Merge");
+    click(banner_button(page, 0));
+    EXPECT_EQ(merges, 1);
+    EXPECT_EQ(answers.primary + answers.secondary + answers.third, 0);
+    page.show_banner(counting(answers, "a.txt changed on disk."));
+    EXPECT_FALSE(shown(banner_button(page, 0)));
+    click(banner_button(page, 0));
+    page.hide_banner();
+    click(banner_button(page, 0));
+    EXPECT_EQ(merges, 1);
 }
 
 TEST_F(PageBannerTest, EachButtonRunsItsOwnAnswer) {
     EditorPage page(quiet_callbacks());
     Answers answers;
     page.show_banner(counting(answers, "text"));
-    click(banner_child(page, 3));
+    click(banner_button(page, 3));
     EXPECT_EQ(answers.third, 1);
     EXPECT_EQ(answers.primary + answers.secondary, 0);
-    click(banner_child(page, 1));
+    click(banner_button(page, 1));
     EXPECT_EQ(answers.primary, 1);
-    click(banner_child(page, 2));
+    click(banner_button(page, 2));
     EXPECT_EQ(answers.secondary, 1);
     EXPECT_EQ(answers.third, 1);
 }
@@ -149,8 +172,8 @@ TEST_F(PageBannerTest, AnOfferWithoutAThirdLabelShowsNoThirdButton) {
     offer.third.clear();
     offer.on_third = nullptr;
     page.show_banner(std::move(offer));
-    EXPECT_EQ(button_label(banner_child(page, 2)), "Ignore");
-    EXPECT_FALSE(shown(banner_child(page, 3)));
+    EXPECT_EQ(button_label(banner_button(page, 2)), "Ignore");
+    EXPECT_FALSE(shown(banner_button(page, 3)));
 }
 
 TEST_F(PageBannerTest, ANewOfferReplacesTheAnswers) {
@@ -160,9 +183,9 @@ TEST_F(PageBannerTest, ANewOfferReplacesTheAnswers) {
     page.show_banner(counting(first, "one"));
     page.show_banner(counting(second, "two"));
     EXPECT_EQ(page.banner_text(), "two");
-    click(banner_child(page, 1));
-    click(banner_child(page, 2));
-    click(banner_child(page, 3));
+    click(banner_button(page, 1));
+    click(banner_button(page, 2));
+    click(banner_button(page, 3));
     EXPECT_EQ(first.primary + first.secondary + first.third, 0);
     EXPECT_EQ(second.primary, 1);
     EXPECT_EQ(second.secondary, 1);
@@ -176,9 +199,9 @@ TEST_F(PageBannerTest, HideBannerDropsTheAnswers) {
     page.hide_banner();
     EXPECT_FALSE(page.banner_visible());
     EXPECT_EQ(page.banner_text(), "");
-    click(banner_child(page, 1));
-    click(banner_child(page, 2));
-    click(banner_child(page, 3));
+    click(banner_button(page, 1));
+    click(banner_button(page, 2));
+    click(banner_button(page, 3));
     EXPECT_EQ(answers.primary + answers.secondary + answers.third, 0);
 }
 
@@ -195,9 +218,24 @@ TEST_F(PageBannerTest, AnAnswerMayHideTheBanner) {
         ++ran;
     };
     page.show_banner(std::move(offer));
-    click(banner_child(page, 3));
+    click(banner_button(page, 3));
     EXPECT_EQ(ran, 1);
     EXPECT_FALSE(page.banner_visible());
+}
+
+// A button that was pressed has the keyboard, and goes with the banner.
+TEST_F(PageBannerTest, TheKeyboardGoesBackToTheText) {
+    EditorPage page(quiet_callbacks());
+    Answers answers;
+    page.show_banner(counting(answers, "text"));
+    GtkWidget* window = gtk_window_new(); // toplevel; destroyed below
+    gtk_window_set_child(GTK_WINDOW(window), page.widget());
+    gtk_widget_grab_focus(banner_button(page, 2));
+    ASSERT_NE(gtk_window_get_focus(GTK_WINDOW(window)), page.view());
+    page.hide_banner();
+    EXPECT_EQ(gtk_window_get_focus(GTK_WINDOW(window)), page.view());
+    gtk_window_set_child(GTK_WINDOW(window), nullptr);
+    gtk_window_destroy(GTK_WINDOW(window));
 }
 
 TEST_F(PageBannerTest, TheTabsTellTheWindowThatAFileIsBack) {

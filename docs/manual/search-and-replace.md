@@ -30,6 +30,7 @@ with.
   off, the replacement is literal.
 - Replace All counts as one step of Undo, however many matches it modifies, so Edit → Undo takes the entire operation
   back.
+- In a read-only document, both buttons are unavailable (greyed out), whereas Find operates as usual.
 
 ### Large documents
 On an enormous document, Replace All operates in brief slices so that the application stays responsive: the window

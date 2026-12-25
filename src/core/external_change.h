@@ -22,6 +22,7 @@ struct DocumentFacts {
     bool deleted_on_disk = false;  // the file was found missing earlier and the tab kept its text
     bool reload_would_ask = false; // reloading would raise an open-time question (a NUL byte or a
                                    // very long line in the new content)
+    bool not_as_saved = false;     // the last save, read back, was not what the document holds
 };
 
 enum class ChangeAction {
@@ -37,6 +38,7 @@ enum class BannerKind {
     Changed,      // the file changed on disk: Reload, Keep mine
     ChangedLarge, // a clean document over kLargeFileBytes changed: Reload, Ignore
     Returned,     // the file came back after it was deleted or moved: Reload, Keep mine
+    NotAsSaved,   // the file does not hold what was just saved: Save Again, Reload
 };
 
 struct ExternalAction {
@@ -87,6 +89,9 @@ bool needs_hash(const FileStamp& stamp, const DiskState& disk, bool deleted_on_d
 //  2. The file exists and is marked deleted (it came back): ReloadSilently when the document is not
 //     edited, the file is not large and a reload would raise no question; otherwise
 //     ShowBanner/Returned.
+//     The document's last save read back wrong (not_as_saved, LB-49): never a reload by itself.
+//     ShowBanner/NotAsSaved while the file holds what that save left there (the stamp's hash, or
+//     no hash is known), ShowBanner/Changed once it holds something else.
 //  3. Time-only stamp: a different time is a change (go to 5); the same time gives UpdateStampOnly
 //     when `hash` is known and Ignore when it is not.
 //  4. Normal stamp: the same time and size give Ignore (no hash needed); otherwise no `hash` gives

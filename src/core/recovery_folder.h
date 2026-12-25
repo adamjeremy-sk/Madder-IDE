@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/result.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -31,7 +32,8 @@ struct RecoveryPrefix {
 };
 
 // The message for a folder on the way that is a link, or no folder.
-inline constexpr const char* kRecoveryLinkMessage = "open folder: a link, or not a folder";
+inline constexpr const char* kRecoveryLinkMessage =
+    tr_later("open folder: a link, or not a folder");
 
 // ".../vermilion/recovery/light", open. Both of Vermilion's own folders on that path, "recovery"
 // and the program's, must be real folders: a link in the place of either would send the copies of

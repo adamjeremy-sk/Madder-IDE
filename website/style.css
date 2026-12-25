@@ -1,63 +1,74 @@
-/* Vermilion Editor's website: one stylesheet for every page, in the manner of a 2005 project page.
-   A light palette, and a dark one that the switch in the header turns on (site.js puts the class
-   "dark" on the page's <html>); nothing is loaded from another server. */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
+/* Vermilion Editor's website: one stylesheet for every page. A light palette, and a dark one that
+   the class "dark" on <html> turns on. Every page has the class "gtk", which gives its buttons and
+   boxes the round corners of the program's Light and Dark looks; without it they are square and
+   raised, as in Classic Light and Classic Dark. site.js sets both. Nothing is loaded from another
+   server. */
 
 :root {
   color-scheme: light;
-  --vermilion: #e34234;
-  --header: #c9382a; /* the icon's vermilion, a shade darker so white text on it stays readable */
+  --red: #c9382a; /* the icon's vermilion, a shade darker so white text on it stays readable */
+  --red-shade: #8e2318;
   --ink: #1a0a08;
   --navy: #0a246a;
-  --page: #e5e5e5;
-  --line: #999999;
-  --text: #222222;
-  --muted: #555555;
-  --link: #0000cc;
-  --visited: #551a8b;
-  --code: #f4f4f4;
-  --sheet: #ffffff;
-  --rule: #cccccc;
-  --row: #dddddd;
-  --even: #f5f5f0;
-  --bar-text: #333333;
-  --get-line: #99cc99;
-  --get-back: #eeffee;
-  --kofi-line: #e0b8a0;
-  --kofi-back: #fff3ea;
-  --cmdbar: #e4e4e4;
-  --button: #d4d0c8;
-  --button-text: #000000;
-  --button-edge: #ffffff;
+  --desk: #3a6ea5;
+  --desk-shade: #244a73;
+  --page: #ffffff;
+  --band: #eceae5;
+  --band-shade: #cbc7bd;
+  --note: #d4d0c8;
+  --text: #1f1b1a;
+  --muted: #5a5350;
+  --link: #0a4a9e;
+  --visited: #6a3a8a;
+  --line: #bdb8ad;
+  --code: #f4f2ee;
+  --head: #eceae5;
+  --plain: #d4d0c8; /* a button, and the edge that raises it */
+  --plain-text: #1a0a08;
+  --plain-edge: 2px outset #ffffff;
+  --plain-on: #0a246a;
+  --plain-on-edge: 2px inset #ffffff;
+  --round: 0;
+  --round-box: 0;
 }
 
-/* The dark palette: the same names, for the switch in the header. The header, the strip of links,
-   the boxes' headings and the footer's buttons keep their colours. */
 html.dark {
   color-scheme: dark;
-  --page: #151515;
-  --line: #5a5a5a;
-  --text: #dcdcdc;
-  --muted: #a8a8a8;
-  --link: #8cb4ff;
-  --visited: #c4a3ff;
-  --code: #1b1b1b;
-  --sheet: #242424;
-  --rule: #454545;
-  --row: #3a3a3a;
-  --even: #2b2b2b;
-  --bar-text: #cfcfcf;
-  --get-line: #3f6b36;
-  --get-back: #1c2a19;
-  --kofi-line: #6b4535;
-  --kofi-back: #2d211c;
-  --cmdbar: #303030;
-  --button: #4a4a4a;
-  --button-text: #f0f0f0;
-  --button-edge: #7a7a7a;
+  --red: #a32c20;
+  --red-shade: #5e170f;
+  --navy: #14234f;
+  --desk: #274b70;
+  --desk-shade: #16304a;
+  --page: #1f1c1b;
+  --band: #2a2625;
+  --band-shade: #141211;
+  --note: #38332f;
+  --text: #e9e4e1;
+  --muted: #b3aaa6;
+  --link: #8fbaf5;
+  --visited: #c9a6ef;
+  --line: #57504c;
+  --code: #2a2625;
+  --head: #38332f;
+}
+
+html.gtk {
+  --plain: #ffffff;
+  --plain-edge: 1px solid #ffffff;
+  --plain-on: #1a0a08;
+  --plain-on-edge: 1px solid #1a0a08;
+  --round: 7px;
+  --round-box: 10px;
+  /* The top corners of a screenshot of one window: a little more than the window's own, which hides
+     the desktop that shows behind them. */
+  --round-window: 9px 9px 0 0;
 }
 
 * {
   box-sizing: border-box;
+  min-width: 0;
 }
 
 html {
@@ -65,11 +76,10 @@ html {
 }
 
 body {
-  margin: 0 auto;
-  max-width: 1080px;
-  padding: 16px;
+  margin: 0;
+  overflow-x: clip;
   color: var(--text);
-  font: 14px/1.55 Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
+  font: 16px/1.6 Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
 }
 
 a {
@@ -80,601 +90,38 @@ a:visited {
   color: var(--visited);
 }
 
-.sheet {
-  background: var(--sheet);
-  border: 1px solid var(--line);
+a:hover {
+  color: var(--red);
 }
 
-/* The header: the icon on a cream disc, the name and the tagline. */
-.top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  background: var(--header);
-  color: #ffffff;
+html.dark a:hover {
+  color: #ff9a8a;
 }
 
-.top .disc {
-  flex: none;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: #fff3ea;
-  border: 2px solid #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.top .disc img {
-  display: block;
-}
-
-.top .name {
-  margin: 0;
-  font-size: 26px;
-  font-weight: bold;
-  letter-spacing: -0.5px;
-  line-height: 1.2;
-}
-
-.top .name a,
-.top .name a:visited {
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.top .tagline {
-  margin: 2px 0 0;
-  font-size: 15px;
-}
-
-/* The tagline's two halves: on a narrow screen it wraps at the comma only. */
-.top .tagline span {
-  white-space: nowrap;
-}
-
-/* The dark mode switch that site.js adds at the top right of the header: its name, then a sunken
-   track with a raised square knob, at the left when off and at the right on a navy track when on.
-   Square corners and no movement, like the rest of the page. */
-.top .mode {
-  align-self: flex-start;
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px;
-  font: 11px Verdana, "DejaVu Sans", sans-serif;
-  color: #ffffff;
-  background: none;
-  border: none;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.top .mode:focus-visible {
-  outline: 1px dotted #ffffff;
-  outline-offset: 1px;
-}
-
-.top .mode .track {
-  position: relative;
-  display: block;
-  width: 32px;
-  height: 16px;
-  background: #e9e6df;
-  border: 2px inset #ffffff;
-}
-
-.top .mode .knob {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 12px;
-  height: 12px;
-  background: #d4d0c8;
-  border: 2px outset #ffffff;
-}
-
-.top .mode[aria-checked="true"] .track {
-  background: var(--navy);
-}
-
-.top .mode[aria-checked="true"] .knob {
-  left: 16px;
-}
-
-/* The strip of links under the header, separated by bars. */
-.strip {
-  background: var(--ink);
-  padding: 5px 18px;
-  font-size: 13px;
-}
-
-.strip ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.strip li:not(:last-child)::after {
-  content: "|";
-  color: #8a7f7d;
-  padding: 0 8px;
-}
-
-.strip a,
-.strip a:visited {
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.strip a:hover,
-.strip a:focus {
-  text-decoration: underline;
-}
-
-.strip a[aria-current="page"] {
-  color: #ffd2c8;
-  font-weight: bold;
-}
-
-/* The Menu bar that site.js adds; shown on a phone only. */
-.strip .menubar {
-  display: none;
-}
-
-/* Two columns: the page's own text, and the boxes on the right. */
-.cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 210px;
-  gap: 18px;
-  padding: 16px 18px 20px;
-}
-
-main h1 {
-  margin: 0 0 10px;
-  font-size: 20px;
-  border-bottom: 1px dotted var(--line);
-  padding-bottom: 3px;
-}
-
-main h2 {
-  margin: 22px 0 8px;
-  font-size: 16px;
-  border-bottom: 1px dotted var(--line);
-  padding-bottom: 2px;
-}
-
-main p {
-  margin: 0 0 10px;
-}
-
-/* The news: a date, then the item. */
-.news {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.news li {
-  margin: 0 0 9px;
-}
-
-.news .date {
-  font-weight: bold;
-}
-
-.news-full article {
-  margin: 0 0 18px;
-}
-
-.news-full h2 {
-  margin-top: 0;
-}
-
-.news-full .date {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-/* A screenshot thumbnail with its caption. */
-figure.shot {
-  margin: 4px 0 14px;
-}
-
-figure.shot img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  padding: 3px;
-  background: var(--sheet);
-}
-
-/* A picture taken in both palettes: the page shows the one of its own palette. */
-figure.shot img.in-dark,
-html.dark figure.shot img.in-light {
-  display: none;
-}
-
-html.dark figure.shot img.in-dark {
-  display: block;
-}
-
-figure.shot figcaption {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
-/* The pages made from the documentation (tools/site_docs.py): the path back to the manual, the
-   documents' own tables (they scroll sideways on a narrow screen), lists and code. */
-.crumbs {
-  margin: 0 0 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.scroll {
-  overflow-x: auto;
-  margin: 0 0 12px;
-}
-
-.scroll table {
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.scroll th {
-  text-align: left;
-  background: var(--navy);
-  color: #ffffff;
-  padding: 3px 7px;
-}
-
-.scroll td {
-  padding: 3px 7px;
-  border-bottom: 1px solid var(--row);
-  vertical-align: top;
-}
-
-/* Code in a table cell may wrap, so a column never forces the table wider than the page. */
-.scroll td code,
-.scroll th code {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-main h3 {
-  margin: 16px 0 6px;
-  font-size: 14px;
-}
-
-main ul,
-main ol {
-  margin: 0 0 10px;
-  padding-left: 22px;
-}
-
-main li {
-  margin: 2px 0;
-}
-
-/* A guide's opening line of links to its pages. */
-main > blockquote {
-  margin: 0 0 12px;
-  padding: 5px 10px;
-  background: var(--code);
-  border-left: 3px solid #c9382a;
-}
-
-main > blockquote p {
-  margin: 0;
-}
-
-main > pre {
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  background: var(--code);
-  border: 1px solid var(--rule);
-  font: 13px/1.45 "DejaVu Sans Mono", "Courier New", monospace;
-  overflow-x: auto;
-}
-
-/* The blog: a post's byline, and the list of posts. */
-.byline,
-.post .date {
-  margin: -4px 0 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.post {
-  margin: 0 0 16px;
-}
-
-.post + .post {
-  border-top: 1px dotted var(--line);
-  padding-top: 14px;
-}
-
-.pager {
-  margin: 18px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
-  font-size: 13px;
-}
-
-.post h2 {
-  margin: 0 0 4px;
-  border: none;
-}
-
-/* The boxes on the right: a navy heading over a bordered body. */
-.box {
-  border: 1px solid var(--line);
-  margin: 0 0 14px;
-  font-size: 13px;
-}
-
-.box h2 {
-  margin: 0;
-  padding: 2px 7px;
-  background: var(--navy);
-  color: #ffffff;
-  font-size: 13px;
-}
-
-.box .body {
-  padding: 7px 8px;
-}
-
-.box dl {
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 8px;
-}
-
-.box dt {
-  color: var(--muted);
-}
-
-.box dd {
-  margin: 0;
-}
-
-.box dd.barrow {
-  grid-column: 1 / -1;
-}
-
-.bar {
-  display: block;
-  font-family: "DejaVu Sans Mono", "Courier New", monospace;
-  font-size: 10px;
-  line-height: 1.2;
-  color: var(--bar-text);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.box.get {
-  border-color: var(--get-line);
-  background: var(--get-back);
-}
-
-.box.get h2 {
-  background: #3d7a2a;
-}
-
-.box.get .big {
-  font-size: 15px;
-  font-weight: bold;
-}
-
-.box.get p {
-  margin: 0 0 4px;
-}
-
-.box.kofi {
-  border-color: var(--kofi-line);
-  background: var(--kofi-back);
-}
-
-.box.kofi h2 {
-  background: var(--header);
-}
-
-.box.kofi p {
-  margin: 0;
-}
-
-/* Commands in grey boxes; the script adds a bar with a Copy button above each. */
-.cmd {
-  margin: 0 0 12px;
-}
-
-.cmd .cmdbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--cmdbar);
-  border: 1px solid var(--rule);
-  border-bottom: none;
-  padding: 2px 4px 2px 10px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.cmd pre {
-  margin: 0;
-  padding: 8px 10px;
-  background: var(--code);
-  border: 1px solid var(--rule);
-  font: 13px/1.45 "DejaVu Sans Mono", "Courier New", monospace;
-  overflow-x: auto;
-}
-
-.cmd button {
-  font: 11px Verdana, "DejaVu Sans", sans-serif;
-  padding: 1px 8px;
-  background: var(--button);
-  color: var(--button-text);
-  border: 2px outset var(--button-edge);
+button {
+  font: inherit;
   cursor: pointer;
 }
 
-.cmd button:active {
-  border-style: inset;
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
 }
 
-code {
-  font-family: "DejaVu Sans Mono", "Courier New", monospace;
-  font-size: 13px;
-  white-space: nowrap;
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
-/* A code block keeps its spaces and line breaks: its code takes the block's white-space, also on a
-   phone, where the block scrolls sideways inside its own box. */
-pre code {
-  white-space: inherit;
+p,
+li {
+  text-wrap: pretty;
 }
 
-/* The download table, in the manner of a 2005 file list. */
-table.files {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0 0 10px;
-  font-size: 13px;
-}
-
-table.files th {
-  text-align: left;
-  background: var(--navy);
-  color: #ffffff;
-  padding: 3px 7px;
-  font-weight: bold;
-}
-
-table.files td {
-  padding: 4px 7px;
-  border-bottom: 1px solid var(--row);
-  vertical-align: top;
-}
-
-table.files tr:nth-child(even) td {
-  background: var(--even);
-}
-
-table.files .size {
-  white-space: nowrap;
-}
-
-table.files td:first-child {
-  white-space: nowrap;
-}
-
-table.files .note {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* The footer: small two-tone buttons and the copyright line. */
-footer {
-  border-top: 1px solid var(--rule);
-  padding: 8px 18px 10px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 0 0 6px;
-}
-
-a.b80,
-a.b80:visited {
-  display: inline-flex;
-  width: 80px;
-  height: 15px;
-  border: 1px solid #000000;
-  font: bold 9px/13px Verdana, "DejaVu Sans", sans-serif;
-  text-decoration: none;
-  overflow: hidden;
-}
-
-a.b80 span {
-  display: block;
-  padding: 0 3px;
-}
-
-a.b80 span:first-child {
-  background: #000000;
-  color: #ffffff;
-}
-
-a.b80 span:last-child {
-  flex: 1;
-  text-align: center;
-  background: var(--vermilion);
-  color: #ffffff;
-}
-
-a.b80.gtk span:last-child {
-  background: #4a86cf;
-}
-
-a.b80.cpp span:last-child {
-  background: #659ad2;
-  color: #000000;
-}
-
-a.b80.feed span:last-child {
-  background: #ff6600;
-}
-
-a.b80.hub span:last-child {
-  background: #ffcc33;
-  color: #000000;
-}
-
-footer p {
-  margin: 0;
-}
-
-/* The screenshot viewer that the script opens over the page. */
-.viewer {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 10;
-  cursor: zoom-out;
-}
-
-.viewer img {
-  max-width: 100%;
-  max-height: calc(100% - 40px);
-  border: 3px solid #ffffff;
-  background: #ffffff;
-}
-
-.viewer p {
-  color: #ffffff;
-  margin: 8px 0 0;
-  font-size: 13px;
-  text-align: center;
+[hidden] {
+  display: none !important;
 }
 
 .skip {
@@ -685,164 +132,929 @@ footer p {
 .skip:focus {
   left: 16px;
   top: 4px;
-  background: var(--sheet);
+  background: var(--page);
   padding: 2px 6px;
+  z-index: 5;
 }
 
-/* On a phone: one column, the boxes under the page's text. */
+/* A line of the page's full width whose text keeps to the middle. */
+.wide {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* The header: the icon on a cream disc and the name, the links, and the switches of site.js. */
+.top {
+  background: var(--ink);
+  padding: 0 max(4vw, 16px);
+}
+
+.top .wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 clamp(16px, 2.6vw, 34px);
+}
+
+.top a,
+.top a:visited {
+  color: #ffffff;
+}
+
+.top a:hover {
+  color: #ffb3a6;
+}
+
+.top .name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-right: auto;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+
+.top .name img {
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #fff3ea;
+}
+
+.strip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(11px, 1.8vw, 22px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.strip a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.strip a[aria-current="page"] {
+  color: #ffd2c8;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+/* The menu of languages: a globe and the page's language, and the others in a list below it. */
+.tongues {
+  position: relative;
+  font-size: 13px;
+}
+
+.tongues summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 6px;
+  color: #ffffff;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tongues summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A globe: a circle, a narrow ellipse in it, and the equator. */
+.globe {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+}
+
+.globe::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.tongues ul {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.tongues li a,
+.tongues li a:visited {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--text);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.tongues li a:hover {
+  background: var(--band);
+  color: var(--text);
+}
+
+.tongues li a[aria-current="true"] {
+  font-weight: bold;
+}
+
+/* The two switches: dark, and the classic look. A track with a knob, at the right when on. */
+.modes {
+  display: flex;
+  gap: 4px;
+  margin-right: -6px;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 13px;
+  color: #ffffff;
+  background: none;
+  border: none;
+}
+
+.mode .track {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 18px;
+  background: #5c4a47;
+  border: 1px solid #a08f8b;
+  border-radius: var(--round-box);
+}
+
+.mode .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border-radius: var(--round);
+}
+
+.mode[aria-checked="true"] .track {
+  background: var(--red);
+  border-color: #ffb3a6;
+}
+
+.mode[aria-checked="true"] .knob {
+  left: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.gtk .mode .knob {
+    transition: left 0.15s ease-out;
+  }
+}
+
+/* The footer: more links, and which version is out. */
+footer {
+  background: var(--ink);
+  color: #d8cfcc;
+  padding: 22px max(4vw, 16px) 28px;
+  font-size: 14px;
+}
+
+footer a,
+footer a:visited {
+  color: #ffffff;
+}
+
+footer a:hover {
+  color: #ffb3a6;
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+footer p {
+  margin: 8px 0 0;
+}
+
+/* ------------------------------------------------------------------ An ordinary page */
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px) max(4vw, 16px) clamp(36px, 5vw, 64px);
+}
+
+main h1 {
+  margin: 0 0 16px;
+  font-size: clamp(27px, 3.4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+
+main h2 {
+  margin: 36px 0 10px;
+  font-size: clamp(21px, 2.4vw, 25px);
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+}
+
+main h3 {
+  margin: 26px 0 8px;
+  font-size: 18px;
+}
+
+main p {
+  margin: 0 0 14px;
+}
+
+main ul,
+main ol {
+  margin: 0 0 14px;
+  padding-left: 24px;
+}
+
+main li {
+  margin: 5px 0;
+}
+
+code {
+  font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+main > blockquote {
+  margin: 0 0 16px;
+  padding: 8px 14px;
+  background: var(--code);
+  border-left: 4px solid var(--red);
+}
+
+main > blockquote p {
+  margin: 0;
+}
+
+main > pre,
+.cmd pre {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  background: var(--code);
+  border: 1px solid var(--line);
+  border-radius: var(--round-box);
+  font: 14px/1.6 "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  overflow-x: auto;
+}
+
+/* A code block keeps its spaces and line breaks. */
+pre code {
+  font-size: inherit;
+  white-space: inherit;
+}
+
+/* Commands; the script adds a bar with a Copy button above each. */
+.cmd {
+  margin: 0 0 16px;
+}
+
+.cmd pre {
+  margin: 0;
+}
+
+.cmd .cmdbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 5px 5px 14px;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--head);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: var(--round-box) var(--round-box) 0 0;
+}
+
+.cmd .cmdbar + pre {
+  border-radius: 0 0 var(--round-box) var(--round-box);
+}
+
+.plain,
+.plain:visited,
+.cmd button {
+  min-height: 38px;
+  padding: 0 16px;
+  color: var(--plain-text);
+  background: var(--plain);
+  border: var(--plain-edge);
+  border-radius: var(--round);
+  font-size: 14px;
+}
+
+html.gtk .cmd button {
+  border-color: var(--line);
+}
+
+.plain:hover,
+.cmd button:hover {
+  color: var(--plain-text);
+  filter: brightness(0.94);
+}
+
+html:not(.gtk) .plain:active,
+html:not(.gtk) .cmd button:active {
+  border-style: inset;
+}
+
+/* Tables: the documents', which scroll sideways on a narrow screen, and the download files. */
+.scroll {
+  overflow-x: auto;
+  margin: 0 0 16px;
+}
+
+.scroll table,
+table.files {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+table.files {
+  margin: 0 0 16px;
+}
+
+.scroll th,
+table.files th {
+  text-align: left;
+  padding: 7px 10px;
+  background: var(--head);
+}
+
+.scroll td,
+table.files td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.scroll td code,
+.scroll th code,
+table.files td:first-child {
+  overflow-wrap: anywhere;
+}
+
+table.files .size {
+  white-space: nowrap;
+}
+
+table.files .note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Pictures: a screenshot in the four looks shows the one of the page. */
+figure.shot {
+  margin: 8px 0 24px;
+}
+
+figure.shot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--round-window);
+}
+
+/* This one shows the desktop, with two windows on it. */
+figure.shot img[src*="editor-and-compare"] {
+  border-radius: 0;
+}
+
+figure.shot figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+img.in-dark,
+img.in-gtk,
+img.in-gtk-dark,
+html.dark img.in-light,
+html.gtk img.in-light,
+figure.shot img.in-dark,
+figure.shot img.in-gtk,
+figure.shot img.in-gtk-dark,
+html.dark figure.shot img.in-light,
+html.gtk figure.shot img.in-light {
+  display: none;
+}
+
+html.dark:not(.gtk) img.in-dark,
+html.gtk:not(.dark) img.in-gtk,
+html.gtk.dark img.in-gtk-dark {
+  display: block;
+}
+
+/* News, the blog and the manual. */
+.crumbs,
+.byline,
+.post .date,
+.news-full .date {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.post + .post,
+.news-full article + article {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.post h2,
+.news-full h2 {
+  margin: 0 0 6px;
+}
+
+p + .post,
+p + .news-full {
+  margin-top: 30px;
+}
+
+.pager {
+  margin: 28px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* The screenshot viewer that the script opens over the page. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.85);
+  cursor: zoom-out;
+}
+
+.viewer img {
+  max-width: 100%;
+  max-height: calc(100% - 40px);
+  border-radius: var(--round-window);
+}
+
+.viewer img[src*="editor-and-compare"] {
+  border-radius: 0;
+}
+
+.viewer p {
+  margin: 8px 0 0;
+  color: #ffffff;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ The front page */
+main.front {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.front h1 {
+  margin: 0;
+  font-size: clamp(31px, 3.7vw, 45px);
+  line-height: 1.12;
+  letter-spacing: -1px;
+}
+
+.front h2 {
+  margin: 0;
+  font-size: clamp(25px, 2.7vw, 33px);
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.front p {
+  margin: 0;
+  font-size: 17px;
+}
+
+.band {
+  padding: clamp(40px, 6vw, 80px) max(4vw, 16px);
+}
+
+.on-red {
+  background: var(--red);
+  color: #ffffff;
+}
+
+.on-navy {
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.on-grey {
+  background: var(--band);
+}
+
+.on-red a,
+.on-red a:visited,
+.on-navy a,
+.on-navy a:visited {
+  color: #ffffff;
+}
+
+.on-red a:hover,
+.on-navy a:hover {
+  color: #ffe3dc;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The first screen: what it is, how to get it, and the program to click on. */
+.hero {
+  padding-top: clamp(28px, 4.5vw, 60px);
+  padding-bottom: clamp(30px, 4.5vw, 56px);
+}
+
+.hero .wide {
+  display: grid;
+  grid-template: "say show" 1fr "get show" 1fr / minmax(0, 1fr) minmax(0, 1.62fr);
+  gap: 20px clamp(26px, 3.5vw, 48px);
+}
+
+.say {
+  grid-area: say;
+  align-self: end;
+}
+
+.say p {
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.get {
+  grid-area: get;
+  align-self: start;
+}
+
+.get > p {
+  font-size: 15px;
+}
+
+.show {
+  grid-area: show;
+  align-self: center;
+}
+
+.get .cmd {
+  margin: 0;
+  overflow: hidden;
+  background: #1a0a08;
+  border: 1px solid #1a0a08;
+  border-radius: var(--round-box);
+}
+
+html:not(.gtk) .get .cmd {
+  border: 2px inset #f08a7d;
+}
+
+.get .cmd .cmdbar {
+  color: #ffffff;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #4a3532;
+  border-radius: 0;
+}
+
+.get .cmd pre {
+  padding: 12px 14px 14px;
+  color: #ffffff;
+  background: none;
+  border: none;
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The picture: seven screenshots one above the other in one file, of which one shows. */
+.screen {
+  position: relative;
+  border-radius: var(--round-window);
+  box-shadow: 0 0 0 1px #1a0a08, 10px 12px 0 var(--red-shade);
+}
+
+.screen .film {
+  width: 100%;
+  aspect-ratio: 762 / 565;
+  overflow: hidden;
+  border-radius: var(--round-window);
+  background: #3b3e40;
+}
+
+.screen .film img {
+  width: 100%;
+  height: 700%;
+  max-width: none;
+  transform: translateY(calc(var(--frame, 5) * -100% / 7));
+}
+
+.screen button {
+  position: absolute;
+  top: 4%;
+  height: 5.6%;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 15px;
+}
+
+.screen + .choices {
+  margin-top: 10px;
+}
+
+.choices div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(4px, 0.9vw, 6px);
+}
+
+.choices button {
+  min-height: 44px;
+  padding: 0 clamp(8px, 1.6vw, 13px);
+  color: var(--plain-text);
+  background: var(--plain);
+  border: var(--plain-edge);
+  border-radius: var(--round);
+}
+
+.choices button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--plain-on);
+  border: var(--plain-on-edge);
+}
+
+.new {
+  background: var(--note);
+  padding: 14px max(4vw, 16px);
+}
+
+.new p {
+  max-width: 1180px;
+  margin: 0 auto;
+  font-size: 15px;
+}
+
+/* Words beside a picture. */
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+}
+
+.beside > .stack {
+  flex: 1 1 320px;
+}
+
+.desk {
+  flex: 1.5 1 440px;
+  display: flex;
+  justify-content: center;
+  padding: clamp(28px, 5vw, 64px) clamp(12px, 4vw, 48px);
+  background: var(--desk);
+  border-radius: var(--round-box);
+}
+
+.desk img {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  border-radius: var(--round-window);
+  box-shadow: 6px 7px 0 var(--desk-shade);
+}
+
+.above {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px clamp(24px, 4vw, 56px);
+  margin-bottom: 28px;
+}
+
+.above h2 {
+  flex: 1 1 320px;
+}
+
+.above p {
+  flex: 1.3 1 380px;
+}
+
+.pair {
+  width: 100%;
+  max-width: 1082px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--round-window);
+  box-shadow: 10px 12px 0 var(--band-shade);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 28px clamp(24px, 5vw, 72px);
+}
+
+.two h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.two ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+  font-size: 17px;
+}
+
+.two li {
+  margin: 0;
+}
+
+.on-navy .last {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid #5b70a8;
+}
+
+.posts {
+  border-bottom: 1px solid var(--line);
+}
+
+.posts a {
+  display: block;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.posts strong {
+  display: block;
+  font-size: 17px;
+  text-decoration: underline;
+}
+
+.posts span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.try {
+  padding-top: clamp(32px, 4.5vw, 56px);
+  padding-bottom: clamp(32px, 4.5vw, 56px);
+}
+
+.try .wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 40px;
+}
+
+.try .stack {
+  flex: 1 1 420px;
+  gap: 8px;
+}
+
+.try .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.try .links a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 16px;
+  font-weight: bold;
+  text-decoration: none;
+  border-radius: var(--round);
+}
+
+.try .links a.plain,
+.try .links a.plain:hover {
+  color: var(--plain-text);
+}
+
+.try .links a:not(.plain) {
+  border: 2px solid #ffffff;
+}
+
+@media (max-width: 860px) {
+  .hero .wide {
+    grid-template: "say" "show" "get" / minmax(0, 1fr);
+    gap: 26px;
+  }
+}
+
+/* The links go on a line of their own below the name when one line is too short for all. */
+@media (max-width: 1160px) {
+  .top .strip {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ A phone */
 @media (max-width: 720px) {
-  body {
-    padding: 0;
+  .strip ul {
+    justify-content: space-between;
+    gap: 0 8px;
+    font-size: 14px;
   }
 
-  .sheet {
-    border: none;
-  }
-
-  .top {
-    padding: 10px 12px;
-  }
-
-  .top .disc {
-    width: 46px;
-    height: 46px;
-  }
-
-  .top .disc img {
-    width: 34px;
-    height: 34px;
+  .top .wide {
+    gap: 0 4px;
   }
 
   .top .name {
-    font-size: 21px;
+    font-size: 17px;
   }
 
-  .top .tagline {
-    font-size: 13px;
-  }
-
-  /* The switch is named "Dark" on a phone, so the name keeps its line. */
-  .top .mode .wide {
+  /* The globe alone: the names are in its list. */
+  .tongue {
     display: none;
   }
 
-  /* The links: a grid of buttons, folded behind a Menu button when site.js runs. */
-  .strip {
-    padding: 6px;
-  }
-
-  .strip ul {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-  }
-
-  .strip li:not(:last-child)::after {
-    content: none;
-  }
-
-  .strip a,
-  .strip a:visited,
-  .strip .menu {
-    display: block;
-    color: #ffffff;
-    font: inherit;
-    font-size: 14px;
-    text-align: center;
-    background: #3a2826;
-    border: 1px solid;
-    border-color: #6a5754 #0d0504 #0d0504 #6a5754;
-  }
-
-  .strip a,
-  .strip a:visited {
-    padding: 9px 2px;
-  }
-
-  .strip a:hover,
-  .strip a:focus {
-    text-decoration: none;
-    background: #4a3532;
-  }
-
-  .strip a[aria-current="page"] {
-    color: #ffffff;
-    background: var(--header);
-    border-color: #f07a6c #7a1a10 #7a1a10 #f07a6c;
-  }
-
-  .strip.foldable .menubar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2px 4px;
-  }
-
-  .strip.foldable:not(.open) ul {
+  /* The classic look is chosen on the front page. */
+  .mode[data-mode="classic"] {
     display: none;
   }
 
-  .strip.foldable.open ul {
-    margin-top: 6px;
-  }
-
-  .strip .here {
-    color: #ffd2c8;
-    font-size: 15px;
-    font-weight: bold;
-  }
-
-  .strip .menu {
-    padding: 7px 14px;
-    cursor: pointer;
-  }
-
-  .cols {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 12px;
-  }
-
-  /* Code in running text may wrap on a phone, so no line is wider than the screen. */
+  main a,
   code {
-    white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  /* The documents' tables: one block per row, each cell with its column's heading. */
+  /* The documents' tables: one block for each row, each cell with its column's heading. */
   .scroll table,
   .scroll tbody,
   .scroll tr,
-  .scroll td {
-    display: block;
-    width: 100%;
-  }
-
-  .scroll thead {
-    position: absolute;
-    left: -9999px;
-  }
-
-  .scroll tr {
-    border-bottom: 1px solid var(--rule);
-    padding: 4px 0;
-  }
-
-  .scroll td {
-    border: none;
-    padding: 1px 7px;
-  }
-
-  .scroll td[data-label]:not([data-label=""])::before {
-    content: attr(data-label) ": ";
-    font-weight: bold;
-  }
-
-  /* The download table: one block per file, its name on a line of its own. */
-  table.files thead {
-    position: absolute;
-    left: -9999px;
-  }
-
+  .scroll td,
   table.files,
   table.files tbody,
   table.files tr,
@@ -851,83 +1063,30 @@ footer p {
     width: 100%;
   }
 
-  table.files tr {
-    border-bottom: 1px solid var(--row);
-    padding: 4px 0;
+  .scroll thead,
+  table.files thead {
+    position: absolute;
+    left: -9999px;
   }
 
+  .scroll tr,
+  table.files tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .scroll td,
   table.files td {
+    padding: 2px 0;
     border: none;
-    padding: 1px 7px;
+  }
+
+  .scroll td[data-label]:not([data-label=""])::before {
+    content: attr(data-label) ": ";
+    font-weight: bold;
   }
 
   table.files td:first-child {
-    white-space: normal;
-    overflow-wrap: anywhere;
     font-weight: bold;
   }
-
-  table.files .size {
-    white-space: normal;
-  }
-
-  table.files .note {
-    display: inline;
-  }
-
-  table.files .note::before {
-    content: ", ";
-  }
-
-  footer {
-    padding: 8px 12px 10px;
-  }
-}
-
-.box.kofi a {
-  white-space: nowrap;
-}
-
-/* The Supported box: its list of releases, and the links in the footer. */
-.box ul.os {
-    margin: 0 0 0.4em 1.2em;
-    padding: 0;
-}
-.box ul.os li {
-    margin: 0.1em 0;
-}
-footer p.links {
-    margin: 0.4em 0;
-}
-
-/* The front page: its points, the Download button and the box on encrypted projects. */
-main ul.points li {
-    margin: 0.3em 0;
-}
-main p.cta {
-    margin: 1em 0;
-}
-main p.cta a.button {
-    display: inline-block;
-    margin-right: 0.5em;
-    padding: 0.35em 1.2em;
-    background: var(--button);
-    color: var(--button-text);
-    border: 2px outset var(--button-edge);
-    font-weight: bold;
-    text-decoration: none;
-}
-main p.cta a.button:active {
-    border-style: inset;
-}
-main section.callout {
-    margin: 1em 0 1.2em;
-    padding: 0.5em 0.9em;
-    border-left: 4px solid var(--vermilion);
-    background: var(--code);
-}
-main section.callout h2 {
-    margin: 0.2em 0 0.4em;
-    border: none;
-    font-size: 1.05em;
 }
