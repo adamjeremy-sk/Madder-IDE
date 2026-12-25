@@ -1,0 +1,12 @@
+build/
+cmake-build-*/
+.idea/
+*.o
+*.a
+compile_commands.json
+*.swp
+.cache/
+evidence/
+.vermilion/process/
+opencode.json
+Claude outputs/

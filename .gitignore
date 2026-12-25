@@ -7,6 +7,6 @@ compile_commands.json
 *.swp
 .cache/
 evidence/
-.vermilion/process/
+.madder/process/
 opencode.json
 Claude outputs/

@@ -65,15 +65,15 @@ target_link_libraries(vermilion_luks_seeds PRIVATE
 add_executable(vermilion_link_probe link_probe.cpp)
 target_link_libraries(vermilion_link_probe PRIVATE vermilion_project vermilion_warnings)
 add_test(NAME LinkCheck.Probe
-    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion_link_probe>
+    COMMAND ${PROJECT_SOURCE_DIR}/editor/tools/check_links.sh $<TARGET_FILE:vermilion_link_probe>
     $<TARGET_FILE:vermilion_project>)
 set_tests_properties(LinkCheck.Probe PROPERTIES SKIP_RETURN_CODE 77
     PASS_REGULAR_EXPRESSION "FORBIDDEN-LIBRARY libexpat[.]so[.]1")
 
-# The libFuzzer targets (VERMILION_FUZZ, clang only): over the XML reader, the allowlist and the
+# The libFuzzer targets (MADDER_FUZZ, clang only): over the XML reader, the allowlist and the
 # writer, and over the LUKS2 header check. CI's fuzz job runs each for a minute: a corpus folder of
 # its own, the seeds in fuzz/seeds (with the words in fuzz/xml.dict) and in fuzz/luks_seeds.
-if(VERMILION_FUZZ)
+if(MADDER_FUZZ)
     add_executable(vermilion_xml_fuzz fuzz/xml_fuzz.cpp xml_fuzz_one.cpp)
     target_include_directories(vermilion_xml_fuzz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(vermilion_xml_fuzz PRIVATE

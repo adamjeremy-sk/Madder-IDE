@@ -1,8 +1,1 @@
-BasedOnStyle: LLVM
-IndentWidth: 4
-ColumnLimit: 100
-PointerAlignment: Left
-AllowShortFunctionsOnASingleLine: Inline
-AccessModifierOffset: -4
-AlwaysBreakTemplateDeclarations: Yes
-InsertBraces: true
+editor/.clang-format

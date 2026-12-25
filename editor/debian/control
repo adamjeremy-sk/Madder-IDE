@@ -1,0 +1,40 @@
+Source: vermilion
+Section: editors
+Priority: optional
+Maintainer: Adam Hainstock <adamhainstock@tutamail.com>
+Build-Depends: debhelper-compat (= 13),
+               po-debconf,
+               gettext,
+               locales,
+               cmake,
+               pkgconf,
+               librsvg2-bin,
+               libgtk-4-dev,
+               libgtksourceview-5-dev,
+               libenchant-2-dev,
+               hunspell-en-us,
+               libgtest-dev,
+Standards-Version: 4.6.2
+Homepage: https://github.com/adamjeremy-sk/Vermilion-Editor
+Vcs-Browser: https://github.com/adamjeremy-sk/Vermilion-Editor
+Vcs-Git: https://github.com/adamjeremy-sk/Vermilion-Editor.git
+Rules-Requires-Root: no
+
+Package: vermilion
+Architecture: any
+Depends: ${misc:Depends},
+         ${shlibs:Depends},
+Recommends: hunspell-en-us,
+Description: light, fast text and code editor
+ Vermilion Editor is a light, fast text and code editor for Linux, with syntax
+ colours for many languages and a classic, keyboard-first window.
+ .
+ It offers:
+  * A side-by-side comparison of a document with its file on disk, or of two
+    files
+  * Crash recovery that shows what it will restore
+  * A reload or a choice when a file changes on disk
+  * Find and Replace, with regular expressions
+  * Encodings and line endings kept as found
+  * Light, Dark or Follow system colours
+  * A built-in, searchable manual (F1)

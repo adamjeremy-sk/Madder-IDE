@@ -22,6 +22,7 @@ add_custom_command(
     DEPENDS ${ide_resource_xml} ${ide_pngs}
     VERBATIM)
 add_executable(vermilion-ide main.cpp ${ide_resource_cpp})
+target_include_directories(vermilion-ide PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion-ide PRIVATE vermilion_editor vermilion_warnings vermilion_noexc)
 # The icons are made by a rule of src/ui, in another folder: that target is built first.
 add_dependencies(vermilion-ide vermilion_resources)

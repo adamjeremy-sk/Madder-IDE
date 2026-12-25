@@ -1,0 +1,25 @@
+version = 1
+
+# The files under debian/ cannot all carry a header (debian/changelog has no comment syntax).
+[[annotations]]
+path = "debian/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The pages for visitors under docs/about/ carry no header, so that GitHub shows them clean.
+[[annotations]]
+path = "docs/about/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The pull request template carries no header, since GitHub copies the file into every pull request.
+[[annotations]]
+path = ".github/pull_request_template.md"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The website (website/) carries no header in its images and stylesheet; its pages and script do.
+[[annotations]]
+path = "website/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

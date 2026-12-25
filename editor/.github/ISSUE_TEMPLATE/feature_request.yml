@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The issue form for a feature request: the problem, the proposal and the parts it touches.
+name: Feature request
+description: A feature, or a change to how Vermilion Editor works.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        A feature is built only once the maintainer has accepted its issue and its design is
+        agreed here, with the options set out first;
+        [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CONTRIBUTING.md)
+        describes the path. Questions and early ideas belong in
+        [Discussions](https://github.com/adamjeremy-sk/Vermilion-Editor/discussions).
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you want to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: What Vermilion Editor would do instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: parts
+    attributes:
+      label: The parts it touches
+      description: The parts of the editor that the change would touch.
+      multiple: true
+      options:
+        - Opening, saving and encodings
+        - Editing and spell checking
+        - Search and replace
+        - Compare and Merge
+        - Printing
+        - The windows, Settings and languages
+        - The manual and the documents
+        - Packages, the build and the checks
+        - Not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: >-
+            It would change the project's direction, its architecture or its rules (the
+            maintainer then labels the issue rfc and names the date of the decision).
